@@ -8,7 +8,10 @@ extends RefCounted
 const DIR := "res://data/maps"
 const DEFAULT_ID := "lichtung"
 const SUPPORTED_SCHEMA := 1
-const GENERATORS := ["lichtung_v0"]     # ab Alpha 1.2: Pipeline Höhe → Biome → Gewässer → Vegetation
+const GENERATORS := ["lichtung_v0", "landschaft_v1"]   # landschaft_v1 (Alpha 1.2): Höhe → Biome → Gewässer → Vegetation je Chunk
+## Vorhandene Versionen je Generator. Eine Vorlage oder Region mit einer anderen Version wird abgewiesen,
+## nie stillschweigend mit einem anderen Generator neu erzeugt (Weltarchitektur §15).
+const GENERATOR_VERSIONS := {"lichtung_v0": [1], "landschaft_v1": [1]}
 
 var id: String = ""
 var name: String = ""
@@ -105,6 +108,8 @@ func _read() -> void:
 		errors.append("Kartenvorlage '%s': unbekannter Generator '%s'." % [id, generator])
 	if generator_version < 1:
 		errors.append("Kartenvorlage '%s': generator_version fehlt." % id)
+	elif generator in GENERATORS and not generator_version in GENERATOR_VERSIONS[generator]:
+		errors.append("Kartenvorlage '%s': Generator '%s' hat keine Version %d (vorhanden: %s)." % [id, generator, generator_version, str(GENERATOR_VERSIONS[generator])])
 	if absf(latitude_deg) > 90.0:
 		errors.append("Kartenvorlage '%s': latitude_deg außerhalb −90…90." % id)
 	if typeof(raw.get("generator_params", {})) != TYPE_DICTIONARY:
@@ -123,11 +128,16 @@ func world_cfg(base: Dictionary) -> Dictionary:
 	cfg["map_id"] = id
 	cfg["generator"] = generator
 	cfg["generator_version"] = generator_version
+	if generator != "lichtung_v0":   # lichtung_v0 bleibt bitgleich und liest diese Felder nicht
+		cfg["template_biomes"] = raw.get("biomes", {}).duplicate(true)
+		cfg["template_start_area"] = raw.get("start_area", {}).duplicate(true)
 	return cfg
 
 
 func check_cfg(cfg: Dictionary) -> Array:
 	var errs: Array = []
+	if generator == "landschaft_v1":
+		return _check_landscape(cfg)
 	for key in ["start_area", "lake"]:
 		var c: Array = cfg.get(key, {}).get("center", [])
 		if c.size() != 2 or float(c[0]) < 1 or float(c[1]) < 1 or float(c[0]) >= size_cells.x - 1 or float(c[1]) >= size_cells.z - 1:
@@ -135,6 +145,27 @@ func check_cfg(cfg: Dictionary) -> Array:
 	for key in ["base_height_cells", "water_level_cells"]:
 		if int(cfg.get(key, 0)) >= size_cells.y - 3:
 			errs.append("Kartenvorlage '%s': %s passt nicht in die Kartenhöhe (%d Zellen)." % [id, key, size_cells.y])
+	return errs
+
+
+func _check_landscape(cfg: Dictionary) -> Array:
+	var errs: Array = []
+	var p := LandscapeGenerator.params(cfg)
+	var cell := cell_size_m
+	if float(p["water_level_m"]) / cell >= size_cells.y - 3 or float(p["base_m"]) / cell >= size_cells.y - 3:
+		errs.append("Kartenvorlage '%s': Wasserspiegel oder Grundhöhe passt nicht in die Kartenhöhe (%.1f m)." % [id, size_m.y])
+	var known := {}
+	for d in LandscapeGenerator.load_biome_defs():
+		known[str(d.get("name", ""))] = true
+	var shares: Dictionary = raw.get("biomes", {})
+	for b in shares:
+		if not known.has(str(b)):
+			errs.append("Kartenvorlage '%s': Biom '%s' ist nicht in der Datenbasis (Blatt 10_Biome_Gelände)." % [id, str(b)])
+		elif float(shares[b]) < 0.0:
+			errs.append("Kartenvorlage '%s': Anteil von Biom '%s' ist negativ." % [id, str(b)])
+	var sa: Dictionary = raw.get("start_area", {})
+	if float(sa.get("radius_m", 1.0)) <= 0.0 or float(sa.get("radius_m", 1.0)) * 2.0 >= minf(size_m.x, size_m.z):
+		errs.append("Kartenvorlage '%s': start_area.radius_m passt nicht in die Karte." % id)
 	return errs
 
 

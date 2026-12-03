@@ -115,8 +115,9 @@ func add_module(m: SimModule) -> bool:
 ## Gelände, Baum, Pflanzen und Navigation aus Kartenvorlage + Startwert aufbauen (für Neu UND Laden
 ## identisch). map_id "" = Standardvorlage („lichtung“ = Welt von v0.6.x). false + errors, wenn die
 ## Vorlage fehlt oder ungültig ist – dann wird nichts erzeugt.
-func build_world(world_seed: int, map_id: String = "") -> bool:
-	var t := MapTemplate.load_id(map_id if map_id != "" else MapTemplate.DEFAULT_ID)
+## template: bereits geladene Vorlage (Tests mit Vorlagen im Speicher); sonst wird map_id geladen.
+func build_world(world_seed: int, map_id: String = "", template: MapTemplate = null) -> bool:
+	var t := template if template != null else MapTemplate.load_id(map_id if map_id != "" else MapTemplate.DEFAULT_ID)
 	var mcfg := t.world_cfg(world_cfg) if t.errors.is_empty() else {}
 	var terr: Array = t.errors.duplicate()
 	if terr.is_empty():
@@ -191,8 +192,8 @@ func extra_food_spots(world_seed: int) -> Array:
 
 ## Neues Spiel: Welt bauen, Nahrung anlegen, genau initial_population Wesen erzeugen.
 ## map_id: Kartenvorlage aus data/maps ("" = Standard).
-func new_game(world_seed: int, map_id: String = "") -> Dictionary:
-	if not build_world(world_seed, map_id):
+func new_game(world_seed: int, map_id: String = "", template: MapTemplate = null) -> Dictionary:
+	if not build_world(world_seed, map_id, template):
 		return {"ok": false, "message": "Kartenvorlage nicht ladbar: " + "; ".join(errors)}
 	_create_food_sources(world_seed)
 	var count := int(sim.settings.get("initial_population", 50))

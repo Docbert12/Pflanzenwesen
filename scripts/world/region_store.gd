@@ -137,6 +137,11 @@ static func load_into(life, r: Dictionary) -> Dictionary:
 	if not life.build_world(int(r["seed"]), map_id):
 		return {"ok": false, "code": "world_mismatch", "message": "Kartenvorlage nicht ladbar: " + "; ".join(life.errors)}
 	var w: VoxelWorld = life.world
+	# Alpha 1.2: Generator und Version der Region müssen zur Vorlage passen (alte Regionen nie unbemerkt neu)
+	var gen := str(r.get("generator", "lichtung_v0"))
+	var gv := int(r.get("generator_version", 1))
+	if gen != life.map.generator or gv != life.map.generator_version:
+		return {"ok": false, "code": "world_mismatch", "message": "Die Region wurde mit Generator %s Version %d erzeugt, die Vorlage benutzt %s Version %d. Sie wird nicht mit einem anderen Generator neu erzeugt." % [gen, gv, life.map.generator, life.map.generator_version]}
 	var sz: Array = r.get("size", [])
 	if sz.size() != 3 or Vector3i(int(sz[0]), int(sz[1]), int(sz[2])) != w.data.size:
 		return {"ok": false, "code": "world_mismatch", "message": "Kartengröße weicht ab (gespeichert %s, Vorlage %s)." % [str(sz), str(w.data.size)]}

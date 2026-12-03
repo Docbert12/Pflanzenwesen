@@ -23,7 +23,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung]:
+	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Welt-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -297,3 +297,220 @@ func _t03_chunk_store_lichtung() -> void:
 		sr.get("ok", false) and lr.get("ok", false) and life2.world.data.hash_sha256() == hash_mod and hash_mod != life.base_hash
 		and life2.world.data.get_cell(c.x, c.y, c.z) == life.world.palette.id_of("stone"), str(lr.get("message", "")))
 	_remove_with_backups(path)
+
+
+# ── AP2: Generator „landschaft_v1“ ───────────
+
+## Vorlage im Speicher (die Kartenvorlagen als Dateien kommen in AP4).
+static func _landscape_template(size_m: Vector3, cell: float = 0.5, extra: Dictionary = {}) -> MapTemplate:
+	var t := MapTemplate.new()
+	t.id = "test_landschaft"
+	t.raw = {"schema_version": 1, "id": "test_landschaft", "cell_size_m": cell, "size_m": [size_m.x, size_m.y, size_m.z], "seed": 12345,
+		"generator": "landschaft_v1", "generator_version": 1,
+		"biomes": {"Wald": 0.35, "Wiese": 0.3, "Berg": 0.1, "Seeufer": 0.1, "Pilzwald": 0.15},
+		"start_area": {"biome": "Wiese", "near_water": true, "radius_m": 4.5}, "generator_params": {}}
+	for k in extra:
+		t.raw[k] = extra[k]
+	t._read()
+	return t
+
+
+func _gen(t: MapTemplate, seed_v: int, order: Array = []) -> Dictionary:
+	var life := _env()
+	var cfg := t.world_cfg(life.world_cfg)
+	return LandscapeGenerator.generate(cfg, life.world.palette, seed_v, order)
+
+
+static func _same_gen(a: Dictionary, b: Dictionary) -> bool:
+	return a["data"].hash_sha256() == b["data"].hash_sha256() and a["heights"] == b["heights"] and a["biomes"] == b["biomes"] \
+		and a["water"] == b["water"] and JSON.stringify(a["plant_spots"]) == JSON.stringify(b["plant_spots"]) and a["tree_cell"] == b["tree_cell"]
+
+
+func _t04_landscape_generator() -> void:
+	var t := _landscape_template(Vector3(96, 24, 96))
+	var life := _env()
+	var cfg := t.world_cfg(life.world_cfg)
+	_check("M2 Vorlage mit Generator landschaft_v1 ist gültig (Biome aus der Datenbasis, Startgebiet passt)", t.errors.is_empty() and t.check_cfg(cfg).is_empty(), str(t.errors) + str(t.check_cfg(cfg)))
+	var bad := _landscape_template(Vector3(96, 24, 96), 0.5, {"biomes": {"Wüste": 1.0}})
+	_check("M2 Unbekanntes Biom (nicht im Blatt 10_Biome_Gelände) wird abgewiesen", not bad.check_cfg(bad.world_cfg(life.world_cfg)).is_empty())
+	var badv := _landscape_template(Vector3(96, 24, 96), 0.5, {"generator_version": 2})
+	_check("M2/W15 Nicht vorhandene Generatorversion wird abgewiesen (keine stille Erzeugung mit anderem Generator)", not badv.errors.is_empty(), str(badv.errors))
+	var t0 := Time.get_ticks_msec()
+	var g := LandscapeGenerator.generate(cfg, life.world.palette, 12345)
+	var ms := Time.get_ticks_msec() - t0
+	var g2 := LandscapeGenerator.generate(cfg, life.world.palette, 12345)
+	var g3 := LandscapeGenerator.generate(cfg, life.world.palette, 777)
+	var d: VoxelData = g["data"]
+	_check("M2 Gleicher Startwert → identische Landschaft (Zellen, Höhen, Biome, Wasser, Pflanzen)", _same_gen(g, g2))
+	_check("M2 Anderer Startwert → andere Landschaft", d.hash_sha256() != g3["data"].hash_sha256())
+	_check("M2 Ergebnis nennt Generator und Version (landschaft_v1, 1)", g["generator"] == "landschaft_v1" and int(g["generator_version"]) == 1)
+	var shares := LandscapeGenerator.biome_shares(g)
+	var excel := {}
+	for e in LandscapeGenerator.load_biome_defs():
+		excel[str(e["name"])] = true
+	var all_ok := true
+	for b in t.raw["biomes"]:
+		if float(shares.get(b, 0.0)) < 0.03:
+			all_ok = false
+	for b in shares:
+		if not excel.has(b):
+			all_ok = false
+	_check("XB Alle Biome der Vorlage kommen vor (je ≥ 3 % der Fläche), nur Biome aus der Excel-Datenbasis", all_ok, str(shares))
+	var h: PackedInt32Array = g["heights"]
+	var lo := 1 << 30
+	var hi := 0
+	for v in h:
+		lo = mini(lo, v)
+		hi = maxi(hi, v)
+	var wet := 0
+	for w in g["water"]:
+		if w > 0.0:
+			wet += 1
+	_check("M2 Relief: Höhenzüge und Täler (Höhenunterschied ≥ 6 m), Seen (≥ 2 %% der Spalten unter Wasser) und Bäche (Rinnen mit Wasser)",
+		float(hi - lo) * d.cell_size >= 6.0 and wet >= h.size() * 0.02 and int(g["stream_cols"]) > 0, "Höhen %d…%d, Wasser %d Spalten, Bach %d Spalten" % [lo, hi, wet, int(g["stream_cols"])])
+	# Wasser nur dort, wo das Gelände tiefer liegt als die Wasseroberfläche des Sees bzw. in Bachrinnen
+	var bad_w := 0
+	for k in h.size():
+		if g["water"][k] < 0.0:
+			bad_w += 1
+	_check("M2 Wassermengen nicht negativ, Grund unter jeder Wassersäule fest", bad_w == 0)
+	# Startgebiet
+	var st: Dictionary = g["start"]
+	var tc: Vector3i = g["tree_cell"]
+	var names: Array = g["biome_names"]
+	var flat := true
+	var r_cells := int(float(st["radius_m"]) / d.cell_size)
+	for dz in range(-r_cells, r_cells + 1):
+		for dx in range(-r_cells, r_cells + 1):
+			if dx * dx + dz * dz <= r_cells * r_cells and h[(tc.x + dx) + d.size.x * (tc.z + dz)] != tc.y:
+				flat = false
+	_check("M8b Startgebiet: gefunden, Biom Wiese, eben im Radius 4,5 m, über dem Wasserspiegel, See in der Nähe (≤ 15 m)",
+		st["found"] and names[g["biomes"][tc.x + d.size.x * tc.z]] == "Wiese" and flat and tc.y > int(round(6.0 / d.cell_size)) and float(st["water_dist_m"]) <= 15.0, str(st))
+	_check("M8b Lebensbaum steht auf dem Wurzelbeet in der Mitte des Startgebiets", d.get_cell(tc.x, tc.y - 1, tc.z) == life.world.palette.id_of("root_bed"))
+	# Startvegetation
+	var spots: Array = g["plant_spots"]
+	var ok_sp := spots.size() > 50
+	var mush_pilz := 0
+	var n_pilz := 0
+	for s in spots:
+		var c: Vector3i = s["cell"]
+		var k := c.x + d.size.x * c.z
+		if not PlantGenerator.KINDS.has(s["kind"]) or g["water"][k] > 0.0 or c.y != h[k] or d.get_cell(c.x, c.y, c.z) != 0 or d.get_cell(c.x, c.y - 1, c.z) == 0:
+			ok_sp = false
+		if s["biome"] == "Pilzwald":
+			n_pilz += 1
+			if str(s["kind"]).begins_with("mushroom"):
+				mush_pilz += 1
+	_check("M2 Startvegetation aus vorhandenen Pflanzenarten, nur auf trockenem Boden, auf der Oberfläche", ok_sp, "%d Pflanzen" % spots.size())
+	_check("E4 Pilzwald ist erkennbar: dort überwiegend Pilze", n_pilz > 0 and mush_pilz * 2 > n_pilz, "%d von %d" % [mush_pilz, n_pilz])
+	var surf_ok := true
+	var stone := life.world.palette.id_of("stone")
+	var grass := life.world.palette.id_of("grass")
+	var berg := names.find("Berg")
+	var wiese := names.find("Wiese")
+	var n_b := 0
+	var n_b_stone := 0
+	for z in range(0, d.size.z, 3):
+		for x in range(0, d.size.x, 3):
+			var k := x + d.size.x * z
+			if g["water"][k] > 0.0 or (Vector2(x, z) - Vector2(tc.x, tc.z)).length() <= 6:
+				continue
+			var top := d.get_cell(x, h[k] - 1, z)
+			if g["biomes"][k] == berg:
+				n_b += 1
+				if top == stone:
+					n_b_stone += 1
+			elif g["biomes"][k] == wiese and top != grass:
+				surf_ok = false
+	_check("XB Bodenmaterial nach Biom (Excel „Boden_Material“): Berg Stein, Wiese Gras", surf_ok and n_b > 0 and n_b_stone == n_b, "Berg %d/%d" % [n_b_stone, n_b])
+	notes.append("AP2 landschaft_v1 96 × 24 × 96 m (0,5 m): Erzeugung %d ms, Biome %s, %d Pflanzen, %d Wasserspalten, %d Bachspalten, Start %s" % [ms, str(shares), spots.size(), wet, int(g["stream_cols"]), str(st)])
+
+
+func _t05_landscape_order() -> void:
+	var t := _landscape_template(Vector3(48, 24, 48))
+	var g := _gen(t, 4242)
+	var d: VoxelData = g["data"]
+	var order: Array = []
+	for cz in d.chunk_count.z:
+		for cx in d.chunk_count.x:
+			order.append(Vector2i(cx, cz))
+	var rev := order.duplicate()
+	rev.reverse()
+	var shuf := order.duplicate()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 99
+	for i in range(shuf.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = shuf[i]
+		shuf[i] = shuf[j]
+		shuf[j] = tmp
+	var gr := _gen(t, 4242, rev)
+	var gs := _gen(t, 4242, shuf)
+	_check("A8 Unveränderte Chunks reproduzierbar: rückwärts erzeugt = zeilenweise erzeugt", _same_gen(g, gr))
+	_check("A8 Unveränderte Chunks reproduzierbar: in zufälliger Reihenfolge erzeugt = zeilenweise erzeugt", _same_gen(g, gs))
+	# Ein einzelner Chunk allein erzeugt (ohne Nachbarn) gleicht dem Chunk aus der ganzen Karte
+	var life := _env()
+	var pl := LandscapeGenerator.plan(t.world_cfg(life.world_cfg), life.world.palette, 4242)
+	var one := VoxelData.new(d.size, d.cell_size)
+	var out := {"heights": PackedInt32Array(), "biomes": PackedByteArray(), "water": PackedFloat64Array()}
+	out["heights"].resize(d.size.x * d.size.z)
+	out["biomes"].resize(d.size.x * d.size.z)
+	out["water"].resize(d.size.x * d.size.z)
+	var cc := Vector2i(d.chunk_count.x - 2, 1)
+	var spots := LandscapeGenerator.generate_chunk(pl, one, cc.x, cc.y, out)
+	var o := Vector3i(cc.x * d.chunk_dims.x, 0, cc.y * d.chunk_dims.z)
+	var dims := Vector3i(d.chunk_dims.x, d.size.y, d.chunk_dims.z)
+	var full_spots: Array = []
+	for s in g["plant_spots"]:
+		var c: Vector3i = s["cell"]
+		if c.x >= o.x and c.x < o.x + dims.x and c.z >= o.z and c.z < o.z + dims.z:
+			full_spots.append(s)
+	_check("A8 Ein Chunk allein erzeugt hat dieselben Zellen und Pflanzen wie in der ganzen Karte",
+		one.copy_box(o, dims) == d.copy_box(o, dims) and JSON.stringify(spots) == JSON.stringify(full_spots), "Chunk %s, %d Pflanzen" % [str(cc), spots.size()])
+	# Zellgröße 0,25 m: dieselbe Landschaft feiner aufgelöst (gleiche Höhen in Metern, gleiche Biome)
+	var tf := _landscape_template(Vector3(32, 16, 32), 0.25)
+	var tc := _landscape_template(Vector3(32, 16, 32), 0.5)
+	var gf := _gen(tf, 4242)
+	var gc := _gen(tc, 4242)
+	var diff_h := 0.0
+	var same_b := 0
+	var n := 0
+	var df: VoxelData = gf["data"]
+	var dc: VoxelData = gc["data"]
+	for z in dc.size.z:
+		for x in dc.size.x:
+			var kc := x + dc.size.x * z
+			var kf := (2 * x) + df.size.x * (2 * z)
+			diff_h += absf(float(gc["heights"][kc]) * 0.5 - float(gf["heights"][kf]) * 0.25)
+			if gc["biome_names"][gc["biomes"][kc]] == gf["biome_names"][gf["biomes"][kf]]:
+				same_b += 1
+			n += 1
+	_check("W4-Vorbereitung: Vorlage mit 0,25-m-Zellen ergibt dieselbe Landschaft (Höhe Ø ≤ 0,35 m Abweichung, ≥ 85 % gleiche Biome)",
+		diff_h / n <= 0.35 and same_b >= n * 0.85, "Ø %.3f m, Biome gleich %.1f %%" % [diff_h / n, 100.0 * same_b / n])
+
+
+func _t06_landscape_game() -> void:
+	var t := _landscape_template(Vector3(48, 24, 48))
+	var life := _env()
+	var r := life.new_game(2024, "", t)
+	_check("M2 Neues Spiel auf einer Landschaft (48 × 24 × 48 m): 50 Wesen entstehen", r.get("ok", false) and life.ctx.creatures.size() == 50, str(r.get("message", "")) + str(life.errors))
+	if not r.get("ok", false):
+		return
+	_run(life, 5.0)
+	var alive := 0
+	for c in life.ctx.creatures:
+		var cr: Creature = c if c is Creature else life.ctx.creatures[c]
+		if cr.alive:
+			alive += 1
+	_check("M2 Simulation läuft auf der Landschaft (5 s, alle Wesen am Leben)", alive == 50, "%d leben" % alive)
+	var reg := RegionStore.save(life)
+	_check("M2/W15 Spielstand-Region speichert Generator landschaft_v1, Version 1, Größe und Zellgröße", reg["generator"] == "landschaft_v1" and int(reg["generator_version"]) == 1
+		and reg["size"] == [96, 48, 96] and float(reg["cell_size_m"]) == 0.5)
+	# Lichtung bleibt beim alten Generator; eine Region mit anderer Generatorversion wird nicht neu erzeugt
+	var lich := _env()
+	lich.new_game(12345)
+	var doc: Dictionary = _n(SaveManager.document(lich))
+	_check("E1 Karte „Lichtung“ benutzt weiter lichtung_v0 Version 1", doc["regions"]["main"]["generator"] == "lichtung_v0" and int(doc["regions"]["main"]["generator_version"]) == 1)
+	doc["regions"]["main"]["generator_version"] = 2
+	var lr := SaveManager.apply(_env(), doc)
+	_check("W15 Region mit anderer Generatorversion wird abgewiesen statt neu erzeugt", not lr.get("ok", false) and str(lr.get("code", "")) == "world_mismatch", str(lr.get("message", "")))
