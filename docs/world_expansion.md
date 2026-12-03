@@ -95,3 +95,21 @@ Gelände (`b54f34964bfa264b…`) und Wassermenge (90,5 m³) sind ebenfalls gleic
 - Bildzeit, Netz- und Kollisionsdauer **auf einer Grafikkarte** (GTX 1660 Ti, RTX 3080): nicht verifiziert – Test beim Nutzer mit der Messszene aus 1.2.
 - Speicherlayout als Ordner mit einer Datei je Region und Chunk (Roadmap 8.8): Alpha 1.1 legt Kopf, Modulabschnitte und Region noch in **eine** Datei. Der Aufbau ist derselbe; getrennte Dateien lohnen erst mit gestreamten Chunks (1.2).
 - Blockgrößenvergleich 0,50 m gegen 0,25 m: Alpha 1.2.
+
+## 8. Alpha 1.2 – Speicher-Chunks (AP1, 03.12.2026)
+`VoxelData` legt die Zellen seit AP1 in **Speicher-Chunks** ab (Kantenlänge 2^n, festgelegt **16 × 16 × 16**). Ein Chunk ist **homogen** (ein Typ, kein Zellfeld) oder **dicht** (4.096 Bytes im gemeinsamen Pool). Für ungeladene Chunks und den Spielstand gibt es eine **kompakte Form** (`pack_chunk`/`unpack_chunk`: homogen = 1 Byte, sonst Lauflängenpaare). Die Schnittstelle (`get_cell`, `set_cell`, `column_top`, `hash_sha256`, `count_by_type` …) ist unverändert; die Prüfsumme läuft wie bisher über alle Zellen in der Reihenfolge x, y, z und ist bitgleich zu Alpha 1.1. `cells` gibt es nur noch als Verträglichkeitszugang (dichte Kopie). Der Netzbau holt seinen Quader mit `copy_box`, das Speichern vergleicht über `to_dense()`.
+
+Messung `tools/measure_chunk_store.gd -- --gross` (Godot 4.7.2, headless, 2 Kerne). „Dicht“ ist das Feld von Alpha 1.1 mit Zugriff ohne Funktionsaufruf, also eine Untergrenze:
+
+| Gelände | Ablage | Speicher (Pool + Index) | homogene Chunks | kompakte Form | get_cell | set_cell | Oberkante aller Spalten | Quader 16×32×16 | Prüfsumme |
+|---|---|---|---|---|---|---|---|---|---|
+| Lichtung 64×32×64 | dicht | 128 kB | – | – | 155 ns | – | 3,3 ms | – | 0,4 ms |
+| | 8³ | 77 + 2 kB | 39 % | 14 kB | 349 ns | 382 ns | 3,8 ms | 0,55 ms | 6,9 ms |
+| | **16³** | 120 + 0 kB | 6 % | 11 kB | 361 ns | 374 ns | 5,0 ms | 0,34 ms | 3,8 ms |
+| | 32³ | 128 + 0 kB | 0 % | 10 kB | 373 ns | 372 ns | 4,7 ms | 0,34 ms | 2,4 ms |
+| 288×96×288 (144 × 48 m) | dicht | 7.776 kB | – | – | 252 ns | – | 183 ms | – | 23 ms |
+| | 8³ | 2.148 + 121 kB | 72 % | 434 kB | 353 ns | 1.008 ns | 116 ms | 0,59 ms | 412 ms |
+| | **16³** | 3.660 + 15 kB | 53 % | 374 kB | 381 ns | 682 ns | 120 ms | 0,36 ms | 214 ms |
+| | 32³ | 5.184 + 1 kB | 33 % | 351 kB | 417 ns | 601 ns | 110 ms | 0,35 ms | 127 ms |
+
+**Entscheidung (Plan E5):** Speicher-Chunks **16³**. Sie halbieren den Speicher der großen Welt (47 % des dichten Feldes), Zugriffe kosten so viel wie bei 32³, und der Index bleibt klein (8³: 121 kB Index, langsames `set_cell` beim Aufteilen). Die kompakte Form ist bei allen Größen etwa 20-mal kleiner als das dichte Feld und wird für ungeladene Chunks (AP3) und den Spielstand (AP5) benutzt. Die Darstellungs-Chunks bleiben vorerst 16 × 32 × 16 (`world.json`); ihre Größe wird mit dem Streaming (AP3) gemessen. Ein Zellzugriff ist durch den Funktionsaufruf etwa doppelt so teuer wie der Rohzugriff im dichten Feld; die Simulation von „Lichtung“ ist davon nicht messbar langsamer (Vermessung AP1 im Plan).

@@ -45,7 +45,9 @@ Ausgangsstand ist **Alpha 1.1** (Commit `33c0765`, unverändert auf `main`).
 | E3 | **„Lichtung“ ist der Gleichheitsnachweis:** `tools/state_hash.gd` (spiel, werkstatt, kette; 120 s) muss nach jedem AP dieselben Prüfsummen liefern wie in AP0 gemessen. Weicht etwas bewusst ab (z. B. Wasser im Simulationspfad, AP7), wird die Abweichung begründet, neu vermessen und im Änderungsprotokoll der Roadmap vermerkt. | Roadmap-Risiko „Umbau bricht Verhalten“, Vorgehen wie in 1.1 |
 | E4 | **D9 („noch cooler“) innerhalb von 1.2:** Die Kartenvorlagen müssen sichtbar verschieden sein (Höhenzüge, Täler, Seen, Bäche, Waldränder, Lichtungen, Pilzwald im Schatten), die Übersichtskarte zeigt sie farbig, und der Neues-Spiel-Dialog zeigt Größe und eine kleine Vorschau. Keine Inhalte aus späteren Versionen. | Wunsch des Nutzers vom 03.12.2026; Zuschnitt der Roadmap bleibt verbindlich |
 
-Weitere Entscheidungen tragen die Läufe hier ein (E5, E6 …), jeweils mit Grund.
+| E5 | **Speicher-Chunks 16 × 16 × 16** in `VoxelData` (homogen oder dicht im Pool; kompakte Form homogen/Lauflängen). Darstellungs-Chunks bleiben vorerst 16 × 32 × 16. | Messung AP1 (`world_expansion.md` Abschnitt 8): große Welt 47 % des dichten Speichers, Zugriff wie 32³, Index klein; 8³ hat großen Index und langsames Aufteilen, 32³ spart kaum Speicher. Lauflängen sind kompakter als Palette + Bits für dieses Gelände (Schichten). |
+
+Weitere Entscheidungen tragen die Läufe hier ein (E6, E7 …), jeweils mit Grund.
 
 ## 3. Aufgabenliste mit Nachweis
 Status: offen / teilweise / erledigt / blockiert (Fn) / nicht verifiziert – Test beim Nutzer. „Erledigt“ nur mit Nachweis.
@@ -53,8 +55,8 @@ Status: offen / teilweise / erledigt / blockiert (Fn) / nicht verifiziert – Te
 ### 3.1 Muss-Punkte (Roadmap Alpha 1.2)
 | Nr | Aufgabe | AP | Status | Nachweis | Bemerkung |
 |---|---|---|---|---|---|
-| M1a | Chunkgröße messen (Vorschlag 32 × 32 × 32 Zellen) und festlegen | AP1 | offen | | |
-| M1b | Kompakte Chunk-Speicherung: homogen, Palette + Bits oder Lauflängen | AP1 | offen | | |
+| M1a | Chunkgröße messen (Vorschlag 32 × 32 × 32 Zellen) und festlegen | AP1, AP3 | teilweise | Speicher-Chunks 8³/16³/32³ gemessen, **16³ festgelegt** (E5, `world_expansion.md` Abschnitt 8, `tools/measure_chunk_store.gd`) | Größe der Darstellungs-Chunks (heute 16 × 32 × 16) misst AP3 mit dem Streaming |
+| M1b | Kompakte Chunk-Speicherung: homogen, Palette + Bits oder Lauflängen | AP1 | erledigt | `VoxelData`: homogene Chunks ohne Zellfeld, dichte im Pool, kompakte Form homogen/Lauflängen; `TestWorldLarge._t02_chunk_store` (16 Prüfungen, 8³ und 16³ gegen dichtes Referenzfeld), `_t03_chunk_store_lichtung` (3); große Welt 288×96×288: 47 % des dichten Speichers, kompakt 374 kB statt 7.776 kB | Palette + Bits nicht nötig (Lauflängen kompakter, Messung) |
 | M1c | Laden und Entladen nach Interessenpunkten (Kamera, aktive Akteure), Vorladen in Blickrichtung | AP3 | offen | | |
 | M1d | Ungeladene Bereiche sind **keine Luft**: Höhenfeld ersetzt sie (`surface_height` auch ungeladen) | AP3 | offen | | |
 | M2 | Generator-Pipeline je Chunk, deterministisch aus Startwert, Generatorversion, Region, Chunk: Höhe → Biome → Gewässer (Seen, Bäche) → Startvegetation → Startgebiet; Generatorversion gespeichert, alte Regionen nie unbemerkt neu | AP2 | offen | | |
@@ -95,7 +97,7 @@ Status: offen / teilweise / erledigt / blockiert (Fn) / nicht verifiziert – Te
 |---|---|---|---|---|
 | W3 | §3 „20-mal größer“: Fläche, nicht Seiten × 20; Höhe separat; Startpopulation 50 | AP4 | offen | |
 | W4 | §4 Blockgröße 0,25 m prüfen, Vergleich mit 0,50 m, Engpass dokumentieren, feineres Profil ggf. experimentell; Auflösung je Welt fest | AP11 | offen | |
-| W5 | §5 Weltarchitektur: keine Node und kein Starrkörper je Block, nur sichtbare Flächen, nur geänderte Chunks + Nachbarn neu, Aufträge begrenzt und priorisiert, homogene Bereiche kompakt, Laden nach Bedarf, ungeladen ≠ Luft, Engpass vor nativen Erweiterungen messen | AP1, AP3 | offen | |
+| W5 | §5 Weltarchitektur: keine Node und kein Starrkörper je Block, nur sichtbare Flächen, nur geänderte Chunks + Nachbarn neu, Aufträge begrenzt und priorisiert, homogene Bereiche kompakt, Laden nach Bedarf, ungeladen ≠ Luft, Engpass vor nativen Erweiterungen messen | AP1, AP3 | teilweise | AP1: homogene Bereiche kompakt, Engpass gemessen (`world_expansion.md` 8); Rest AP3 |
 | W12 | §12 (vorbereitend): Wegfindung nach Körperabmessungen (Breite, Kopffreiheit, Stufenhöhe, Steigung); keine weltweite Neuberechnung je Block | AP6 | offen | Terrainänderungen durch Abbau: 1.4 |
 | W13 | §13: Darstellung, geladene Geometrie, aktive Physik und gespeicherter Zustand getrennt; nichts verschwindet; vereinfachte Fernsimulation dokumentiert; Wesen kennen nicht die ganze Karte | AP8, AP9 | offen | |
 | W15 | §15: neue Welten speichern Größe, Auflösung, Startwert, Generatorversion, Änderungen; alte Welten behalten Größe; keine automatische Skalierung; Erweiterung nur ausdrücklich; Chunkgrenzen und entfernte Regionen testen | AP2, AP5 | offen | |
@@ -133,9 +135,9 @@ Jedes AP endet mit: neuen Tests für das Neue, vollständigem Testlauf auf 4.7.2
 | AP | Inhalt | Voraussetzung | Status | Lauf / Commit |
 |---|---|---|---|---|
 | AP0 | **Ausgangsbasis:** Bestandsprüfung am Code (Abschnitt 1 ergänzen); Prüflinge Format 6 aus unverändertem Code (Q1: `make_save_fixture.gd`, `make_workshop_fixture.gd`, `make_work_chain_fixture.gd` → `tests/fixtures/save_v6_alpha11*.json`) mit Lade-Test; Prüfsummen `state_hash.gd` spiel/werkstatt/kette (Q2) → Abschnitt 5; `benchmark_world.gd` (Q3) | – | **erledigt** (03.12.2026) | Chat-Sitzung, Commit „AP0 – Prüflinge Format 6 …“; vollständiger Lauf 4.7.2: **578/578** (475,5 s), davon 14 neu |
-| AP1 | **Chunk-Speicher:** Chunkgröße messen (16³/32³), kompakter Speicher (homogen, Palette + Bits oder Lauflängen) hinter der bestehenden Zelldaten-Schnittstelle; `WorldAccess` unverändert; Speicher- und Zugriffszeit gemessen; „Lichtung“ bitgleich | AP0 | offen | |
+| AP1 | **Chunk-Speicher:** Chunkgröße messen (16³/32³), kompakter Speicher (homogen, Palette + Bits oder Lauflängen) hinter der bestehenden Zelldaten-Schnittstelle; `WorldAccess` unverändert; Speicher- und Zugriffszeit gemessen; „Lichtung“ bitgleich | AP0 | **erledigt** (03.12.2026) | lauf-20261203T2102Z-13059; Speicher-Chunks 16³ (E5), 19 neue Prüfungen, Prüfsummen „Lichtung“ identisch, Vermessung unverändert (Takt Ø 2,29 ms); vollständiger Lauf 4.7.2: **597/597** (458,0 s) |
 | AP2 | **Generator `landschaft_v1`:** Pipeline je Chunk (Höhe als Rauschen mit Höhenzügen und Tälern → Biome nach Höhe, Feuchte und Vorlagenanteilen → Seen und Bäche → Startvegetation aus vorhandenen Pflanzen → Startgebiet); deterministisch und unabhängig von der Ladereihenfolge (A8); Generatorversion im Spielstand; Biome aus den importierten Excel-Definitionen (XB) | AP1 | offen | |
-| AP3 | **Streaming:** Interessenpunkte (Kamera, aktive Akteure), Laden/Entladen mit Vorladen, Höhenfeld für ungeladene Bereiche (M1d), Generierung und Netze im `WorkerThreadPool`, Übergabe im Hauptthread mit Budget, Priorität nah/sichtbar; Tests A3, A9, A10 | AP1, AP2 | offen | |
+| AP3 | **Streaming:** Größe der Darstellungs-Chunks messen (M1a, heute 16 × 32 × 16); Interessenpunkte (Kamera, aktive Akteure), Laden/Entladen mit Vorladen, Höhenfeld für ungeladene Bereiche (M1d), Generierung und Netze im `WorkerThreadPool`, Übergabe im Hauptthread mit Budget, Priorität nah/sichtbar; Tests A3, A9, A10 | AP1, AP2 | offen | |
 | AP4 | **Kartenvorlagen:** Standardkarte (M3, A1, A2), „Waldtal“, „Seenland“, „Hügelland“ (M10a, E4), Messvorlagen „Tal 256 m“ und „experimentell 512 m“ (M4, nicht als Standard), Neues-Spiel-Dialog mit Größe und Vorschau | AP2, AP3 | offen | |
 | AP5 | **Spielstand:** nur geänderte Chunks, Ordner je Region/Chunk oder begründete Alternative (Ü3), alte Welten behalten Größe und Generator, ausdrückliche Erweiterung mit Sicherung, Migration mit den Prüflingen aus AP0; Tests A4, A5 | AP3 | offen | |
 | AP6 | **Navigation hierarchisch:** Chunk-Graph mit Portalen, lokales A*, Körpergrößenklassen, Wegkosten Steigung/Wasser, nur betroffene Chunks neu; Messung quer über die Standardkarte | AP3 | offen | |
@@ -145,6 +147,11 @@ Jedes AP endet mit: neuen Tests für das Neue, vollständigem Testlauf auf 4.7.2
 | AP10 | **Oberfläche und Fernsicht:** Übersichtskarte (M10b, E4), Anzeigen W16, Fern-Darstellung (M6c), Entwicklermodus getrennt; Bildschirmfotos mit `xvfb-run` wie HANDOVER 7 | AP3, AP4 | offen | |
 | AP11 | **Messszene und Blockgrößenvergleich:** Messszene + Bericht (M12), 0,50 m gegen 0,25 m (M5, W4, W17), Messvorlagen 256/512 m (M4), Entscheidung in `world_expansion.md`; Bildzeiten: Test beim Nutzer | AP3, AP4 | offen | |
 | AP12 | **Abnahme und Lieferung:** 10-Minuten-Lauf 50 Wesen auf der großen Karte (A6, A11), alle Abnahme-Punkte, Q4–Q9, Lieferung nach `docs/AUTOLAUF.md` Abschnitt 5; danach **Dauerlauf beenden (D10)**: `AUTOLAUF_STOPP` auf `main`, geplante Aufgabe pausieren, kein Plan 1.3; offene Punkte in Abschnitt 6 | alle | offen | |
+
+### Hinweise aus AP1 für die nächsten Pakete
+- **AP2/AP3:** `VoxelData` kann je Speicher-Chunk (16³) homogen, dicht oder kompakt sein: `chunk_index`, `chunk_coord_of`, `pack_chunk`/`unpack_chunk`, `compact()`, `memory_stats()`, `duplicate_data()`, `copy_box`, `row`. Ein Generator je Chunk (AP2) kann direkt in einen Speicher-Chunk schreiben; Entladen (AP3) = `pack_chunk` + Pool-Abschnitt freigeben (`_release`, heute intern). Ein „ungeladen“-Zustand je Chunk fehlt noch (M1d: nie Luft).
+- **AP5:** Speichern vergleicht noch das ganze dichte Feld (`RegionStore.deltas` über `to_dense()`, `LifeSimulation.base_cells` dicht). Für die große Welt besser je Speicher-Chunk gegen die Generatorausgabe vergleichen.
+- `VoxelData.cells` ist nur noch ein Verträglichkeitszugang (HANDOVER 9).
 
 ### Hinweise aus AP0 für die nächsten Pakete
 - **AP1:** `VoxelData.cells` (dichtes Feld) wird außerhalb von `VoxelData` an vier Stellen direkt benutzt (Abschnitt 1, Zeile „Zellspeicher“). Wer den Speicher kompakt macht, braucht für diese Stellen eine Ersatzschnittstelle (z. B. Chunk kopieren, Deltas je Chunk, Prüfsumme). `hash_sha256()` muss für „Lichtung“ denselben Wert liefern (`b54f34964bfa264b…`, Grundlage von E3 und den Spielständen). Die Prüfsumme läuft deshalb weiter über die Zellen in der bisherigen Reihenfolge, auch wenn sie anders gespeichert sind.

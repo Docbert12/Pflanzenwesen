@@ -11,7 +11,7 @@
 | Größe | Quelle der Wahrheit | Darstellung | Kollision |
 |---|---|---|---|
 | Laborproben: Masse, Energie | `PhysicalObject` | `PhysicalBody` (Würfel/Schmelze) | Godot-RigidBody |
-| Terrain | `VoxelData` (Byte je Zelle) | `VoxelChunk` (ein Netz je Chunk) | `ChunkCollision` (konkave Form aus denselben Dreiecken) |
+| Terrain | `VoxelData` (Byte je Zelle; seit Alpha 1.2 in Speicher-Chunks 16³: homogen oder dicht, kompakt als Lauflängen) | `VoxelChunk` (ein Netz je Chunk) | `ChunkCollision` (konkave Form aus denselben Dreiecken) |
 | Wasser | `WaterSystem` (m³ je Spalte) | Wassernetz in `VoxelWorld` | keine |
 | Bruchstücke | `PhysicalObject` je Material + entfernte Terrainzellen | Netz aus dem Teilgitter | konvexe Hülle (Näherung) |
 | Lebensbaum, Pflanzen | `VoxelModel` + `PhysicalObject` je Material | ein Netz je Objekt | konkav aus Holzflächen (Baum), Busch/Pilz konkav, Gras/Farn keine |

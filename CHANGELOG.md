@@ -1,5 +1,12 @@
 # Changelog
 
+## Alpha 1.2 – Große Welt I (in Arbeit auf `wip/alpha-1.2`, noch nicht geliefert)
+Arbeitspakete und Nachweise: `docs/plan_alpha_1_2.md`. Wird bei der Lieferung zum Abschnitt „Alpha 1.2 – Große Welt I: Chunk-Streaming, große Karte, Biome“.
+- **AP0:** Prüflinge Format 6 aus unverändertem Alpha-1.1-Code (`tests/fixtures/save_v6_alpha11*.json`), Ladeprüfung `TestWorldLarge._t01_fixtures_v6`.
+- **AP1 – Neu:** Speicher-Chunks in `VoxelData` (16³; homogen ohne Zellfeld oder dicht im Pool; kompakte Form homogen/Lauflängen: `pack_chunk`/`unpack_chunk`), dazu `row`, `copy_box`, `to_dense`, `from_dense`, `compact`, `memory_stats`, `duplicate_data`; Messwerkzeug `tools/measure_chunk_store.gd`; Tests `TestWorldLarge._t02_chunk_store`, `_t03_chunk_store_lichtung`.
+- **AP1 – Geändert:** `VoxelData.cells` ist kein gespeichertes Feld mehr, sondern ein Verträglichkeitszugang (Lesen = dichte Kopie, Schreiben = ganzen Inhalt ersetzen); Grund: kompakte Ablage für die große Welt. `VoxelChunk.rebuild` holt den Quader mit `copy_box`, `RegionStore` und `LifeSimulation` benutzen `to_dense`/`from_dense`, `WorldGenerator` fasst am Ende homogene Chunks zusammen. Gelände, Prüfsummen und Verhalten von „Lichtung“ unverändert (E3). Keine Tests geändert.
+- **Entfernt:** nichts.
+
 ## Dauerlauf und Plan Alpha 1.2 (keine neue Version, Stand Alpha 1.1)
 Entscheidungen D8, D9 und D10 des Nutzers vom 03.12.2026 (Wortlaut: `docs/ROADMAP_ALPHA.md` Abschnitt 1). Zielversion des Dauerlaufs ist Alpha 1.2; danach hält er an (D10).
 - **Neu:**
