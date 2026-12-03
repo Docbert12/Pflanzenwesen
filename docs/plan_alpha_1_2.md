@@ -132,7 +132,7 @@ Jedes AP endet mit: neuen Tests für das Neue, vollständigem Testlauf auf 4.7.2
 
 | AP | Inhalt | Voraussetzung | Status | Lauf / Commit |
 |---|---|---|---|---|
-| AP0 | **Ausgangsbasis:** Bestandsprüfung am Code (Abschnitt 1 ergänzen); Prüflinge Format 6 aus unverändertem Code (Q1: `make_save_fixture.gd`, `make_workshop_fixture.gd`, `make_work_chain_fixture.gd` → `tests/fixtures/save_v6_alpha11*.json`) mit Lade-Test; Prüfsummen `state_hash.gd` spiel/werkstatt/kette (Q2) → Abschnitt 5; `benchmark_world.gd` (Q3) | – | offen | |
+| AP0 | **Ausgangsbasis:** Bestandsprüfung am Code (Abschnitt 1 ergänzen); Prüflinge Format 6 aus unverändertem Code (Q1: `make_save_fixture.gd`, `make_workshop_fixture.gd`, `make_work_chain_fixture.gd` → `tests/fixtures/save_v6_alpha11*.json`) mit Lade-Test; Prüfsummen `state_hash.gd` spiel/werkstatt/kette (Q2) → Abschnitt 5; `benchmark_world.gd` (Q3) | – | **erledigt** (03.12.2026) | Chat-Sitzung, Commit „AP0 – Prüflinge Format 6 …“; vollständiger Lauf 4.7.2: **578/578** (475,5 s), davon 14 neu |
 | AP1 | **Chunk-Speicher:** Chunkgröße messen (16³/32³), kompakter Speicher (homogen, Palette + Bits oder Lauflängen) hinter der bestehenden Zelldaten-Schnittstelle; `WorldAccess` unverändert; Speicher- und Zugriffszeit gemessen; „Lichtung“ bitgleich | AP0 | offen | |
 | AP2 | **Generator `landschaft_v1`:** Pipeline je Chunk (Höhe als Rauschen mit Höhenzügen und Tälern → Biome nach Höhe, Feuchte und Vorlagenanteilen → Seen und Bäche → Startvegetation aus vorhandenen Pflanzen → Startgebiet); deterministisch und unabhängig von der Ladereihenfolge (A8); Generatorversion im Spielstand; Biome aus den importierten Excel-Definitionen (XB) | AP1 | offen | |
 | AP3 | **Streaming:** Interessenpunkte (Kamera, aktive Akteure), Laden/Entladen mit Vorladen, Höhenfeld für ungeladene Bereiche (M1d), Generierung und Netze im `WorkerThreadPool`, Übergabe im Hauptthread mit Budget, Priorität nah/sichtbar; Tests A3, A9, A10 | AP1, AP2 | offen | |
@@ -145,6 +145,11 @@ Jedes AP endet mit: neuen Tests für das Neue, vollständigem Testlauf auf 4.7.2
 | AP10 | **Oberfläche und Fernsicht:** Übersichtskarte (M10b, E4), Anzeigen W16, Fern-Darstellung (M6c), Entwicklermodus getrennt; Bildschirmfotos mit `xvfb-run` wie HANDOVER 7 | AP3, AP4 | offen | |
 | AP11 | **Messszene und Blockgrößenvergleich:** Messszene + Bericht (M12), 0,50 m gegen 0,25 m (M5, W4, W17), Messvorlagen 256/512 m (M4), Entscheidung in `world_expansion.md`; Bildzeiten: Test beim Nutzer | AP3, AP4 | offen | |
 | AP12 | **Abnahme und Lieferung:** 10-Minuten-Lauf 50 Wesen auf der großen Karte (A6, A11), alle Abnahme-Punkte, Q4–Q9, Lieferung nach `docs/AUTOLAUF.md` Abschnitt 5; danach **Dauerlauf beenden (D10)**: `AUTOLAUF_STOPP` auf `main`, geplante Aufgabe pausieren, kein Plan 1.3; offene Punkte in Abschnitt 6 | alle | offen | |
+
+### Hinweise aus AP0 für die nächsten Pakete
+- **AP1:** `VoxelData.cells` (dichtes Feld) wird außerhalb von `VoxelData` an vier Stellen direkt benutzt (Abschnitt 1, Zeile „Zellspeicher“). Wer den Speicher kompakt macht, braucht für diese Stellen eine Ersatzschnittstelle (z. B. Chunk kopieren, Deltas je Chunk, Prüfsumme). `hash_sha256()` muss für „Lichtung“ denselben Wert liefern (`b54f34964bfa264b…`, Grundlage von E3 und den Spielständen). Die Prüfsumme läuft deshalb weiter über die Zellen in der bisherigen Reihenfolge, auch wenn sie anders gespeichert sind.
+- **AP2:** `WorldGenerator.generate` zieht die Pflanzenstandorte aus einem einzigen Zufallsstrom über die ganze Karte. Für `landschaft_v1` braucht jeder Chunk einen eigenen Strom (z. B. aus Startwert, Generatorversion und Chunkkoordinate), sonst hängt der Inhalt von der Ladereihenfolge ab (A8).
+- **Testlauf-Dauer:** vollständig etwa 8 Minuten je Godot-Version (03.12.2026: 4.7.2 459,5 s, 4.5 454,0 s). Neue Tests von 1.2 stehen in `tests/test_world_large.gd`; einzeln: `godot --headless --path . -s res://tools/run_world_tests.gd -- --only=_t01`.
 
 ## 5. Vergleichsläufe „Lichtung“ (E3)
 `tools/state_hash.gd`, je 120 s, Startwert 12345, Godot 4.7.2. Alpha-1.1-Werte aus `docs/plan_alpha_1_1.md` Abschnitt 4.
