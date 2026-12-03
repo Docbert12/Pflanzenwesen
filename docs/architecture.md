@@ -76,6 +76,8 @@ Alle Physiktests aus Prompt 1 bestehen weiterhin.
 ## Voxelwelt
 ```
 data/config/world.json + voxel_palette.json ─► WorldGenerator (Startwert) ─► VoxelData + Wasser + Pflanzenorte
+   (seit Alpha 1.2: Vorlage mit "generator": "landschaft_v1" ─► LandscapeGenerator – Höhe → Biome → Seen/Bäche →
+    Startvegetation je Chunk, Startgebiet vorab; reihenfolgeunabhängig; docs/world_expansion.md Abschnitt 9)
 VoxelWorld.set_voxel(cell, typ)
    ├─ VoxelData ändern
    ├─ betroffenen Chunk + Nachbarchunks an Grenzen als „dirty“ markieren
