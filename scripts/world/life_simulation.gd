@@ -128,7 +128,7 @@ func build_world(world_seed: int, map_id: String = "") -> bool:
 	world.apply_map_cfg(mcfg)
 	ctx.rng_streams.reset(world_seed)
 	world.generate(world_seed)
-	base_cells = world.data.cells.duplicate()
+	base_cells = world.data.to_dense()
 	base_hash = world.data.hash_sha256()
 	for c in objects_root.get_children():
 		c.queue_free()

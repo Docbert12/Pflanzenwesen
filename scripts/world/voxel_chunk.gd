@@ -28,17 +28,10 @@ func setup(coord: Vector3i, p_dims: Vector3i) -> void:
 
 ## Baut Netz und Kollision aus den Daten neu auf.
 func rebuild(data: VoxelData, palette: VoxelPalette) -> void:
-	var local := PackedByteArray()
-	local.resize(dims.x * dims.y * dims.z)
 	var ox := origin_cell.x
 	var oy := origin_cell.y
 	var oz := origin_cell.z
-	for z in dims.z:
-		for y in dims.y:
-			var src := ox + data.size.x * ((oy + y) + data.size.y * (oz + z))
-			var dst := dims.x * (y + dims.y * z)
-			for x in dims.x:
-				local[dst + x] = data.cells[src + x]
+	var local := data.copy_box(origin_cell, dims)   # Alpha 1.2: aus den Speicher-Chunks
 	var outside := func(x: int, y: int, z: int) -> int:
 		return data.get_cell(ox + x, oy + y, oz + z)
 	var cs := data.cell_size

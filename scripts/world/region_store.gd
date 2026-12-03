@@ -113,7 +113,7 @@ static func deltas_from_global(diff: Array, size: Vector3i, cd: Vector3i) -> Dic
 
 static func save(life) -> Dictionary:
 	var w: VoxelWorld = life.world
-	var dl := deltas(life.base_cells, w.data.cells, w.data.size, w.chunk_dims)
+	var dl := deltas(life.base_cells, w.data.to_dense(), w.data.size, w.chunk_dims)
 	return {"v": SECTION_VERSION, "map_id": life.map.id, "map_sha256": life.map.sha256, "seed": w.world_seed,
 		"generator": life.map.generator, "generator_version": life.map.generator_version,
 		"cell_size_m": w.data.cell_size, "size": [w.data.size.x, w.data.size.y, w.data.size.z],
@@ -153,10 +153,10 @@ static func load_into(life, r: Dictionary) -> Dictionary:
 	var cd := Vector3i(int(cs[0]), int(cs[1]), int(cs[2])) if cs.size() == 3 else w.chunk_dims
 	var chunks: Dictionary = r.get("chunks", {})
 	if not chunks.is_empty():
-		var ar := apply_deltas(w.data.cells, chunks, w.data.size, cd)
+		var ar := apply_deltas(w.data.to_dense(), chunks, w.data.size, cd)
 		if not ar["ok"]:
 			return {"ok": false, "code": "invalid", "message": ar["message"]}
-		w.data.cells = ar["cells"]
+		w.data.from_dense(ar["cells"])
 		w.mark_all_dirty()
 		w.flush_rebuilds()
 		life.ctx.nav.setup(w, life.ctx.cfg, life.footprint)

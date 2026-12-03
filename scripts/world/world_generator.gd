@@ -109,4 +109,5 @@ static func generate(cfg: Dictionary, palette: VoxelPalette, seed: int) -> Dicti
 		elif r < 0.75:
 			kind = "fern"
 		spots.append({"cell": Vector3i(x, h, z), "kind": kind, "seed": rng.randi()})
+	data.compact()   # Alpha 1.2: homogene Speicher-Chunks zusammenfassen (ändert keine Zelle)
 	return {"data": data, "water": water, "tree_cell": tree_cell, "plant_spots": spots, "seed": seed, "heights": heights}
