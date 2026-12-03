@@ -1,5 +1,17 @@
 # Changelog
 
+## Dauerlauf und Plan Alpha 1.2 (keine neue Version, Stand Alpha 1.1)
+Entscheidungen D8 und D9 des Nutzers vom 03.12.2026 (Wortlaut: `docs/ROADMAP_ALPHA.md` Abschnitt 1).
+- **Neu:**
+  - `docs/AUTOLAUF.md` – Dauerlauf: Eine geplante Aufgabe startet stündlich einen Lauf; ein Arbeitspaket je Lauf auf `wip/alpha-1.N`; Lieferbedingungen für die automatische Übernahme nach `main` und `version/alpha-1.N`; verbindliche Versionsnamen 1.2–1.21; wann ein Lauf fragt; was ein Lauf nie tut.
+  - `tools/autolauf_sperre.sh` – Sperre über den dauerhaften Zweig `autolauf/sperre` (Zustand im Betreff der Spitze, nur Fast-Forward-Pushes, weil Löschen und Force-Push in der Arbeitsumgebung gesperrt sind). Getestet am 03.12.2026: Ein zweiter Lauf wird abgewiesen, eine fremde Sperre wird nicht freigegeben, eine abgelaufene Sperre wird übernommen.
+  - `tools/autolauf_einrichten.sh` – Godot 4.7.2 (`godot`) und 4.5 (`godot45`) für einen Lauf laden und verlinken.
+  - `docs/plan_alpha_1_2.md` – Bestandsprüfung, Entscheidungen E1–E4, Aufgabenliste mit Nachweis (Muss 1–12, Abnahme, Weltarchitektur-Abschnitte, übernommene Punkte aus 1.1), Arbeitspakete AP0–AP12.
+  - `docs/autolauf_protokoll.md` (Verlauf der Läufe), `docs/autolauf_fragen.md` (Fragen an den Nutzer).
+- **Geändert (Doku):** Roadmap (D8, D9, Zeile „Dauerlauf“ in Abschnitt 4, Status 1.2 „in Arbeit“, Commit-Nummer 1.1, Änderungsprotokoll); HANDOVER (Stand, Commit-Nummer `33c0765` für alpha-1.1, Dauerlauf, Werkzeuge, Stolperfallen „Git in der Arbeitsumgebung“, offene Punkte); `CLAUDE.md` (Dauerlauf, Sperre prüfen); README (nannte noch „Alpha 1.1“ als nächste Version); Köpfe von `docs/architecture.md` und `docs/implementation_status.md` (standen noch auf 0.6.0 bzw. 0.6.1); `docs/leitlinie.md` (Vermerk: Alpha 1.1 ändert die Leitlinie nicht). Am Spiel (Code, Daten, Szenen, Speicherformat) ist nichts geändert.
+- **Ausgangsbasis vor Alpha 1.2 (03.12.2026, unveränderter Stand Alpha 1.1):** Godot 4.7.2 564/564 (459,5 s), Godot 4.5 564/564 (454,0 s), Szenenstarts 8/8, Python-Tests 39/39.
+- **Entfernt:** nichts.
+
 ## Alpha 1.1 – Fundament: modulare Architektur, Kartenvorlagen, Speicherformat 6
 Auftrag: `docs/ROADMAP_ALPHA.md` Abschnitt 6 (Alpha 1.1). Plan, Entscheidungen und **Aufgabenliste mit Nachweis**: `docs/plan_alpha_1_1.md`. Keine neuen Spielinhalte; das Verhalten ist gegenüber v0.6.1 **bitgleich** (Zustandsprüfsummen nach 120 s in Spiel, Testwerkstatt und Testszene Werkzeugkette identisch).
 - **Neu – Module:** `SimModule` und `ModuleRegistry` (`scripts/core/`). Die vorhandenen Systeme sind als 16 Module angemeldet (`scripts/modules/`); die Taktreihenfolge ergibt sich aus Abhängigkeiten und entspricht der bisherigen. Zeitmessung je Modul, Messwerte, Prüfung und Speicherabschnitt je Modul. Akteur-Module laufen je Wesen nacheinander (Körper → Wahrnehmung → Entscheidung).

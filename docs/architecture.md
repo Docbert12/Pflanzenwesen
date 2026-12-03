@@ -1,4 +1,4 @@
-# Architektur (Stand 0.6.0-prototype)
+# Architektur (Stand Alpha 1.1; Grundaufbau seit 0.6.0-prototype)
 
 > **Zielarchitektur ab Alpha 1.1** (Modulvertrag, Weltkarte → Region → Chunk, Streaming, Simulationszonen, Speicherformat 6): `docs/ROADMAP_ALPHA.md` Abschnitt 8. Dieses Dokument beschreibt den Ist-Stand und wird mit jeder Alpha-Version nachgezogen.
 

@@ -1,4 +1,4 @@
-# Implementierungsstand (0.6.1-prototype – Prompt 1 bis 6B)
+# Implementierungsstand (Alpha 1.1; darunter 0.6.1-prototype – Prompt 1 bis 6B)
 
 Statuswerte: **fertig + getestet** · **fertig, Sichtprüfung** · **teilweise** · **nicht implementiert (bewusst)**
 

@@ -1,6 +1,6 @@
 # Roadmap Alpha 1.x – Pflanzenwesen
 
-**Stand:** 28.11.2026 · Ausgangsversion **v0.6.1** (Prompt 6B) · geliefert **Alpha 1.1** · nächste Version **Alpha 1.2**
+**Stand:** 03.12.2026 · Ausgangsversion **v0.6.1** (Prompt 6B) · geliefert **Alpha 1.1** · in Arbeit **Alpha 1.2** im Dauerlauf (`docs/AUTOLAUF.md`, D8)
 **Status:** verbindlicher Plan; Reihenfolge und Zuschnitt dürfen sich nur mit Begründung ändern (Änderungsprotokoll am Ende).
 
 Dieses Dokument ist zusammen mit `docs/HANDOVER.md` das Gedächtnis des Projekts für alle weiteren Versionen. Wer an Pflanzenwesen weiterarbeitet, liest **zuerst HANDOVER, dann dieses Dokument**, dann den Abschnitt der anstehenden Version und die dort genannten Prompt-Texte. Kein Wissen darf nur im Chat stehen. Was hier fehlt, gilt als nicht beschlossen.
@@ -50,6 +50,8 @@ Wortlaut (Chat, 25.11.2026, 13:57) und Auslegung:
 | D5 | „wir gehen jetzt in Alpha 1.1 … 1.16 … und so weiter“ | neues Versionsschema (Abschnitt 4) |
 | D6 | „hinterlege eine detaillierte ausführliche Datei auf GitHub, damit keine Infos verloren gehen“ | dieses Dokument; Verweise in `CLAUDE.md` und `docs/HANDOVER.md` |
 | D7 | (28.11.2026) „ich will nicht nach jeder Version [einen neuen Chat] … wenn wir alle 3 Versionen einen neuen bauen“ | **neuer Chat etwa alle 3 Versionen** (Gruppen in Abschnitt 4); innerhalb eines Chats werden mehrere Versionen nacheinander geliefert. Damit trotz Kürzungen nichts verloren geht, führt jede Version eine **Aufgabenliste mit Nachweis** (Abschnitt 4). |
+| D8 | (03.12.2026, Chat) Frage „Darf die Nacht eine fertige Version (alle Tests grün) selbst nach main übernehmen und den Versionszweig anlegen?“ – „Ja, automatisch“. Zur Startzeit: „dann wenn sie muss ich würde dich durchlaufen lassen“. Zum Einrichten: „Ja, alles jetzt“. | **Dauerlauf** nach `docs/AUTOLAUF.md`: Eine geplante Aufgabe startet stündlich einen Lauf; eine Sperre (`autolauf/sperre`) lässt immer nur einen Lauf arbeiten; ein Arbeitspaket je Lauf auf `wip/alpha-1.N`; eine fertige Version geht **automatisch** nach `main` und `version/alpha-1.N`, wenn die Lieferbedingungen (AUTOLAUF Abschnitt 5) erfüllt sind. D7 gilt weiter für Arbeit im Chat. Fragen, die nur der Nutzer entscheiden kann, sammelt `docs/autolauf_fragen.md`. |
+| D9 | (03.12.2026, 20:49) „bereite alles vor erweitere die dateien mach das spiel noch cooler schreib alles auf git mach update 1.2 und sag mir danach bescheid“ | Alpha 1.2 beginnt sofort (im Chat, danach im Dauerlauf); Benachrichtigung des Nutzers über die geplante Aufgabe. **„Noch cooler“:** In jeder Version hat das sichtbare, spielbare Erlebnis innerhalb ihres Zuschnitts Vorrang (für 1.2: Plan E4 – sichtbar verschiedene Landschaften, Übersichtskarte, Vorschau im Neues-Spiel-Dialog). Inhalte späterer Versionen werden nicht ohne Rückfrage vorgezogen. |
 
 ## 2. Verbindliche Leitprinzipien
 Diese Regeln gelten für jede Alpha-Version. Sie stammen aus den Prompts 1–13, dem HANDOVER und den Entscheidungen des Nutzers.
@@ -101,6 +103,7 @@ Leitlinie (`design/Leitlinie_Steinzeit_bis_Zukunft.xlsx`, `docs/leitlinie.md`): 
 | CHANGELOG | Abschnitt `## Alpha 1.N – Titel` mit Neu / Geändert / Entfernt (begründet) |
 | Detailplanung | zu Beginn jeder Version `docs/plan_alpha_1_N.md`: Bestandsprüfung aus Code und Tests, Zuschnitt, Entscheidungen, Fortschritt. Vorbild: `docs/plan_prompt_06b.md` |
 | Arbeitszweig | bei mehrtägiger Arbeit `wip/alpha-1.N` mit Zwischenständen; abgeschlossen wird auf `main` |
+| Dauerlauf | seit 03.12.2026 (D8): Läufe ohne Chat nach `docs/AUTOLAUF.md`, ein Arbeitspaket je Lauf, automatische Lieferung bei erfüllten Lieferbedingungen |
 | Neuer Chat | **etwa alle 3 Versionen** (D7, Gruppen unten). Der Nutzer schreibt „Pflanzenwesen, Repository Docbert12/Pflanzenwesen, weiter mit Alpha 1.N“. Dann: Repository anbinden, klonen, HANDOVER und dieses Dokument lesen, die Prompt-Abschnitte der Version lesen, offene Punkte aus `docs/plan_alpha_1_<N-1>.md` übernehmen. |
 | Windows-Build | ab Alpha 1.1 versucht (Exportprofil); falls Exportvorlagen in der Arbeitsumgebung nicht ladbar sind: Blocker dokumentieren, der Nutzer exportiert im Editor |
 
@@ -963,8 +966,8 @@ Die Schleife ist eine **Option im einzigen Entscheider** (`DecisionSystem`), kei
 
 | Version | Status | Datum | Commit | Bemerkung |
 |---|---|---|---|---|
-| 1.1 | **geliefert** | 28.11.2026 | siehe HANDOVER 1a | 564/564 Tests auf 4.7.2 und 4.5; Verhalten bitgleich zu v0.6.1; offen → 1.2: Bildzeiten auf Grafikkarte, Wasser als Modul, Spielstand als Ordner, Windows-Build unter Windows prüfen (`docs/plan_alpha_1_1.md` Abschnitt 5) |
-| 1.2 | geplant | – | – | – |
+| 1.1 | **geliefert** | 28.11.2026 | 33c0765 | 564/564 Tests auf 4.7.2 und 4.5; Verhalten bitgleich zu v0.6.1; offen → 1.2: Bildzeiten auf Grafikkarte, Wasser als Modul, Spielstand als Ordner, Windows-Build unter Windows prüfen (`docs/plan_alpha_1_1.md` Abschnitt 5) |
+| 1.2 | **in Arbeit** (Dauerlauf seit 03.12.2026) | – | – | Plan `docs/plan_alpha_1_2.md` (AP0–AP12), Arbeitszweig `wip/alpha-1.2` |
 | 1.3 | geplant | – | – | – |
 | 1.4 | geplant | – | – | – |
 | 1.5 | geplant | – | – | – |
@@ -1022,3 +1025,4 @@ Diese Punkte hat Claude nach D1 entschieden. Sie sind keine offenen Fragen; der 
 | 28.11.2026 | Neuer Chat etwa alle 3 Versionen (Gruppen in Abschnitt 4); Pflicht-Aufgabenliste mit Nachweis je Version | Entscheidung D7 des Nutzers; Schutz gegen Verlust bei automatischer Kürzung |
 | 28.11.2026 | **Alpha 1.1 geliefert.** Abweichungen vom Entwurf: (a) Modulvertrag um `actor_tick` und Akteur-Gruppen erweitert (8.3 nannte nur `tick`); (b) Spielstand Format 6 als **eine** Datei mit `meta`/`modules`/`regions` statt Ordner (8.8) – Ordner folgt mit gestreamten Chunks in 1.2; (c) Wasser bleibt in der Welt-Schicht, noch kein eigenes Modul – folgt in 1.2; (d) vorhandene Zufallsströme unverändert, Ströme je Modul gelten für neue Module; (e) Definitionsprüfung kennt ausgelieferte Vorversionen (`SaveSchema.SHIPPED_DEFINITIONS`); (f) Bildzeiten nicht gemessen (keine Grafikkarte). | (a) Reihenfolge je Wesen muss erhalten bleiben; (b), (c) lohnen erst mit Streaming und hätten das Verhalten der Tests verändert; (d) bitgleicher Vergleich mit v0.6.1; (e) sonst wäre jeder Spielstand nach jeder Alpha-Version unladbar. Begründung im Einzelnen: `docs/plan_alpha_1_1.md` Abschnitt 2. |
 | 28.11.2026 | **Für Alpha 1.2 aus der Vermessung übernommen** (`docs/world_expansion.md` Abschnitt 4): Wasser nur über aktive Spalten rechnen (heute 2,5 ms je Schritt für 4.096 Spalten); Wegsuche hierarchisch, das feste Limit von 2.500 Knoten passt nur zur kleinen Karte (heute Ø 8,5 ms quer über die Karte); Netze und Kollision nach Bedarf und im Hintergrund (9,6 ms je Chunk). | Messwerte Alpha 1.1 |
+| 03.12.2026 | **Dauerlauf eingeführt:** `docs/AUTOLAUF.md` (Ablauf, Sperre, Lieferbedingungen, Versionsnamen), `docs/plan_alpha_1_2.md` mit Arbeitspaketen AP0–AP12, Status 1.2 „in Arbeit“. Reihenfolge und Zuschnitt der Versionen unverändert. | Entscheidungen D8 und D9 des Nutzers |

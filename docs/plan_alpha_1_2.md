@@ -1,0 +1,147 @@
+# Plan Alpha 1.2 – Große Welt I: Chunk-Streaming, große Karte, Biome
+
+**Auftrag:** `docs/ROADMAP_ALPHA.md` Abschnitt 6 „Alpha 1.2“ (Muss 1–12, Abnahme), Abschnitt 8.4–8.9 (Zielarchitektur); Zusatz Weltarchitektur (`design/prompts/prompt_zusatz_weltarchitektur_abbau_bauen.txt`) §3–5, §12 (vorbereitend), §13, §15–17; Excel-Biome (Wald, Wiese, Berg, Seeufer, Pilzwald); D3; Wunsch D9 („mach das Spiel noch cooler“).
+**Ziel:** Eine deutlich größere, gestreamte Welt mit sichtbar verschiedenen Landschaften. 50 Wesen laufen darauf flüssig, und nichts verschwindet außerhalb der Kamera. Die Karte „Lichtung“ (Generator `lichtung_v0`) bleibt verhaltensgleich zu Alpha 1.1.
+**Beginn:** 03.12.2026. **Umsetzung:** im Dauerlauf (`docs/AUTOLAUF.md`, D8), ein Arbeitspaket je Lauf; Arbeitszweig `wip/alpha-1.2`; Lieferung automatisch nach `main` und `version/alpha-1.2`, sobald die Lieferbedingungen erfüllt sind.
+
+**Nicht in 1.2** (Roadmap): Abbau und Bau (1.4), Jahreszeiten und Wetter (1.3), neue Lebewesen. Die Abbau-Teile der Weltarchitektur (§6–11, §14, Szenarien Grube/Tunnel/Wall) gehören zu 1.4.
+
+## 1. Bestandsprüfung
+Ausgangsstand ist **Alpha 1.1** (Commit `33c0765`, unverändert auf `main`).
+
+| Punkt | Befund | Quelle |
+|---|---|---|
+| Ausgangstests 4.7.2 | **564/564** (459,5 s), 03.12.2026, Arbeitsumgebung mit 2 Kernen | Lauf vor jeder Änderung |
+| Ausgangstests 4.5 | **564/564** (454,0 s), 03.12.2026 | Lauf vor jeder Änderung |
+| Szenenstarts, Python | 8/8 Szenen (`tools/scene_smoke.gd`), 39/39 Python-Tests, 03.12.2026 | dto. |
+| Karte „Lichtung“ | 64 × 32 × 64 Zellen à 0,50 m = 32 × 16 × 32 m (1.024 m²), dichtes Zellfeld 1 Byte je Zelle, 16 Chunks à 16 × 32 × 16 | `docs/world_expansion.md` Abschnitt 2 (Vermessung 1.1) |
+| Netz + Kollision | 9,6 ms je Chunk (8.192 Zellen); alle 16 Chunks 154 ms | `world_expansion.md` Abschnitt 3 |
+| Wasser | Spaltenmodell über **alle** 4.096 Spalten, 2,48 ms je Schritt, läuft in `VoxelWorld._physics_process` (nur Spielszene, nicht in Tests) | dto. |
+| Navigation | Spaltenraster, A* mit Knotenlimit 2.500, höchstens 4 Suchen je Takt; quer über die Karte Ø 8,5 ms | dto. |
+| Simulation | 50 Wesen Ø 2,95 ms je Takt; 89 % der Modulzeit in Handlungen, Wahrnehmung, Stoffwechsel (skaliert mit Wesen, nicht mit Fläche) | dto. |
+| Vorbereitet in 1.1 | Kartenvorlagen `data/maps/*.json` (Felder für Biome, Startgebiet, Generatorversion), `WorldAccess` als einziger Geländezugriff, Chunk-Deltas im Spielstand (`RegionStore`), Module mit Zonen-Parameter `tick(dt, zone)` (heute alles Zone A), Zufallsströme je Modul | `world_expansion.md` Abschnitt 5 |
+| Hochrechnung 20-fache Fläche ohne Umbau | 7,9 Mio. Zellen; Netze aller Chunks ≈ 9 s; Wasserschritt ≈ 50 ms; Knotenlimit reicht nicht | `world_expansion.md` Abschnitt 4 |
+| Prüflinge Format 6 | **fehlen** in `tests/fixtures/` (nur Format 1–5) → AP0 | Verzeichnis |
+
+AP0 prüft die Angaben aus der Vermessung am Code nach und ergänzt diese Tabelle (Dateien und Klassen von Zellspeicher, Mesher, Kollision, Wasser, Navigation, Region).
+
+## 2. Entscheidungen (mit Grund)
+| Nr | Entscheidung | Grund |
+|---|---|---|
+| E1 | **Neuer Generator als eigene ID** (`landschaft_v1`) neben `lichtung_v0`. Alte Welten behalten Generator, Größe und Zellgröße. | Weltarchitektur §15; HANDOVER Abschnitt 10. Die Karte „Lichtung“ bleibt so bitgleich überprüfbar. |
+| E2 | **Umsetzung im Dauerlauf** in Arbeitspaketen (Abschnitt 4). Jedes AP endet mit vollständigem Testlauf auf 4.7.2 und Push auf `wip/alpha-1.2`. | D8 vom 03.12.2026 |
+| E3 | **„Lichtung“ ist der Gleichheitsnachweis:** `tools/state_hash.gd` (spiel, werkstatt, kette; 120 s) muss nach jedem AP dieselben Prüfsummen liefern wie in AP0 gemessen. Weicht etwas bewusst ab (z. B. Wasser im Simulationspfad, AP7), wird die Abweichung begründet, neu vermessen und im Änderungsprotokoll der Roadmap vermerkt. | Roadmap-Risiko „Umbau bricht Verhalten“, Vorgehen wie in 1.1 |
+| E4 | **D9 („noch cooler“) innerhalb von 1.2:** Die Kartenvorlagen müssen sichtbar verschieden sein (Höhenzüge, Täler, Seen, Bäche, Waldränder, Lichtungen, Pilzwald im Schatten), die Übersichtskarte zeigt sie farbig, und der Neues-Spiel-Dialog zeigt Größe und eine kleine Vorschau. Keine Inhalte aus späteren Versionen. | Wunsch des Nutzers vom 03.12.2026; Zuschnitt der Roadmap bleibt verbindlich |
+
+Weitere Entscheidungen tragen die Läufe hier ein (E5, E6 …), jeweils mit Grund.
+
+## 3. Aufgabenliste mit Nachweis
+Status: offen / teilweise / erledigt / blockiert (Fn) / nicht verifiziert – Test beim Nutzer. „Erledigt“ nur mit Nachweis.
+
+### 3.1 Muss-Punkte (Roadmap Alpha 1.2)
+| Nr | Aufgabe | AP | Status | Nachweis | Bemerkung |
+|---|---|---|---|---|---|
+| M1a | Chunkgröße messen (Vorschlag 32 × 32 × 32 Zellen) und festlegen | AP1 | offen | | |
+| M1b | Kompakte Chunk-Speicherung: homogen, Palette + Bits oder Lauflängen | AP1 | offen | | |
+| M1c | Laden und Entladen nach Interessenpunkten (Kamera, aktive Akteure), Vorladen in Blickrichtung | AP3 | offen | | |
+| M1d | Ungeladene Bereiche sind **keine Luft**: Höhenfeld ersetzt sie (`surface_height` auch ungeladen) | AP3 | offen | | |
+| M2 | Generator-Pipeline je Chunk, deterministisch aus Startwert, Generatorversion, Region, Chunk: Höhe → Biome → Gewässer (Seen, Bäche) → Startvegetation → Startgebiet; Generatorversion gespeichert, alte Regionen nie unbemerkt neu | AP2 | offen | | |
+| M3 | Standardkarte mit etwa 20-facher Fläche: Seiten × √20 auf Chunkgrenzen gerundet (Vorschlag 144 × 144 m = 20,25-fach), Höhe etwa 48 m, Startpopulation 50 | AP4 | offen | | tatsächliche Fläche dokumentieren (WA §3) |
+| M4 | Größere Vorlagen zum Messen („Tal 256 m“, „experimentell 512 m“), tragfähige Obergrenze für 1.17 | AP4, AP11 | offen | | |
+| M5 | Blockgrößenvergleich 0,50 m gegen 0,25 m bei gleicher physischer Kartengröße: Bildzeit, Simulationszeit, Speicher, Mesh- und Kollisionsdauer; Entscheidung dokumentiert; feineres Profil sonst experimentell | AP11 | offen | | Bildzeit nur beim Nutzer |
+| M6a | Generierung und Netze im `WorkerThreadPool` | AP3 | offen | | |
+| M6b | Übergabe an Szenenbaum und Physik nur im Hauptthread mit Budget je Bild, priorisiert (sichtbar und nah zuerst) | AP3 | offen | | |
+| M6c | Fern-Darstellung (vereinfachte Netze oder Höhenfeld) bis zur Sichtweite; Kollision nur in geladenen Chunks | AP10 | offen | | |
+| M7 | Navigation hierarchisch: Chunk-Portale + lokales A*, nur betroffene Chunks neu, Körpergrößenklassen (klein, mittel, groß) vorbereitet, Wegkosten (Steigung, Wasser) | AP6 | offen | | |
+| M8a | Erkundungswissen: Wesen kennen nur gesehene oder mitgeteilte Orte und Gebiete; Gedächtnis um Orte und Gebiete erweitert; Wesen planen nur über Bekanntes | AP8 | offen | | |
+| M8b | Startgruppe beginnt in einem geeigneten zusammenhängenden Gebiet (WA §13) | AP8 | offen | | Startgebiet aus der Vorlage |
+| M9 | Simulationszonen A/B/C als Grundgerüst (Roadmap 8.6); außerhalb der Kamera gleiche Bilanz; Übergänge deterministisch | AP9 | offen | | |
+| M10a | Kartenvorlagen zur Wahl (Waldtal, Seenland, Hügelland) im Neues-Spiel-Dialog | AP4 | offen | | E4 |
+| M10b | Übersichtskarte für den Spieler (Spielerwissen, kein Wissen der Wesen) | AP10 | offen | | E4 |
+| M11 | Spielstand: nur geänderte Chunks; alte Welten bleiben in ihrer Größe; Erweiterung nur ausdrücklich, geprüft, mit Sicherung | AP5 | offen | | |
+| M12 | Leistungsprobe: Messszene + Bericht `user://benchmark_report.txt`; Ergebnisse in `docs/test_results.md` | AP11 | offen | | Messung auf GTX 1660 Ti / RTX 3080: Test beim Nutzer |
+
+### 3.2 Abnahme (Roadmap Alpha 1.2 und Weltarchitektur §17)
+| Nr | Prüfung | AP | Status | Nachweis |
+|---|---|---|---|---|
+| A1 | WA §17.1: Grundfläche der Standardkarte ≈ 20-fach (dokumentierte tatsächliche Fläche) | AP4 | offen | |
+| A2 | WA §17.2: Blockgröße und physische Weltgröße stimmen überein | AP4 | offen | |
+| A3 | WA §17.13: Chunkwechsel (Entladen/Laden) verlieren keine Änderungen | AP3 | offen | |
+| A4 | WA §17.14: Speichern und Laden erhalten geänderte Bereiche | AP5 | offen | |
+| A5 | WA §17.15: Alte Spielstände (Format 1–6, echte Prüflinge) bleiben unverändert ladbar | AP5 | offen | |
+| A6 | WA §17.16: 50 Wesen funktionieren auf der größeren Karte | AP12 | offen | |
+| A7 | WA §17.17: Grafik- und Simulationskosten getrennt gemessen | AP11 | offen | Grafik: Test beim Nutzer |
+| A8 | Unveränderte Chunks reproduzierbar (gleicher Inhalt unabhängig von Ladereihenfolge) | AP2, AP3 | offen | |
+| A9 | Änderungen an Chunkgrenzen bleiben erhalten | AP3 | offen | |
+| A10 | Entfernte Regionen werden neu geladen, unverändert | AP3 | offen | |
+| A11 | 10-Minuten-Lauf mit 50 Wesen auf der großen Karte | AP12 | offen | |
+| A12 | Nichts verschwindet außerhalb der Kamera (Wesen, Nahrung, laufende Vorgänge) | AP9 | offen | |
+| A13 | Karte „Lichtung“ verhaltensgleich zu Alpha 1.1 (E3) | jedes AP | offen | Prüfsummen AP0 ↔ AP12 |
+
+### 3.3 Prompt-Abschnitte (Zusatz Weltarchitektur)
+| Nr | Abschnitt | AP | Status | Nachweis |
+|---|---|---|---|---|
+| W3 | §3 „20-mal größer“: Fläche, nicht Seiten × 20; Höhe separat; Startpopulation 50 | AP4 | offen | |
+| W4 | §4 Blockgröße 0,25 m prüfen, Vergleich mit 0,50 m, Engpass dokumentieren, feineres Profil ggf. experimentell; Auflösung je Welt fest | AP11 | offen | |
+| W5 | §5 Weltarchitektur: keine Node und kein Starrkörper je Block, nur sichtbare Flächen, nur geänderte Chunks + Nachbarn neu, Aufträge begrenzt und priorisiert, homogene Bereiche kompakt, Laden nach Bedarf, ungeladen ≠ Luft, Engpass vor nativen Erweiterungen messen | AP1, AP3 | offen | |
+| W12 | §12 (vorbereitend): Wegfindung nach Körperabmessungen (Breite, Kopffreiheit, Stufenhöhe, Steigung); keine weltweite Neuberechnung je Block | AP6 | offen | Terrainänderungen durch Abbau: 1.4 |
+| W13 | §13: Darstellung, geladene Geometrie, aktive Physik und gespeicherter Zustand getrennt; nichts verschwindet; vereinfachte Fernsimulation dokumentiert; Wesen kennen nicht die ganze Karte | AP8, AP9 | offen | |
+| W15 | §15: neue Welten speichern Größe, Auflösung, Startwert, Generatorversion, Änderungen; alte Welten behalten Größe; keine automatische Skalierung; Erweiterung nur ausdrücklich; Chunkgrenzen und entfernte Regionen testen | AP2, AP5 | offen | |
+| W16 | §16 (Teil 1.2): Anzeige Weltgröße in m, Grundfläche, Blockgröße, geladene und aktive Chunks; Spielmodus und Entwicklerwerkzeuge klar getrennt | AP10 | offen | Abbau-Anzeigen: 1.4 |
+| W17 | §17 Bericht: Hardware, Weltgröße, Sichtweite, aktive Chunks, Bildzeiten, Simulationszeiten, Speicher, Mesh- und Kollisionsdauer | AP11 | offen | |
+| W18 | §18 (Teil 1.2): `docs/world_expansion.md`, Architektur, Speicherformat, Testbericht, Implementierungsstatus; startbare größere Welt; gemessene Leistung; offene Grenzen | AP12 | offen | Szenarien Wall/Grube/Tunnel: 1.4 |
+| XB | Excel-Biome Wald, Wiese, Berg, Seeufer, Pilzwald aus der Datenbasis (nur importierte Definitionen, Excel unverändert) | AP2 | offen | |
+
+### 3.4 Übernommen aus Alpha 1.1 (`docs/plan_alpha_1_1.md` Abschnitt 5)
+| Nr | Punkt | AP | Status |
+|---|---|---|---|
+| Ü1 | Bildzeiten auf Grafikkarten (GTX 1660 Ti, RTX 3080) | AP11 | Messszene in 1.2; Messung: nicht verifiziert – Test beim Nutzer |
+| Ü2 | Wasser als Modul mit aktiven Spalten im Simulationspfad | AP7 | offen |
+| Ü3 | Spielstand als Ordner je Region und Chunk (Roadmap 8.8) | AP5 | offen |
+| Ü4 | Windows-Build unter Windows starten | – | nicht verifiziert – Test beim Nutzer (Rückmeldung zu `Pflanzenwesen_alpha-1.1_windows.zip` steht aus) |
+| Ü5 | Neues-Spiel-Dialog von Hand bedienen (jetzt mit den neuen Vorlagen) | – | nicht verifiziert – Test beim Nutzer |
+| Ü6 | Aus v0.6.1: echte Ollama-Tests; Animationen als bewegte Bilder auf einer Grafikkarte | – | nicht verifiziert – Test beim Nutzer |
+
+### 3.5 Querschnitt und Lieferung
+| Nr | Punkt | AP | Status | Nachweis |
+|---|---|---|---|---|
+| Q1 | Prüflinge Format 6 aus **unverändertem** Alpha-1.1-Code (Spiel, Werkstatt, Werkzeugkette mitten in einer Kette) in `tests/fixtures/` | AP0 | offen | |
+| Q2 | Zustandsprüfsummen „Lichtung“ vor jeder Codeänderung (E3) | AP0 | offen | |
+| Q3 | Ausgangsvermessung `tools/benchmark_world.gd` | AP0 | offen | |
+| Q4 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests | AP12 | offen | |
+| Q5 | Versionsvergleich alpha-1.1 → alpha-1.2, jede Entfernung begründet | AP12 | offen | |
+| Q6 | Definitionsfingerabdruck in `SaveSchema.SHIPPED_DEFINITIONS` | AP12 | offen | |
+| Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap-Status, `architecture.md`, `save_format.md`, `world_expansion.md`, `physics_model.md` (falls betroffen), `test_results.md`, `implementation_status.md` | AP12 | offen | |
+| Q8 | Leitlinie nachziehen (Alpha-Plan +0; `python3 tools/build_leitlinie.py --pruefen`) | AP12 | offen | |
+| Q9 | Version `alpha-1.2`, Startbildschirm „Alpha 1.2“, Lieferung nach `docs/AUTOLAUF.md` Abschnitt 5, ZIP, Windows-Build-Versuch | AP12 | offen | |
+
+## 4. Arbeitspakete (Reihenfolge für den Dauerlauf)
+Jedes AP endet mit: neuen Tests für das Neue, vollständigem Testlauf auf 4.7.2 ohne Fehler, Prüfsummen „Lichtung“ (E3), Status in Abschnitt 3, Protokollzeile, Push auf `wip/alpha-1.2`. Ein zu großes AP wird hier geteilt (AP3a, AP3b …).
+
+| AP | Inhalt | Voraussetzung | Status | Lauf / Commit |
+|---|---|---|---|---|
+| AP0 | **Ausgangsbasis:** Bestandsprüfung am Code (Abschnitt 1 ergänzen); Prüflinge Format 6 aus unverändertem Code (Q1: `make_save_fixture.gd`, `make_workshop_fixture.gd`, `make_work_chain_fixture.gd` → `tests/fixtures/save_v6_alpha11*.json`) mit Lade-Test; Prüfsummen `state_hash.gd` spiel/werkstatt/kette (Q2) → Abschnitt 5; `benchmark_world.gd` (Q3) | – | offen | |
+| AP1 | **Chunk-Speicher:** Chunkgröße messen (16³/32³), kompakter Speicher (homogen, Palette + Bits oder Lauflängen) hinter der bestehenden Zelldaten-Schnittstelle; `WorldAccess` unverändert; Speicher- und Zugriffszeit gemessen; „Lichtung“ bitgleich | AP0 | offen | |
+| AP2 | **Generator `landschaft_v1`:** Pipeline je Chunk (Höhe als Rauschen mit Höhenzügen und Tälern → Biome nach Höhe, Feuchte und Vorlagenanteilen → Seen und Bäche → Startvegetation aus vorhandenen Pflanzen → Startgebiet); deterministisch und unabhängig von der Ladereihenfolge (A8); Generatorversion im Spielstand; Biome aus den importierten Excel-Definitionen (XB) | AP1 | offen | |
+| AP3 | **Streaming:** Interessenpunkte (Kamera, aktive Akteure), Laden/Entladen mit Vorladen, Höhenfeld für ungeladene Bereiche (M1d), Generierung und Netze im `WorkerThreadPool`, Übergabe im Hauptthread mit Budget, Priorität nah/sichtbar; Tests A3, A9, A10 | AP1, AP2 | offen | |
+| AP4 | **Kartenvorlagen:** Standardkarte (M3, A1, A2), „Waldtal“, „Seenland“, „Hügelland“ (M10a, E4), Messvorlagen „Tal 256 m“ und „experimentell 512 m“ (M4, nicht als Standard), Neues-Spiel-Dialog mit Größe und Vorschau | AP2, AP3 | offen | |
+| AP5 | **Spielstand:** nur geänderte Chunks, Ordner je Region/Chunk oder begründete Alternative (Ü3), alte Welten behalten Größe und Generator, ausdrückliche Erweiterung mit Sicherung, Migration mit den Prüflingen aus AP0; Tests A4, A5 | AP3 | offen | |
+| AP6 | **Navigation hierarchisch:** Chunk-Graph mit Portalen, lokales A*, Körpergrößenklassen, Wegkosten Steigung/Wasser, nur betroffene Chunks neu; Messung quer über die Standardkarte | AP3 | offen | |
+| AP7 | **Wasser als Modul:** aktive Spalten statt aller, im Simulationspfad (Tests sehen Wasser), Bäche und Seen aus AP2; Wirkung auf „Lichtung“ nach E3 | AP3 | offen | |
+| AP8 | **Erkundungswissen und Startgebiet:** Orte und Gebiete im Gedächtnis (gesehen, mitgeteilt über vorhandene Gespräche), Planung nur über Bekanntes, Startgruppe im zusammenhängenden geeigneten Gebiet | AP4, AP6 | offen | |
+| AP9 | **Simulationszonen A/B/C:** Zuordnung nach Kamera und kritischen Vorgängen, Takte nach Roadmap 8.6, gleiche Bilanzformeln, deterministische Übergänge; Tests Nah ↔ Fern ↔ Nah und A12 | AP3, AP7 | offen | |
+| AP10 | **Oberfläche und Fernsicht:** Übersichtskarte (M10b, E4), Anzeigen W16, Fern-Darstellung (M6c), Entwicklermodus getrennt; Bildschirmfotos mit `xvfb-run` wie HANDOVER 7 | AP3, AP4 | offen | |
+| AP11 | **Messszene und Blockgrößenvergleich:** Messszene + Bericht (M12), 0,50 m gegen 0,25 m (M5, W4, W17), Messvorlagen 256/512 m (M4), Entscheidung in `world_expansion.md`; Bildzeiten: Test beim Nutzer | AP3, AP4 | offen | |
+| AP12 | **Abnahme und Lieferung:** 10-Minuten-Lauf 50 Wesen auf der großen Karte (A6, A11), alle Abnahme-Punkte, Q4–Q9, Lieferung nach `docs/AUTOLAUF.md` Abschnitt 5, danach `docs/plan_alpha_1_3.md` anlegen | alle | offen | |
+
+## 5. Vergleichsläufe „Lichtung“ (E3)
+`tools/state_hash.gd`, je 120 s, Startwert 12345, Godot 4.7.2. Alpha-1.1-Werte aus `docs/plan_alpha_1_1.md` Abschnitt 4.
+
+| Lauf | Alpha 1.1 (28.11.2026) | AP0 (vor 1.2-Code) | nach letztem AP |
+|---|---|---|---|
+| normales Spiel (50 Wesen) | `8a47aa1594d43d4b77048e00` | | |
+| Testwerkstatt, Verhalten an | `590346b6a35bfeae34110cce` | | |
+| Testszene Werkzeugkette, Verhalten an | `dfcaaad48d16ffd95d1ff9b5` | | |
+
+## 6. Offene Punkte → Aufgabenliste Alpha 1.3
+(wird bei der Lieferung gefüllt; nichts fällt stillschweigend weg)

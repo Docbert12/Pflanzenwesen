@@ -4,6 +4,8 @@ Dieses Dokument ist das **Gedächtnis des Projekts**. Es hängt nicht am Chatver
 
 **Stand 28.11.2026: Alpha 1.1 ist geliefert. Nächste Version: Alpha 1.2 – Große Welt I** (Abschnitt 10 nennt die ersten Schritte und die übernommenen offenen Punkte).
 
+**Seit 03.12.2026 Dauerlauf (Entscheidung D8):** Eine geplante Aufgabe startet stündlich einen Lauf ohne Chat; immer nur einer arbeitet (Sperre `autolauf/sperre`). Jeder Lauf erledigt ein Arbeitspaket aus `docs/plan_alpha_1_N.md` und liefert eine fertige Version selbst aus. **Regeln: `docs/AUTOLAUF.md`.** Alpha 1.2 ist in Arbeit (Plan `docs/plan_alpha_1_2.md`, Zweig `wip/alpha-1.2`). Fragen an den Nutzer: `docs/autolauf_fragen.md`; Verlauf: `docs/autolauf_protokoll.md`.
+
 **Ab 25.11.2026 gilt die Roadmap `docs/ROADMAP_ALPHA.md`:** Versionen heißen **Alpha 1.1, 1.2, …**; dort stehen die Entscheidungen des Nutzers (D1–D6), die Reihenfolge Alpha 1.1–1.21, der Zuschnitt jeder Version, die Zielarchitektur (Modularisierung, große Welten, Weltkarte) und das Versionsschema. Nach diesem Dokument **immer** die Roadmap lesen.
 
 ## 1. Projekt in einem Satz
@@ -26,7 +28,7 @@ Godot-4-Spiel „Pflanzenwesen“: 3D-Voxelwelt mit 50 individuellen Pflanzenwes
 | v0.6.0 | 50bc72c (+ Nachtrag Commit-Hash) – altes Repository |
 | v0.6.0 (Übernahme) | 2e60241 – neues Repository `Docbert12/Pflanzenwesen`, inhaltlich identisch |
 | v0.6.1 | 3a968e9 (+ Nachtrag Commit-Hash) – Prompt 6B |
-| alpha-1.1 | Zweig `version/alpha-1.1` (Commit-Nummer: `git log -1 origin/version/alpha-1.1`) – Fundament, 28.11.2026 |
+| alpha-1.1 | 33c0765 – Zweig `version/alpha-1.1`, Fundament, 28.11.2026 |
 
 **Arbeitszweige:** `wip/alpha-1.1` = Arbeitsverlauf von Alpha 1.1 (erster Commit: die Prüflinge Format 5 aus unverändertem v0.6.1-Code); abgeschlossen auf `main`. `wip/prompt-06b` = Arbeitsverlauf von Prompt 6B (Zwischenstände vom 24./25.11.2026); abgeschlossen und als v0.6.1 ausgeliefert. Der Zweig bleibt als Verlauf erhalten, weitergearbeitet wird auf `main`. Entscheidungen und Begründungen von 6B: `docs/plan_prompt_06b.md`.
 
@@ -80,6 +82,8 @@ Alle Prompt-Texte werden in `design/prompts/prompt_NN_*.txt` abgelegt, sobald si
 - Godot-Versionen für Tests: 4.7.2 und 4.5 (Arbeitsumgebung: `/home/claude/tools/godot/`).
 
 ## 5. Ablauf eines Prompts (Checkliste)
+Im **Dauerlauf** gilt zusätzlich `docs/AUTOLAUF.md` (Ablauf je Lauf, Sperre, Lieferbedingungen).
+
 **Beginn**
 1. Repository klonen/aktualisieren; `docs/HANDOVER.md` (dieses Dokument) lesen, danach die im Prompt genannten Dokumente.
 2. Prompt-Text nach `design/prompts/prompt_NN_*.txt` legen.
@@ -133,6 +137,8 @@ godot --headless --path . -s res://tools/benchmark_world.gd -- [--map=ID] [--sec
 godot --headless --path . -s res://tools/make_work_chain_fixture.gd -- user://saves/fx.json bauen 40   # Prüfling: Testszene Werkzeugkette mitten in einer Kette
 godot --headless --path . --export-release "Windows Desktop" ../Pflanzenwesen_windows/Pflanzenwesen.exe   # Windows-Build (Exportvorlagen nötig, siehe Abschnitt 9)
 python3 tools/ollama_attrappe.py --port 11999                      # HTTP-ATTRAPPE (kein Ollama), nur für Transporttests
+bash tools/autolauf_einrichten.sh                                  # Dauerlauf: Godot 4.7.2 (godot) und 4.5 (godot45) laden und verlinken
+bash tools/autolauf_sperre.sh pruefen|erwerben|erneuern|freigeben # Dauerlauf: Sperre (docs/AUTOLAUF.md Abschnitt 3)
 ```
 Benutzerdaten von Godot (Linux): `~/.local/share/godot/app_userdata/Pflanzenwesen/` (Testbericht `test_report.txt`, `saves/`, Bilder). Windows: `%APPDATA%\Godot\app_userdata\Pflanzenwesen\`.
 
@@ -176,12 +182,13 @@ Benutzerdaten von Godot (Linux): `~/.local/share/godot/app_userdata/Pflanzenwese
 - **Ladeverhalten ist nicht Migration:** Beim Laden werden laufende Handlungen ggf. abgebrochen und laufende Versuche als „unterbrochen“ beendet (seit v0.6.0). Vergleiche „Datei vor dem Laden ↔ Zustand danach“ müssen `last_result`, `next_decision_t`, `mind.tech.experiment_id` und laufende Versuche ausnehmen.
 - **JSON-Schlüsselreihenfolge:** Die Datei wird mit sortierten Schlüsseln geschrieben; Listen von Abschnitten vor dem Vergleich sortieren.
 - **Windows-Export in der Arbeitsumgebung:** Exportvorlagen von `github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz` (1,3 GB) laden und `windows_release_x86_64.exe`, `windows_debug_x86_64.exe` (+ `_console`) und `version.txt` nach `~/.local/share/godot/export_templates/4.7.2.stable/` legen. Das Paket lässt sich mit der Linux-Engine prüfen: `godot --headless --main-pack Pflanzenwesen.pck -s /pfad/pruefskript.gd`. Godot selbst: `…/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip` und `…/4.5-stable/…` (die Arbeitsumgebung ist in jedem Chat neu und leer).
-- **Vollständiger Testlauf dauert jetzt etwa 10 Minuten je Godot-Version** (564 Prüfungen); `--quick` etwa 8 Minuten. Befehle mit langem Zeitlimit oder im Hintergrund starten und währenddessen keine Skripte ändern.
+- **Vollständiger Testlauf dauert jetzt etwa 10 Minuten je Godot-Version** (564 Prüfungen; 03.12.2026: 459,5 s auf 4.7.2 mit 2 Kernen); `--quick` etwa 8 Minuten. Befehle mit langem Zeitlimit oder im Hintergrund starten und währenddessen keine Skripte ändern.
+- **Git in der Arbeitsumgebung:** Zweige löschen und Force-Push werden vom Proxy abgewiesen (HTTP 403). Darum ist die Sperre des Dauerlaufs ein dauerhafter Zweig mit Zustands-Commits (`tools/autolauf_sperre.sh`). Ein Befehl im Vordergrund darf höchstens 10 Minuten laufen: Testläufe im Hintergrund starten und abwarten.
 
 ## 10. Offene Punkte (Stand Alpha 1.1, 2026-11-28)
-- **Nächster Schritt: Alpha 1.2 – Große Welt I** (Chunk-Streaming, große Karte mit etwa 20-facher Fläche, Biome, Kartenvorlagen zur Wahl, hierarchische Navigation, Erkundungswissen, Simulationszonen A/B/C, Messszene) nach `docs/ROADMAP_ALPHA.md` Abschnitt 6. Der Nutzer schreibt „weiter mit Alpha 1.2“ (derselbe Chat wie 1.1, Gruppe 1.1–1.3 nach D7; nach einer Pause oder Kürzung zuerst dieses Dokument, die Roadmap und `docs/plan_alpha_1_1.md` neu lesen).
+- **Nächster Schritt: Alpha 1.2 – Große Welt I** (Chunk-Streaming, große Karte mit etwa 20-facher Fläche, Biome, Kartenvorlagen zur Wahl, hierarchische Navigation, Erkundungswissen, Simulationszonen A/B/C, Messszene) nach `docs/ROADMAP_ALPHA.md` Abschnitt 6. Umsetzung seit 03.12.2026 im **Dauerlauf** (`docs/AUTOLAUF.md`, D8/D9); Plan mit Arbeitspaketen: `docs/plan_alpha_1_2.md`.
   **Erste Schritte in 1.2:**
-  1. `docs/plan_alpha_1_2.md` mit Aufgabenliste anlegen (Muss 1–12 aus der Roadmap, Weltarchitektur §3–5, §12–13, §15–17) und die offenen Punkte unten übernehmen.
+  1. `docs/plan_alpha_1_2.md` – **angelegt am 03.12.2026** (Aufgabenliste mit Nachweis, Arbeitspakete AP0–AP12, offene Punkte unten übernommen).
   2. `docs/world_expansion.md` Abschnitt 4 lesen: die drei gemessenen Engpässe sind **Wasser über alle Spalten** (2,5 ms je Schritt bei 4.096 Spalten), **Wegsuche** (Ø 8,5 ms quer über die Karte, Knotenlimit 2.500) und **Netz + Kollision** (9,6 ms je Chunk).
   3. Ausgangswerte sichern, bevor Code geändert wird: `tools/state_hash.gd` (Karte „lichtung“ muss nach 1.2 dieselben Prüfsummen liefern, solange die Vorlage `lichtung_v0` benutzt wird) und `tools/benchmark_world.gd`.
   4. Prüflinge Format 6 aus Alpha 1.1 erzeugen (`make_save_fixture.gd`, `make_workshop_fixture.gd`, `make_work_chain_fixture.gd`), **bevor** sich Abschnitte oder die Region ändern.
@@ -192,7 +199,7 @@ Benutzerdaten von Godot (Linux): `~/.local/share/godot/app_userdata/Pflanzenwese
   - **Spielstand als Ordner** je Region und Chunk (Roadmap 8.8) – heute eine Datei mit demselben logischen Aufbau.
   - **Windows-Build** `Pflanzenwesen_alpha-1.1_windows.zip` wurde dem Nutzer geschickt, **unter Windows nicht gestartet** – Rückmeldung abwarten und hier eintragen.
   - **Neues-Spiel-Dialog von Hand** nicht geprüft.
-- **Entscheidungen des Nutzers:** D1–D6 vom 25.11.2026, **D7** vom 28.11.2026 (neuer Chat etwa alle 3 Versionen) – Wortlaut in der Roadmap Abschnitt 1. **28.11.2026, 19:10:** Nach Alpha 1.1 Pause; Alpha 1.2 am Folgetag im selben Chat.
+- **Entscheidungen des Nutzers:** D1–D6 vom 25.11.2026, **D7** vom 28.11.2026 (neuer Chat etwa alle 3 Versionen), **D8** vom 03.12.2026 (Dauerlauf, automatische Lieferung bei grünen Tests), **D9** vom 03.12.2026 (Alpha 1.2 sofort, „das Spiel noch cooler machen“) – Wortlaut in der Roadmap Abschnitt 1. **28.11.2026, 19:10:** Nach Alpha 1.1 Pause; Alpha 1.2 am Folgetag im selben Chat.
 
 ### Weiter offen aus v0.6.1 (unverändert)
 - **Entscheidungen des Nutzers vom 25.11.2026 (D1–D6), Kurzfassung:** Ökosystem und Entwicklung aus den Prompts umsetzen, lebendige Welt, Claude ordnet organisch, Excel nur zum Sortieren, eigene Erfindungen der Wesen erwünscht (D1); Jahreszeiten/Mond/Sterne ja (D2); Spiel modularisieren für größere Karten und Weltkarten (D3); Leitlinie im Spiel als Ideenquelle ohne Freischaltung (D4); Versionen Alpha 1.1 … (D5); ausführliche Plandatei auf GitHub (D6) – Wortlaut und Auslegung in `docs/ROADMAP_ALPHA.md` Abschnitt 1.
