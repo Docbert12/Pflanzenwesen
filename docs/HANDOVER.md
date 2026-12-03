@@ -4,7 +4,7 @@ Dieses Dokument ist das **Gedächtnis des Projekts**. Es hängt nicht am Chatver
 
 **Stand 28.11.2026: Alpha 1.1 ist geliefert. Nächste Version: Alpha 1.2 – Große Welt I** (Abschnitt 10 nennt die ersten Schritte und die übernommenen offenen Punkte).
 
-**Seit 03.12.2026 Dauerlauf (Entscheidung D8):** Eine geplante Aufgabe startet stündlich einen Lauf ohne Chat; immer nur einer arbeitet (Sperre `autolauf/sperre`). Jeder Lauf erledigt ein Arbeitspaket aus `docs/plan_alpha_1_N.md` und liefert eine fertige Version selbst aus. **Regeln: `docs/AUTOLAUF.md`.** Alpha 1.2 ist in Arbeit (Plan `docs/plan_alpha_1_2.md`, Zweig `wip/alpha-1.2`). Fragen an den Nutzer: `docs/autolauf_fragen.md`; Verlauf: `docs/autolauf_protokoll.md`.
+**Seit 03.12.2026 Dauerlauf (Entscheidung D8):** Eine geplante Aufgabe startet stündlich einen Lauf ohne Chat; immer nur einer arbeitet (Sperre `autolauf/sperre`). Jeder Lauf erledigt ein Arbeitspaket aus `docs/plan_alpha_1_N.md` und liefert eine fertige Version selbst aus. **Regeln: `docs/AUTOLAUF.md`.** Alpha 1.2 ist in Arbeit (Plan `docs/plan_alpha_1_2.md`, Zweig `wip/alpha-1.2`). Fragen an den Nutzer: `docs/autolauf_fragen.md`; Verlauf: `docs/autolauf_protokoll.md`. **Zielversion des Dauerlaufs ist Alpha 1.2 (D10):** Danach hält er an (Stoppschalter `AUTOLAUF_STOPP`, geplante Aufgabe pausiert); was folgt, entscheidet der Nutzer.
 
 **Ab 25.11.2026 gilt die Roadmap `docs/ROADMAP_ALPHA.md`:** Versionen heißen **Alpha 1.1, 1.2, …**; dort stehen die Entscheidungen des Nutzers (D1–D6), die Reihenfolge Alpha 1.1–1.21, der Zuschnitt jeder Version, die Zielarchitektur (Modularisierung, große Welten, Weltkarte) und das Versionsschema. Nach diesem Dokument **immer** die Roadmap lesen.
 
@@ -199,7 +199,7 @@ Benutzerdaten von Godot (Linux): `~/.local/share/godot/app_userdata/Pflanzenwese
   - **Spielstand als Ordner** je Region und Chunk (Roadmap 8.8) – heute eine Datei mit demselben logischen Aufbau.
   - **Windows-Build** `Pflanzenwesen_alpha-1.1_windows.zip` wurde dem Nutzer geschickt, **unter Windows nicht gestartet** – Rückmeldung abwarten und hier eintragen.
   - **Neues-Spiel-Dialog von Hand** nicht geprüft.
-- **Entscheidungen des Nutzers:** D1–D6 vom 25.11.2026, **D7** vom 28.11.2026 (neuer Chat etwa alle 3 Versionen), **D8** vom 03.12.2026 (Dauerlauf, automatische Lieferung bei grünen Tests), **D9** vom 03.12.2026 (Alpha 1.2 sofort, „das Spiel noch cooler machen“) – Wortlaut in der Roadmap Abschnitt 1. **28.11.2026, 19:10:** Nach Alpha 1.1 Pause; Alpha 1.2 am Folgetag im selben Chat.
+- **Entscheidungen des Nutzers:** D1–D6 vom 25.11.2026, **D7** vom 28.11.2026 (neuer Chat etwa alle 3 Versionen), **D8** vom 03.12.2026 (Dauerlauf, automatische Lieferung bei grünen Tests), **D9** vom 03.12.2026 (Alpha 1.2 sofort, „das Spiel noch cooler machen“), **D10** vom 03.12.2026 (nach Alpha 1.2 anhalten, danach andere Aufgaben) – Wortlaut in der Roadmap Abschnitt 1. **28.11.2026, 19:10:** Nach Alpha 1.1 Pause; Alpha 1.2 am Folgetag im selben Chat.
 
 ### Weiter offen aus v0.6.1 (unverändert)
 - **Entscheidungen des Nutzers vom 25.11.2026 (D1–D6), Kurzfassung:** Ökosystem und Entwicklung aus den Prompts umsetzen, lebendige Welt, Claude ordnet organisch, Excel nur zum Sortieren, eigene Erfindungen der Wesen erwünscht (D1); Jahreszeiten/Mond/Sterne ja (D2); Spiel modularisieren für größere Karten und Weltkarten (D3); Leitlinie im Spiel als Ideenquelle ohne Freischaltung (D4); Versionen Alpha 1.1 … (D5); ausführliche Plandatei auf GitHub (D6) – Wortlaut und Auslegung in `docs/ROADMAP_ALPHA.md` Abschnitt 1.

@@ -2,7 +2,7 @@
 
 **Auftrag:** `docs/ROADMAP_ALPHA.md` Abschnitt 6 „Alpha 1.2“ (Muss 1–12, Abnahme), Abschnitt 8.4–8.9 (Zielarchitektur); Zusatz Weltarchitektur (`design/prompts/prompt_zusatz_weltarchitektur_abbau_bauen.txt`) §3–5, §12 (vorbereitend), §13, §15–17; Excel-Biome (Wald, Wiese, Berg, Seeufer, Pilzwald); D3; Wunsch D9 („mach das Spiel noch cooler“).
 **Ziel:** Eine deutlich größere, gestreamte Welt mit sichtbar verschiedenen Landschaften. 50 Wesen laufen darauf flüssig, und nichts verschwindet außerhalb der Kamera. Die Karte „Lichtung“ (Generator `lichtung_v0`) bleibt verhaltensgleich zu Alpha 1.1.
-**Beginn:** 03.12.2026. **Umsetzung:** im Dauerlauf (`docs/AUTOLAUF.md`, D8), ein Arbeitspaket je Lauf; Arbeitszweig `wip/alpha-1.2`; Lieferung automatisch nach `main` und `version/alpha-1.2`, sobald die Lieferbedingungen erfüllt sind.
+**Beginn:** 03.12.2026. **Umsetzung:** im Dauerlauf (`docs/AUTOLAUF.md`, D8), ein Arbeitspaket je Lauf; Arbeitszweig `wip/alpha-1.2`; Lieferung automatisch nach `main` und `version/alpha-1.2`, sobald die Lieferbedingungen erfüllt sind. **Danach hält der Dauerlauf an (D10).**
 
 **Nicht in 1.2** (Roadmap): Abbau und Bau (1.4), Jahreszeiten und Wetter (1.3), neue Lebewesen. Die Abbau-Teile der Weltarchitektur (§6–11, §14, Szenarien Grube/Tunnel/Wall) gehören zu 1.4.
 
@@ -23,7 +23,18 @@ Ausgangsstand ist **Alpha 1.1** (Commit `33c0765`, unverändert auf `main`).
 | Hochrechnung 20-fache Fläche ohne Umbau | 7,9 Mio. Zellen; Netze aller Chunks ≈ 9 s; Wasserschritt ≈ 50 ms; Knotenlimit reicht nicht | `world_expansion.md` Abschnitt 4 |
 | Prüflinge Format 6 | **fehlen** in `tests/fixtures/` (nur Format 1–5) → AP0 | Verzeichnis |
 
-AP0 prüft die Angaben aus der Vermessung am Code nach und ergänzt diese Tabelle (Dateien und Klassen von Zellspeicher, Mesher, Kollision, Wasser, Navigation, Region).
+**Am Code geprüft (AP0, 03.12.2026):**
+
+| Teil | Datei / Klasse | Befund für 1.2 |
+|---|---|---|
+| Zellspeicher | `scripts/world/voxel_data.gd` `VoxelData` | dichtes `PackedByteArray` (`cells`), Index `x + size.x·(y + size.y·z)`; Zugriff über `get_cell`/`set_cell`, dazu `column_top`, `hash_sha256`, `count_by_type`, `mass_by_material`. **Direkt auf `cells` greifen zu:** `VoxelChunk.rebuild` (kopiert den Chunk), `RegionStore` (Deltas gegen `LifeSimulation.base_cells`), `LifeSimulation` (Kopie des Grundgeländes), Tests in `tests/test_world.gd` (Flächenzählung, Modellvergleich). Diese Stellen muss AP1 umstellen (Tests nur mit Begründung, Aussage unverändert). |
+| Zellzugriffe | `get_cell`/`set_cell` | Aufrufer: `voxel_world.gd` (5), `support_system.gd` (3), `world_generator.gd` (2), `world_preview.gd`, `world_access.gd`, `voxel_chunk.gd`. Außerhalb von `scripts/world` nur über `WorldAccess` (Test aus 1.1). |
+| Chunks, Netze | `voxel_world.gd` `VoxelWorld`, `voxel_chunk.gd` `VoxelChunk`, `scripts/rendering/voxel_mesher.gd` `VoxelMesher`, `chunk_collision.gd` `ChunkCollision` | Chunkmaß aus `data/config/world.json` (`chunk_dims`, heute 16 × 32 × 16); **alle** Chunks werden beim Erzeugen angelegt; Neubau über `_mark_dirty_around` (Nachbarn an Chunkgrenzen) und `flush_rebuilds(max_count)` im Hauptthread. |
+| Generator | `world_generator.gd` `WorldGenerator.generate` | erzeugt die **ganze Karte auf einmal**: Höhenfeld aus `FastNoiseLite` (Simplex, Frequenz 0,045, 3 Oktaven), Startfläche, ein kreisrunder See, Schichten Grundgestein/Stein/Erde/Gras; Pflanzenstandorte über **einen** Zufallsstrom (`seed + 1`) über die ganze Karte. Nicht chunkweise deterministisch → `landschaft_v1` (AP2) braucht Zufall je Chunk; `lichtung_v0` bleibt unverändert. |
+| Wasser | `water_system.gd` `WaterSystem` | Mengenmodell je Spalte (eine Wasserschicht), 4er-Nachbarn, paarweise gebucht; Arrays über **alle** Spalten (`amount`, `ground`). |
+| Navigation | `navigation_service.gd` `NavigationService` | Spaltenraster über die ganze Karte (`ground`, `blocked`), A* mit 8er-Nachbarschaft, `max_expansions` 2.500, 4 Suchen je Takt, spaltenweise Aktualisierung (`version`). |
+| Region, Vorlagen | `region_store.gd` `RegionStore`, `map_template.gd` `MapTemplate`, `world_access.gd` `WorldAccess` | Region speichert Vorlage, Größe, Generatorversion und Chunk-Deltas; Vorlage „lichtung“ überschreibt keine Generatorwerte (`generator_params` leer). |
+
 
 ## 2. Entscheidungen (mit Grund)
 | Nr | Entscheidung | Grund |
@@ -132,7 +143,7 @@ Jedes AP endet mit: neuen Tests für das Neue, vollständigem Testlauf auf 4.7.2
 | AP9 | **Simulationszonen A/B/C:** Zuordnung nach Kamera und kritischen Vorgängen, Takte nach Roadmap 8.6, gleiche Bilanzformeln, deterministische Übergänge; Tests Nah ↔ Fern ↔ Nah und A12 | AP3, AP7 | offen | |
 | AP10 | **Oberfläche und Fernsicht:** Übersichtskarte (M10b, E4), Anzeigen W16, Fern-Darstellung (M6c), Entwicklermodus getrennt; Bildschirmfotos mit `xvfb-run` wie HANDOVER 7 | AP3, AP4 | offen | |
 | AP11 | **Messszene und Blockgrößenvergleich:** Messszene + Bericht (M12), 0,50 m gegen 0,25 m (M5, W4, W17), Messvorlagen 256/512 m (M4), Entscheidung in `world_expansion.md`; Bildzeiten: Test beim Nutzer | AP3, AP4 | offen | |
-| AP12 | **Abnahme und Lieferung:** 10-Minuten-Lauf 50 Wesen auf der großen Karte (A6, A11), alle Abnahme-Punkte, Q4–Q9, Lieferung nach `docs/AUTOLAUF.md` Abschnitt 5, danach `docs/plan_alpha_1_3.md` anlegen | alle | offen | |
+| AP12 | **Abnahme und Lieferung:** 10-Minuten-Lauf 50 Wesen auf der großen Karte (A6, A11), alle Abnahme-Punkte, Q4–Q9, Lieferung nach `docs/AUTOLAUF.md` Abschnitt 5; danach **Dauerlauf beenden (D10)**: `AUTOLAUF_STOPP` auf `main`, geplante Aufgabe pausieren, kein Plan 1.3; offene Punkte in Abschnitt 6 | alle | offen | |
 
 ## 5. Vergleichsläufe „Lichtung“ (E3)
 `tools/state_hash.gd`, je 120 s, Startwert 12345, Godot 4.7.2. Alpha-1.1-Werte aus `docs/plan_alpha_1_1.md` Abschnitt 4.
@@ -143,5 +154,5 @@ Jedes AP endet mit: neuen Tests für das Neue, vollständigem Testlauf auf 4.7.2
 | Testwerkstatt, Verhalten an | `590346b6a35bfeae34110cce` | | |
 | Testszene Werkzeugkette, Verhalten an | `dfcaaad48d16ffd95d1ff9b5` | | |
 
-## 6. Offene Punkte → Aufgabenliste Alpha 1.3
-(wird bei der Lieferung gefüllt; nichts fällt stillschweigend weg)
+## 6. Offene Punkte nach Alpha 1.2
+(wird bei der Lieferung gefüllt; nichts fällt stillschweigend weg. Nach D10 beginnt der Dauerlauf 1.3 nicht; die Punkte warten auf die nächste Entscheidung des Nutzers.)

@@ -8,6 +8,7 @@ Dieses Dokument regelt, **wie** Pflanzenwesen ohne Chat weiterentwickelt wird. *
 - **Es arbeitet immer nur ein Lauf** (Sperre, Abschnitt 3). Findet ein Lauf die Sperre belegt, endet er sofort ohne Änderung. So entsteht ein Dauerlauf ohne Überschneidungen: Ist ein Lauf fertig, beginnt spätestens eine Stunde später der nächste.
 - Ein Lauf erledigt **ein Arbeitspaket (AP)** aus Abschnitt 4 des Plans der laufenden Version: umgesetzt, getestet, auf `wip/alpha-1.N` gepusht, im Plan und im Protokoll vermerkt. Ist ein AP zu groß für einen Lauf, teilt der Lauf es im Plan (AP3 → AP3a, AP3b …) und schließt mindestens einen Teil sauber ab.
 - Sind alle APs erledigt und die **Lieferbedingungen** (Abschnitt 5) erfüllt, liefert der Lauf die Version **selbst** aus: `main` und Versionszweig `version/alpha-1.N` (D8). Danach beginnt die nächste Version mit ihrem Plan.
+- **Zielversion (D10, 03.12.2026): Der Dauerlauf baut nur Alpha 1.2.** Nach ihrer Lieferung beginnt kein Lauf eine neue Version. Der Lieferlauf legt den Stoppschalter `AUTOLAUF_STOPP` auf `main` an, pausiert die geplante Aufgabe „Pflanzenwesen Dauerlauf“ und berichtet (Abschnitt 5). Steht 1.2 in der Statustabelle der Roadmap auf „geliefert“, gibt jeder Lauf die Sperre sofort wieder frei und endet mit einem Satz. Eine neue Zielversion setzt nur der Nutzer.
 - Entscheidungen, die nicht in Roadmap oder Prompt-Text stehen und nicht klein und umkehrbar sind, trifft der Nutzer. Ein Lauf stellt dann eine Frage (Abschnitt 6) und arbeitet an etwas anderem weiter.
 
 ## 2. Versionsnamen (verbindlich)
@@ -63,7 +64,7 @@ Daraus abgeleitet (Roadmap Abschnitt 4):
    - Repository `Docbert12/Pflanzenwesen` mit Schreibzugriff anbinden und flach klonen nach `/home/claude/pflanzenwesen`; `git config user.name "Claude"`, `git config user.email "noreply@anthropic.com"`.
    - `bash tools/autolauf_sperre.sh erwerben` – bei Rückgabe 2 oder 3 **sofort enden** (keine Commits, ein Satz Bericht); bei 1 Fehler melden und enden.
 2. **Lesen** (in dieser Reihenfolge): `CLAUDE.md`, `docs/HANDOVER.md`, `docs/ROADMAP_ALPHA.md` (Abschnitte 1, 2, 4 und der Abschnitt der laufenden Version), dieses Dokument, `docs/plan_alpha_1_N.md`, die letzten Einträge von `docs/autolauf_protokoll.md`, `docs/autolauf_fragen.md`.
-   - **Laufende Version N** = die niedrigste Version, die in der Statustabelle der Roadmap (Abschnitt 11) nicht „geliefert“ ist.
+   - **Laufende Version N** = die niedrigste Version, die in der Statustabelle der Roadmap (Abschnitt 11) nicht „geliefert“ ist. **Liegt N über der Zielversion (Abschnitt 1, D10: 1.2), endet der Lauf sofort** (Sperre freigeben, ein Satz Bericht).
    - Fehlt `docs/plan_alpha_1_N.md`, ist das erste AP der Version der **Beginn**: Plan anlegen wie in Roadmap Abschnitt 4 („Aufgabenliste mit Nachweis“, offene Punkte der Vorversion übernehmen, Arbeitspakete mit Voraussetzungen), Vorbild `docs/plan_alpha_1_2.md`.
    - Beantwortete Fragen übernehmen: als Entscheidung in die Roadmap (Abschnitt 1, mit Datum und Wortlaut) oder in den Plan (Abschnitt 2), Blockade im Plan aufheben, Frage als erledigt markieren.
 3. **Arbeitszweig**
@@ -106,7 +107,8 @@ Ein Lauf liefert eine Version nur aus, wenn **alle** Bedingungen erfüllt sind:
 - `git push origin HEAD:main` und `git push origin HEAD:refs/heads/version/alpha-1.N` (beides ohne Force).
 - Danach auf `main` und `wip/alpha-1.N` nachtragen: Commit-Nummer in HANDOVER 1a und in der Statustabelle der Roadmap (Commit „Alpha 1.N: Commit-Nummer nachgetragen“). Der Versionszweig bleibt unverändert.
 - ZIP `Pflanzenwesen_alpha-1.N.zip` bauen und in frischem Ordner prüfen (HANDOVER 5 „Ende“ 6). Windows-Build versuchen (HANDOVER 9). Beides im Schlussbericht als Datei mitschicken, falls die Sitzung Dateien senden kann; sonst vermerken. Der Quellstand liegt immer auf GitHub (Zweig `version/alpha-1.N` → „Code“ → „Download ZIP“).
-- Die nächste Version beginnt mit ihrem Plan (Schritt 2), im selben Lauf, wenn der Kontext reicht, sonst im nächsten.
+- **Zielversion erreicht (D10: Alpha 1.2):** Es wird nichts Neues begonnen. Der Lauf legt auf `main` die Datei `AUTOLAUF_STOPP` an (Inhalt: Datum und „Dauerlauf beendet nach Alpha 1.N (D10)“; Commit gleichen Namens). Er pausiert die geplante Aufgabe „Pflanzenwesen Dauerlauf“ (`update_trigger` mit `enabled=false`, Kennung über `list_triggers`). Fehlt ihm das Werkzeug, vermerkt er es im Bericht; der Stoppschalter hält die Läufe trotzdem an. Dann gibt er die Sperre frei. Die offenen Punkte bleiben in Abschnitt 6 des Plans für später.
+- Nur wenn die Zielversion noch nicht erreicht ist: Die nächste Version beginnt mit ihrem Plan (Schritt 2), im selben Lauf, wenn der Kontext reicht, sonst im nächsten.
 
 ## 6. Wann ein Lauf anhält und fragt
 Fragen stehen nummeriert in **`docs/autolauf_fragen.md`** (F1, F2, …) mit Zusammenhang, Möglichkeiten und einer Empfehlung. Das betroffene AP bekommt den Status „blockiert (Fn)“. Die Läufe arbeiten an anderen, nicht blockierten APs weiter. Gibt es keines mehr, endet jeder Lauf sofort nach dem Einlesen. Er schreibt dann nur eine Protokollzeile, wenn sich seit der letzten etwas geändert hat.
@@ -131,7 +133,7 @@ Der Nutzer antwortet direkt in der Datei auf GitHub („Antwort: …“) oder in
 - Tests löschen oder abschwächen, Testergebnisse erfinden, Ungeprüftes als geprüft ausgeben, SIMULIERT als echt ausgeben;
 - Original-Excel-Dateien ändern, Ollama verwalten, Zugangsschlüssel speichern;
 - andere Repositorys anfassen;
-- geplante Aufgaben anlegen, ändern oder löschen.
+- geplante Aufgaben anlegen, ändern oder löschen. Einzige Ausnahme: das Pausieren von „Pflanzenwesen Dauerlauf“ nach Erreichen der Zielversion (D10).
 
 ## 9. Anhalten, Fortsetzen, Grenzen
 - **Anhalten:** auf GitHub im Zweig `main` eine Datei `AUTOLAUF_STOPP` anlegen („Add file“ → „Create new file“ → Name `AUTOLAUF_STOPP` → „Commit changes“). Oder im Chat „Dauerlauf anhalten“ schreiben: Claude pausiert dann die geplante Aufgabe. **Fortsetzen:** Datei löschen bzw. „Dauerlauf fortsetzen“.

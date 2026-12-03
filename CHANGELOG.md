@@ -1,7 +1,7 @@
 # Changelog
 
 ## Dauerlauf und Plan Alpha 1.2 (keine neue Version, Stand Alpha 1.1)
-Entscheidungen D8 und D9 des Nutzers vom 03.12.2026 (Wortlaut: `docs/ROADMAP_ALPHA.md` Abschnitt 1).
+Entscheidungen D8, D9 und D10 des Nutzers vom 03.12.2026 (Wortlaut: `docs/ROADMAP_ALPHA.md` Abschnitt 1). Zielversion des Dauerlaufs ist Alpha 1.2; danach hält er an (D10).
 - **Neu:**
   - `docs/AUTOLAUF.md` – Dauerlauf: Eine geplante Aufgabe startet stündlich einen Lauf; ein Arbeitspaket je Lauf auf `wip/alpha-1.N`; Lieferbedingungen für die automatische Übernahme nach `main` und `version/alpha-1.N`; verbindliche Versionsnamen 1.2–1.21; wann ein Lauf fragt; was ein Lauf nie tut.
   - `tools/autolauf_sperre.sh` – Sperre über den dauerhaften Zweig `autolauf/sperre` (Zustand im Betreff der Spitze, nur Fast-Forward-Pushes, weil Löschen und Force-Push in der Arbeitsumgebung gesperrt sind). Getestet am 03.12.2026: Ein zweiter Lauf wird abgewiesen, eine fremde Sperre wird nicht freigegeben, eine abgelaufene Sperre wird übernommen.
