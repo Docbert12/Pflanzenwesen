@@ -313,7 +313,9 @@ static func chunk_seed(seed: int, version: int, cx: int, cz: int) -> int:
 
 
 ## Füllt die Spalten eines Chunks (Speicher-Chunk in x/z, alle Höhen) und liefert seine Startvegetation.
-static func generate_chunk(pl: Dictionary, data: VoxelData, cx: int, cz: int, out: Dictionary) -> Array:
+## cells = false (AP3a, Streaming): statt der Zellen nur das Säulenprofil der Spalten setzen (die Spalte
+## bleibt entladen); Höhen, Biome, Wasser und Pflanzen sind dieselben.
+static func generate_chunk(pl: Dictionary, data: VoxelData, cx: int, cz: int, out: Dictionary, cells: bool = true) -> Array:
 	var size: Vector3i = pl["size"]
 	var ids: Dictionary = pl["ids"]
 	var cell: float = pl["cell"]
@@ -347,7 +349,9 @@ static func generate_chunk(pl: Dictionary, data: VoxelData, cx: int, cz: int, ou
 			if col["root"]:
 				top = ids["root_bed"]
 			var soil_d: int = b["soil_depth"]
-			for y in h:
+			if not cells:
+				data.set_column_profile(x, z, h, top, soil_d)
+			for y in (h if cells else 0):
 				var t: int = ids["soil"]
 				if y == 0:
 					t = ids["bedrock"]
@@ -398,10 +402,16 @@ static func _plant_kind(m: Dictionary, r: float, pseed: int) -> String:
 ## Ganze Karte. chunk_order: Liste von Vector2i (Chunk x/z) in beliebiger Reihenfolge; leer = zeilenweise.
 ## Rückgabe wie WorldGenerator.generate, zusätzlich "biomes" (Index je Spalte, 255 = keins), "biome_names",
 ## "start" und "generator"/"generator_version".
-static func generate(cfg: Dictionary, palette: VoxelPalette, seed: int, chunk_order: Array = []) -> Dictionary:
+## streamed = true (AP3a): alle Spalten bleiben entladen und bekommen nur ihr Säulenprofil (zellgenau, siehe
+## VoxelData); geladen wird danach mit load_column. Zusätzlich "plan" im Ergebnis.
+static func generate(cfg: Dictionary, palette: VoxelPalette, seed: int, chunk_order: Array = [], streamed: bool = false) -> Dictionary:
 	var pl := plan(cfg, palette, seed)
 	var size: Vector3i = pl["size"]
 	var data := VoxelData.new(size, pl["cell"])
+	if streamed:
+		var ids: Dictionary = pl["ids"]
+		data.init_profile(Vector3i(ids["bedrock"], ids["stone"], ids["soil"]))
+		data.unload_all_initial()
 	var out := {"heights": PackedInt32Array(), "biomes": PackedByteArray(), "water": PackedFloat64Array()}
 	out["heights"].resize(size.x * size.z)
 	out["biomes"].resize(size.x * size.z)
@@ -416,7 +426,7 @@ static func generate(cfg: Dictionary, palette: VoxelPalette, seed: int, chunk_or
 	var per_chunk := {}
 	for c in order:
 		var cc: Vector2i = c
-		per_chunk[cc] = generate_chunk(pl, data, cc.x, cc.y, out)
+		per_chunk[cc] = generate_chunk(pl, data, cc.x, cc.y, out, not streamed)
 	# Pflanzenliste in fester Chunkreihenfolge, unabhängig von der Erzeugungsreihenfolge
 	var spots: Array = []
 	for cz in ncz:
@@ -425,13 +435,33 @@ static func generate(cfg: Dictionary, palette: VoxelPalette, seed: int, chunk_or
 	var st: Dictionary = pl["start"]
 	var tree_cell := Vector3i(int(st["x"]), int(out["heights"][int(st["x"]) + size.x * int(st["z"])]), int(st["z"]))
 	data.compact()
+	data.clear_modified()
 	var names: Array = []
 	for b in pl["biomes"]:
 		names.append(b["name"])
 	return {"data": data, "water": out["water"], "tree_cell": tree_cell, "plant_spots": spots, "seed": seed,
 		"heights": out["heights"], "biomes": out["biomes"], "biome_names": names, "start": st,
 		"generator": ID, "generator_version": int(pl["version"]), "chunks_generated": order.size(),
-		"stream_cols": int(out.get("stream_cols", 0))}
+		"stream_cols": int(out.get("stream_cols", 0)), "plan": pl, "streamed": streamed}
+
+
+## Lädt eine entladene Chunk-Spalte: Generatorausgabe + zurückgelegte Änderungen (AP3a). scratch: Felder wie
+## bei generate_chunk (Größe aller Spalten); ihre Werte sind danach dieselben wie bei der Erzeugung.
+## Rückgabe: wiederhergestellte geänderte Chunks, -1 = war schon geladen.
+static func load_column(pl: Dictionary, data: VoxelData, cx: int, cz: int, scratch: Dictionary) -> int:
+	if not data.begin_load_column(cx, cz):
+		return -1
+	generate_chunk(pl, data, cx, cz, scratch, true)
+	return data.finish_load_column(cx, cz)
+
+
+## Leere Zwischenfelder für load_column.
+static func scratch_for(size: Vector3i) -> Dictionary:
+	var out := {"heights": PackedInt32Array(), "biomes": PackedByteArray(), "water": PackedFloat64Array()}
+	out["heights"].resize(size.x * size.z)
+	out["biomes"].resize(size.x * size.z)
+	out["water"].resize(size.x * size.z)
+	return out
 
 
 ## Anteile der Biome an der Grundfläche (Spalten): {Name: Anteil}.

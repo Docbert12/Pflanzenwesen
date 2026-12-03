@@ -40,9 +40,10 @@ func column_in_bounds(x: int, z: int) -> bool:
 	return x >= 0 and z >= 0 and x < world.data.size.x and z < world.data.size.z
 
 
-## Ab Alpha 1.2: false für nicht geladene Chunks. Bis dahin ist die ganze Karte geladen.
+## Alpha 1.2 (AP3a): false außerhalb der Karte und in entladenen Chunk-Spalten. Lesen geht trotzdem:
+## entladene Bereiche liefern ihr Säulenprofil (nie Luft, `surface_height` auch ungeladen).
 func is_loaded(c: Vector3i) -> bool:
-	return in_bounds(c)
+	return in_bounds(c) and world.data.is_cell_loaded(c.x, c.y, c.z)
 
 
 func world_to_cell(p: Vector3) -> Vector3i:

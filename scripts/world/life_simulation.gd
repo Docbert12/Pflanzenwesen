@@ -144,11 +144,27 @@ func build_world(world_seed: int, map_id: String = "", template: MapTemplate = n
 	footprint = WorldObjects.tree_footprint(tree_model, tree_node.position, cs)
 	ctx.nav.setup(world, ctx.cfg, footprint)
 	ctx.shade_cols = WorldObjects.crown_shade(tree_model, tree_node.position, cs)
+	world.interest_provider = _stream_points
 	if not world.terrain_changed.is_connected(_on_terrain_changed):
 		world.terrain_changed.connect(_on_terrain_changed)
 	tree_info["footprint_cols"] = footprint.size()
 	tree_info["shade_cols"] = ctx.shade_cols.size()
 	return true
+
+
+## Interessenpunkte der Akteure für das Chunk-Streaming (AP3a): lebende Wesen, aufsteigend nach ID.
+func _stream_points() -> Array:
+	var pts: Array = []
+	if world.streamer == null:
+		return pts
+	var r := float(world.streamer.p["actor_radius_m"])
+	var ids := ctx.creatures.keys()
+	ids.sort()
+	for id in ids:
+		var cr: Creature = ctx.creatures[id]
+		if cr.alive:
+			pts.append(ChunkStreamer.point(cr.position, r))
+	return pts
 
 
 func _on_terrain_changed(cell: Vector3i) -> void:
@@ -313,6 +329,7 @@ func step(dt: float) -> void:
 	var ids := ctx.creatures.keys()
 	ids.sort()
 	modules.tick_all(sdt, ids, ctx.creatures)
+	world.stream_sim_tick(sdt)   # AP3a: Chunk-Spalten um die Akteure laden (Lesen ist auch ungeladen gleich)
 	stepping = false
 	var us := Time.get_ticks_usec() - t0
 	perf["ticks"] += 1

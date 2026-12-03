@@ -12,9 +12,18 @@ extends RefCounted
 ##
 ## `cells` gibt es nur noch als **Verträglichkeitszugang**: Lesen liefert eine dichte Kopie
 ## (teuer, nie in Schleifen je Zelle benutzen), Schreiben ersetzt den ganzen Inhalt.
+##
+## Alpha 1.2 (AP3a, Streaming): Chunk-Spalten (alle Speicher-Chunks einer x/z-Position) können
+## **entladen** sein (Kennung UNLOADED). Entladen ist **nie Luft** (M1d): Lesezugriffe liefern dann das
+## **Säulenprofil** der Spalte (Höhe, Oberflächentyp, Bodentiefe; darunter Stein, ganz unten Grundgestein).
+## Für unveränderte Spalten eines Chunk-Generators (landschaft_v1) ist das Profil zellgenau, d. h.
+## get_cell, column_top, row, hash_sha256 liefern dasselbe wie geladen. Geänderte Chunks (`_modified`)
+## werden beim Entladen kompakt zurückgelegt (`_stash`) und beim Laden über die Generatorausgabe gelegt;
+## solange sie entladen sind, zeigt das Profil ihre tatsächliche Höhe und Oberfläche.
 
 const DEFAULT_SHIFT := Vector3i(4, 4, 4)   # 16 × 16 × 16 Zellen je Speicher-Chunk
 const DENSE := -1                          # Kennung im Feld _uniform: Chunk ist dicht
+const UNLOADED := -2                       # Kennung im Feld _uniform: Chunk ist entladen (Säulenprofil)
 
 var size: Vector3i
 var cell_size: float = 0.5
@@ -30,6 +39,13 @@ var _uniform := PackedInt32Array()         # je Chunk: Typ (0…255) oder DENSE
 var _offset := PackedInt32Array()          # je Chunk: Beginn im Pool (nur bei DENSE gültig)
 var _pool := PackedByteArray()             # Zellen aller dichten Chunks, je chunk_volume Bytes
 var _free := PackedInt32Array()            # freie Pool-Abschnitte (Beginn)
+var _modified := PackedByteArray()         # je Chunk: 1 = seit Erzeugung/Laden geändert
+var _stash := {}                           # Chunk-Index -> kompakte Form geänderter, entladener Chunks
+var _prof_h := PackedInt32Array()          # je Spalte: erste Luftzelle (nur mit Profil)
+var _prof_top := PackedByteArray()         # je Spalte: Typ der obersten Zelle
+var _prof_soil := PackedByteArray()        # je Spalte: Bodentiefe in Zellen (Oberfläche eingeschlossen)
+var _prof_ids := Vector3i(0, 0, 0)         # Grundgestein, Stein, Erde
+var _unloaded_cols: int = 0
 
 ## Verträglichkeitszugang (dichte Kopie). Nicht für Zugriffe je Zelle.
 var cells: PackedByteArray:
@@ -53,6 +69,8 @@ func _init(p_size: Vector3i = Vector3i(1, 1, 1), p_cell: float = 0.5, p_shift: V
 	_uniform.fill(0)
 	_offset.resize(n)
 	_offset.fill(-1)
+	_modified.resize(n)
+	_modified.fill(0)
 
 
 func idx(x: int, y: int, z: int) -> int:
@@ -68,9 +86,11 @@ func get_cell(x: int, y: int, z: int) -> int:
 		return 0
 	var ci := (x >> chunk_shift.x) + chunk_count.x * ((y >> chunk_shift.y) + chunk_count.y * (z >> chunk_shift.z))
 	var u := _uniform[ci]
-	if u != DENSE:
+	if u >= 0:
 		return u
-	return _pool[_offset[ci] + (x & _mask.x) + chunk_dims.x * (y & _mask.y) + _cdxy * (z & _mask.z)]
+	if u == DENSE:
+		return _pool[_offset[ci] + (x & _mask.x) + chunk_dims.x * (y & _mask.y) + _cdxy * (z & _mask.z)]
+	return _profile_cell(x + size.x * z, y)
 
 
 func set_cell(x: int, y: int, z: int, t: int) -> void:
@@ -79,11 +99,17 @@ func set_cell(x: int, y: int, z: int, t: int) -> void:
 		return
 	var ci := (x >> chunk_shift.x) + chunk_count.x * ((y >> chunk_shift.y) + chunk_count.y * (z >> chunk_shift.z))
 	var u := _uniform[ci]
+	if u == UNLOADED:
+		push_error("VoxelData.set_cell in entladenem Chunk: %d,%d,%d (erst laden)" % [x, y, z])
+		return
 	if u != DENSE:
 		if u == t:
 			return
 		_make_dense(ci)
-	_pool[_offset[ci] + (x & _mask.x) + chunk_dims.x * (y & _mask.y) + _cdxy * (z & _mask.z)] = t
+	var p := _offset[ci] + (x & _mask.x) + chunk_dims.x * (y & _mask.y) + _cdxy * (z & _mask.z)
+	if _pool[p] != t:
+		_pool[p] = t
+		_modified[ci] = 1
 
 
 ## Höchste feste Zelle + 1 in der Spalte (0 = keine).
@@ -94,6 +120,8 @@ func column_top(x: int, z: int, solid: PackedByteArray) -> int:
 	var cz := z >> chunk_shift.z
 	var lx := x & _mask.x
 	var lz := z & _mask.z
+	if _uniform[cx + chunk_count.x * chunk_count.y * cz] == UNLOADED:
+		return _prof_h[x + size.x * z]
 	for cy in range(chunk_count.y - 1, -1, -1):
 		var ci := cx + chunk_count.x * (cy + chunk_count.y * cz)
 		var y0 := cy << chunk_shift.y
@@ -126,6 +154,9 @@ func from_dense(src: PackedByteArray) -> void:
 		return
 	_pool = PackedByteArray()
 	_free = PackedInt32Array()
+	_stash.clear()
+	_unloaded_cols = 0
+	_modified.fill(1)   # Inhalt von außen ersetzt: als geändert gegenüber dem Generator behandeln (sicher)
 	for ci in _uniform.size():
 		var cc := chunk_coord_of(ci)
 		var x0 := cc.x << chunk_shift.x
@@ -177,8 +208,11 @@ func row(y: int, z: int, x0: int, n: int) -> PackedByteArray:
 		var seg_end := mini(mini(x_end, size.x), (cx + 1) << chunk_shift.x)
 		var ci := cx + chunk_count.x * ((y >> chunk_shift.y) + chunk_count.y * (z >> chunk_shift.z))
 		var u := _uniform[ci]
-		if u != DENSE:
+		if u >= 0:
 			_append_fill(out, u, seg_end - x)
+		elif u == UNLOADED:
+			for xx in range(x, seg_end):
+				out.append(_profile_cell(xx + size.x * z, y))
 		else:
 			var s := _offset[ci] + (x & _mask.x) + chunk_dims.x * (y & _mask.y) + _cdxy * (z & _mask.z)
 			out.append_array(_pool.slice(s, s + seg_end - x))
@@ -253,10 +287,10 @@ func chunk_coord_of(ci: int) -> Vector3i:
 
 
 func is_chunk_uniform(ci: int) -> bool:
-	return _uniform[ci] != DENSE
+	return _uniform[ci] >= 0
 
 
-## Typ eines homogenen Chunks, sonst DENSE (-1).
+## Typ eines homogenen Chunks, sonst DENSE (-1) bzw. UNLOADED (-2).
 func chunk_uniform_type(ci: int) -> int:
 	return _uniform[ci]
 
@@ -291,6 +325,8 @@ func compact() -> int:
 ## Kompakte Form eines Chunks: {"u": Typ} (homogen) oder {"rle": PackedByteArray (Paare Länge 1…255, Typ)}.
 func pack_chunk(ci: int) -> Dictionary:
 	var u := _uniform[ci]
+	if u == UNLOADED:
+		return _stash.get(ci, {}).duplicate()   # entladen: nur geänderte Chunks haben eine kompakte Form
 	if u != DENSE:
 		return {"u": u}
 	var off := _offset[ci]
@@ -313,7 +349,7 @@ func pack_chunk(ci: int) -> Dictionary:
 
 ## Setzt einen Chunk aus seiner kompakten Form. false bei ungültigen Daten (Chunk bleibt dann unverändert).
 func unpack_chunk(ci: int, packed: Dictionary) -> bool:
-	if ci < 0 or ci >= _uniform.size():
+	if ci < 0 or ci >= _uniform.size() or _uniform[ci] == UNLOADED:
 		return false
 	if packed.has("u"):
 		var t := int(packed["u"])
@@ -344,14 +380,25 @@ func unpack_chunk(ci: int, packed: Dictionary) -> bool:
 ## "packed" = Summe der kompakten Form aller Chunks (homogen 1 Byte, sonst Lauflängenpaare).
 func memory_stats(with_packed: bool = false) -> Dictionary:
 	var uni := 0
+	var unl := 0
 	for u in _uniform:
-		if u != DENSE:
+		if u >= 0:
 			uni += 1
+		elif u == UNLOADED:
+			unl += 1
+	var stash_b := 0
+	for k in _stash:
+		var sp: Dictionary = _stash[k]
+		stash_b += 1 if sp.has("u") else (sp["rle"] as PackedByteArray).size()
 	var st := {"dense_equiv": size.x * size.y * size.z, "pool": _pool.size(), "index": _uniform.size() * 8,
-		"chunks": _uniform.size(), "uniform": uni, "dense": _uniform.size() - uni, "chunk_dims": [chunk_dims.x, chunk_dims.y, chunk_dims.z]}
+		"chunks": _uniform.size(), "uniform": uni, "dense": _uniform.size() - uni - unl, "unloaded": unl,
+		"unloaded_columns": _unloaded_cols, "stash": _stash.size(), "stash_bytes": stash_b, "profile": _prof_h.size() * 6,
+		"chunk_dims": [chunk_dims.x, chunk_dims.y, chunk_dims.z]}
 	if with_packed:
 		var packed := 0
 		for ci in _uniform.size():
+			if _uniform[ci] == UNLOADED:
+				continue
 			var p := pack_chunk(ci)
 			packed += 1 if p.has("u") else (p["rle"] as PackedByteArray).size()
 		st["packed"] = packed
@@ -365,6 +412,13 @@ func duplicate_data() -> VoxelData:
 	d._offset = _offset.duplicate()
 	d._pool = _pool.duplicate()
 	d._free = _free.duplicate()
+	d._modified = _modified.duplicate()
+	d._stash = _stash.duplicate(true)
+	d._prof_h = _prof_h.duplicate()
+	d._prof_top = _prof_top.duplicate()
+	d._prof_soil = _prof_soil.duplicate()
+	d._prof_ids = _prof_ids
+	d._unloaded_cols = _unloaded_cols
 	return d
 
 
@@ -389,6 +443,189 @@ func _release(ci: int) -> void:
 	if _uniform[ci] == DENSE:
 		_free.append(_offset[ci])
 		_offset[ci] = -1
+
+
+# --- Streaming: Säulenprofil, Laden, Entladen (AP3a) -----------------------------------------------
+
+## Legt das Säulenprofil an (alle Spalten Höhe 0). ids: Grundgestein, Stein, Erde (Palettentypen).
+func init_profile(ids: Vector3i) -> void:
+	_prof_ids = ids
+	_prof_h.resize(size.x * size.z)
+	_prof_h.fill(0)
+	_prof_top.resize(size.x * size.z)
+	_prof_top.fill(0)
+	_prof_soil.resize(size.x * size.z)
+	_prof_soil.fill(1)
+
+
+func has_profile() -> bool:
+	return _prof_h.size() == size.x * size.z and size.x * size.z > 0
+
+
+## Profil einer Spalte: h = erste Luftzelle, top = Typ der Zelle h-1, soil = Bodentiefe (≥ 1, mit Oberfläche).
+func set_column_profile(x: int, z: int, h: int, top: int, soil: int) -> void:
+	var k := x + size.x * z
+	_prof_h[k] = h
+	_prof_top[k] = top
+	_prof_soil[k] = clampi(soil, 0, 255)
+
+
+func column_profile(x: int, z: int) -> Vector3i:
+	var k := x + size.x * z
+	return Vector3i(_prof_h[k], _prof_top[k], _prof_soil[k])
+
+
+## Zelle aus dem Profil – gleicher Schichtaufbau wie landschaft_v1: unten Grundgestein, darüber Stein,
+## dann Erde, oberste Zelle = Oberflächentyp; über der Höhe Luft.
+func _profile_cell(k: int, y: int) -> int:
+	var h := _prof_h[k]
+	if y >= h:
+		return 0
+	if y == 0:
+		return _prof_ids.x
+	if y < h - _prof_soil[k]:
+		return _prof_ids.y
+	if y == h - 1:
+		return _prof_top[k]
+	return _prof_ids.z
+
+
+func column_chunk_count() -> Vector2i:
+	return Vector2i(chunk_count.x, chunk_count.z)
+
+
+func is_column_loaded(cx: int, cz: int) -> bool:
+	return _uniform[cx + chunk_count.x * chunk_count.y * cz] != UNLOADED
+
+
+## Ist die Zelle geladen? Außerhalb der Welt false.
+func is_cell_loaded(x: int, y: int, z: int) -> bool:
+	if not in_bounds(x, y, z):
+		return false
+	return is_column_loaded(x >> chunk_shift.x, z >> chunk_shift.z)
+
+
+func unloaded_column_count() -> int:
+	return _unloaded_cols
+
+
+func is_chunk_modified(ci: int) -> bool:
+	return _modified[ci] == 1
+
+
+## Alle Änderungsmarken löschen (nach der Erzeugung: der Inhalt gilt als Generatorausgabe).
+func clear_modified() -> void:
+	_modified.fill(0)
+
+
+## Geänderte Chunks (Index), geladen oder zurückgelegt.
+func modified_chunks() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for ci in _modified.size():
+		if _modified[ci] == 1:
+			out.append(ci)
+	return out
+
+
+func stashed_count() -> int:
+	return _stash.size()
+
+
+## Hat die Spalte zurückgelegte (geänderte) Chunks?
+func column_has_stash(cx: int, cz: int) -> bool:
+	for cy in chunk_count.y:
+		if _stash.has(cx + chunk_count.x * (cy + chunk_count.y * cz)):
+			return true
+	return false
+
+
+## Markiert alle Chunks als entladen (Start einer gestreamten Welt; Profil muss danach gesetzt werden).
+func unload_all_initial() -> void:
+	_pool = PackedByteArray()
+	_free = PackedInt32Array()
+	_offset.fill(-1)
+	_uniform.fill(UNLOADED)
+	_modified.fill(0)
+	_stash.clear()
+	_unloaded_cols = chunk_count.x * chunk_count.z
+
+
+## Entlädt eine Chunk-Spalte. Geänderte Chunks werden kompakt zurückgelegt; das Profil der Spalte wird bei
+## Änderungen aus den tatsächlichen Zellen neu bestimmt (Höhe, Oberfläche), sonst bleibt das Generatorprofil.
+## Rückgabe: Anzahl zurückgelegter Chunks (-1 = schon entladen oder kein Profil).
+func unload_column(cx: int, cz: int) -> int:
+	if not has_profile() or not is_column_loaded(cx, cz):
+		return -1
+	var changed := false
+	var stashed := 0
+	for cy in chunk_count.y:
+		var ci := cx + chunk_count.x * (cy + chunk_count.y * cz)
+		if _modified[ci] == 1:
+			changed = true
+	if changed:
+		var x0 := cx << chunk_shift.x
+		var z0 := cz << chunk_shift.z
+		var solid_all := PackedByteArray()
+		solid_all.resize(256)
+		solid_all.fill(1)
+		solid_all[0] = 0
+		for z in range(z0, mini(z0 + chunk_dims.z, size.z)):
+			for x in range(x0, mini(x0 + chunk_dims.x, size.x)):
+				var h := column_top(x, z, solid_all)
+				var k := x + size.x * z
+				_prof_h[k] = h
+				_prof_top[k] = get_cell(x, h - 1, z) if h > 0 else 0
+	for cy in chunk_count.y:
+		var ci := cx + chunk_count.x * (cy + chunk_count.y * cz)
+		if _modified[ci] == 1:
+			_stash[ci] = pack_chunk(ci)
+			stashed += 1
+		_release(ci)
+		_uniform[ci] = UNLOADED
+		_offset[ci] = -1
+		_modified[ci] = 0
+	_unloaded_cols += 1
+	return stashed
+
+
+## Beginnt das Laden einer Spalte: Chunks werden leer (Luft), damit der Generator schreiben kann.
+func begin_load_column(cx: int, cz: int) -> bool:
+	if is_column_loaded(cx, cz):
+		return false
+	for cy in chunk_count.y:
+		var ci := cx + chunk_count.x * (cy + chunk_count.y * cz)
+		_uniform[ci] = 0
+		_offset[ci] = -1
+	_unloaded_cols -= 1
+	return true
+
+
+## Schließt das Laden ab: zurückgelegte Chunks über die Generatorausgabe legen, Änderungsmarken setzen
+## (nur die zurückgelegten bleiben „geändert“), homogene Chunks zusammenfassen. Rückgabe: zurückgelegte Chunks.
+func finish_load_column(cx: int, cz: int) -> int:
+	var restored := 0
+	for cy in chunk_count.y:
+		var ci := cx + chunk_count.x * (cy + chunk_count.y * cz)
+		_modified[ci] = 0
+		if _stash.has(ci):
+			if unpack_chunk(ci, _stash[ci]):
+				restored += 1
+			_stash.erase(ci)
+			_modified[ci] = 1
+		_compact_chunk(ci)
+	return restored
+
+
+func _compact_chunk(ci: int) -> void:
+	if _uniform[ci] != DENSE:
+		return
+	var off := _offset[ci]
+	var first := _pool[off]
+	for i in range(1, chunk_volume):
+		if _pool[off + i] != first:
+			return
+	_release(ci)
+	_uniform[ci] = first
 
 
 static var _fill_cache := {}

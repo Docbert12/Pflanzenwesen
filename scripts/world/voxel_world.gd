@@ -21,6 +21,12 @@ var fragments: Array = []          # {body, object_ids, cells}
 var max_fragments: int = 6
 var errors: Array = []
 var total_rebuilds: int = 0
+## Alpha 1.2 (AP3a): Laden/Entladen von Chunk-Spalten (nur Chunk-Generatoren wie landschaft_v1; „Lichtung“
+## bleibt vollständig geladen). interest_provider: Callable ohne Argumente → Array von ChunkStreamer.point
+## (aktive Akteure); dazu kommt im Spiel die Kamera.
+var streamer: ChunkStreamer = null
+var interest_provider: Callable
+var _stream_accum := 0.0
 
 var _water_mesh: MeshInstance3D
 var _water_dirty := true
@@ -81,8 +87,17 @@ func restore_water(amount: PackedFloat64Array) -> void:
 func generate(p_seed: int) -> void:
 	clear_fragments()
 	world_seed = p_seed
-	generated = WorldGenerator.generate(cfg, palette, world_seed)
+	streamer = null
+	var scfg := ChunkStreamer.params(cfg)
+	var streamed := str(cfg.get("generator", "lichtung_v0")) == LandscapeGenerator.ID and bool(scfg["enabled"])
+	generated = WorldGenerator.generate(cfg, palette, world_seed, streamed)
 	data = generated["data"]
+	if streamed:
+		streamer = ChunkStreamer.new()
+		streamer.setup(data, generated["plan"], cfg)
+		streamer.on_column_changed = _on_stream_column
+		var tc: Vector3i = generated["tree_cell"]
+		streamer.update([ChunkStreamer.point(data.cell_center(tc), float(scfg["load_radius_m"]))], -1, 0)
 	water.setup(data, palette, generated["water"], float(cfg.get("water", {}).get("flow_rate_per_s", 2.0)))
 	for c in chunks.values():
 		c.queue_free()
@@ -103,6 +118,45 @@ func generate(p_seed: int) -> void:
 	_water_dirty = true
 	_redraw_water()
 	sim.event_log.add("world_generated", [], {"seed": world_seed, "size": [data.size.x, data.size.y, data.size.z], "cell_m": data.cell_size, "hash": data.hash_sha256().substr(0, 12)})
+
+
+## Interessenpunkte für das Streaming: Kamera (mit Blickrichtung, nur in der Spielszene) und Akteure.
+func stream_points() -> Array:
+	var pts: Array = []
+	if streamer == null:
+		return pts
+	if is_inside_tree() and get_viewport() != null and get_viewport().get_camera_3d() != null:
+		var cam := get_viewport().get_camera_3d()
+		pts.append(ChunkStreamer.point(cam.global_position - global_position, float(streamer.p["load_radius_m"]), -cam.global_transform.basis.z))
+	if interest_provider.is_valid():
+		pts.append_array(interest_provider.call())
+	return pts
+
+
+## Simulationspfad (auch ohne Szenenbaum): lädt alle `sim_interval_s` Sekunden die Spalten um die Akteure.
+## Entladen wird nur in der Spielszene mit Kamera (_process), damit kein Bereich ohne Interessenpunkt
+## verloren geht – Entladen verliert ohnehin nichts (zurückgelegte Änderungen, Profil).
+func stream_sim_tick(dt: float) -> void:
+	if streamer == null or not interest_provider.is_valid():
+		return
+	_stream_accum += dt
+	if _stream_accum < float(streamer.p["sim_interval_s"]):
+		return
+	_stream_accum = 0.0
+	streamer.update(interest_provider.call(), -2, 0)
+
+
+func _on_stream_column(cx: int, cz: int, _loaded: bool, changed: bool) -> void:
+	if not changed:
+		return   # unveränderte Spalten sehen geladen und entladen gleich aus (Profil zellgenau)
+	var x0 := cx * data.chunk_dims.x
+	var z0 := cz * data.chunk_dims.z
+	for z in range(z0, mini(z0 + data.chunk_dims.z, data.size.z), chunk_dims.z):
+		for x in range(x0, mini(x0 + data.chunk_dims.x, data.size.x), chunk_dims.x):
+			for y in range(0, data.size.y, chunk_dims.y):
+				var k := chunk_of(Vector3i(x, y, z))
+				if chunks.has(k):
+					dirty[k] = true
 
 
 func chunk_of(c: Vector3i) -> Vector3i:
@@ -144,6 +198,8 @@ func flush_rebuilds(max_count: int = -1) -> int:
 func set_voxel(c: Vector3i, t: int) -> Dictionary:
 	if not data.in_bounds(c.x, c.y, c.z):
 		return {"ok": false, "message": "Außerhalb der Welt."}
+	if streamer != null:
+		streamer.ensure_loaded_cell(c)   # nur geladene Chunks werden verändert
 	var old := data.get_cell(c.x, c.y, c.z)
 	if old == t:
 		return {"ok": false, "message": "Keine Änderung."}
@@ -192,6 +248,8 @@ func _detach(cells: Array) -> void:
 		grid[l.x + dims.x * (l.y + dims.y * l.z)] = t
 		var mid := palette.material_of(t)
 		per_material[mid] = per_material.get(mid, 0) + 1
+		if streamer != null:
+			streamer.ensure_loaded_cell(c)
 		data.set_cell(c.x, c.y, c.z, 0)       # Terrainzelle entfernen → keine doppelte Materie
 		_mark_dirty_around(c)
 		water.update_column(data, palette, c.x, c.z)
@@ -320,6 +378,10 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if data == null:
 		return
+	if streamer != null:
+		var pts := stream_points()
+		if not pts.is_empty():
+			streamer.update(pts)   # Budget je Bild: max_loads_per_update / max_unloads_per_update
 	flush_rebuilds(4)   # höchstens 4 Chunks pro Bild → keine Ruckler bei vielen Änderungen
 	_water_redraw_accum += delta
 	if _water_dirty and _water_redraw_accum >= 0.2:

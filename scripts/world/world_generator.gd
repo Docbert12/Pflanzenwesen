@@ -8,9 +8,10 @@ extends RefCounted
 
 ## Rückgabe: {"data": VoxelData, "water": PackedFloat64Array (m³ je Spalte), "tree_cell": Vector3i,
 ##            "plant_spots": Array[Dictionary], "seed": int}
-static func generate(cfg: Dictionary, palette: VoxelPalette, seed: int) -> Dictionary:
+## streamed (Alpha 1.2, AP3a): nur für Chunk-Generatoren (landschaft_v1) – Spalten bleiben entladen.
+static func generate(cfg: Dictionary, palette: VoxelPalette, seed: int, streamed: bool = false) -> Dictionary:
 	if str(cfg.get("generator", "lichtung_v0")) == LandscapeGenerator.ID:   # Alpha 1.2: Landschaft je Chunk
-		return LandscapeGenerator.generate(cfg, palette, seed)
+		return LandscapeGenerator.generate(cfg, palette, seed, [], streamed)
 	var sz: Array = cfg["size_cells"]
 	var size := Vector3i(int(sz[0]), int(sz[1]), int(sz[2]))
 	var cell := float(cfg["cell_size_m"])

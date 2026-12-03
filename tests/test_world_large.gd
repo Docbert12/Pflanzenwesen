@@ -23,7 +23,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game]:
+	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Welt-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -514,3 +514,189 @@ func _t06_landscape_game() -> void:
 	doc["regions"]["main"]["generator_version"] = 2
 	var lr := SaveManager.apply(_env(), doc)
 	_check("W15 Region mit anderer Generatorversion wird abgewiesen statt neu erzeugt", not lr.get("ok", false) and str(lr.get("code", "")) == "world_mismatch", str(lr.get("message", "")))
+
+
+# ── AP3a: Streaming der Chunk-Spalten ───────────
+
+func _stream_gen(size_m: Vector3, seed_v: int) -> Array:
+	var t := _landscape_template(size_m)
+	var life := _env()
+	var cfg := t.world_cfg(life.world_cfg)
+	var full := LandscapeGenerator.generate(cfg, life.world.palette, seed_v)
+	var st := LandscapeGenerator.generate(cfg, life.world.palette, seed_v, [], true)
+	return [full, st, cfg, life]
+
+
+func _t07_stream_profile() -> void:
+	var r := _stream_gen(Vector3(48, 24, 48), 4242)
+	var full: Dictionary = r[0]
+	var st: Dictionary = r[1]
+	var df: VoxelData = full["data"]
+	var ds: VoxelData = st["data"]
+	var cc := ds.column_chunk_count()
+	_check("M1d Gestreamte Erzeugung: alle Chunk-Spalten entladen, Säulenprofil gesetzt", ds.unloaded_column_count() == cc.x * cc.y and ds.has_profile() and not ds.is_cell_loaded(10, 5, 10), "%d von %d entladen" % [ds.unloaded_column_count(), cc.x * cc.y])
+	_check("M1d Entladen ist keine Luft: Prüfsumme über alle Zellen = vollständig erzeugte Karte", ds.hash_sha256() == df.hash_sha256())
+	var h_ok := true
+	var solid_ok := true
+	var pal: VoxelPalette = r[3].world.palette
+	for z in df.size.z:
+		for x in df.size.x:
+			var h: int = full["heights"][x + df.size.x * z]
+			if ds.column_top(x, z, pal.solid) != h or df.column_top(x, z, pal.solid) != h:
+				h_ok = false
+			if pal.solid[ds.get_cell(x, h - 1, z)] != 1 or ds.get_cell(x, h, z) != 0 or pal.solid[ds.get_cell(x, 0, z)] != 1:
+				solid_ok = false
+	_check("M1d surface_height auch ungeladen = Generatorhöhe in jeder Spalte", h_ok)
+	_check("M1d Unter der Oberfläche fest, darüber Luft, unten Grundgestein (ungeladen)", solid_ok)
+	_check("M1d Gestreamt und vollständig: gleiche Höhen, Biome, Wasser, Pflanzen, Startgebiet", st["heights"] == full["heights"] and st["biomes"] == full["biomes"] and st["water"] == full["water"]
+		and JSON.stringify(st["plant_spots"]) == JSON.stringify(full["plant_spots"]) and st["tree_cell"] == full["tree_cell"])
+	# Streamer: Laden nach Interessenpunkt, Budget, Priorität
+	var sm := ChunkStreamer.new()
+	sm.setup(ds, st["plan"])
+	var mid := Vector3(12.0, 8.0, 12.0)   # Spalte (1, 1) bei 8 m Kantenlänge
+	var u1 := sm.update([ChunkStreamer.point(mid, 6.0)], 2, 0)
+	var first: Vector2i = u1["loaded"][0] if not u1["loaded"].is_empty() else Vector2i(-1, -1)
+	_check("M1c Budget: je Aufruf höchstens max_loads Spalten, Rest wartet", u1["loaded"].size() == 2 and int(u1["pending"]) > 0, str(u1))
+	_check("M1c Priorität: die Spalte mit dem Interessenpunkt wird zuerst geladen", first == Vector2i(1, 1), str(first))
+	sm.update([ChunkStreamer.point(mid, 6.0)], -1, 0)
+	var n_loaded := sm.loaded_columns()
+	_check("M1c Nur Spalten im Laderadius werden geladen (6 m um den Punkt: 3 × 3 Spalten)", n_loaded == 9 and ds.is_column_loaded(1, 1) and not ds.is_column_loaded(4, 4), "%d geladen" % n_loaded)
+	_check("A8 Geladene Spalten = Erzeugung am Stück (Prüfsumme unverändert)", ds.hash_sha256() == df.hash_sha256())
+	# Vorladen in Blickrichtung
+	var ds2: VoxelData = LandscapeGenerator.generate(r[2], pal, 4242, [], true)["data"]
+	var sm2 := ChunkStreamer.new()
+	sm2.setup(ds2, st["plan"], {"streaming": {"prefetch_m": 16.0}})
+	sm2.update([ChunkStreamer.point(Vector3(4.0, 8.0, 20.0), 4.0, Vector3(1, 0, 0))], -1, 0)
+	_check("M1c Vorladen in Blickrichtung: Spalte 16 m voraus geladen, gleich weit dahinter nicht", ds2.is_column_loaded(2, 2) and not ds2.is_column_loaded(3, 0) and ds2.is_column_loaded(0, 2), "voraus %s" % str(ds2.is_column_loaded(2, 2)))
+	# Hysterese: knapp außerhalb des Laderadius bleibt geladen, erst jenseits des Entladeradius wird entladen
+	var sm3 := ChunkStreamer.new()
+	var ds3: VoxelData = LandscapeGenerator.generate(r[2], pal, 4242, [], true)["data"]
+	sm3.setup(ds3, st["plan"], {"streaming": {"load_radius_m": 6.0, "unload_radius_m": 14.0}})
+	sm3.update([ChunkStreamer.point(Vector3(4.0, 8.0, 4.0), 6.0)], -1, -1)
+	var was := ds3.is_column_loaded(1, 0)
+	sm3.update([ChunkStreamer.point(Vector3(4.0, 8.0, 18.0), 6.0)], -1, -1)   # Punkt wandert 14 m
+	var kept := ds3.is_column_loaded(0, 0)
+	sm3.update([ChunkStreamer.point(Vector3(4.0, 8.0, 40.0), 6.0)], -1, -1)
+	_check("M1c Hysterese: Entladen erst jenseits des Entladeradius", was and kept and not ds3.is_column_loaded(0, 0) and ds3.hash_sha256() == df.hash_sha256(), "vorher %s, nach 14 m %s" % [str(was), str(kept)])
+
+
+func _t08_stream_changes() -> void:
+	var r := _stream_gen(Vector3(48, 24, 48), 777)
+	var full: Dictionary = r[0]
+	var st: Dictionary = r[1]
+	var df: VoxelData = full["data"]
+	var ds: VoxelData = st["data"]
+	var pal: VoxelPalette = r[3].world.palette
+	var sm := ChunkStreamer.new()
+	sm.setup(ds, st["plan"])
+	var stone := pal.id_of("stone")
+	# A3: Spalte (2, 2) laden, ändern, entladen, wieder laden
+	sm.load_column(2, 2)
+	var x := 2 * 16 + 5
+	var z := 2 * 16 + 7
+	var h := ds.column_top(x, z, pal.solid)
+	ds.set_cell(x, h, z, stone)
+	ds.set_cell(x, h + 1, z, stone)
+	ds.set_cell(x + 1, h - 1, z, 0)
+	var hash_mod := ds.hash_sha256()
+	var stashed := sm.unload_column(2, 2)
+	_check("A3 Entladen einer geänderten Spalte legt die geänderten Chunks zurück", stashed >= 1 and ds.stashed_count() == stashed and not ds.is_column_loaded(2, 2), "%d zurückgelegt" % stashed)
+	_check("M1d Entladen mit Änderung: Profil zeigt die geänderte Höhe (keine Luft, kein altes Gelände)", ds.column_top(x, z, pal.solid) == h + 2 and ds.get_cell(x, h + 1, z) == stone)
+	sm.load_column(2, 2)
+	_check("A3 Chunkwechsel verliert keine Änderungen: nach erneutem Laden identische Prüfsumme", ds.hash_sha256() == hash_mod and ds.stashed_count() == 0 and ds.get_cell(x + 1, h - 1, z) == 0)
+	_check("A3 Wieder geladene Änderung bleibt als geändert markiert (wird beim nächsten Entladen wieder zurückgelegt)", sm.unload_column(2, 2) >= 1 and sm.load_column(2, 2) >= 1 and ds.hash_sha256() == hash_mod)
+	# A9: Änderungen beidseits einer Chunkgrenze (x = 31 | 32 und z = 15 | 16)
+	sm.load_column(1, 0)
+	sm.load_column(1, 1)
+	sm.load_column(2, 0)
+	var edits := [Vector3i(31, 0, 10), Vector3i(32, 0, 10), Vector3i(20, 0, 15), Vector3i(20, 0, 16)]
+	for e in edits:
+		var ee: Vector3i = e
+		var eh := ds.column_top(ee.x, ee.z, pal.solid)
+		ds.set_cell(ee.x, eh, ee.z, stone)
+	var hash_b := ds.hash_sha256()
+	sm.unload_column(1, 0)
+	var only_one := ds.hash_sha256() == hash_b   # Profil gibt die erhöhte Oberfläche wieder
+	sm.load_column(1, 0)
+	var after_one := ds.hash_sha256() == hash_b
+	for k in [Vector2i(2, 0), Vector2i(1, 1), Vector2i(1, 0)]:
+		sm.unload_column(k.x, k.y)
+	for k in [Vector2i(1, 0), Vector2i(2, 0), Vector2i(1, 1)]:   # andere Reihenfolge
+		sm.load_column(k.x, k.y)
+	_check("A9 Änderungen an Chunkgrenzen bleiben erhalten (eine Seite entladen, beide Seiten in anderer Reihenfolge)", after_one and ds.hash_sha256() == hash_b, "Profil zellgenau: %s" % str(only_one))
+	# A10: entfernte Spalte ohne Änderung neu laden = Generator; ganze Karte entladen und zufällig neu laden
+	var o := Vector3i(5 * 16, 0, 5 * 16)
+	var dims := Vector3i(16, ds.size.y, 16)
+	sm.load_column(5, 5)
+	var box_ok := ds.copy_box(o, dims) == df.copy_box(o, dims)
+	sm.unload_column(5, 5)
+	sm.load_column(5, 5)
+	_check("A10 Entfernte Region neu geladen: unverändert gleich der Erzeugung", box_ok and ds.copy_box(o, dims) == df.copy_box(o, dims))
+	var cc := ds.column_chunk_count()
+	var order: Array = []
+	for cz in cc.y:
+		for cx in cc.x:
+			sm.unload_column(cx, cz)
+			order.append(Vector2i(cx, cz))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in range(order.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = order[i]
+		order[i] = order[j]
+		order[j] = tmp
+	var all_unloaded := ds.unloaded_column_count() == cc.x * cc.y
+	for k in order:
+		sm.load_column(k.x, k.y)
+	_check("A8/A10 Ganze Karte entladen und in zufälliger Reihenfolge geladen: alle Änderungen da, Rest = Generator", all_unloaded and ds.hash_sha256() == hash_b and ds.stashed_count() == 0)
+	var diff := 0
+	var dd := ds.to_dense()
+	var fd := df.to_dense()
+	for i in dd.size():
+		if dd[i] != fd[i]:
+			diff += 1
+	_check("A10 Gegenüber der Erzeugung weichen genau die geänderten Zellen ab (3 + 4)", diff == 7, "%d Zellen" % diff)
+	var ms := float(sm.stats["load_ms"]) / maxf(1.0, float(sm.stats["loads"]))
+	notes.append("AP3a Streaming 48 × 24 × 48 m: %d Spalten-Ladevorgänge, Ø %.1f ms je Spalte (16 × 16 × 48 Zellen, Generator + Zurücklegen), max %.1f ms; Speicher %s" % [int(sm.stats["loads"]), ms, float(sm.stats["max_load_ms"]), str(ds.memory_stats())])
+
+
+func _t09_stream_world() -> void:
+	var t := _landscape_template(Vector3(96, 24, 96))
+	var life := _env()
+	var r := life.new_game(2024, "", t)
+	var w := life.world
+	_check("M1c Neues Spiel auf großer Landschaft: Streaming aktiv, Startgebiet geladen, Fernes entladen", r.get("ok", false) and w.streamer != null
+		and w.data.is_cell_loaded(w.generated["tree_cell"].x, 5, w.generated["tree_cell"].z) and w.data.unloaded_column_count() > 0,
+		"%d von %d Spalten geladen" % [w.streamer.loaded_columns() if w.streamer != null else 0, w.data.column_chunk_count().x * w.data.column_chunk_count().y])
+	if not r.get("ok", false) or w.streamer == null:
+		return
+	# fernste Ecke finden, die entladen ist
+	var far := Vector3i(-1, -1, -1)
+	for c in [Vector3i(3, 0, 3), Vector3i(188, 0, 3), Vector3i(3, 0, 188), Vector3i(188, 0, 188)]:
+		var cc: Vector3i = c
+		if not w.data.is_cell_loaded(cc.x, 1, cc.z):
+			far = cc
+			break
+	var ter := life.ctx.terrain
+	_check("M1d WorldAccess: ferne Spalte ist nicht geladen, hat aber eine Oberfläche (Generatorhöhe)", far.x >= 0 and not ter.is_loaded(Vector3i(far.x, 1, far.z))
+		and ter.surface_height(far.x, far.z) == ter.generated_height(far.x, far.z) and ter.surface_height(far.x, far.z) > 0, str(far))
+	if far.x < 0:
+		return
+	var hh := ter.surface_height(far.x, far.z)
+	var res := ter.set_material(Vector3i(far.x, hh, far.z), ter.type_id("stone"), "Test AP3a")
+	_check("M1c Änderung in entladenem Gebiet lädt die Spalte vorher (einziger Schreibweg WorldAccess)", res.get("ok", false) and ter.is_loaded(Vector3i(far.x, 1, far.z)) and ter.surface_height(far.x, far.z) == hh + 1, str(res))
+	var h_before := w.data.hash_sha256()
+	w.streamer.unload_column(far.x >> 4, far.z >> 4)
+	var reg := RegionStore.save(life)
+	_check("A3/A4-Vorstufe Speichern lädt zurückgelegte Änderungen: Region zellgenau (1 geänderte Zelle)", int(reg["changed_cells"]) == 1 and str(reg["current_hash"]) == h_before and w.data.stashed_count() == 0, "%d Zellen" % int(reg["changed_cells"]))
+	_run(life, 3.0)
+	var alive := 0
+	for c in life.ctx.creatures:
+		var cr: Creature = life.ctx.creatures[c]
+		if cr.alive:
+			alive += 1
+	_check("M1c Simulation mit Streaming um die Akteure (3 s, 50 Wesen leben)", alive == 50 and w.streamer.stats["updates"] >= 2, "%d leben, %s" % [alive, str(w.streamer.summary())])
+	var lich := _env()
+	lich.new_game(12345)
+	_check("E1/E3 Karte „Lichtung“: kein Streaming, alles geladen", lich.world.streamer == null and lich.world.data.unloaded_column_count() == 0)
+	notes.append("AP3a Spiel 96 × 24 × 96 m: %s" % str(w.streamer.summary()))

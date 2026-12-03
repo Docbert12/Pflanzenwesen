@@ -113,6 +113,8 @@ static func deltas_from_global(diff: Array, size: Vector3i, cd: Vector3i) -> Dic
 
 static func save(life) -> Dictionary:
 	var w: VoxelWorld = life.world
+	if w.streamer != null:
+		w.streamer.load_stashed()   # AP3a: zurückgelegte Änderungen laden, damit das Gelände zellgenau ist
 	var dl := deltas(life.base_cells, w.data.to_dense(), w.data.size, w.chunk_dims)
 	return {"v": SECTION_VERSION, "map_id": life.map.id, "map_sha256": life.map.sha256, "seed": w.world_seed,
 		"generator": life.map.generator, "generator_version": life.map.generator_version,
