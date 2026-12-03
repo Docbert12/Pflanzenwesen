@@ -79,8 +79,10 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis.
 | Lauf | Gesamtprüfsumme vorher | nachher |
 |---|---|---|
 | normales Spiel (50 Wesen) | `8a47aa1594d43d4b77048e00` | identisch |
-| Testwerkstatt, Verhalten an | `590346b6a35bfeae34110cce` | identisch |
-| Testszene Werkzeugkette, Verhalten an | `dfcaaad48d16ffd95d1ff9b5` | identisch |
+| Testwerkstatt, Verhalten an | `dfcaaad48d16ffd95d1ff9b5` | identisch |
+| Testszene Werkzeugkette, Verhalten an | `590346b6a35bfeae34110cce` | identisch |
+
+*Berichtigt am 03.12.2026:* Die Beschriftung der Zeilen „Testwerkstatt“ und „Testszene Werkzeugkette“ war vertauscht. `tools/state_hash.gd` liefert im Modus `werkstatt` `dfcaaad48d16ffd95d1ff9b5` und im Modus `kette` `590346b6a35bfeae34110cce`. Die Werte selbst sind unverändert und mit Alpha 1.1 nachgemessen (`docs/plan_alpha_1_2.md` Abschnitt 5).
 
 Taktzeit (50 Wesen, headless): vorher Ø 2,89 ms (300 s), nachher Ø 2,95 ms (120 s) – innerhalb der Messschwankung; die Zeitmessung je Modul kostet rund 500 Zeitabfragen je Takt.
 

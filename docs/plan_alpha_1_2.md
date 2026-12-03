@@ -21,7 +21,8 @@ Ausgangsstand ist **Alpha 1.1** (Commit `33c0765`, unverändert auf `main`).
 | Simulation | 50 Wesen Ø 2,95 ms je Takt; 89 % der Modulzeit in Handlungen, Wahrnehmung, Stoffwechsel (skaliert mit Wesen, nicht mit Fläche) | dto. |
 | Vorbereitet in 1.1 | Kartenvorlagen `data/maps/*.json` (Felder für Biome, Startgebiet, Generatorversion), `WorldAccess` als einziger Geländezugriff, Chunk-Deltas im Spielstand (`RegionStore`), Module mit Zonen-Parameter `tick(dt, zone)` (heute alles Zone A), Zufallsströme je Modul | `world_expansion.md` Abschnitt 5 |
 | Hochrechnung 20-fache Fläche ohne Umbau | 7,9 Mio. Zellen; Netze aller Chunks ≈ 9 s; Wasserschritt ≈ 50 ms; Knotenlimit reicht nicht | `world_expansion.md` Abschnitt 4 |
-| Prüflinge Format 6 | **fehlen** in `tests/fixtures/` (nur Format 1–5) → AP0 | Verzeichnis |
+| Prüflinge Format 6 | fehlten (nur Format 1–5) → in AP0 erzeugt: `tests/fixtures/save_v6_alpha11.json` (90 s, 50 Wesen, Göttermenü-Material), `…_werkstatt.json` (Verbund, laufender Heizversuch), `…_werkzeugkette.json` (Kette „bauen“ nach 40 s mitten im Ablauf) | AP0 |
+| Vermessung AP0 | `tools/benchmark_world.gd` (120 s, „Lichtung“): neues Spiel 604 ms; Netz + Kollision aller 16 Chunks 116 ms (Ø 7,3 ms je Chunk); Navigation aufbauen 4,7 ms; Wegsuche quer Ø 6,79 ms (längste 30 ms, Ø 318 Knoten); Wasser Ø 2,06 ms je Schritt; Takt 50 Wesen Ø 2,30 ms (99 % unter 4,41 ms); 111 MB; Spielstand 1.132 kB, Speichern 112 ms. Rund 20–30 % schneller als die Messung von 1.1, gleiche Größenordnung (andere Maschine). | AP0 |
 
 **Am Code geprüft (AP0, 03.12.2026):**
 
@@ -79,7 +80,7 @@ Status: offen / teilweise / erledigt / blockiert (Fn) / nicht verifiziert – Te
 | A2 | WA §17.2: Blockgröße und physische Weltgröße stimmen überein | AP4 | offen | |
 | A3 | WA §17.13: Chunkwechsel (Entladen/Laden) verlieren keine Änderungen | AP3 | offen | |
 | A4 | WA §17.14: Speichern und Laden erhalten geänderte Bereiche | AP5 | offen | |
-| A5 | WA §17.15: Alte Spielstände (Format 1–6, echte Prüflinge) bleiben unverändert ladbar | AP5 | offen | |
+| A5 | WA §17.15: Alte Spielstände (Format 1–6, echte Prüflinge) bleiben unverändert ladbar | AP5 | Prüfung vorhanden (AP0), gilt bis zur Lieferung | Format 6: `TestWorldLarge._t01_fixtures_v6`; Format 1–5: bestehende Migrationstests |
 | A6 | WA §17.16: 50 Wesen funktionieren auf der größeren Karte | AP12 | offen | |
 | A7 | WA §17.17: Grafik- und Simulationskosten getrennt gemessen | AP11 | offen | Grafik: Test beim Nutzer |
 | A8 | Unveränderte Chunks reproduzierbar (gleicher Inhalt unabhängig von Ladereihenfolge) | AP2, AP3 | offen | |
@@ -116,9 +117,9 @@ Status: offen / teilweise / erledigt / blockiert (Fn) / nicht verifiziert – Te
 ### 3.5 Querschnitt und Lieferung
 | Nr | Punkt | AP | Status | Nachweis |
 |---|---|---|---|---|
-| Q1 | Prüflinge Format 6 aus **unverändertem** Alpha-1.1-Code (Spiel, Werkstatt, Werkzeugkette mitten in einer Kette) in `tests/fixtures/` | AP0 | offen | |
-| Q2 | Zustandsprüfsummen „Lichtung“ vor jeder Codeänderung (E3) | AP0 | offen | |
-| Q3 | Ausgangsvermessung `tools/benchmark_world.gd` | AP0 | offen | |
+| Q1 | Prüflinge Format 6 aus **unverändertem** Alpha-1.1-Code (Spiel, Werkstatt, Werkzeugkette mitten in einer Kette) in `tests/fixtures/` | AP0 | erledigt | `tests/fixtures/save_v6_alpha11*.json`; `TestWorldLarge._t01_fixtures_v6` 14/14 |
+| Q2 | Zustandsprüfsummen „Lichtung“ vor jeder Codeänderung (E3) | AP0 | erledigt | Abschnitt 5 |
+| Q3 | Ausgangsvermessung `tools/benchmark_world.gd` | AP0 | erledigt | Abschnitt 1, Zeile „Vermessung AP0“ |
 | Q4 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests | AP12 | offen | |
 | Q5 | Versionsvergleich alpha-1.1 → alpha-1.2, jede Entfernung begründet | AP12 | offen | |
 | Q6 | Definitionsfingerabdruck in `SaveSchema.SHIPPED_DEFINITIONS` | AP12 | offen | |
@@ -150,9 +151,11 @@ Jedes AP endet mit: neuen Tests für das Neue, vollständigem Testlauf auf 4.7.2
 
 | Lauf | Alpha 1.1 (28.11.2026) | AP0 (vor 1.2-Code) | nach letztem AP |
 |---|---|---|---|
-| normales Spiel (50 Wesen) | `8a47aa1594d43d4b77048e00` | | |
-| Testwerkstatt, Verhalten an | `590346b6a35bfeae34110cce` | | |
-| Testszene Werkzeugkette, Verhalten an | `dfcaaad48d16ffd95d1ff9b5` | | |
+| normales Spiel (50 Wesen), Modus `spiel` | `8a47aa1594d43d4b77048e00` | `8a47aa1594d43d4b77048e00` – identisch | |
+| Testwerkstatt, Verhalten an, Modus `werkstatt` | `dfcaaad48d16ffd95d1ff9b5` | `dfcaaad48d16ffd95d1ff9b5` – identisch | |
+| Testszene Werkzeugkette, Verhalten an, Modus `kette` | `590346b6a35bfeae34110cce` | `590346b6a35bfeae34110cce` – identisch | |
+
+AP0 (03.12.2026, unveränderter Code Alpha 1.1) bestätigt alle drei Werte. In `plan_alpha_1_1.md`, `world_expansion.md` und `test_results.md` waren die Zeilen „Testwerkstatt“ und „Werkzeugkette“ vertauscht beschriftet; das ist dort berichtigt. Jedes AP muss diese drei Werte unverändert liefern, solange die Karte „Lichtung“ nicht bewusst geändert wird (E3).
 
 ## 6. Offene Punkte nach Alpha 1.2
 (wird bei der Lieferung gefüllt; nichts fällt stillschweigend weg. Nach D10 beginnt der Dauerlauf 1.3 nicht; die Punkte warten auf die nächste Entscheidung des Nutzers.)

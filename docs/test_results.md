@@ -36,7 +36,7 @@ Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.20
 
 Nach dem vollständigen Lauf wurde nur noch ein Messwert-Text in `tests/test_modules.gd` gekürzt (irreführende Angabe „bewegte Wesen“); danach liefen die 71 Modul-Prüfungen erneut auf beiden Versionen (71/71).
 
-**Nachweis „Umbau ohne Verhaltensänderung“** (`tools/state_hash.gd`, je 120 s, Startwert 12345): Zustandsprüfsummen vor der ersten Codeänderung und nach dem Umbau **identisch** – Spiel `8a47aa1594d43d4b77048e00`, Testwerkstatt `590346b6a35bfeae34110cce`, Testszene Werkzeugkette `dfcaaad48d16ffd95d1ff9b5`. Taktzeit 50 Wesen: 2,89 ms vorher, 2,95 ms nachher (Dauerlauf 600 s im Testlauf: 3,24 ms).
+**Nachweis „Umbau ohne Verhaltensänderung“** (`tools/state_hash.gd`, je 120 s, Startwert 12345): Zustandsprüfsummen vor der ersten Codeänderung und nach dem Umbau **identisch** – Spiel `8a47aa1594d43d4b77048e00`, Testwerkstatt `dfcaaad48d16ffd95d1ff9b5`, Testszene Werkzeugkette `590346b6a35bfeae34110cce` (Beschriftung am 03.12.2026 berichtigt; sie war vertauscht, die Werte sind unverändert). Taktzeit 50 Wesen: 2,89 ms vorher, 2,95 ms nachher (Dauerlauf 600 s im Testlauf: 3,24 ms).
 
 **Neue Prüfungen (`[Module]`, gezielte Regeltests – keine Aussage über eigenständiges Verhalten):**
 1. Reihenfolge der 16 Module = Taktreihenfolge v0.6.1; Akteur-Gruppe; zusätzliche Module werden eingeordnet und laufen im selben Pfad; Pause.

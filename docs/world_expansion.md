@@ -84,8 +84,10 @@ Die Standardkarte von Alpha 1.2 soll etwa 143 × 143 m groß werden (20-fache Fl
 | Lauf | Gesamtprüfsumme vorher | nachher |
 |---|---|---|
 | normales Spiel, 50 Wesen | `8a47aa1594d43d4b77048e00` | identisch |
-| Testwerkstatt (Verhalten an) | `590346b6a35bfeae34110cce` | identisch |
-| Testszene Werkzeugkette (Verhalten an) | `dfcaaad48d16ffd95d1ff9b5` | identisch |
+| Testwerkstatt (Verhalten an) | `dfcaaad48d16ffd95d1ff9b5` | identisch |
+| Testszene Werkzeugkette (Verhalten an) | `590346b6a35bfeae34110cce` | identisch |
+
+*Berichtigt am 03.12.2026:* Die Beschriftung der Zeilen „Testwerkstatt“ und „Testszene Werkzeugkette“ war vertauscht. `tools/state_hash.gd` liefert im Modus `werkstatt` `dfcaaad48d16ffd95d1ff9b5` und im Modus `kette` `590346b6a35bfeae34110cce`. Die Werte selbst sind unverändert und mit Alpha 1.1 nachgemessen (`docs/plan_alpha_1_2.md` Abschnitt 5).
 
 Gelände (`b54f34964bfa264b…`) und Wassermenge (90,5 m³) sind ebenfalls gleich. Der Umbau zu Modulen hat das Verhalten also nicht verändert, auch nicht in der Reihenfolge der Zufallszahlen.
 

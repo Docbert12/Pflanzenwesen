@@ -132,6 +132,7 @@ godot --headless --path . -s res://tools/print_definitions_fingerprint.gd
 xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-driver opengl3 --path . -s res://tools/capture_living.gd   # Bildschirmfotos
 python3 tools/compare_versions.py git:v0.5.1 .                     # oder git:origin/version/v0.5.1
 godot --headless --path . -s res://tools/run_module_tests.gd -- [--only=_t09]          # nur Alpha 1.1 (Module, Karten, Format 6, Migration 5→6), ca. 2 min
+godot --headless --path . -s res://tools/run_world_tests.gd -- [--only=_t01]           # nur Alpha 1.2 (Große Welt; tests/test_world_large.gd)
 godot --headless --path . -s res://tools/state_hash.gd -- 120 [spiel|werkstatt|kette]  # Zustandsprüfsummen: VOR und NACH einem Umbau vergleichen
 godot --headless --path . -s res://tools/benchmark_world.gd -- [--map=ID] [--secs=120] # Vermessung → user://benchmark_report.txt
 godot --headless --path . -s res://tools/make_work_chain_fixture.gd -- user://saves/fx.json bauen 40   # Prüfling: Testszene Werkzeugkette mitten in einer Kette
