@@ -23,7 +23,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world]:
+	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Welt-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -700,3 +700,155 @@ func _t09_stream_world() -> void:
 	lich.new_game(12345)
 	_check("E1/E3 Karte „Lichtung“: kein Streaming, alles geladen", lich.world.streamer == null and lich.world.data.unloaded_column_count() == 0)
 	notes.append("AP3a Spiel 96 × 24 × 96 m: %s" % str(w.streamer.summary()))
+
+
+# ── AP3b: Streaming der Darstellung (Darstellungs-Chunks im Sichtbereich, Netze im Hintergrund) ───────────
+
+## Netz eines Chunks auf beiden Wegen: im Hauptthread mit Nachbarzugriff (rebuild) und als Auftrag aus dem
+## Schnappschuss (run_job). Liefert [gleich?, Flächen].
+static func _same_mesh(w: VoxelWorld, k: Vector3i) -> Array:
+	var ch := VoxelChunk.new()
+	ch.setup(k, w.chunk_dims)
+	var local := w.data.copy_box(ch.origin_cell, w.chunk_dims)
+	var o := ch.origin_cell
+	var d := w.data
+	var outside := func(x: int, y: int, z: int) -> int:
+		return d.get_cell(o.x + x, o.y + y, o.z + z)
+	var a := VoxelMesher.build_arrays(w.chunk_dims, local, w.palette.colors, d.cell_size, Vector3(o) * d.cell_size,
+		w.palette.solid, w.palette.collide, outside, 0.06, o.y == 0)
+	var b := VoxelChunk.run_job(ch.make_job(d, w.palette))
+	ch.free()
+	var same: bool = a["faces"] == b["faces"] and a["verts"] == b["verts"] and a["cols"] == b["cols"] and a["norms"] == b["norms"] and a["collision"] == b["collision"]
+	return [same, int(a["faces"])]
+
+
+func _t10_render_stream() -> void:
+	# 1. Auftrag aus dem Schnappschuss = Netzbau im Hauptthread (Lichtung und Landschaft, auch an Rändern)
+	var lich := _env()
+	lich.new_game(12345)
+	var lw := lich.world
+	var ok := true
+	var faces := 0
+	for k in [Vector3i(0, 0, 0), Vector3i(1, 0, 2), Vector3i(3, 0, 3), Vector3i(2, 0, 1)]:
+		var r := _same_mesh(lw, k)
+		ok = ok and r[0]
+		faces += int(r[1])
+	_check("M6a Lichtung: Netzauftrag aus Schnappschuss = Netzbau im Hauptthread (Ecken, Rand, Mitte)", ok and faces > 0, "%d Flächen" % faces)
+	_check("E1/E3 Lichtung: keine Darstellungs-Chunks gestreamt, alle 16 angelegt und gebaut", not lw.render_streamed and lw.chunks.size() == 16 and lw.dirty.is_empty())
+	var t := _landscape_template(Vector3(96, 24, 96))
+	var life := _env()
+	var gr := life.new_game(2024, "", t)
+	var w := life.world
+	if not gr.get("ok", false) or w.streamer == null:
+		_check("M6b Landschaft mit Streaming erzeugt", false, str(gr))
+		return
+	ok = true
+	faces = 0
+	var tc: Vector3i = w.generated["tree_cell"]
+	var kc := w.chunk_of(tc)
+	for k in [kc, Vector3i(0, 0, 0), Vector3i(11, 1, 11), Vector3i(5, 0, 11), Vector3i(11, 0, 4)]:
+		var r := _same_mesh(w, k)
+		ok = ok and r[0]
+		faces += int(r[1])
+	_check("M6a Landschaft: Netzauftrag = Hauptthread, auch über ungeladenen Spalten (Säulenprofil)", ok and faces > 0, "%d Flächen" % faces)
+	# 2. Sichtbereich: nur Chunks um das Startgebiet, fertig gebaut
+	var nx := int(ceil(float(w.data.size.x) / w.chunk_dims.x))
+	var ny := int(ceil(float(w.data.size.y) / w.chunk_dims.y))
+	var nz := int(ceil(float(w.data.size.z) / w.chunk_dims.z))
+	var total := nx * ny * nz
+	var start_pos := w.data.cell_center(tc)
+	var in_radius := true
+	for k in w.chunks:
+		if w.render_chunk_distance_m(k, Vector2(start_pos.x, start_pos.z)) > float(w.render_p["render_radius_m"]) + 1e-6:
+			in_radius = false
+	_check("M6b Gestreamte Welt: nur Darstellungs-Chunks im Sichtbereich (48 m) angelegt, alle gebaut", w.render_streamed and w.chunks.size() > 0 and w.chunks.size() < total
+		and in_radius and w.dirty.is_empty() and w.chunks.has(kc), "%d von %d" % [w.chunks.size(), total])
+	# 3. Kamera wandert in die ferne Ecke: neue Chunks entstehen, Aufträge im Hintergrund, Budget je Bild
+	var far := ChunkStreamer.point(Vector3(90.0, 10.0, 90.0), 20.0, Vector3(-1, 0, -1))
+	if Vector2(start_pos.x, start_pos.z).distance_to(Vector2(90, 90)) < 60.0:
+		far = ChunkStreamer.point(Vector3(6.0, 10.0, 6.0), 20.0, Vector3(1, 0, 1))
+	var before := w.render_stats.duplicate()
+	var ticks: Array = []
+	var max_c := 0
+	var max_f := 0
+	var first_commit: Array = []
+	for i in 400:
+		var tr := w.render_tick([far])
+		ticks.append(tr)
+		max_c = maxi(max_c, int(tr["committed"]))
+		max_f = maxi(max_f, int(tr["in_flight"]))
+		if first_commit.is_empty() and int(tr["committed"]) > 0:
+			first_commit = [true]
+		if int(tr["dirty"]) == 0 and int(tr["in_flight"]) == 0 and int(tr["ready"]) == 0 and i > 2:
+			break
+		OS.delay_usec(500)
+	var pos_far: Vector3 = far["pos"]
+	var pf := Vector2(pos_far.x, pos_far.z)
+	var all_near := true
+	for k in w.chunks:
+		if w.render_chunk_distance_m(k, pf) > float(w.render_p["render_release_m"]) - float(w.render_p["render_radius_m"]) + 20.0 + 1e-6:
+			all_near = false
+	_check("M6b Budget je Bild: höchstens max_commits_per_frame Übergaben, höchstens max_jobs_in_flight Aufträge", max_c <= int(w.render_p["max_commits_per_frame"]) and max_f <= int(w.render_p["max_jobs_in_flight"]) and max_c > 0, "Übergaben ≤ %d, Aufträge ≤ %d" % [max_c, max_f])
+	_check("M6a Aufträge liefen im WorkerThreadPool und wurden alle übergeben", int(w.render_stats["submitted"]) > int(before["submitted"]) and w.dirty.is_empty() and w._jobs.is_empty() and w._ready_results.is_empty(), str(w.render_summary()))
+	_check("M6b Ferne Chunks freigegeben, nur der neue Sichtbereich (20 m + Hysterese) bleibt", int(w.render_stats["freed"]) > int(before["freed"]) and all_near and w.chunks.size() > 0, "%d Chunks" % w.chunks.size())
+	# Ergebnis = synchrone Erzeugung (Flächen je Chunk)
+	var same_faces := true
+	for k in w.chunks:
+		var ch: VoxelChunk = w.chunks[k]
+		var r := _same_mesh(w, k)
+		if ch.face_count != int(r[1]):
+			same_faces = false
+	_check("M6a Übergebene Netze = Netzbau im Hauptthread (Flächen jedes Chunks)", same_faces)
+	# 4. Priorität: nah vor fern (erste Übergaben haben kleineren Abstand als die letzten)
+	var w2life := _env()
+	w2life.new_game(2024, "", t)
+	var w2 := w2life.world
+	var pt := ChunkStreamer.point(Vector3(70.0, 10.0, 20.0), 30.0)
+	w2.render_p["max_commits_per_frame"] = 1
+	w2.render_p["max_jobs_in_flight"] = 1
+	w2.render_p["threaded"] = false
+	var order: Array = []
+	var seen := {}
+	for k in w2.chunks:   # schon zu Beginn gebaute Chunks (Startgebiet) zählen nicht
+		seen[k] = true
+	for i in 600:
+		var tr2 := w2.render_tick([pt])
+		for k in w2.chunks:
+			var ch2: VoxelChunk = w2.chunks[k]
+			if ch2.rebuild_count > 0 and not seen.has(k):
+				seen[k] = true
+				order.append(w2.render_chunk_distance_m(k, Vector2(70, 20)))
+		if int(tr2["dirty"]) == 0 and int(tr2["ready"]) == 0:
+			break
+	var sorted_ok := order.size() > 3
+	for i in range(1, order.size()):
+		if float(order[i]) + 1e-6 < float(order[i - 1]):
+			sorted_ok = false
+	_check("M6b Priorität: Übergaben in aufsteigendem Abstand (nah zuerst), Rückfall ohne Threads gleich", sorted_ok, "%d Übergaben" % order.size())
+	# 5. Änderung an einer Chunkgrenze: Nachbarchunks werden im Hintergrund neu gebaut
+	var bx := kc.x * w.chunk_dims.x + w.chunk_dims.x - 1
+	var bz := tc.z
+	w.render_tick([ChunkStreamer.point(start_pos, 48.0)])
+	w.finish_render([ChunkStreamer.point(start_pos, 48.0)])
+	var hb := life.ctx.terrain.surface_height(bx, bz)
+	var nb := Vector3i(kc.x + 1, w.chunk_of(Vector3i(bx, hb, bz)).y, kc.z)
+	var c0 := int(w.render_stats["committed"])
+	var res := life.ctx.terrain.set_material(Vector3i(bx, hb, bz), life.ctx.terrain.type_id("stone"), "Test AP3b")
+	var dirty_both := w.dirty.has(w.chunk_of(Vector3i(bx, hb, bz))) and (w.dirty.has(nb) or not w.chunks.has(nb))
+	w.finish_render([ChunkStreamer.point(start_pos, 48.0)])
+	var r_after := _same_mesh(w, w.chunk_of(Vector3i(bx, hb, bz)))
+	var cur: VoxelChunk = w.chunks[w.chunk_of(Vector3i(bx, hb, bz))]
+	_check("A9 Änderung an der Chunkgrenze: Chunk und Nachbar neu gebaut (im Hintergrund), Netz aktuell", res.get("ok", false) and dirty_both and int(w.render_stats["committed"]) > c0 and cur.face_count == int(r_after[1]),
+		"%s, Übergaben +%d" % [str(res.get("ok", false)), int(w.render_stats["committed"]) - c0])
+	# 6. Freigabe während ein Auftrag läuft: Ergebnis wird verworfen, kein Absturz
+	var w3life := _env()
+	w3life.new_game(2024, "", t)
+	var w3 := w3life.world
+	var p_far := ChunkStreamer.point(Vector3(90.0, 10.0, 6.0), 10.0)
+	w3.render_tick([p_far])                    # Aufträge für die ferne Ecke vergeben
+	var had_jobs := w3._jobs.size()
+	w3.render_tick([ChunkStreamer.point(Vector3(6.0, 10.0, 90.0), 10.0)])   # sofort woanders hin: Chunks frei
+	w3.wait_render_jobs()
+	w3.finish_render([ChunkStreamer.point(Vector3(6.0, 10.0, 90.0), 10.0)])
+	_check("M6b Chunk freigegeben, während sein Auftrag lief: Ergebnis verworfen, Rest fertig", had_jobs > 0 and int(w3.render_stats["discarded"]) > 0 and w3.dirty.is_empty() and w3._ready_results.is_empty(), str(w3.render_summary()))
+	notes.append("AP3b Darstellung 96 × 24 × 96 m: %s" % str(w.render_summary()))

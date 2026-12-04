@@ -27,6 +27,15 @@ var total_rebuilds: int = 0
 var streamer: ChunkStreamer = null
 var interest_provider: Callable
 var _stream_accum := 0.0
+## Alpha 1.2 (AP3b): Darstellungs-Chunks nur im Sichtbereich (nur gestreamte Welten). Netze entstehen im
+## WorkerThreadPool aus einem Schnappschuss der Zellen; Netz und Kollision werden im Hauptthread mit Budget
+## übergeben, nah (und vor der Kamera) zuerst. „Lichtung“ baut wie bisher alle Chunks im Hauptthread.
+var render_streamed := false
+var render_p: Dictionary = {}
+var _jobs: Dictionary = {}          # Vector3i -> {"task": int, "out": Dictionary}
+var _ready_results: Dictionary = {} # Vector3i -> Felder aus VoxelChunk.run_job (warten auf Übergabe)
+var render_stats := {"created": 0, "freed": 0, "submitted": 0, "completed": 0, "committed": 0, "discarded": 0,
+	"job_ms": 0.0, "max_job_ms": 0.0, "max_commit_ms": 0.0, "last_tick_ms": 0.0, "max_tick_ms": 0.0}
 
 var _water_mesh: MeshInstance3D
 var _water_dirty := true
@@ -86,6 +95,7 @@ func restore_water(amount: PackedFloat64Array) -> void:
 ## Erzeugt die Welt aus dem Startwert (auch zum Zurücksetzen).
 func generate(p_seed: int) -> void:
 	clear_fragments()
+	wait_render_jobs(true)
 	world_seed = p_seed
 	streamer = null
 	var scfg := ChunkStreamer.params(cfg)
@@ -103,17 +113,24 @@ func generate(p_seed: int) -> void:
 		c.queue_free()
 	chunks.clear()
 	dirty.clear()
-	var nx := int(ceil(float(data.size.x) / chunk_dims.x))
-	var ny := int(ceil(float(data.size.y) / chunk_dims.y))
-	var nz := int(ceil(float(data.size.z) / chunk_dims.z))
-	for cz in nz:
-		for cy in ny:
-			for cx in nx:
-				var ch := VoxelChunk.new()
-				ch.setup(Vector3i(cx, cy, cz), chunk_dims)
-				add_child(ch)
-				chunks[Vector3i(cx, cy, cz)] = ch
-				dirty[Vector3i(cx, cy, cz)] = true
+	render_streamed = streamer != null
+	render_p = ChunkStreamer.params(cfg)
+	if render_streamed:
+		# nur der Sichtbereich um das Startgebiet; das erste Bild wird vollständig im Hauptthread gebaut
+		var tc2: Vector3i = generated["tree_cell"]
+		update_render_set([ChunkStreamer.point(data.cell_center(tc2), float(render_p["render_radius_m"]))])
+	else:
+		var nx := int(ceil(float(data.size.x) / chunk_dims.x))
+		var ny := int(ceil(float(data.size.y) / chunk_dims.y))
+		var nz := int(ceil(float(data.size.z) / chunk_dims.z))
+		for cz in nz:
+			for cy in ny:
+				for cx in nx:
+					var ch := VoxelChunk.new()
+					ch.setup(Vector3i(cx, cy, cz), chunk_dims)
+					add_child(ch)
+					chunks[Vector3i(cx, cy, cz)] = ch
+					dirty[Vector3i(cx, cy, cz)] = true
 	flush_rebuilds()
 	_water_dirty = true
 	_redraw_water()
@@ -165,7 +182,8 @@ func chunk_of(c: Vector3i) -> Vector3i:
 
 func _mark_dirty_around(c: Vector3i) -> void:
 	var k := chunk_of(c)
-	dirty[k] = true
+	if chunks.has(k):   # gestreamte Welten: nur angelegte Darstellungs-Chunks (Lichtung: immer alle)
+		dirty[k] = true
 	# Nachbarchunks, wenn die Zelle an einer Chunkgrenze liegt
 	var local := c - Vector3i(k.x * chunk_dims.x, k.y * chunk_dims.y, k.z * chunk_dims.z)
 	for axis in 3:
@@ -187,6 +205,8 @@ func flush_rebuilds(max_count: int = -1) -> int:
 	for k in dirty.keys():
 		if max_count >= 0 and done >= max_count:
 			break
+		if not chunks.has(k) or _jobs.has(k):
+			continue
 		chunks[k].rebuild(data, palette)
 		dirty.erase(k)
 		done += 1
@@ -382,7 +402,10 @@ func _process(delta: float) -> void:
 		var pts := stream_points()
 		if not pts.is_empty():
 			streamer.update(pts)   # Budget je Bild: max_loads_per_update / max_unloads_per_update
-	flush_rebuilds(4)   # höchstens 4 Chunks pro Bild → keine Ruckler bei vielen Änderungen
+	if render_streamed:
+		render_tick(render_points())
+	else:
+		flush_rebuilds(4)   # höchstens 4 Chunks pro Bild → keine Ruckler bei vielen Änderungen
 	_water_redraw_accum += delta
 	if _water_dirty and _water_redraw_accum >= 0.2:
 		_water_redraw_accum = 0.0
@@ -449,3 +472,237 @@ func _redraw_water() -> void:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_water_mesh.mesh = m
+
+
+# ── Alpha 1.2 (AP3b): Darstellungs-Chunks im Sichtbereich, Netze im Hintergrund ───────────
+
+## Punkte für die Darstellung: die Kamera mit Sichtweite; ohne Kamera die Akteure (mit ihrem Radius).
+func render_points() -> Array:
+	var pts: Array = []
+	if is_inside_tree() and get_viewport() != null and get_viewport().get_camera_3d() != null:
+		var cam := get_viewport().get_camera_3d()
+		pts.append(ChunkStreamer.point(cam.global_position - global_position, float(render_p["render_radius_m"]), -cam.global_transform.basis.z))
+	elif interest_provider.is_valid():
+		pts.append_array(interest_provider.call())
+	return pts
+
+
+## Kürzester Abstand (x/z, Meter) eines Punkts zum Rechteck eines Darstellungs-Chunks.
+func render_chunk_distance_m(k: Vector3i, pos: Vector2) -> float:
+	var cs := data.cell_size
+	var x0 := float(k.x * chunk_dims.x) * cs
+	var z0 := float(k.z * chunk_dims.z) * cs
+	var dx := maxf(0.0, maxf(x0 - pos.x, pos.x - (x0 + chunk_dims.x * cs)))
+	var dz := maxf(0.0, maxf(z0 - pos.y, pos.y - (z0 + chunk_dims.z * cs)))
+	return sqrt(dx * dx + dz * dz)
+
+
+## Priorität eines Chunks (kleiner = früher): Abstand zum nächsten Punkt, vor der Kamera halbiert.
+func render_priority(k: Vector3i, points: Array) -> float:
+	var best := INF
+	for pt in points:
+		var pos3: Vector3 = pt["pos"]
+		var pos := Vector2(pos3.x, pos3.z)
+		var d := render_chunk_distance_m(k, pos)
+		var dir3: Vector3 = pt.get("dir", Vector3.ZERO)
+		var dir := Vector2(dir3.x, dir3.z)
+		if dir.length() > 1e-6:
+			var cs := data.cell_size
+			var center := Vector2((k.x + 0.5) * chunk_dims.x * cs, (k.z + 0.5) * chunk_dims.z * cs)
+			var to := center - pos
+			if to.length() > 1e-6:
+				d *= 1.0 - 0.5 * maxf(0.0, dir.normalized().dot(to.normalized()))
+		best = minf(best, d)
+	return best
+
+
+## Legt Darstellungs-Chunks im Sichtbereich an (neue sind „dirty“) und gibt ferne frei (Hysterese:
+## render_release_m). Rückgabe {"created": n, "freed": n}. Ohne Punkte geschieht nichts.
+func update_render_set(points: Array) -> Dictionary:
+	var created := 0
+	var freed := 0
+	if points.is_empty() or data == null:
+		return {"created": 0, "freed": 0}
+	var nx := int(ceil(float(data.size.x) / chunk_dims.x))
+	var ny := int(ceil(float(data.size.y) / chunk_dims.y))
+	var nz := int(ceil(float(data.size.z) / chunk_dims.z))
+	var cw := chunk_dims.x * data.cell_size
+	var cd := chunk_dims.z * data.cell_size
+	var want := {}
+	for pt in points:
+		var pos3: Vector3 = pt["pos"]
+		var r: float = float(pt.get("radius_m", render_p["render_radius_m"]))
+		var pos := Vector2(pos3.x, pos3.z)
+		for cz in range(maxi(0, floori((pos.y - r) / cd)), mini(nz - 1, floori((pos.y + r) / cd)) + 1):
+			for cx in range(maxi(0, floori((pos.x - r) / cw)), mini(nx - 1, floori((pos.x + r) / cw)) + 1):
+				if render_chunk_distance_m(Vector3i(cx, 0, cz), pos) <= r:
+					want[Vector2i(cx, cz)] = true
+	for k2 in want:
+		var kk: Vector2i = k2
+		for cy in ny:
+			var k := Vector3i(kk.x, cy, kk.y)
+			if not chunks.has(k):
+				var ch := VoxelChunk.new()
+				ch.setup(k, chunk_dims)
+				add_child(ch)
+				chunks[k] = ch
+				dirty[k] = true
+				created += 1
+	var margin := float(render_p["render_release_m"]) - float(render_p["render_radius_m"])
+	for k in chunks.keys():
+		var kc: Vector3i = k
+		if want.has(Vector2i(kc.x, kc.z)):
+			continue
+		var keep := false
+		for pt in points:
+			var pos3: Vector3 = pt["pos"]
+			var r: float = float(pt.get("radius_m", render_p["render_radius_m"])) + margin
+			if render_chunk_distance_m(kc, Vector2(pos3.x, pos3.z)) <= r:
+				keep = true
+				break
+		if keep:
+			continue
+		var ch: VoxelChunk = chunks[kc]
+		chunks.erase(kc)
+		dirty.erase(kc)
+		_ready_results.erase(kc)   # laufende Aufträge werden bei der Abholung verworfen
+		if ch.get_parent() == self:
+			remove_child(ch)
+		ch.queue_free()
+		freed += 1
+	render_stats["created"] += created
+	render_stats["freed"] += freed
+	return {"created": created, "freed": freed}
+
+
+## Ein Schritt der Darstellung (Spiel: je Bild): Sichtbereich nachführen, fertige Aufträge abholen,
+## höchstens `max_commits_per_frame` Ergebnisse übergeben (nah zuerst), neue Aufträge bis
+## `max_jobs_in_flight` vergeben (nah zuerst). threaded = false: Aufträge laufen sofort im Hauptthread
+## (gleiches Ergebnis, Rückfall). Rückgabe {"committed", "submitted", "in_flight", "dirty"}.
+func render_tick(points: Array) -> Dictionary:
+	var t0 := Time.get_ticks_usec()
+	update_render_set(points)
+	# 1. fertige Aufträge abholen
+	for k in _jobs.keys():
+		var j: Dictionary = _jobs[k]
+		if not WorkerThreadPool.is_task_completed(int(j["task"])):
+			continue
+		WorkerThreadPool.wait_for_task_completion(int(j["task"]))
+		_jobs.erase(k)
+		_collect(k, j["out"])
+	# 2. übergeben (Budget)
+	var committed := _commit_ready(points, int(render_p["max_commits_per_frame"]))
+	# 3. neue Aufträge
+	var submitted := 0
+	var cand: Array = []
+	for k in dirty.keys():
+		if chunks.has(k) and not _jobs.has(k) and not _ready_results.has(k):
+			cand.append([render_priority(k, points) if not points.is_empty() else 0.0, k])
+	cand.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and _key_less(a[1], b[1])))
+	var limit := int(render_p["max_jobs_in_flight"])
+	for c in cand:
+		if _jobs.size() >= limit:
+			break
+		var k: Vector3i = c[1]
+		var job: Dictionary = chunks[k].make_job(data, palette)
+		dirty.erase(k)
+		var out := {}
+		render_stats["submitted"] += 1
+		submitted += 1
+		if bool(render_p["threaded"]):
+			var task := WorkerThreadPool.add_task(func(): _job_body(job, out), false, "Chunk-Netz")
+			_jobs[k] = {"task": task, "out": out}
+		else:
+			_job_body(job, out)
+			_collect(k, out)
+	if not bool(render_p["threaded"]):
+		committed += _commit_ready(points, maxi(0, int(render_p["max_commits_per_frame"]) - committed))
+	var ms := float(Time.get_ticks_usec() - t0) / 1000.0
+	render_stats["last_tick_ms"] = ms
+	render_stats["max_tick_ms"] = maxf(float(render_stats["max_tick_ms"]), ms)
+	return {"committed": committed, "submitted": submitted, "in_flight": _jobs.size(), "dirty": dirty.size(), "ready": _ready_results.size()}
+
+
+static func _key_less(a: Vector3i, b: Vector3i) -> bool:
+	return a.z < b.z or (a.z == b.z and (a.x < b.x or (a.x == b.x and a.y < b.y)))
+
+
+## Läuft im WorkerThreadPool: nur Felder, kein Zugriff auf Welt, Palette oder Szenenbaum.
+static func _job_body(job: Dictionary, out: Dictionary) -> void:
+	var t0 := Time.get_ticks_usec()
+	out["arrays"] = VoxelChunk.run_job(job)
+	out["ms"] = float(Time.get_ticks_usec() - t0) / 1000.0
+
+
+func _collect(k: Vector3i, out: Dictionary) -> void:
+	render_stats["completed"] += 1
+	var ms := float(out.get("ms", 0.0))
+	render_stats["job_ms"] += ms
+	render_stats["max_job_ms"] = maxf(float(render_stats["max_job_ms"]), ms)
+	if not chunks.has(k) or not out.has("arrays"):
+		render_stats["discarded"] += 1   # Chunk inzwischen freigegeben
+		return
+	_ready_results[k] = out["arrays"]
+
+
+func _commit_ready(points: Array, budget: int) -> int:
+	if _ready_results.is_empty() or budget <= 0:
+		return 0
+	var order: Array = []
+	for k in _ready_results.keys():
+		order.append([render_priority(k, points) if not points.is_empty() else 0.0, k])
+	order.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and _key_less(a[1], b[1])))
+	var n := 0
+	for o in order:
+		if n >= budget:
+			break
+		var k: Vector3i = o[1]
+		var t0 := Time.get_ticks_usec()
+		chunks[k].apply_job_result(_ready_results[k])
+		_ready_results.erase(k)
+		total_rebuilds += 1
+		render_stats["committed"] += 1
+		render_stats["max_commit_ms"] = maxf(float(render_stats["max_commit_ms"]), float(Time.get_ticks_usec() - t0) / 1000.0)
+		n += 1
+	return n
+
+
+## Wartet auf alle laufenden Aufträge. discard = true: Ergebnisse verwerfen (Neuerzeugung, Ende).
+func wait_render_jobs(discard: bool = false) -> void:
+	for k in _jobs.keys():
+		var j: Dictionary = _jobs[k]
+		WorkerThreadPool.wait_for_task_completion(int(j["task"]))
+		if discard:
+			render_stats["discarded"] += 1
+		else:
+			_collect(k, j["out"])
+	_jobs.clear()
+	if discard:
+		_ready_results.clear()
+
+
+## Darstellung vollständig nachziehen (Tests, Bildschirmfotos): alle angelegten Chunks fertig.
+func finish_render(points: Array, max_rounds: int = 100000) -> int:
+	var rounds := 0
+	while rounds < max_rounds and (not dirty.is_empty() or not _jobs.is_empty() or not _ready_results.is_empty()):
+		render_tick(points)
+		if not _jobs.is_empty():
+			OS.delay_usec(200)
+		rounds += 1
+	return rounds
+
+
+func render_summary() -> Dictionary:
+	var st := render_stats.duplicate()
+	st["chunks"] = chunks.size()
+	st["in_flight"] = _jobs.size()
+	st["dirty"] = dirty.size()
+	st["ready"] = _ready_results.size()
+	return st
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for k in _jobs.keys():
+			WorkerThreadPool.wait_for_task_completion(int(_jobs[k]["task"]))
+		_jobs.clear()

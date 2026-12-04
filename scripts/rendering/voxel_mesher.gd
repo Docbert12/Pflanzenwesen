@@ -22,6 +22,33 @@ const SHADE := [0.86, 0.86, 1.0, 0.62, 0.93, 0.93]  # leichte Richtungsabschattu
 static func build(dims: Vector3i, cells: PackedByteArray, colors: PackedColorArray, voxel_size: float,
 		origin: Vector3, solid: PackedByteArray, collide: PackedByteArray, outside: Callable = Callable(),
 		jitter: float = 0.05, below_is_solid: bool = false) -> Dictionary:
+	var r := build_arrays(dims, cells, colors, voxel_size, origin, solid, collide, outside, jitter, below_is_solid)
+	return finish(r)
+
+
+## Alpha 1.2 (AP3b): Netz aus den Feldern von build_arrays erzeugen (ArrayMesh; im Hauptthread aufrufen).
+## Rückgabe wie build().
+static func finish(r: Dictionary) -> Dictionary:
+	var mesh: ArrayMesh = null
+	var verts: PackedVector3Array = r["verts"]
+	if verts.size() > 0:
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		arrays[Mesh.ARRAY_NORMAL] = r["norms"]
+		arrays[Mesh.ARRAY_COLOR] = r["cols"]
+		mesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return {"mesh": mesh, "collision": r["collision"], "faces": r["faces"], "solid_cells": r["solid_cells"]}
+
+
+## Alpha 1.2 (AP3b): Wie build(), aber ohne Netzobjekt – nur Felder (verts, norms, cols, collision, faces,
+## solid_cells). Berührt keine Engine-Objekte und ist damit im WorkerThreadPool nutzbar.
+## pad = 1: `cells` ist das um eine Zelle je Seite erweiterte Gitter (dims + 2); die Nachbarzellen jenseits
+## des Chunks kommen dann aus dem Rand statt aus `outside` (Schnappschuss für Hintergrundaufträge).
+static func build_arrays(dims: Vector3i, cells: PackedByteArray, colors: PackedColorArray, voxel_size: float,
+		origin: Vector3, solid: PackedByteArray, collide: PackedByteArray, outside: Callable = Callable(),
+		jitter: float = 0.05, below_is_solid: bool = false, pad: int = 0) -> Dictionary:
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
 	var norms := PackedVector3Array()
@@ -33,9 +60,11 @@ static func build(dims: Vector3i, cells: PackedByteArray, colors: PackedColorArr
 	var faces := 0
 	var solid_cells := 0
 	var has_outside := outside.is_valid()
+	var gx := sx + 2 * pad
+	var gy := sy + 2 * pad
 	for z in sz:
 		for y in sy:
-			var row := sx * (y + sy * z)
+			var row := gx * (y + pad + gy * (z + pad)) + pad
 			for x in sx:
 				var t: int = cells[row + x]
 				if t == 0:
@@ -54,9 +83,11 @@ static func build(dims: Vector3i, cells: PackedByteArray, colors: PackedColorArr
 					var nz := z + dir.z
 					var nt := 0
 					if nx >= 0 and nx < sx and ny >= 0 and ny < sy and nz >= 0 and nz < sz:
-						nt = cells[nx + sx * (ny + sy * nz)]
+						nt = cells[nx + pad + gx * (ny + pad + gy * (nz + pad))]
 					elif ny < 0 and below_is_solid:
 						nt = 1
+					elif pad > 0:
+						nt = cells[nx + pad + gx * (ny + pad + gy * (nz + pad))]
 					elif has_outside:
 						nt = outside.call(nx, ny, nz)
 					if nt != 0 and solid[nt] == 1:
@@ -80,16 +111,7 @@ static func build(dims: Vector3i, cells: PackedByteArray, colors: PackedColorArr
 					norms.append_array([n, n, n, n, n, n])
 					if does_collide:
 						coll.append_array([p0, p3, p2, p0, p2, p1])
-	var mesh: ArrayMesh = null
-	if verts.size() > 0:
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = verts
-		arrays[Mesh.ARRAY_NORMAL] = norms
-		arrays[Mesh.ARRAY_COLOR] = cols
-		mesh = ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return {"mesh": mesh, "collision": coll, "faces": faces, "solid_cells": solid_cells}
+	return {"verts": verts, "norms": norms, "cols": cols, "collision": coll, "faces": faces, "solid_cells": solid_cells}
 
 
 ## Zählt sichtbare Außenflächen eines Gitters ohne Netz zu bauen (für Prüfungen).

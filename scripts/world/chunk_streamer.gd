@@ -22,6 +22,12 @@ const DEFAULTS := {
 	"max_loads_per_update": 4,     # Budget je Aufruf (Spiel: je Bild)
 	"max_unloads_per_update": 8,
 	"sim_interval_s": 1.0,         # Simulationspfad: Akteure alle n Sekunden Simulationszeit
+	# AP3b – Darstellung (VoxelWorld): Darstellungs-Chunks im Sichtbereich, Netze im Hintergrund
+	"render_radius_m": 48.0,       # Darstellungs-Chunks bis zu diesem Abstand zur Kamera anlegen
+	"render_release_m": 64.0,      # erst jenseits dieses Abstands freigeben (Hysterese)
+	"max_jobs_in_flight": 4,       # gleichzeitige Netzaufträge im WorkerThreadPool
+	"max_commits_per_frame": 2,    # Übergaben (Netz + Kollision) je Bild im Hauptthread
+	"threaded": true,              # false: Aufträge im Hauptthread (Rückfall, gleiches Ergebnis)
 }
 
 var data: VoxelData
