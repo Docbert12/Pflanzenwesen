@@ -28,6 +28,7 @@ const DEFAULTS := {
 	"detail_m": 0.8, "detail_freq": 0.09,
 	"valley_freq": 0.011, "valley_width": 0.16, "valley_depth_m": 3.0,   # Täler entlang der Bachlinien
 	"stream_width": 0.022, "stream_depth_m": 0.75, "stream_min_bank_m": 0.5,
+	"stream_bank_factor": 4.0,     # AP12: Uferböschung bis stream_width × Faktor (keine Einbahn-Fallen, E21)
 	"moisture_freq": 0.018, "moisture_contrast": 1.0, "shore_moisture_m": 2.5,
 	"excel_height_unit_m": 0.3,    # Excel-Höhenangaben (Einheit offen) × diese Länge = Meter über dem Wasserspiegel
 	"share_bias": 0.06,
@@ -150,7 +151,7 @@ static func _raw_column(pl: Dictionary, x: int, z: int) -> Dictionary:
 	h -= float(p["valley_depth_m"]) * (1.0 - smoothstep(0.0, vw, r))
 	var stream := r < float(p["stream_width"])
 	var moist := clampf(0.5 + float(p["moisture_contrast"]) * n_moist.get_noise_2d(xm, zm), 0.0, 1.0)
-	return {"h_m": h, "stream": stream, "moist": moist}
+	return {"h_m": h, "stream": stream, "moist": moist, "r": r}
 
 
 ## Endgültige Spalte: {"h" (Zellen, erste Luftzelle), "biome" (Index), "water" (Zellen Wassersäule),
@@ -163,6 +164,7 @@ static func column(pl: Dictionary, x: int, z: int) -> Dictionary:
 	var h_m: float = raw["h_m"]
 	var stream: bool = raw["stream"]
 	var root := false
+	var near_start := false
 	var st: Dictionary = pl["start"]
 	if not st.is_empty():
 		var d := Vector2(x, z).distance_to(Vector2(st["x"], st["z"])) * cell
@@ -171,10 +173,14 @@ static func column(pl: Dictionary, x: int, z: int) -> Dictionary:
 		h_m = lerpf(float(st["h"]) * cell, h_m, t)
 		if d < r_m + float(p["start_flat_blend_m"]) + float(p["start_stream_free_m"]):
 			stream = false
+			near_start = true
 		root = d <= float(st["root_r_cells"]) * cell
 	var h := clampi(int(round(h_m / cell)), 2, size.y - 3)
 	var wl: int = pl["wl"]
 	var water := 0
+	var sw := float(p["stream_width"])
+	var bank_r := sw * float(p.get("stream_bank_factor", 0.0))
+	var rr: float = raw["r"]
 	if h < wl:
 		water = wl - h
 		stream = false
@@ -184,6 +190,12 @@ static func column(pl: Dictionary, x: int, z: int) -> Dictionary:
 		water = maxi(1, depth - 1)
 	else:
 		stream = false
+		# AP12 (E21): Böschung neben dem Bachbett – höchstens (Tiefe − 1) Zellen, nach außen sanft auslaufend,
+		# damit kein Bachbett eine Falle ist (hinab 2 Zellen erlaubt, hinauf nur 1).
+		if not near_start and rr >= sw and rr < bank_r and (float(h - wl) * cell) >= float(p["stream_min_bank_m"]):
+			var depth_b := maxi(1, int(round(float(p["stream_depth_m"]) / cell)))
+			var carve_m := float(depth_b - 1) * cell * (1.0 - smoothstep(sw, bank_r, rr))
+			h = maxi(wl, clampi(int(round((h_m - carve_m) / cell)), 2, size.y - 3))
 	var biome := _pick_biome(pl, h, raw["moist"], water > 0 and not stream)
 	if not st.is_empty() and Vector2(x, z).distance_to(Vector2(st["x"], st["z"])) * cell <= float(st["radius_m"]) and int(st["biome"]) >= 0:
 		biome = int(st["biome"])

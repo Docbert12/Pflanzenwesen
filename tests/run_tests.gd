@@ -89,7 +89,7 @@ func _run() -> void:
 	notes.append_array(tmo.notes)
 	print("== Alpha 1.2: Große Welt (Prüflinge Alpha 1.1, …) ==")
 	var twl := TestWorldLarge.new()
-	results.append_array(twl.run_all())
+	results.append_array(twl.run_all("", long_s))
 	notes.append_array(twl.notes)
 	print("== Szenentests (Physiklabor) ==")
 	await _scene_tests()

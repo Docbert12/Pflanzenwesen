@@ -33,16 +33,18 @@ var notes: Array = []
 var db: DefinitionDB
 var sc: MindScenarios
 var only: String = ""
+var long_run_s: float = 600.0   # AP12: Dauerlauf auf der Standardkarte (A11); --quick → 60 s
 
 
-func run_all(p_only: String = "") -> Array:
+func run_all(p_only: String = "", p_long_run_s: float = 600.0) -> Array:
 	only = p_only
+	long_run_s = p_long_run_s
 	results.clear()
 	notes.clear()
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates, _t13_save_streamed, _t14_navigation, _t15_water_module, _t16_exploration, _t17_zones, _t18_surface_far, _t19_block_size]:
+	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates, _t13_save_streamed, _t14_navigation, _t15_water_module, _t16_exploration, _t17_zones, _t18_surface_far, _t19_block_size, _t20_long_run_large]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Welt-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -2330,3 +2332,205 @@ func _t19_block_size() -> void:
 	_check("AP11 Wassernetz in Kacheln (32 × 32 Spalten): Lichtung 4 Kacheln, jede nasse Spalte gezeichnet; unsichtbare Änderung (1 µm) zeichnet nichts neu, sichtbare (20 cm) nur die Kacheln um die Spalte; Ergebnis = vollständiges Neuzeichnen",
 		vw.WATER_TILE == 32 and vw._water_tiles.size() <= 4 and tri_full >= 2 * wet and wet > 0 and tiny_dirty == 0 and one_dirty >= 1 and one_dirty <= 3 and tri_part == tri_ref and tri_part > tri_full,
 		"Dreiecke %d (nass %d), unsichtbar %d, sichtbar %d Kacheln, teilweise %d / vollständig %d" % [tri_full, wet, tiny_dirty, one_dirty, tri_part, tri_ref])
+
+
+# ── AP12 / A6, A11: 10-Minuten-Lauf mit 50 Wesen auf der Standardkarte ───────
+## Wie der Dauerlauf der Lichtung (`TestLife._test_long_run`), aber auf „Weite Landschaft“ (144 × 48 × 144 m,
+## gestreamt, hierarchische Navigation, Erkundungswissen, Wasser als Modul). Ohne Fokus läuft alles in Zone A –
+## der ungünstigste Fall für den Takt (E17). Mit `--quick` 60 s statt 600 s.
+func _t20_long_run_large() -> void:
+	var life := _env()
+	var t_new := Time.get_ticks_msec()
+	var r := life.new_game(12345, "weite_landschaft")
+	var new_ms := Time.get_ticks_msec() - t_new
+	if not r.get("ok", false):
+		_check("A6/A11 Dauerlauf Standardkarte: neues Spiel", false, str(r.get("message", "")) + str(life.errors))
+		return
+	var ctx := life.ctx
+	var ter := ctx.terrain
+	var size := ter.size_m()
+	var cs := ter.cell_size()
+	var n0 := ctx.creatures.size()
+	var foods0 := ctx.foods.size()
+	var water0 := ter.water_total_m3()
+	var start_pos := {}
+	var path_m := {}
+	var last := {}
+	for id in ctx.creatures:
+		start_pos[id] = (ctx.creatures[id] as Creature).position
+		last[id] = start_pos[id]
+		path_m[id] = 0.0
+	var ex0: Dictionary = ctx.exploration.metrics() if ctx.exploration != null else {}
+	var ticks := int(round(long_run_s / DT))
+	var problems: Array = []
+	var outside: Array = []
+	var below: Array = []
+	var stuck: Array = []
+	var samples: Array = []
+	var tick_us := PackedInt32Array()
+	tick_us.resize(ticks)
+	var obj0 := Performance.get_monitor(Performance.OBJECT_COUNT)
+	var mem0 := Performance.get_monitor(Performance.MEMORY_STATIC)
+	life.modules.reset_timing()
+	var minute_mark := int(round(60.0 / DT))
+	var sec_mark := int(round(1.0 / DT))
+	var worst_below := 0.0
+	var t0 := Time.get_ticks_usec()
+	for i in ticks:
+		var a := Time.get_ticks_usec()
+		life.step(DT)
+		tick_us[i] = Time.get_ticks_usec() - a
+		if i % sec_mark == sec_mark - 1:
+			for id in ctx.creatures:
+				var cr: Creature = ctx.creatures[id]
+				var p := cr.position
+				path_m[id] = float(path_m[id]) + Vector2(p.x, p.z).distance_to(Vector2(last[id].x, last[id].z))
+				last[id] = p
+				if p.x < 0.0 or p.z < 0.0 or p.x > size.x or p.z > size.z or not is_finite(p.y):
+					if outside.size() < 5:
+						outside.append("#%d t=%.0f %s" % [id, ctx.now(), str(p)])
+					continue
+				var c := ter.world_to_cell(p)
+				var gap := p.y - ter.surface_y_m(c.x, c.z)
+				worst_below = minf(worst_below, gap)
+				if gap < -2.0 * cs and below.size() < 5:
+					below.append("#%d t=%.0f %.2f m unter der Oberfläche" % [id, ctx.now(), -gap])
+		if i % minute_mark == minute_mark - 1:
+			var au := life.audit()
+			if not au.is_empty():
+				problems.append("t=%.0f: %s" % [ctx.now(), str(au.slice(0, 3))])
+			for id in ctx.executor.running:
+				var ga: GameAction = ctx.executor.running[id]
+				if ga.elapsed_s > ga.timeout_s + 1.0:
+					stuck.append("#%d %s %.0f s" % [id, ga.type, ga.elapsed_s])
+			var s := life.population_summary()
+			var ss: Dictionary = life.world.streamer.summary() if life.world.streamer != null else {}
+			samples.append("t=%.0f lebend %d, tot %d, Hunger Ø %.2f, Nahrung %.1f kg, Handlungen %d, geladene Spalten %s, Takt im Fenster Ø %.2f ms" % [s["time_s"], s["alive"], s["dead"], s["avg_hunger"], s["food_kg"], s["running_actions"], str(ss.get("loaded", ss.get("loaded_columns", "?"))), _avg_us(tick_us, maxi(0, i - minute_mark + 1), i + 1) / 1000.0])
+	var total_ms := (Time.get_ticks_usec() - t0) / 1000.0
+	var fails := {}
+	for h in ctx.executor.history:
+		if h["status"] == "failed":
+			fails[h["actor"]] = int(fails.get(h["actor"], 0)) + 1
+	var worst := 0
+	for k in fails:
+		worst = maxi(worst, fails[k])
+	var obj1 := Performance.get_monitor(Performance.OBJECT_COUNT)
+	var mem1 := Performance.get_monitor(Performance.MEMORY_STATIC)
+	var s_end := life.population_summary()
+	var bounded := ctx.executor.history.size() <= int(ctx.c("actions")["result_history"]) and life.sim.event_log.all_entries().size() <= life.sim.event_log.max_entries
+	# Verteilung der Takte
+	var sorted := Array(tick_us)
+	sorted.sort()
+	var avg_ms := total_ms / ticks
+	var p99_ms := float(sorted[int(0.99 * (ticks - 1))]) / 1000.0
+	var max_ms := float(sorted[ticks - 1]) / 1000.0
+	var tr: Dictionary = life.modules.timing_report()["modules"]
+	var water_ms := float(tr["world.water"]["avg_ms"]) if tr.has("world.water") else -1.0
+	var actions_ms := float(tr["actions"]["avg_ms"]) if tr.has("actions") else -1.0
+	# Bewegung und Erkundung (A6: Wesen funktionieren, nicht nur „überleben“)
+	var walkers := 0
+	var far_from_start := 0
+	var max_dist := 0.0
+	for id in ctx.creatures:
+		if float(path_m[id]) >= 20.0:
+			walkers += 1
+		var d := Vector2(last[id].x, last[id].z).distance_to(Vector2(start_pos[id].x, start_pos[id].z))
+		max_dist = maxf(max_dist, d)
+		if d >= 16.0:
+			far_from_start += 1
+	var ex1: Dictionary = ctx.exploration.metrics() if ctx.exploration != null else {}
+	var water1 := ter.water_total_m3()
+	var traps := nav_traps(ctx.nav, ctx.nav.world_to_col((ctx.creatures.values()[0] as Creature).position))
+	_check("A11 Dauerlauf %.0f s mit 50 Wesen auf „Weite Landschaft“: keine Laufzeit-/Bilanzfehler, keine Reservierungen ohne Besitzer, alle 50 Wesen und alle Nahrungsquellen noch da" % long_run_s,
+		n0 == 50 and ctx.creatures.size() == 50 and ctx.foods.size() == foods0 and problems.is_empty() and life.audit().is_empty() and s_end["alive"] + s_end["dead"] == 50,
+		"Wesen %d → %d, Quellen %d → %d; %s" % [n0, ctx.creatures.size(), foods0, ctx.foods.size(), str(problems.slice(0, 3))])
+	_check("A11 Dauerlauf Standardkarte: keine feststeckenden Handlungen (Zeitlimit greift), keine Dauerschleife von Fehlschlägen", stuck.is_empty() and worst <= 20,
+		"festgesteckt %d %s; max. %d Fehlschläge eines Wesens in den letzten %d Ergebnissen" % [stuck.size(), str(stuck.slice(0, 3)), worst, ctx.executor.history.size()])
+	_check("A11 Dauerlauf Standardkarte: begrenzte Listen, kein unkontrolliertes Wachstum (Objekte < 2.000, statischer Speicher < 256 MB, geladene Spalten nur um die Wesen)",
+		bounded and obj1 - obj0 < 2000 and mem1 - mem0 < 256.0 * 1024.0 * 1024.0,
+		"Objekte %+d, statischer Speicher %+.1f MB" % [int(obj1 - obj0), (mem1 - mem0) / 1048576.0])
+	_check("A6 Wesen leben auf der großen Karte: innerhalb der Karte, nie im Boden versunken (ungeladene Bereiche sind keine Luft)", outside.is_empty() and below.is_empty(),
+		"außerhalb %s; im Boden %s; kleinster Abstand zur Oberfläche %.2f m" % [str(outside), str(below), worst_below])
+	_check("A6 Wesen handeln auf der großen Karte: haben gegessen, Nahrung reicht, mindestens 25 von 50 gehen ≥ 20 m, einige entfernen sich ≥ 16 m vom Start, Erkundungswissen wächst",
+		ctx.ledger.eaten_kg > (1.0 if long_run_s >= 300.0 else 0.0) and s_end["food_kg"] > 0.0 and walkers >= 25 and far_from_start >= 1
+		and float(ex1.get("gesehen_avg", 0.0)) > float(ex0.get("gesehen_avg", 0.0)),
+		"gegessen %.2f kg, Rest %.1f kg; Weg ≥ 20 m: %d Wesen, ≥ 16 m vom Start: %d (weitestes %.1f m); Gebiete gesehen Ø %.1f → %.1f" % [ctx.ledger.eaten_kg, s_end["food_kg"], walkers, far_from_start, max_dist, float(ex0.get("gesehen_avg", 0.0)), float(ex1.get("gesehen_avg", 0.0))])
+	_check("A6 Keine Einbahn-Fallen auf der Standardkarte nach dem Lauf (Bachböschung E21, Abstieg nur so tief wie Aufstieg E22): höchstens 0,1 %% der erreichbaren Spalten" % [],
+		int(traps["traps"]) * 1000 <= int(traps["reach"]) and int(traps["reach"]) > 50000, "erreichbar %d, zurück %d, Fallen %d %s" % [traps["reach"], traps["back"], traps["traps"], str(traps["examples"])])
+	_check("A11 Wasser auf der Standardkarte bleibt erhalten (keine Quellen, kein Regen in 1.2: Gesamtmenge gleich)", absf(water1 - water0) <= 1e-6 * maxf(1.0, water0),
+		"%.6f → %.6f m³" % [water0, water1])
+	_check("A11 Takt der Lebenssimulation auf der Standardkarte im Mittel unter einem Bild bei 60 Hz (16,7 ms; Zielwert 8 ms siehe Bericht)", avg_ms < 16.7,
+		"Ø %.2f ms, 99 %% %.2f ms, längster %.1f ms" % [avg_ms, p99_ms, max_ms])
+	notes.append("Dauerlauf Standardkarte: neues Spiel %d ms; %.0f s Simulationszeit, %d Takte in %.1f s Rechenzeit → Ø %.3f ms/Takt, 99 %% %.2f ms, längster %.1f ms; Wasser Ø %.3f ms, Handlungen Ø %.3f ms je Aufruf; lebend %d, tot %d; Wasser %.3f m³; Erkundung %s; Handlungen %s; Wegsuchen %s; Objekte %+d, statischer Speicher %+.1f MB" % [new_ms, long_run_s, ticks, total_ms / 1000.0, avg_ms, p99_ms, max_ms, water_ms, actions_ms, s_end["alive"], s_end["dead"], water1, str(ex1), str(ctx.executor.stats), str(ctx.nav.stats), int(obj1 - obj0), (mem1 - mem0) / 1048576.0])
+	for smp in samples:
+		notes.append("  " + smp)
+
+
+static func _avg_us(a: PackedInt32Array, from: int, to: int) -> float:
+	var s := 0
+	for i in range(from, to):
+		s += a[i]
+	return float(s) / maxf(1.0, float(to - from))
+
+
+## AP12: Einbahn-Fallen der Navigation („mittel“, Regeln der feinen Suche: 8er-Nachbarn, Stufen hinauf ≤ max_up,
+## hinab ≤ max_drop, diagonal nur über begehbare Ecken). R = vom Start erreichbar, B = Spalten, von denen der
+## Start erreichbar ist. Falle = R \ B (hinein ja, zurück nie). Ergebnis {"reach", "back", "traps", "examples"}.
+static func nav_traps(nav: NavigationService, start: Vector2i) -> Dictionary:
+	var n := nav.w * nav.d
+	var walk := PackedByteArray()
+	walk.resize(n)
+	for i in n:
+		walk[i] = 1 if nav.is_walkable(Vector2i(i % nav.w, i / nav.w)) else 0
+	var fw := _nav_flood(nav, walk, start, false)
+	var bw := _nav_flood(nav, walk, start, true)
+	var traps := 0
+	var ex: Array = []
+	for i in n:
+		if fw[i] == 1 and bw[i] == 0:
+			traps += 1
+			if ex.size() < 5:
+				ex.append(Vector2i(i % nav.w, i / nav.w))
+	var rc := 0
+	var bc := 0
+	for i in n:
+		rc += fw[i]
+		bc += bw[i]
+	return {"reach": rc, "back": bc, "traps": traps, "examples": ex}
+
+
+## Schritt a → b nach den Regeln der feinen Suche (ohne Wasserkosten).
+static func _nav_step(nav: NavigationService, walk: PackedByteArray, a: Vector2i, b: Vector2i) -> bool:
+	if b.x < 0 or b.y < 0 or b.x >= nav.w or b.y >= nav.d or walk[b.x + nav.w * b.y] == 0:
+		return false
+	if not nav.can_step(a, b):
+		return false
+	if a.x != b.x and a.y != b.y:
+		var o1 := Vector2i(b.x, a.y)
+		var o2 := Vector2i(a.x, b.y)
+		if walk[o1.x + nav.w * o1.y] == 0 or walk[o2.x + nav.w * o2.y] == 0 or not nav.can_step(a, o1) or not nav.can_step(a, o2):
+			return false
+	return true
+
+
+static func _nav_flood(nav: NavigationService, walk: PackedByteArray, start: Vector2i, reverse: bool) -> PackedByteArray:
+	var seen := PackedByteArray()
+	seen.resize(nav.w * nav.d)
+	var q: Array[Vector2i] = [start]
+	seen[start.x + nav.w * start.y] = 1
+	var head := 0
+	while head < q.size():
+		var c: Vector2i = q[head]
+		head += 1
+		for dz in [-1, 0, 1]:
+			for dx in [-1, 0, 1]:
+				if dx == 0 and dz == 0:
+					continue
+				var o := Vector2i(c.x + dx, c.y + dz)
+				if o.x < 0 or o.y < 0 or o.x >= nav.w or o.y >= nav.d or seen[o.x + nav.w * o.y] == 1:
+					continue
+				var ok := _nav_step(nav, walk, o, c) if reverse else _nav_step(nav, walk, c, o)
+				if ok:
+					seen[o.x + nav.w * o.y] = 1
+					q.append(o)
+	return seen

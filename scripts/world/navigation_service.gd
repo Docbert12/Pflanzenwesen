@@ -28,6 +28,7 @@ var ground := PackedInt32Array()
 var blocked := PackedByteArray()
 var max_up: int = 1
 var max_drop: int = 2
+var max_drop_base: int = 2   # AP12 (E22): Wert aus `locomotion`; hierarchisch ggf. auf max_up begrenzt
 var max_water: float = 0.25
 var max_expansions: int = 2500
 var budget_max: int = 4
@@ -37,7 +38,7 @@ var stats := {"requests": 0, "found": 0, "failed": 0, "expansions": 0, "column_u
 	"hier_requests": 0, "hier_found": 0, "abstract_expansions": 0}
 
 const HIER_DEFAULTS := {"mode": "auto", "min_columns": 16384, "cluster_cols": 16, "local_search_cols": 24,
-	"max_abstract_expansions": 6000, "slope_cost": 0.5, "water_cost_per_m": 4.0}
+	"max_abstract_expansions": 6000, "slope_cost": 0.5, "water_cost_per_m": 4.0, "symmetric_drop": true}
 ## Körpergrößenklassen (vorbereitet, Weltarchitektur §12). „mittel“ übernimmt die Werte aus `locomotion`.
 const SIZE_CLASS_DEFAULTS := {
 	"klein": {"width_cols": 1, "clearance_cells": 1, "max_step_up_cells": 1, "max_drop_cells": 2, "max_water_depth_m": 0.1},
@@ -64,6 +65,7 @@ func setup(p_world: VoxelWorld, life_cfg: Dictionary, blocked_cols: Dictionary) 
 	var nc: Dictionary = life_cfg.get("navigation", {})
 	max_up = int(lc.get("max_step_up_cells", 1))
 	max_drop = int(lc.get("max_drop_cells", 2))
+	max_drop_base = max_drop
 	max_water = float(lc.get("max_water_depth_m", 0.25))
 	max_expansions = int(nc.get("max_expansions", 2500))
 	budget_max = int(nc.get("max_path_requests_per_tick", 4))
@@ -108,6 +110,17 @@ func set_hierarchical(on: bool, p_cluster_cols: int = -1) -> void:
 	max_abstract = int(hcfg.get("max_abstract_expansions", 6000))
 	slope_cost = float(hcfg.get("slope_cost", 0.5))
 	water_cost = float(hcfg.get("water_cost_per_m", 4.0)) if on else 0.0
+	# AP12 (E22): Auf großen Karten planen Wesen keinen Abstieg, den sie nicht wieder hinaufkommen
+	# (sonst Einbahn-Fallen in Bachbetten und an steilen Hängen). Lichtung: unverändert (E3).
+	max_drop = mini(max_drop_base, max_up) if on and bool(hcfg.get("symmetric_drop", true)) else max_drop_base
+	if size_classes.has("mittel"):
+		(size_classes["mittel"] as Dictionary)["max_drop_cells"] = max_drop
+	for cname in size_classes:
+		var kd: Dictionary = size_classes[cname]
+		if not kd.has("drop_base"):
+			kd["drop_base"] = int(kd["max_drop_cells"])
+		if cname != "mittel":
+			kd["max_drop_cells"] = mini(int(kd["drop_base"]), int(kd["max_step_up_cells"])) if on and bool(hcfg.get("symmetric_drop", true)) else int(kd["drop_base"])
 	hier.clear()
 
 
