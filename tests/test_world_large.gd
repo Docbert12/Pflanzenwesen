@@ -42,7 +42,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates, _t13_save_streamed, _t14_navigation, _t15_water_module, _t16_exploration, _t17_zones]:
+	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates, _t13_save_streamed, _t14_navigation, _t15_water_module, _t16_exploration, _t17_zones, _t18_surface_far]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Welt-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1984,3 +1984,217 @@ func _t17_zones() -> void:
 	_check("M9 Übergänge A → B → C → A deterministisch: gleicher Fokusverlauf → gleicher Zustand (Wesen, Nahrung, Gegenstände, Bilanz)",
 		str(hs[0][0]) == str(hs[1][0]) and not bool(hs[0][1]) and bool(hs[0][3]), str(hs[0].slice(1)) + " " + str(hs[0][0]).substr(0, 12) + "/" + str(hs[1][0]).substr(0, 12))
 	notes.append("AP9 Zonen (Landschaft 96 m, 50 Wesen): %s" % str(zm.metrics()))
+
+
+# ── AP10: Oberfläche und Fernsicht (M6c, M10b, W16) ───────────
+
+func _t18_surface_far() -> void:
+	# (1) Lichtung: ganz geladen, keine Fernsicht; Anzeige und Übersichtskarte funktionieren dort auch
+	var lich := _env()
+	lich.new_game(12345)
+	var lw := lich.world
+	_check("M6c/E3 Lichtung: keine Fernsicht (Welt ganz geladen und dargestellt)", lw.far == null and lw.ensure_far() == null and lw.far == null)
+	var lt := WorldInfo.player_text(lich)
+	var lct := WorldInfo.chunk_text(lich)
+	_check("W16 Lichtung: Anzeige Weltgröße in m, Grundfläche, Höhe, Blockgröße; Chunks vollständig geladen",
+		lt == "32 × 32 m = 1.024 m² (1-fache Fläche der Lichtung) · 16 m hoch · Blockgröße 0,50 m" and lct.begins_with("Welt vollständig geladen: 16 Chunk-Spalten · 16 Darstellungs-Chunks"), lt + " | " + lct)
+	var lm := OverviewMap.new()
+	sc.nodes.append(lm)
+	lm.build(lich)
+	var lake := lm.pixel_color(46, 42)
+	_check("M10b Lichtung: Übersichtskarte 64 × 64 Bildpunkte, See blau, Wiese grün", lm.img_size == Vector2i(64, 64) and lm.step == 1 and lake.b > lake.r and lake.b > lake.g
+		and lm.pixel_color(22, 30).g > lm.pixel_color(22, 30).b, "%s %s" % [lake, lm.pixel_color(22, 30)])
+
+	# (2) Landschaft 96 m (gestreamt): Fernsicht als Höhenfeld ohne Kollision, aus dem Säulenprofil
+	var t := _landscape_template(Vector3(96, 24, 96))
+	var life := _env()
+	var gr := life.new_game(2024, "", t)
+	var w := life.world
+	if not gr.get("ok", false) or w.streamer == null:
+		_check("M6c Landschaft mit Streaming erzeugt", false, str(gr))
+		return
+	var no_far_sim := w.far == null
+	var loaded0 := w.streamer.loaded_columns()
+	var t0 := Time.get_ticks_usec()
+	var far := w.ensure_far()
+	var far_ms := float(Time.get_ticks_usec() - t0) / 1000.0
+	notes.append("AP10 Fernsicht Landschaft 96 m: %d Kacheln à %d Zellen, Raster %d Zellen, Aufbau %.0f ms" % [far.tiles.size(), far.tile_cells, far.step, far_ms])
+	var meshes := 0
+	for k in far.tiles:
+		if (far.tiles[k] as MeshInstance3D).mesh != null:
+			meshes += 1
+	var colliders := far.find_children("*", "CollisionObject3D", true, false).size() + far.find_children("*", "CollisionShape3D", true, false).size()
+	_check("M6c Fernsicht: nur mit Szenenbaum automatisch (Simulationspfad ohne), 12 × 12 Kacheln über die ganze Karte, keine Kollision",
+		no_far_sim and far != null and far.tiles.size() == 144 and meshes == 144 and colliders == 0 and far.tile_cells == 16 and far.step == 2, "%d Kacheln, %d Netze, %d Kollisionen" % [far.tiles.size(), meshes, colliders])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var bad := 0
+	var unloaded_seen := 0
+	var cs := w.data.cell_size
+	var drop := float(far.p["far_drop_m"])
+	for i in 40:
+		var x := rng.randi_range(0, w.data.size.x / 2) * 2
+		var z := rng.randi_range(0, w.data.size.z / 2) * 2
+		var key := far.tile_of_cell(mini(x, w.data.size.x - 1), mini(z, w.data.size.z - 1))
+		if x == far.tile_rect(key).position.x + far.tile_cells and x != w.data.size.x:
+			continue
+		var sx := mini(x, w.data.size.x - 1)
+		var sz := mini(z, w.data.size.z - 1)
+		if not w.data.is_cell_loaded(sx, 0, sz):
+			unloaded_seen += 1
+		var want := w.data.column_top(sx, sz, w.palette.solid) * cs - drop
+		var got := far.mesh_height_at(key, x, z)
+		if is_nan(got) or absf(got - want) > 1e-4:
+			bad += 1
+	_check("M1d/M6c Fernsicht: Eckhöhen = Oberkante der Spalte (auch ungeladen aus dem Säulenprofil), Aufbau lädt nichts",
+		bad == 0 and unloaded_seen > 0 and w.streamer.loaded_columns() == loaded0, "%d falsch, %d ungeladen, geladen %d → %d" % [bad, unloaded_seen, loaded0, w.streamer.loaded_columns()])
+	# Sichtbarkeit: Kachel aus, wo die genaue Darstellung fertig ist; an
+	var tc: Vector3i = w.generated["tree_cell"]
+	var start := w.data.cell_center(tc)
+	var pts := [ChunkStreamer.point(start, float(w.render_p["render_radius_m"]))]
+	w.finish_render(pts)
+	far.tick(pts)
+	var consistent := true
+	var hidden := 0
+	var shown := 0
+	for k in far.tiles:
+		var vis: bool = (far.tiles[k] as MeshInstance3D).visible
+		if vis == far.detail_covers(k):
+			consistent = false
+		if vis:
+			shown += 1
+		else:
+			hidden += 1
+	var start_tile := far.tile_of_cell(tc.x, tc.z)
+	_check("M6c Kachel ausgeblendet genau dort, wo alle Darstellungs-Chunks gebaut sind (Startgebiet), sonst sichtbar",
+		consistent and hidden > 0 and shown > 0 and not (far.tiles[start_tile] as MeshInstance3D).visible, "%d aus, %d an" % [hidden, shown])
+	far.p["far_view_m"] = 20.0
+	far.tick(pts)
+	var range_ok := int(far.stats["hidden_range"]) > 0
+	for k in far.tiles:
+		if (far.tiles[k] as MeshInstance3D).visible and far.tile_distance_m(k, Vector2(start.x, start.z)) > 20.0:
+			range_ok = false
+	far.p["far_view_m"] = float(FarTerrain.DEFAULTS["far_view_m"])
+	_check("M6c Sichtweite: Kacheln weiter als far_view_m von der Kamera sind ausgeblendet", range_ok, str(far.summary()))
+	# Kamera wandert in die ferne Ecke: dort genaue Darstellung, wo Chunks freigegeben sind wieder Fernsicht
+	var hidden_before := {}
+	for k in far.tiles:
+		if not (far.tiles[k] as MeshInstance3D).visible:
+			hidden_before[k] = true
+	var corner := Vector3(88.0, 12.0, 88.0) if Vector2(start.x, start.z).distance_to(Vector2(88, 88)) > 70.0 else Vector3(8.0, 12.0, 8.0)
+	var pts2 := [ChunkStreamer.point(corner, float(w.render_p["render_radius_m"]))]
+	w.render_tick(pts2)   # Sichtbereich nachführen (finish_render allein tut nichts, wenn nichts offen ist)
+	w.finish_render(pts2)
+	far.tick(pts2)
+	var ct := far.tile_of_cell(int(corner.x / cs), int(corner.z / cs))
+	var back_to_far := 0
+	var consistent2 := true
+	for k in far.tiles:
+		var vis2: bool = (far.tiles[k] as MeshInstance3D).visible
+		if vis2 == far.detail_covers(k):
+			consistent2 = false
+		if vis2 and hidden_before.has(k):
+			back_to_far += 1
+	_check("M6c Kamerawechsel: neue Gegend genau dargestellt (Kachel aus), freigegebene Gegend wieder als Fernsicht (Kachel an)",
+		not (far.tiles[ct] as MeshInstance3D).visible and back_to_far > 0 and consistent2, "%d Kacheln zurück zur Fernsicht" % back_to_far)
+	# Geländeänderung: Kachel neu (Budget), Höhe stimmt
+	var ex := 0
+	var ez := 0
+	for i in 200:
+		ex = rng.randi_range(2, w.data.size.x / 2 - 2) * 2
+		ez = rng.randi_range(2, w.data.size.z / 2 - 2) * 2
+		if ex % far.tile_cells != 0 and ez % far.tile_cells != 0 and Vector2(ex * cs, ez * cs).distance_to(Vector2(start.x, start.z)) > 30.0:
+			break
+	var top := w.data.column_top(ex, ez, w.palette.solid)
+	var ids := w.palette.editable_solid_ids()
+	var sr := w.set_voxel(Vector3i(ex, top, ez), int(ids[0]))
+	var ek := far.tile_of_cell(ex, ez)
+	var marked := far.dirty.has(ek)
+	var before := far.mesh_height_at(ek, ex, ez)
+	far.tick(pts2)
+	var after := far.mesh_height_at(ek, ex, ez)
+	_check("M6c Geländeänderung: betroffene Kachel neu gebaut, Fernsicht zeigt die neue Höhe", sr.get("ok", false) and marked and absf(before - (top * cs - drop)) < 1e-4
+		and absf(after - ((top + 1) * cs - drop)) < 1e-4 and not far.dirty.has(ek), "%s %.2f → %.2f" % [str(sr), before, after])
+	var keys: Array = far.tiles.keys()
+	for i in 10:
+		far.dirty[keys[i]] = true
+	var r1 := far.tick(pts2, 4)
+	_check("M6c Neubau der Fernsicht mit Budget je Bild (4 von 10)", int(r1["rebuilt"]) == 4 and far.dirty.size() == 6, str(r1))
+	far.tick(pts2, 100)
+
+	# (3) Übersichtskarte: Spielerwissen, gleiche Farben wie die Vorschau im Dialog, Markierungen, Klick
+	var om := OverviewMap.new()
+	sc.nodes.append(om)
+	om.build(life, 96)
+	var prev := MapPreview.render(t, db.config("world"), 96, 2024)
+	var same := 0
+	var cmp := 0
+	var wet := 0
+	for pz in om.img_size.y:
+		for px in om.img_size.x:
+			var a := om.image.get_pixel(px, pz)
+			var b: Color = prev["image"].get_pixel(px, pz)
+			if a.b > a.r and a.b > a.g and a.b > 0.5:
+				wet += 1
+			var pc := om.sample_cell(px, pz)
+			var wi := pc.x + w.water.w * pc.y
+			if w.water.depth_m(wi) > 0.0 or absf(px - prev["start"].x / 2) <= 2 and absf(pz - prev["start"].y / 2) <= 2:
+				continue
+			cmp += 1
+			if a.is_equal_approx(b) or (absf(a.r - b.r) < 0.01 and absf(a.g - b.g) < 0.01 and absf(a.b - b.b) < 0.01):
+				same += 1
+	_check("M10b/E4 Übersichtskarte: 96 × 96 Bildpunkte, Biomfarben und Relief wie die Vorschau im Neues-Spiel-Dialog, Wasser blau",
+		prev.get("ok", false) and om.img_size == Vector2i(96, 96) and om.step == 2 and cmp > 0 and same >= int(cmp * 0.97) and wet > 0, "%d/%d gleich, %d Wasser, %.0f ms" % [same, cmp, wet, om.build_ms])
+	var mp := Vector2(30.5, 40.5)
+	var wp := om.map_to_world(mp)
+	var back := om.world_to_map(wp)
+	_check("M10b Karte ↔ Welt: Umrechnung hin und zurück, Höhe = Geländeoberfläche", back.distance_to(mp) < 1e-3
+		and absf(wp.y - w.data.column_top(floori(wp.x / cs), floori(wp.z / cs), w.palette.solid) * cs) < 1e-6, "%s → %s → %s" % [mp, wp, back])
+	om.set_camera(start + Vector3(0, 10, 10), Vector3(0, -0.5, -1))
+	var kinds := {}
+	for m in om.markers():
+		kinds[m["kind"]] = int(kinds.get(m["kind"], 0)) + 1
+	_check("M10b/W16 Spielmodus: Lebensbaum, 50 Wesen, Kamera – keine Entwickleranzeigen (Chunks, Sichtbereich, Wissen der Wesen)",
+		int(kinds.get("baum", 0)) == 1 and int(kinds.get("wesen", 0)) == _alive(life) and _alive(life) == 50 and int(kinds.get("kamera", 0)) == 1
+		and not kinds.has("geladen") and not kinds.has("sicht") and not kinds.has("wissen"), str(kinds))
+	om.dev = true
+	var cid: int = life.ctx.creatures.keys()[0]
+	om.selected_id = cid
+	_run(life, 1.5)
+	var dk := {}
+	var zone_cols := true
+	for m in om.markers():
+		dk[m["kind"]] = int(dk.get(m["kind"], 0)) + 1
+		if m["kind"] == "wesen" and int(m["id"]) != cid and not OverviewMap.ZONE_COLORS.values().has(m["color"]):
+			zone_cols = false
+	_check("W16 Entwicklermodus (getrennt): geladene Chunk-Spalten, Sichtbereich, Zone je Wesen, Wissen des ausgewählten Wesens",
+		int(dk.get("geladen", 0)) == w.streamer.loaded_columns() and int(dk.get("sicht", 0)) == 1 and int(dk.get("wissen", 0)) >= 1 and zone_cols, str(dk))
+	var chosen: Array = []
+	om.point_chosen.connect(func(p): chosen.append(p))
+	var cp := om.choose(Vector2(10, 20))
+	_check("M10b Klick auf die Karte meldet die Weltposition (Kamera springt dorthin)", chosen.size() == 1 and (chosen[0] as Vector3).is_equal_approx(cp) and absf(cp.x - 10 * 2 * cs) < 1e-6 and absf(cp.z - 20 * 2 * cs) < 1e-6, str(chosen))
+	# Wasser ändert sich → Karte nach dem Nachführen
+	var dry := -1
+	for pz in range(10, om.img_size.y, 7):
+		for px in range(10, om.img_size.x, 7):
+			var c2 := om.sample_cell(px, pz)
+			if w.water.depth_m(c2.x + w.water.w * c2.y) == 0.0 and dry < 0:
+				dry = px + om.img_size.x * pz
+	var dpx := dry % om.img_size.x
+	var dpz := dry / om.img_size.x
+	var dc := om.sample_cell(dpx, dpz)
+	var di := dc.x + w.water.w * dc.y
+	var col0 := om.image.get_pixel(dpx, dpz)
+	w.water.amount[di] = 0.5 * w.water.area
+	w.water.activate(di)
+	om.refresh_terrain()
+	var col1 := om.image.get_pixel(dpx, dpz)
+	_check("M10b Karte führt Wasser nach (Spalte mit 0,5 m Wasser wird blau)", dry >= 0 and col0.b <= maxf(col0.r, col0.g) and col1.b > col1.r and col1.b > col1.g, "%s → %s" % [col0, col1])
+
+	# (4) Anzeigen W16 auf der Landschaft
+	var pt := WorldInfo.player_text(life)
+	var st := WorldInfo.chunk_stats(life)
+	var ct2 := WorldInfo.chunk_text(life)
+	_check("W16 Landschaft: Weltgröße 96 × 96 m, 9.216 m², Höhe, Blockgröße; geladene Chunk-Spalten, Darstellungs-Chunks, Fernsicht, Zonen",
+		pt == "96 × 96 m = 9.216 m² (9-fache Fläche der Lichtung) · 24 m hoch · Blockgröße 0,50 m" and int(st["columns"]) == 144 and int(st["loaded_columns"]) == w.streamer.loaded_columns()
+		and int(st["far_tiles"]) == 144 and ct2.contains("Chunk-Spalten geladen %d/144" % w.streamer.loaded_columns()) and ct2.contains("Darstellungs-Chunks %d" % w.chunks.size()) and ct2.contains("Fernsicht"), pt + " | " + ct2)

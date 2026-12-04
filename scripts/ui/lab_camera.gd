@@ -11,6 +11,8 @@ var target: Vector3 = Vector3(0.0, 0.4, 0.0)
 var yaw: float = 0.0
 var pitch: float = -0.42
 var distance: float = 10.0
+## Größter Zoomabstand (m). Alpha 1.2 (AP10): auf gestreamten Welten größer (Fernsicht).
+var max_distance: float = 60.0
 var _rotating := false
 var _panning := false
 
@@ -35,7 +37,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					distance = maxf(0.2, distance * 0.9)
 			MOUSE_BUTTON_WHEEL_DOWN:
 				if mb.pressed:
-					distance = minf(60.0, distance * 1.1)
+					distance = minf(max_distance, distance * 1.1)
 			MOUSE_BUTTON_LEFT:
 				if mb.pressed:
 					object_picked.emit(project_ray_origin(mb.position), project_ray_normal(mb.position), mb.shift_pressed)

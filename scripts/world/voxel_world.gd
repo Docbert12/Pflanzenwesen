@@ -37,6 +37,9 @@ var _ready_results: Dictionary = {} # Vector3i -> Felder aus VoxelChunk.run_job 
 var render_stats := {"created": 0, "freed": 0, "submitted": 0, "completed": 0, "committed": 0, "discarded": 0,
 	"job_ms": 0.0, "max_job_ms": 0.0, "max_commit_ms": 0.0, "last_tick_ms": 0.0, "max_tick_ms": 0.0, "skipped_air": 0}
 
+## Alpha 1.2 (AP10, M6c): Fernsicht gestreamter Welten (vereinfachtes Höhenfeld ohne Kollision) bis zur Sichtweite.
+var far: FarTerrain = null
+
 var _water_mesh: MeshInstance3D
 var _water_dirty := true
 var _water_accum := 0.0
@@ -126,6 +129,11 @@ func generate(p_seed: int) -> void:
 	dirty.clear()
 	render_streamed = streamer != null
 	render_p = ChunkStreamer.params(cfg)
+	if far != null:
+		if far.get_parent() == self:
+			remove_child(far)
+		far.queue_free()
+		far = null
 	if render_streamed:
 		# nur der Sichtbereich um das Startgebiet; das erste Bild wird vollständig im Hauptthread gebaut
 		var tc2: Vector3i = generated["tree_cell"]
@@ -143,6 +151,8 @@ func generate(p_seed: int) -> void:
 					chunks[Vector3i(cx, cy, cz)] = ch
 					dirty[Vector3i(cx, cy, cz)] = true
 	flush_rebuilds()
+	if render_streamed and is_inside_tree():
+		ensure_far()   # nur mit Szenenbaum (Spiel, Bildschirmfotos); Simulationspfad und Tests bauen sie bei Bedarf
 	_water_dirty = true
 	_redraw_water()
 	# gestreamte Welten (AP5): Prüfsumme des Säulenprofils statt aller Zellen (beschreibt das Grundgelände zellgenau)
@@ -194,6 +204,8 @@ func chunk_of(c: Vector3i) -> Vector3i:
 
 
 func _mark_dirty_around(c: Vector3i) -> void:
+	if far != null:
+		far.mark_cell(c)
 	var k := chunk_of(c)
 	if chunks.has(k):   # gestreamte Welten: nur angelegte Darstellungs-Chunks (Lichtung: immer alle)
 		dirty[k] = true
@@ -417,7 +429,10 @@ func _process(delta: float) -> void:
 		if not pts.is_empty():
 			streamer.update_async(pts)   # AP3c: Erzeugung im Hintergrund, Übergabe mit Budget je Bild (max_loads_per_update)
 	if render_streamed:
-		render_tick(render_points())
+		var rp := render_points()
+		render_tick(rp)
+		if far != null:
+			far.tick(rp)
 	else:
 		flush_rebuilds(4)   # höchstens 4 Chunks pro Bild → keine Ruckler bei vielen Änderungen
 	_water_redraw_accum += delta
@@ -499,6 +514,25 @@ func render_points() -> Array:
 	elif interest_provider.is_valid():
 		pts.append_array(interest_provider.call())
 	return pts
+
+
+## AP10: Fernsicht anlegen (nur gestreamte Welten), falls noch nicht vorhanden. Rückgabe: die Fernsicht oder null.
+func ensure_far() -> FarTerrain:
+	if not render_streamed or data == null:
+		return null
+	if far == null:
+		far = FarTerrain.new()
+		add_child(far)
+		far.setup(self)
+		far.tick(render_points())
+	return far
+
+
+## AP10: Ist der Darstellungs-Chunk angelegt und fertig gebaut (kein Neubau, kein Auftrag, kein wartendes Ergebnis)?
+func chunk_built(k: Vector3i) -> bool:
+	if not chunks.has(k) or dirty.has(k) or _jobs.has(k) or _ready_results.has(k):
+		return false
+	return (chunks[k] as VoxelChunk).rebuild_count > 0
 
 
 ## Kürzester Abstand (x/z, Meter) eines Punkts zum Rechteck eines Darstellungs-Chunks.

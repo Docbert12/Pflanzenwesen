@@ -34,6 +34,7 @@ func refresh(life: LifeSimulation) -> void:
 		t["avg_ms"], t["max_ms"], t["total_avg_ms"], int(life.perf["ticks"]), int(nav["requests"]), int(nav["expansions"]),
 		int(Performance.get_monitor(Performance.OBJECT_COUNT)), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0]
 	text += "\n" + module_lines(life, 6)
+	text += "\nWelt: " + WorldInfo.chunk_text(life)   # Alpha 1.2 (AP10, W16): geladene/aktive Chunks, Zonen
 	label.text = text
 
 

@@ -71,6 +71,7 @@ var effect_root: Node3D
 static var ai_service_override: AIService = null
 var _ai_panel: AIStatusPanel
 var _conv: ConversationViewer
+var _map: OverviewMap                # Alpha 1.2 (AP10): Übersichtskarte (M)
 
 
 func _ready() -> void:
@@ -142,6 +143,7 @@ func _ready() -> void:
 		start_message = "Neues Spiel: %s Karte „%s“, Startwert %d." % [r2["message"], life.map.name, seed_value]
 	pending = {"mode": "new"}
 	start_ok = true
+	_setup_large_view()
 	loaded_time_s = life.ctx.now()
 	var tp: Vector3 = life.tree_node.position
 	camera.target = tp + Vector3(0, 1.0, 0)
@@ -624,6 +626,8 @@ func _update_light() -> void:
 	_sun.light_energy = 0.05 + 1.0 * l
 	_env.ambient_light_energy = 0.32 + 0.3 * l     # nachts gedimmt, aber beobachtbar (reine Darstellung)
 	_env.background_color = Color(0.07, 0.09, 0.18).lerp(Color(0.55, 0.72, 0.88), l)
+	if _env.fog_enabled:
+		_env.fog_light_color = _env.background_color
 
 
 func _build_env() -> void:
@@ -781,9 +785,44 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_refresh_ui()
 		KEY_C:
 			toggle_conversations()
+		KEY_M:
+			toggle_map()
 		KEY_F:
 			if selected_id != 0 and life.ctx.creatures.has(selected_id):
 				camera.focus_on(life.ctx.creatures[selected_id].position)
+
+
+## Alpha 1.2 (AP10): Gestreamte Welten – Fernsicht bis zur Sichtweite, Kamera sieht so weit, Dunst am Horizont.
+## „Lichtung“ bleibt wie bisher (ganz geladen, keine Fernsicht).
+func _setup_large_view() -> void:
+	var w := life.world
+	if not w.render_streamed:
+		return
+	var far := w.ensure_far()
+	var view := float(far.p["far_view_m"]) if far != null else 192.0
+	camera.far = maxf(camera.far, view + 60.0)
+	camera.max_distance = 120.0
+	_env.fog_enabled = true
+	_env.fog_mode = Environment.FOG_MODE_DEPTH
+	_env.fog_depth_begin = view * 0.45
+	_env.fog_depth_end = view + 20.0
+	_env.fog_light_color = _env.background_color
+	_env.fog_density = 1.0
+
+
+func toggle_map() -> void:
+	_map.visible = not _map.visible
+	if _map.visible:
+		if _map.life != life or _map.image == null:
+			_map.build(life)
+		_map.refresh_terrain()
+		_refresh_ui()
+
+
+func _on_map_point(pos: Vector3) -> void:
+	camera.target = pos + Vector3(0, 1.0, 0)
+	camera._apply()
+	_msg.text = "Kamera: %.0f m / %.0f m" % [pos.x, pos.z]
 
 
 static func _ai_service() -> AIService:
@@ -855,6 +894,7 @@ func _build_ui() -> void:
 	Nav.button(hb, "Gespräche (C)", toggle_conversations)
 	Nav.button(hb, "Versuche (E)", func(): _exp.visible = not _exp.visible; _refresh_ui())
 	Nav.button(hb, "Wissen (W)", func(): _know.visible = not _know.visible; _refresh_ui())
+	Nav.button(hb, "Karte (M)", toggle_map)
 	_top_label = Nav.label(hb, "", 14, false)
 	# Population links
 	_population = PopulationPanel.new()
@@ -981,6 +1021,14 @@ func _build_ui() -> void:
 	_know.visible = false
 	_build_workshop_panel(root)
 	_build_work_panel(root)
+	# Übersichtskarte (Alpha 1.2, AP10)
+	_map = OverviewMap.new()
+	root.add_child(_map)
+	_map.set_anchors_preset(Control.PRESET_CENTER)
+	_map.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_map.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_map.visible = false
+	_map.point_chosen.connect(_on_map_point)
 	# Vergleichsansicht
 	_compare = PanelContainer.new()
 	var cs := StyleBoxFlat.new()
@@ -1042,6 +1090,11 @@ func _refresh_ui() -> void:
 		_exp.refresh(life, selected_id)
 	if _know.visible:
 		_know.refresh(life, selected_id)
+	if _map.visible:
+		_map.dev = ctx.dev_mode
+		_map.selected_id = selected_id
+		_map.set_camera(camera.global_position, -camera.global_transform.basis.z)
+		_map.refresh_info()
 	_ws_panel.visible = not life.workshop.is_empty() and not life.workshop.has("work_scene")
 	_work_panel.visible = life.workshop.has("work_scene")
 	if _god.visible:
