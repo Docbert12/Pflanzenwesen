@@ -142,4 +142,23 @@ Code: `scripts/world/chunk_streamer.gd` (`ChunkStreamer`), `scripts/world/voxel_
 - **Wer ruft:** `VoxelWorld._process` (Spielszene: Kamera + Wesen, Laden und Entladen je Bild), `LifeSimulation.step` → `VoxelWorld.stream_sim_tick` (jede Sekunde Simulationszeit: nur Laden um die Wesen; gilt auch ohne Szenenbaum, z. B. in Tests).
 - **Nicht gestreamt:** „Lichtung“ (`lichtung_v0`) bleibt vollständig geladen; Verhalten und Prüfsummen wie Alpha 1.1.
 - **Messung** (Godot 4.7.2, headless, 2 Kerne; Notizen der Tests `_t08`/`_t09`): Laden einer Spalte 16 × 16 × 48 Zellen Ø ≈ 5 ms, höchstens ≈ 6 ms (Generator + Zurücklegen). Neues Spiel 96 × 24 × 96 m: 89 von 144 Spalten geladen (Startgebiet 48 m + Wesen), 90 Ladevorgänge zusammen ≈ 0,38 s.
-- **Noch offen (AP3b):** Darstellungs-Chunks werden noch alle angelegt und sofort gebaut; Generator und Netze laufen noch im Hauptthread.
+- **Noch offen (AP3b):** Darstellungs-Chunks werden noch alle angelegt und sofort gebaut; Generator und Netze laufen noch im Hauptthread. → Darstellung und Netze: erledigt in AP3b (Abschnitt 11); Generator im Hintergrund: AP3c.
+
+## 11. Alpha 1.2 – Streaming der Darstellung (AP3b, 04.12.2026)
+Code: `scripts/world/voxel_world.gd` (`update_render_set`, `render_tick`, `finish_render`, `render_summary`), `scripts/world/voxel_chunk.gd` (`make_job`, `run_job`, `apply_job_result`), `scripts/rendering/voxel_mesher.gd` (`build_arrays`, `finish`), `scripts/world/voxel_data.gd` (`box_is_air`). Entscheidung: Plan E8.
+
+- **Nur im Sichtbereich:** Gestreamte Welten (`landschaft_v1`) legen Darstellungs-Chunks (Netz + Kollision) nur bis 48 m um die Kamera an und geben sie jenseits von 64 m wieder frei (Hysterese). Ohne Kamera (Simulationspfad) bleiben die Chunks um das Startgebiet. Neue Spiele bauen den Sichtbereich um das Startgebiet sofort und vollständig (erstes Bild). „Lichtung“ legt wie bisher alle 16 Chunks an.
+- **Netze im Hintergrund (M6a):** Für jeden veränderten Chunk nimmt der Hauptthread einen **Schnappschuss** der Zellen mit einer Randzelle je Seite (Chunk-Nachbarn) und übergibt ihn mit Farben, Festigkeit und Kollisionsangaben an den `WorkerThreadPool`. Der Auftrag (`VoxelMesher.build_arrays`) liest weder `VoxelData` noch die Palette und erzeugt nur Felder; sein Ergebnis ist **gleich** dem Netzbau im Hauptthread (Test `_t10`, auch über ungeladenen Spalten mit Säulenprofil).
+- **Übergabe mit Budget (M6b):** Netz (`ArrayMesh`) und Kollisionsform entstehen im Hauptthread, höchstens 2 je Bild (`max_commits_per_frame`), höchstens 4 Aufträge gleichzeitig (`max_jobs_in_flight`); Reihenfolge nach Abstand, vor der Kamera halbiert. Wird ein Chunk freigegeben, während sein Auftrag läuft, wird das Ergebnis verworfen. Ändert sich ein Chunk während seines Auftrags, wird er danach erneut gebaut. Werte in `ChunkStreamer.DEFAULTS` (`render_radius_m`, `render_release_m`, `max_jobs_in_flight`, `max_commits_per_frame`, `threaded`), je Vorlage über `streaming` überschreibbar; `threaded = false` rechnet dieselben Aufträge im Hauptthread (Rückfall).
+- **Leere Bereiche:** `VoxelData.box_is_air` erkennt ohne Kopie, dass ein Quader nur Luft enthält (homogene Luft-Chunks; entladene Spalten über das Profil). Solche Darstellungs-Chunks bekommen sofort ein leeres Netz. Auf der 96-m-Probe waren das 93 von 201 gebauten Chunks.
+- **Messung** (`tools/measure_render_chunks.gd`, Landschaft 144 × 48 × 144 m = 288 × 96 × 288 Zellen, Sichtbereich 48 m um das Startgebiet, Godot 4.7.2, headless, **2 Kerne**, 04.12.2026; ohne Überspringen leerer Chunks):
+
+| Chunkmaß | Chunks gesamt | im Sichtbereich | davon leer | Schnappschuss Ø / max ms (Hauptthread) | Auftrag Ø / max ms (Hintergrund) | Übergabe Ø / max ms (Hauptthread) | Flächen Ø |
+|---|---|---|---|---|---|---|---|
+| 16 × 16 × 16 | 1.944 | 594 | 453 | 0,49 / 1,40 | 1,03 / 6,25 | 0,10 / 0,88 | 68 |
+| **16 × 32 × 16** | 972 | 297 | 198 | 0,90 / 1,80 | 2,11 / 11,79 | 0,21 / 1,25 | 137 |
+| 32 × 16 × 32 | 486 | 180 | 129 | 1,21 / 1,95 | 4,29 / 25,86 | 0,49 / 3,93 | 272 |
+| 32 × 32 × 32 | 243 | 90 | 60 | 2,23 / 2,51 | 8,27 / 34,36 | 0,96 / 4,43 | 544 |
+
+  Ergebnis: Je Bild kostet die Darstellung im Hauptthread bei 16 × 32 × 16 höchstens etwa 4 Schnappschüsse + 2 Übergaben ≈ 4–6 ms im ungünstigsten Fall, meist unter 1 ms (Testlauf: Ø 0,6 ms je `render_tick`). 32er-Chunks verlängern die Übergabe auf bis 4,4 ms und lassen neue Bereiche später erscheinen. Den ganzen Sichtbereich baut die Arbeitsumgebung in ≈ 0,7 s; mit 2 Kernen bringt der Pool hier kaum Wanduhrzeit (der Hauptthread wartet in der Messung), sein Zweck ist, den Hauptthread frei zu halten. **Bildzeiten auf einer Grafikkarte sind nicht gemessen** (Test beim Nutzer, AP11).
+- **Noch offen (AP3c):** Laden der Spalten (Generator) läuft noch im Hauptthread (Ø ≈ 5 ms je Spalte, Budget 4 je Bild).
