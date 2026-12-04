@@ -61,13 +61,20 @@ static func plan(cfg: Dictionary, palette: VoxelPalette, seed: int) -> Dictionar
 		"n_detail": _noise(seed, 41, float(p["detail_freq"]), 2),
 		"n_valley": _noise(seed, 53, float(p["valley_freq"]), 1),
 		"n_moist": _noise(seed, 67, float(p["moisture_freq"]), 2),
-		"ids": {"bedrock": palette.id_of("bedrock"), "stone": palette.id_of("stone"), "soil": palette.id_of("soil"),
-			"grass": palette.id_of("grass"), "root_bed": palette.id_of("root_bed")}}
+		"ids": _ids(palette)}
 	pl["biomes"] = _biome_table(cfg, p)
 	pl["shore"] = _biome_index(pl["biomes"], "Seeufer")
 	pl["start"] = {}
 	pl["start"] = _find_start(pl, cfg)
 	return pl
+
+
+## Zelltypen der Palette; ohne Palette (nur Spaltenwerte, z. B. Kartenvorschau AP4) alle −1.
+static func _ids(palette: VoxelPalette) -> Dictionary:
+	var out := {}
+	for k in ["bedrock", "stone", "soil", "grass", "root_bed"]:
+		out[k] = palette.id_of(k) if palette != null else -1
+	return out
 
 
 static func params(cfg: Dictionary) -> Dictionary:

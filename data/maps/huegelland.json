@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "huegelland",
+  "name": "Hügelland",
+  "description": "Hügeliges Land mit hohen Höhenzügen, steinigen Kuppen (Berg), Wiesenhängen und Wald in den Mulden; wenige kleine Seen. 144 × 144 m, 48 m hoch.",
+  "listed": true,
+  "order": 50,
+  "cell_size_m": 0.5,
+  "size_m": [
+    144,
+    48,
+    144
+  ],
+  "seed": 5555,
+  "generator": "landschaft_v1",
+  "generator_version": 1,
+  "latitude_deg": 50,
+  "sea": false,
+  "biomes": {
+    "Wiese": 0.32,
+    "Wald": 0.26,
+    "Berg": 0.26,
+    "Pilzwald": 0.1,
+    "Seeufer": 0.06
+  },
+  "start_area": {
+    "biome": "Wiese",
+    "near_water": false,
+    "radius_m": 4.5
+  },
+  "geology_profile": "keins",
+  "generator_params": {
+    "landscape": {
+      "base_m": 18.0,
+      "water_level_m": 14.5,
+      "relief_m": 7.0,
+      "ridge_m": 11.0,
+      "ridge_mask_freq": 0.012,
+      "detail_m": 1.0
+    }
+  }
+}

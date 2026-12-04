@@ -62,9 +62,14 @@ var map_select: OptionButton
 var seed_edit: LineEdit
 var map_info: Label
 var map_list: Array = []
+var map_preview: TextureRect      # Alpha 1.2 (AP4): Vorschau der Karte (Biome, Wasser, Startgebiet)
+var map_biomes: Label             # Alpha 1.2 (AP4): Anteile der Landschaften in der Vorschau
+var _previews := {}               # "Vorlage|Startwert" → Ergebnis von MapPreview.render
+var _world_cfg := {}
 
 
 ## Neues-Spiel-Dialog (Alpha 1.1): Kartenvorlage aus data/maps und Startwert.
+## Alpha 1.2 (AP4): dazu Größe (m, Grundfläche, Vielfaches der Lichtung) und eine kleine Vorschau.
 func open_new_game_dialog() -> void:
 	if new_game_dialog == null:
 		new_game_dialog = ConfirmationDialog.new()
@@ -72,7 +77,7 @@ func open_new_game_dialog() -> void:
 		new_game_dialog.ok_button_text = "Starten"
 		new_game_dialog.cancel_button_text = "Abbrechen"
 		var v := VBoxContainer.new()
-		v.custom_minimum_size = Vector2(520, 0)
+		v.custom_minimum_size = Vector2(640, 0)
 		v.add_theme_constant_override("separation", 8)
 		var l1 := Label.new()
 		l1.text = "Karte"
@@ -83,14 +88,33 @@ func open_new_game_dialog() -> void:
 			map_select.add_item((t as MapTemplate).name)
 		map_select.item_selected.connect(func(_i): _refresh_map_info(true))
 		v.add_child(map_select)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		map_preview = TextureRect.new()
+		map_preview.custom_minimum_size = Vector2(192, 192)
+		map_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		map_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		map_preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		map_preview.tooltip_text = "Vorschau aus dem Startwert der Karte: Wiese hellgrün, Wald dunkelgrün, Pilzwald braun, Berg grau, Seeufer hell, Wasser blau, Startgebiet rot."
+		row.add_child(map_preview)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		map_info = Label.new()
 		map_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		map_info.modulate = Color(0.8, 0.85, 0.8)
-		v.add_child(map_info)
+		map_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_child(map_info)
+		map_biomes = Label.new()
+		map_biomes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		map_biomes.modulate = Color(0.75, 0.8, 0.9)
+		col.add_child(map_biomes)
+		row.add_child(col)
+		v.add_child(row)
 		var l2 := Label.new()
 		l2.text = "Startwert (gleicher Startwert + gleiche Karte = gleiche Welt)"
 		v.add_child(l2)
 		seed_edit = LineEdit.new()
+		seed_edit.text_changed.connect(func(_t): _refresh_map_info(false))
 		v.add_child(seed_edit)
 		new_game_dialog.add_child(v)
 		new_game_dialog.confirmed.connect(start_new_game)
@@ -104,9 +128,28 @@ func _refresh_map_info(set_seed: bool) -> void:
 		map_info.text = "Keine Kartenvorlage in data/maps gefunden."
 		return
 	var t: MapTemplate = map_list[maxi(0, map_select.selected)]
-	map_info.text = "%s\n%s" % [t.summary(), t.description]
 	if set_seed:
+		seed_edit.set_block_signals(true)
 		seed_edit.text = str(t.default_seed)
+		seed_edit.set_block_signals(false)
+	map_info.text = "%s\n%s\n%s" % [t.name, MapPreview.info_text(t), t.description]
+	var r := preview_for(t, int(new_game_request().get("seed", t.default_seed)))
+	if r.get("ok", false):
+		map_preview.texture = ImageTexture.create_from_image(r["image"])
+		map_biomes.text = "Landschaft (Vorschau): " + MapPreview.shares_text(r)
+	else:
+		map_preview.texture = null
+		map_biomes.text = "Keine Vorschau: " + "; ".join(r.get("errors", []))
+
+
+## Vorschau einer Vorlage für einen Startwert (zwischengespeichert).
+func preview_for(t: MapTemplate, seed_value: int) -> Dictionary:
+	var key := "%s|%d" % [t.id, seed_value]
+	if not _previews.has(key):
+		if _world_cfg.is_empty():
+			_world_cfg = MapPreview.base_world_cfg()
+		_previews[key] = MapPreview.render(t, _world_cfg, 96, seed_value)
+	return _previews[key]
 
 
 ## Auswahl des Dialogs als Startauftrag der Spielszene. Ungültiger Startwert → Standardwert der Karte.

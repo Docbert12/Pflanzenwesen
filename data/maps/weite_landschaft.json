@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "id": "weite_landschaft",
+  "name": "Weite Landschaft (Standard, 20-fache Fläche)",
+  "description": "Standardkarte von Alpha 1.2: 144 × 144 m (20,25-fache Fläche der Lichtung), 48 m hoch. Wiesen, Wälder, Pilzwald im Schatten, Höhenzüge, Seen und Bäche. Die Startgruppe beginnt auf einer Wiese nahe einem See.",
+  "listed": true,
+  "order": 20,
+  "cell_size_m": 0.5,
+  "size_m": [
+    144,
+    48,
+    144
+  ],
+  "seed": 2026,
+  "generator": "landschaft_v1",
+  "generator_version": 1,
+  "latitude_deg": 50,
+  "sea": false,
+  "biomes": {
+    "Wiese": 0.32,
+    "Wald": 0.3,
+    "Pilzwald": 0.13,
+    "Seeufer": 0.13,
+    "Berg": 0.12
+  },
+  "start_area": {
+    "biome": "Wiese",
+    "near_water": true,
+    "radius_m": 4.5
+  },
+  "geology_profile": "keins",
+  "generator_params": {
+    "landscape": {
+      "base_m": 17.5,
+      "water_level_m": 15.5,
+      "ridge_m": 5.5
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "id": "waldtal",
+  "name": "Waldtal",
+  "description": "Ein breites, bewaldetes Tal mit Bach zwischen bewaldeten Hängen; Pilzwald in feuchten Senken, Lichtungen als Startplatz. 144 × 144 m, 48 m hoch.",
+  "listed": true,
+  "order": 30,
+  "cell_size_m": 0.5,
+  "size_m": [
+    144,
+    48,
+    144
+  ],
+  "seed": 3141,
+  "generator": "landschaft_v1",
+  "generator_version": 1,
+  "latitude_deg": 50,
+  "sea": false,
+  "biomes": {
+    "Wald": 0.46,
+    "Pilzwald": 0.2,
+    "Wiese": 0.2,
+    "Seeufer": 0.08,
+    "Berg": 0.06
+  },
+  "start_area": {
+    "biome": "Wiese",
+    "near_water": true,
+    "radius_m": 4.5
+  },
+  "geology_profile": "keins",
+  "generator_params": {
+    "landscape": {
+      "base_m": 17.5,
+      "water_level_m": 15.5,
+      "valley_depth_m": 6.0,
+      "valley_width": 0.28,
+      "valley_freq": 0.008,
+      "stream_width": 0.03,
+      "relief_m": 6.0,
+      "ridge_m": 6.0,
+      "plants_per_m2": 0.024
+    }
+  }
+}

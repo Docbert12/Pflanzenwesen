@@ -257,6 +257,35 @@ func _scene_tests_step2() -> void:
 	_check("Startbildschirm (Alpha 1.1): zeigt „Alpha 1.N“; Neues-Spiel-Dialog mit Kartenwahl (Lichtung) und Startwert; ungültiger Startwert → Standardwert der Karte",
 		subtitle != "" and dlg != null and dlg.visible and sel.item_count >= 1 and sel.get_item_text(0) == "Lichtung (klein, wie v0.6)" and req0 == {"mode": "new", "map": "lichtung", "seed": 12345}
 		and int(req1["seed"]) == 777 and int(req2["seed"]) == 12345, "%s | %s" % [subtitle.substr(0, 30), str(req0)])
+	# Alpha 1.2 (AP4): Vorlagen zur Wahl mit Größe und Vorschau
+	var prev_tex: TextureRect = mm.get("map_preview")
+	var info_l: Label = mm.get("map_info")
+	seed_edit.text = "12345"
+	var lich_img: PackedByteArray = prev_tex.texture.get_image().get_data() if prev_tex.texture != null else PackedByteArray()
+	var std_i := -1
+	var names: Array = []
+	for i in sel.item_count:
+		names.append(sel.get_item_text(i))
+		if sel.get_item_text(i).begins_with("Weite Landschaft"):
+			std_i = i
+	var std_ok := std_i >= 0
+	var req3 := {}
+	var std_info := ""
+	var std_img := PackedByteArray()
+	var seed_img := PackedByteArray()
+	if std_ok:
+		sel.select(std_i)
+		sel.item_selected.emit(std_i)
+		req3 = mm.call("new_game_request")
+		std_info = info_l.text
+		std_img = prev_tex.texture.get_image().get_data() if prev_tex.texture != null else PackedByteArray()
+		seed_edit.text = "4711"
+		seed_edit.text_changed.emit("4711")
+		seed_img = prev_tex.texture.get_image().get_data() if prev_tex.texture != null else PackedByteArray()
+	_check("Neues-Spiel-Dialog (Alpha 1.2): Waldtal, Seenland, Hügelland zur Wahl; „Weite Landschaft“ zeigt Größe (144 × 144 m, 20,25-fache Fläche) und eine Vorschau; Startwert ändert die Vorschau",
+		std_ok and "Waldtal" in names and "Seenland" in names and "Hügelland" in names and req3.get("map", "") == "weite_landschaft" and int(req3.get("seed", 0)) == 2026
+		and std_info.find("144 × 144 m") >= 0 and std_info.find("20,25-fache") >= 0 and not lich_img.is_empty() and not std_img.is_empty() and std_img != lich_img
+		and not seed_img.is_empty() and seed_img != std_img, "%s | %s" % [str(names), std_info.get_slice("\n", 1)])
 	dlg.hide()
 	menu.queue_free()
 	await process_frame

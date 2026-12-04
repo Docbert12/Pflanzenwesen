@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "seenland",
+  "name": "Seenland",
+  "description": "Flaches, feuchtes Land mit vielen Seen, Ufern und Bächen; Wiesen und kleine Waldstücke dazwischen. 144 × 144 m, 48 m hoch.",
+  "listed": true,
+  "order": 40,
+  "cell_size_m": 0.5,
+  "size_m": [
+    144,
+    48,
+    144
+  ],
+  "seed": 4242,
+  "generator": "landschaft_v1",
+  "generator_version": 1,
+  "latitude_deg": 50,
+  "sea": false,
+  "biomes": {
+    "Wiese": 0.34,
+    "Seeufer": 0.28,
+    "Wald": 0.2,
+    "Pilzwald": 0.12,
+    "Berg": 0.06
+  },
+  "start_area": {
+    "biome": "Wiese",
+    "near_water": true,
+    "radius_m": 4.5
+  },
+  "geology_profile": "keins",
+  "generator_params": {
+    "landscape": {
+      "base_m": 18.0,
+      "water_level_m": 17.6,
+      "relief_m": 4.0,
+      "relief_freq": 0.02,
+      "ridge_m": 3.0,
+      "detail_m": 0.6,
+      "stream_width": 0.03
+    }
+  }
+}

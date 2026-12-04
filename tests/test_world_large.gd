@@ -23,7 +23,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background]:
+	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Welt-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1046,3 +1046,126 @@ func _t11_gen_background() -> void:
 	var inst_ms := float(sa.stats["install_ms"]) / maxf(1.0, float(sa.stats["gen_installed"]))
 	notes.append("AP3c Spalte 16 × 16 × 48 Zellen: synchron Ø %.2f ms im Hauptthread; im Hintergrund Auftrag Ø %.2f ms (max %.2f), Übergabe im Hauptthread Ø %.3f ms (max %.3f)" % [sync_ms, job_ms, float(sa.stats["max_gen_job_ms"]), inst_ms, float(sa.stats["max_install_ms"])])
 	notes.append("AP3c Spiel 96 × 24 × 96 m, ferne Ecke: %s" % str(sm))
+
+
+# ── AP4: Kartenvorlagen (Standardkarte, Waldtal, Seenland, Hügelland, Messvorlagen) ───────────
+
+const PLAY_MAPS := ["weite_landschaft", "waldtal", "seenland", "huegelland"]
+
+
+func _t12_map_templates() -> void:
+	var all := {}
+	for t in MapTemplate.list_all(true):
+		all[(t as MapTemplate).id] = t
+	var listed: Array = []
+	for t in MapTemplate.list_all():
+		listed.append((t as MapTemplate).id)
+	var base := MapPreview.base_world_cfg()
+	# 1. Standardkarte: ≈ 20-fache Fläche, Seiten auf Chunkgrenzen, 48 m hoch (M3, A1, W3)
+	var std: MapTemplate = all.get("weite_landschaft", null)
+	var ok_std: bool = std != null and std.errors.is_empty() and std.generator == LandscapeGenerator.ID
+	var inf := MapPreview.info(std) if ok_std else {}
+	_check("M3/A1/W3 Standardkarte „Weite Landschaft“: 144 × 48 × 144 m, Grundfläche 20.736 m² = 20,25-fache der Lichtung (Seiten × √20 auf Chunkgrenzen), Generator landschaft_v1",
+		ok_std and std.size_m == Vector3(144, 48, 144) and is_equal_approx(float(inf["area_m2"]), 20736.0) and is_equal_approx(float(inf["factor"]), 20.25)
+		and absf(float(inf["factor"]) - 20.0) < 1.0 and bool(inf["chunk_aligned"]) and std.check_cfg(std.world_cfg(base)).is_empty(),
+		str(inf))
+	# 2. Blockgröße und physische Größe stimmen überein (A2) – für jede Vorlage
+	var a2 := true
+	var a2_detail := ""
+	for id in all:
+		var t: MapTemplate = all[id]
+		for a in 3:
+			if not is_equal_approx(t.size_cells[a] * t.cell_size_m, t.size_m[a]):
+				a2 = false
+				a2_detail += "%s[%d] " % [id, a]
+	_check("A2 Alle Kartenvorlagen: Zellen × Blockgröße = physische Größe in m (alle Achsen)", a2 and all.size() >= 8, a2_detail + str(all.keys()))
+	# 3. Spielbare Vorlagen zur Wahl, Lichtung bleibt erste und Standardauswahl (M10a)
+	var pos_std := listed.find("weite_landschaft")
+	var order_ok: bool = listed.size() >= 6 and listed[0] == "lichtung" and pos_std == 1
+	for id in PLAY_MAPS:
+		order_ok = order_ok and listed.has(id) and listed.find(id) < listed.find("tal_256")
+	_check("M10a Neues-Spiel-Auswahl: Lichtung, Weite Landschaft, Waldtal, Seenland, Hügelland vor den Messvorlagen; Testkarte und 512 m nicht gelistet",
+		order_ok and not listed.has("pruefkarte_schmal") and not listed.has("experimentell_512"), str(listed))
+	# 4. Sichtbar verschiedene Landschaften (E4): Vorschau aus denselben Spaltenwerten wie die Welt
+	var prev := {}
+	var prev_ok := true
+	for id in PLAY_MAPS:
+		var t: MapTemplate = all.get(id, null)
+		if t == null:
+			prev_ok = false
+			continue
+		var r := MapPreview.render(t, base)
+		prev[id] = r
+		prev_ok = prev_ok and r.get("ok", false) and bool(r["start_found"]) and t.size_m == Vector3(144, 48, 144) and t.check_cfg(t.world_cfg(base)).is_empty()
+	_check("M10a/E4 Waldtal, Seenland, Hügelland: gültig, gleiche Größe wie die Standardkarte, Startgebiet gefunden, Vorschau erzeugt", prev_ok)
+	if prev_ok:
+		var share := func(id: String, biome: String) -> float:
+			return float(prev[id]["shares"].get(biome, 0.0))
+		var wet := func(id: String) -> float:
+			return float(prev[id]["water_share"]) + float(prev[id]["shares"].get("Seeufer", 0.0))
+		var forest_max := true
+		var lake_max := true
+		var hill_max := true
+		for id in PLAY_MAPS:
+			if id != "waldtal":
+				forest_max = forest_max and share.call("waldtal", "Wald") + share.call("waldtal", "Pilzwald") > share.call(id, "Wald") + share.call(id, "Pilzwald")
+			if id != "seenland":
+				lake_max = lake_max and wet.call("seenland") > wet.call(id)
+			if id != "huegelland":
+				hill_max = hill_max and share.call("huegelland", "Berg") > share.call(id, "Berg")
+		var diff_img := true
+		for i in PLAY_MAPS.size():
+			for j in range(i + 1, PLAY_MAPS.size()):
+				diff_img = diff_img and (prev[PLAY_MAPS[i]]["image"] as Image).get_data() != (prev[PLAY_MAPS[j]]["image"] as Image).get_data()
+		var txt := ""
+		for id in PLAY_MAPS:
+			txt += "%s: %s; " % [id, MapPreview.shares_text(prev[id])]
+		_check("E4 Landschaften sichtbar verschieden: Waldtal hat den meisten Wald, Seenland das meiste Wasser und Ufer, Hügelland den meisten Berg; alle Vorschauen verschieden",
+			forest_max and lake_max and hill_max and diff_img, txt)
+		notes.append("AP4 Vorschau (Startwert der Vorlage): " + txt)
+		var again := MapPreview.render(all["seenland"], base)
+		var other := MapPreview.render(all["seenland"], base, 96, 999)
+		_check("M10a Vorschau reproduzierbar (gleicher Startwert → gleiches Bild), anderer Startwert → andere Landschaft",
+			(again["image"] as Image).get_data() == (prev["seenland"]["image"] as Image).get_data() and (other["image"] as Image).get_data() != (prev["seenland"]["image"] as Image).get_data())
+	# 5. Messvorlagen (M4): 256 m und 512 m, gültig, nicht Standard
+	var t256: MapTemplate = all.get("tal_256", null)
+	var t512: MapTemplate = all.get("experimentell_512", null)
+	var m4: bool = t256 != null and t512 != null and t256.errors.is_empty() and t512.errors.is_empty()
+	if m4:
+		m4 = (t256.size_m == Vector3(256, 48, 256) and t512.size_m == Vector3(512, 48, 512) and is_equal_approx(float(MapPreview.info(t256)["factor"]), 64.0)
+			and is_equal_approx(float(MapPreview.info(t512)["factor"]), 256.0) and t256.order > std.order and t512.order > std.order and not t512.listed
+			and t256.check_cfg(t256.world_cfg(base)).is_empty() and t512.check_cfg(t512.world_cfg(base)).is_empty()
+			and bool(MapPreview.info(t256)["chunk_aligned"]) and bool(MapPreview.info(t512)["chunk_aligned"]))
+	_check("M4 Messvorlagen „Tal 256 m“ (64-fache Fläche) und „experimentell 512 m“ (256-fach, nicht gelistet): gültig, auf Chunkgrenzen, nach der Standardkarte", m4)
+	# 6. Neues Spiel auf der Standardkarte: 50 Wesen im Startgebiet, gestreamt, Simulation läuft (M3, A1, A2)
+	var life := _env()
+	var t0 := Time.get_ticks_msec()
+	var r := life.new_game(std.default_seed, "weite_landschaft")
+	var load_ms := Time.get_ticks_msec() - t0
+	if not r.get("ok", false):
+		_check("M3 Neues Spiel auf der Standardkarte", false, str(r.get("message", "")) + str(life.errors))
+		return
+	var w := life.world
+	var tree: Vector3 = life.tree_node.position
+	var inside := true
+	var near := true
+	for id in life.ctx.creatures:
+		var cr: Creature = life.ctx.creatures[id]
+		inside = inside and cr.position.x >= 0.0 and cr.position.z >= 0.0 and cr.position.x <= 144.0 and cr.position.z <= 144.0
+		near = near and Vector2(cr.position.x, cr.position.z).distance_to(Vector2(tree.x, tree.z)) <= 12.0
+	var reg := RegionStore.save(life)
+	var phys := Vector3(w.data.size) * w.data.cell_size
+	_check("M3/A2 Neues Spiel „Weite Landschaft“: 50 Wesen im Startgebiet um den Lebensbaum, Welt 288 × 96 × 288 Zellen à 0,5 m = 144 × 48 × 144 m, gestreamt, Region speichert Größe und Generator",
+		life.ctx.creatures.size() == 50 and inside and near and w.data.size == Vector3i(288, 96, 288) and is_equal_approx(w.data.cell_size, 0.5) and phys.is_equal_approx(Vector3(144, 48, 144))
+		and w.streamer != null and life.map.id == "weite_landschaft" and reg["generator"] == "landschaft_v1" and reg["size"] == [288, 96, 288],
+		"%d Wesen, Baum %s, %d ms" % [life.ctx.creatures.size(), str(tree), load_ms])
+	var st: Vector2i = prev["weite_landschaft"]["start"] if prev.has("weite_landschaft") else Vector2i(-1, -1)
+	var tc := Vector2i(int(tree.x / 0.5), int(tree.z / 0.5))
+	_check("M10a Vorschau zeigt das Startgebiet der erzeugten Welt (gleiche Spalte wie der Lebensbaum)", prev.has("weite_landschaft") and prev["weite_landschaft"]["start"] == tc, "%s / %s" % [str(st), str(tc)])
+	_run(life, 3.0)
+	var alive := 0
+	for id in life.ctx.creatures:
+		if (life.ctx.creatures[id] as Creature).alive:
+			alive += 1
+	_check("M3 Simulation auf der Standardkarte läuft (3 s, alle 50 Wesen am Leben)", alive == 50, "%d leben" % alive)
+	notes.append("AP4 Neues Spiel „Weite Landschaft“ (headless, Arbeitsumgebung): %d ms; %s" % [load_ms, str(w.data.memory_stats())])
