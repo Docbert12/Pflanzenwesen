@@ -190,3 +190,9 @@ Dateien: `data/maps/weite_landschaft.json`, `waldtal.json`, `seenland.json`, `hu
 | Tal 256 m | 21,4 s | | 1,40 MB / 25,2 MB | Ø 7,56 ms (5 s) |
 
   Die Ladezeit ist für AP4 tragbar, aber der größte Posten für größere Karten: Das Profil aller Spalten wird in GDScript gerechnet, und `LifeSimulation.base_cells` ist noch eine dichte Kopie (AP5: Vergleich je Chunk gegen die Generatorausgabe). Der höhere Takt auf „Tal 256 m“ ist noch nicht aufgeschlüsselt (AP6 Navigation, AP11 Messszene). Die Vorlage „experimentell 512 m“ ist nicht gelistet; das neue Spiel darauf wurde in AP4 nicht gemessen (AP11).
+
+## 14. Alpha 1.2 – Spielstand nur aus geänderten Chunks (AP5, 04.12.2026)
+- **Speichern:** Für gestreamte Welten vergleicht `RegionStore.deltas_streamed` nur die seit der Erzeugung geänderten Speicher-Chunks (geladen oder zurückgelegt, `VoxelData.changed_chunk_indices`) mit der Generatorausgabe ihrer Spalte (`LandscapeGenerator.column_cells`). Es gibt keine dichte Kopie der Welt mehr (`LifeSimulation.base_cells` leer) und das Speichern lädt nichts nach. Das Grundgelände wird über die Prüfsumme des Säulenprofils kontrolliert (zellgenau, E7), das Ergebnis über die Prüfsumme der abweichenden Chunks (Plan E12).
+- **Laden:** nur die Spalten mit Änderungen werden geladen und die Zellen gesetzt (`apply_deltas_streamed`, erst prüfen, dann schreiben).
+- **Messung** (`TestWorldLarge._t13`, Standardkarte 288 × 96 × 288 Zellen, 14 geänderte Zellen in 7 Darstellungs-Chunks, 2 davon entladen, headless, 2 Kerne, Godot 4.7.2): neues Spiel 6,0 s (AP4: ≈ 8 s), Speichern 0,10 s, Laden 6,2 s (fast nur Neuerzeugung), Datei 1.341 kB – davon ≈ 0,86 MB das Wasser aller 82.944 Spalten als float64 (`water_b64`, AP7).
+- **Folgerung:** Der Spielstand wächst mit den Änderungen, nicht mit der Kartengröße – bis auf das Wasser (AP7). Die Ladezeit bestimmt das Profil aller Spalten (≈ 4,3 s, AP11).
