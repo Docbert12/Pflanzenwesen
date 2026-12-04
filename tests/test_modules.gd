@@ -338,9 +338,10 @@ func _t07_sections_roundtrip() -> void:
 		if int(body["modules"][mid].get("v", 0)) != 1:
 			versions_ok = false
 	_check("Format 6: Kopf + Abschnitt je Modul (jeder mit Version) + Region; Formatversion 6 in Kopfzeile und Datei", sv["ok"] and int(header["format_version"]) == 6 and int(body["format_version"]) == 6
-		and body.has("meta") and versions_ok and body["modules"].keys().size() == 10 and body["regions"].has("main") and str(body["meta"]["game_version"]).begins_with("alpha-1."),
+		and body.has("meta") and versions_ok and body["modules"].keys().size() == 11 and body["regions"].has("main") and str(body["meta"]["game_version"]).begins_with("alpha-1."),
 		"Abschnitte %s" % str(body["modules"].keys()))
-	var want := ["core", "actors", "actions", "settlement", "social", "god", "technology", "work", "communication", "ecology.food"]
+	# Alpha 1.2 (AP8): + "mind.exploration" (Erkundungswissen, optionaler Abschnitt)
+	var want := ["core", "actors", "actions", "settlement", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration"]
 	want.sort()
 	var got: Array = body["modules"].keys()
 	got.sort()
