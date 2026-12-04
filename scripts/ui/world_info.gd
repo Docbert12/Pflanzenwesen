@@ -8,35 +8,22 @@ extends RefCounted
 
 ## „144 × 144 m = 20.736 m² (20,25-fache Fläche der Lichtung) · 48 m hoch · Blockgröße 0,50 m“
 static func player_text(life: LifeSimulation) -> String:
-	var data := life.world.data
-	var cs := data.cell_size
-	var sx := data.size.x * cs
-	var sz := data.size.z * cs
-	var area := sx * sz
+	var ta := life.ctx.terrain
+	var cs := ta.cell_size()
+	var sm := ta.size_m()
+	var area := sm.x * sm.z
 	return "%s × %s m = %s m² (%s-fache Fläche der Lichtung) · %s m hoch · Blockgröße %s m" % [
-		MapPreview._num(sx, 0), MapPreview._num(sz, 0), MapPreview._num(area, 0),
-		MapPreview._trim(MapPreview._num(area / MapPreview.LICHTUNG_AREA_M2, 2)), MapPreview._num(data.size.y * cs, 0), MapPreview._num(cs, 2)]
+		MapPreview._num(sm.x, 0), MapPreview._num(sm.z, 0), MapPreview._num(area, 0),
+		MapPreview._trim(MapPreview._num(area / MapPreview.LICHTUNG_AREA_M2, 2)), MapPreview._num(sm.y, 0), MapPreview._num(cs, 2)]
 
 
 ## Kennzahlen für Anzeige und Tests.
 static func chunk_stats(life: LifeSimulation) -> Dictionary:
-	var w := life.world
-	var out := {"streamed": w.streamer != null, "render_chunks": w.chunks.size(), "render_jobs": 0, "far_tiles": 0, "far_visible": 0,
-		"columns": 0, "loaded_columns": 0, "zones_active": false, "zone_a": 0, "zone_b": 0, "zone_c": 0}
-	if w.streamer != null:
-		var st := w.streamer.summary()
-		out["columns"] = int(st["columns"])
-		out["loaded_columns"] = int(st["loaded_columns"])
-		var rs := w.render_summary()
-		out["render_jobs"] = int(rs["in_flight"]) + int(rs["dirty"]) + int(rs["ready"])
-	else:
-		var cc := w.data.column_chunk_count()
-		out["columns"] = cc.x * cc.y
-		out["loaded_columns"] = cc.x * cc.y
-	if w.far != null:
-		var fs := w.far.summary()
-		out["far_tiles"] = int(fs["tiles"])
-		out["far_visible"] = int(fs["visible"])
+	var out := life.ctx.terrain.view_stats()
+	out["zones_active"] = false
+	out["zone_a"] = 0
+	out["zone_b"] = 0
+	out["zone_c"] = 0
 	var zm := life.ctx.zones as ZonesModule
 	if zm != null:
 		var m := zm.metrics()

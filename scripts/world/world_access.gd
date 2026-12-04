@@ -106,6 +106,53 @@ func water_depth_m(x: int, z: int) -> float:
 	return world.water.depth_m(x + world.water.w * z)
 
 
+## Alpha 1.2 (AP10): Speicher-Chunk-Spalten (x/z) und ihr Ladezustand – für Anzeigen (Übersichtskarte).
+func column_chunk_count() -> Vector2i:
+	return world.data.column_chunk_count()
+
+
+func storage_chunk_dims() -> Vector3i:
+	return world.data.chunk_dims
+
+
+func is_column_loaded(cx: int, cz: int) -> bool:
+	return world.data.is_column_loaded(cx, cz)
+
+
+## Plan des Generators landschaft_v1 (Biome, Seespiegel) oder {} für andere Generatoren.
+func landscape_plan() -> Dictionary:
+	return world.generated.get("plan", {})
+
+
+## Seespiegel in Zellen (landschaft_v1 aus dem Plan, sonst aus der Weltkonfiguration).
+func water_level_cells() -> int:
+	var pl := landscape_plan()
+	return int(pl["wl"]) if pl.has("wl") else int(world.cfg.get("water_level_cells", 0))
+
+
+## Darstellung und Streaming als Kennzahlen (Anzeige W16): Chunk-Spalten gesamt/geladen, Darstellungs-Chunks,
+## offene Netzaufträge, Fernsicht (Kacheln gesamt/sichtbar), Sichtbereich der Darstellung in m (0 = ganz dargestellt).
+func view_stats() -> Dictionary:
+	var out := {"streamed": world.streamer != null, "render_chunks": world.chunks.size(), "render_jobs": 0, "far_tiles": 0, "far_visible": 0,
+		"columns": 0, "loaded_columns": 0, "render_radius_m": 0.0}
+	if world.streamer != null:
+		var st := world.streamer.summary()
+		out["columns"] = int(st["columns"])
+		out["loaded_columns"] = int(st["loaded_columns"])
+		var rs := world.render_summary()
+		out["render_jobs"] = int(rs["in_flight"]) + int(rs["dirty"]) + int(rs["ready"])
+		out["render_radius_m"] = float(world.render_p["render_radius_m"])
+	else:
+		var cc := world.data.column_chunk_count()
+		out["columns"] = cc.x * cc.y
+		out["loaded_columns"] = cc.x * cc.y
+	if world.far != null:
+		var fs := world.far.summary()
+		out["far_tiles"] = int(fs["tiles"])
+		out["far_visible"] = int(fs["visible"])
+	return out
+
+
 func water_total_m3() -> float:
 	return world.water.total()
 

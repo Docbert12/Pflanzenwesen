@@ -89,14 +89,14 @@ func build(p_life: LifeSimulation, p_max_px: int = -1) -> void:
 	if p_max_px > 0:
 		max_px = p_max_px
 	var t0 := Time.get_ticks_usec()
-	var data := life.world.data
-	step = maxi(1, ceili(float(maxi(data.size.x, data.size.z)) / float(max_px)))
-	img_size = Vector2i(ceili(float(data.size.x) / step), ceili(float(data.size.z) / step))
+	var size := life.ctx.terrain.size_cells()
+	step = maxi(1, ceili(float(maxi(size.x, size.z)) / float(max_px)))
+	img_size = Vector2i(ceili(float(size.x) / step), ceili(float(size.z) / step))
 	biome_of_px.resize(img_size.x * img_size.y)
 	biome_of_px.fill(-1)
 	biome_names.clear()
-	var pl: Dictionary = life.world.generated.get("plan", {})
-	water_level_cells = int(pl["wl"]) if pl.has("wl") else int(life.world.cfg.get("water_level_cells", 0))
+	var pl := life.ctx.terrain.landscape_plan()
+	water_level_cells = life.ctx.terrain.water_level_cells()
 	if pl.has("biomes"):
 		for b in pl["biomes"]:
 			biome_names.append(str(b["name"]))
@@ -115,23 +115,22 @@ func build(p_life: LifeSimulation, p_max_px: int = -1) -> void:
 
 ## Spalte (Zelle x/z), die ein Bildpunkt zeigt (Mitte des Bildpunkts).
 func sample_cell(px: int, pz: int) -> Vector2i:
-	var data := life.world.data
-	return Vector2i(mini(px * step + step / 2, data.size.x - 1), mini(pz * step + step / 2, data.size.z - 1))
+	var size := life.ctx.terrain.size_cells()
+	return Vector2i(mini(px * step + step / 2, size.x - 1), mini(pz * step + step / 2, size.z - 1))
 
 
 ## Farbe eines Bildpunkts aus Biom, tatsächlicher Höhe und Wasser (wie MapPreview.render).
 func pixel_color(px: int, pz: int) -> Color:
-	var w := life.world
-	var data := w.data
+	var ta := life.ctx.terrain
 	var c := sample_cell(px, pz)
 	var bi := biome_of_px[px + img_size.x * pz]
 	var bn: String = biome_names[bi] if bi >= 0 and bi < biome_names.size() else "Wiese"
 	var col: Color = MapPreview.BIOME_COLORS.get(bn, Color.MAGENTA)
-	var top := data.column_top(c.x, c.y, w.palette.solid)
-	col = MapPreview._shade(col, top - water_level_cells, data.size.y)
-	var i := c.x + w.water.w * c.y
-	if w.water.amount.size() > i and w.water.depth_m(i) >= 0.05:
-		col = MapPreview.WATER_COLOR.darkened(clampf(w.water.depth_m(i) / 8.0, 0.0, 0.45))
+	var top := ta.surface_height(c.x, c.y)
+	col = MapPreview._shade(col, top - water_level_cells, ta.size_cells().y)
+	var depth := ta.water_depth_m(c.x, c.y)
+	if depth >= 0.05:
+		col = MapPreview.WATER_COLOR.darkened(clampf(depth / 8.0, 0.0, 0.45))
 	return col
 
 
@@ -160,18 +159,18 @@ func refresh_info() -> void:
 
 ## Weltposition (m) → Bildpunkt (Fließkomma, in Bildkoordinaten img_size).
 func world_to_map(p: Vector3) -> Vector2:
-	var cs := life.world.data.cell_size
+	var cs := life.ctx.terrain.cell_size()
 	return Vector2(p.x / cs / step, p.z / cs / step)
 
 
 ## Bildpunkt → Weltposition auf der Geländeoberfläche (m).
 func map_to_world(m: Vector2) -> Vector3:
-	var data := life.world.data
-	var cs := data.cell_size
-	var x := clampf(m.x * step * cs, 0.0, data.size.x * cs - 0.001)
-	var z := clampf(m.y * step * cs, 0.0, data.size.z * cs - 0.001)
-	var top := data.column_top(floori(x / cs), floori(z / cs), life.world.palette.solid)
-	return Vector3(x, top * cs, z)
+	var ta := life.ctx.terrain
+	var cs := ta.cell_size()
+	var sm := ta.size_m()
+	var x := clampf(m.x * step * cs, 0.0, sm.x - 0.001)
+	var z := clampf(m.y * step * cs, 0.0, sm.z - 0.001)
+	return Vector3(x, ta.surface_y_m(floori(x / cs), floori(z / cs)), z)
 
 
 func set_camera(pos: Vector3, dir: Vector3) -> void:
@@ -189,27 +188,28 @@ func markers() -> Array:
 	if life == null:
 		return out
 	var ctx := life.ctx
-	var cs := life.world.data.cell_size
+	var ta := ctx.terrain
+	var cs := ta.cell_size()
 	if dev:
-		var st := life.world.streamer
-		if st != null:
-			var cc := life.world.data.column_chunk_count()
-			var cd := life.world.data.chunk_dims
+		var vs := ta.view_stats()
+		if vs["streamed"]:
+			var cc := ta.column_chunk_count()
+			var cd := ta.storage_chunk_dims()
 			for cz in cc.y:
 				for cx in cc.x:
-					if life.world.data.is_column_loaded(cx, cz):
+					if ta.is_column_loaded(cx, cz):
 						out.append({"kind": "geladen", "pos": Vector2(cx * cd.x, cz * cd.z) / step, "size": Vector2(cd.x, cd.z) / step, "color": LOADED_COLOR})
 		var ex := ctx.exploration as ExplorationModule
 		if ex != null and selected_id != 0 and ctx.creatures.has(selected_id):
 			var gs := ex.area_m / cs / step
-			var an := Vector2i(ceili(life.world.data.size.x * cs / ex.area_m), ceili(life.world.data.size.z * cs / ex.area_m))
+			var an := Vector2i(ceili(ta.size_m().x / ex.area_m), ceili(ta.size_m().z / ex.area_m))
 			for az in an.y:
 				for ax in an.x:
 					var s := ex.status(selected_id, Vector2i(ax, az))
 					if s == ExplorationModule.SEEN or s == ExplorationModule.TOLD:
 						out.append({"kind": "wissen", "pos": Vector2(ax, az) * gs, "size": Vector2(gs, gs), "color": KNOWN_COLOR if s == ExplorationModule.SEEN else TOLD_COLOR})
-		if has_camera and life.world.render_streamed:
-			out.append({"kind": "sicht", "pos": world_to_map(camera_pos), "radius": float(life.world.render_p["render_radius_m"]) / cs / step, "color": Color(1, 1, 1, 0.6)})
+		if has_camera and vs["streamed"]:
+			out.append({"kind": "sicht", "pos": world_to_map(camera_pos), "radius": float(vs["render_radius_m"]) / cs / step, "color": Color(1, 1, 1, 0.6)})
 	if life.tree_node != null:
 		out.append({"kind": "baum", "pos": world_to_map(life.tree_node.position), "color": TREE_COLOR})
 	var zm := ctx.zones as ZonesModule
