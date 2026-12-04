@@ -1,8 +1,19 @@
 # Pflanzenwesen – 3D-Voxel-Zivilisationssimulation
 
-**Stand: Alpha 1.1 – Fundament** (28.11.2026). Enthält alles aus v0.6.1 (Prompts 1–6B) unverändert; neu sind die modulare Architektur, Kartenvorlagen und das Speicherformat 6. Plan aller Versionen: `docs/ROADMAP_ALPHA.md`. Nächste Version: **Alpha 1.2 – Große Welt I**.
+**Stand: Alpha 1.2 – Große Welt I: Chunk-Streaming, große Karte, Biome** (04.12.2026). Enthält alles aus Alpha 1.1 und v0.6.1 (Prompts 1–6B) unverändert; neu ist eine große, gestreamte Welt mit wählbaren Landschaften. Plan aller Versionen: `docs/ROADMAP_ALPHA.md`. Der Dauerlauf ist nach Alpha 1.2 angehalten (Entscheidung D10); was als Nächstes kommt, entscheidest du.
 
-**Neu in Alpha 1.1:**
+**Neu in Alpha 1.2:**
+- **Große Landschaften zur Wahl:** Im Neues-Spiel-Dialog stehen neben der „Lichtung“ (unverändert, 32 × 32 m) die Standardkarte **„Weite Landschaft“** (144 × 144 m, 48 m hoch = 20,25-fache Fläche), **„Waldtal“**, **„Seenland“** und **„Hügelland“** – mit Höhenzügen, Tälern, Seen, Bächen und den fünf Biomen der Datenbasis (Wald, Wiese, Berg, Seeufer, Pilzwald). Der Dialog zeigt Größe und eine farbige Vorschau für den eingegebenen Startwert. Dazu die Messvorlage „Tal 256 m“ (lange Ladezeit).
+- **Chunk-Streaming:** Nur die Umgebung von Kamera und Wesen ist geladen; Erzeugung und Netze entstehen im Hintergrund. Ungeladene Gegenden sind nie Luft (Säulenprofil), Änderungen gehen beim Entladen nicht verloren, der Spielstand enthält nur geänderte Bereiche.
+- **Fernsicht und Übersichtskarte:** Die Landschaft ist bis 192 m sichtbar (Höhenfeld ohne Kollision). **Taste M** öffnet die Übersichtskarte (Biomfarben, Wasser, Lebensbaum, Wesen; Klick setzt die Kamera). Die Leistungsanzeige zeigt geladene Chunks, Fernsicht und Simulationszonen.
+- **Wesen in der großen Welt:** hierarchische Wegsuche über weite Strecken, Erkundungswissen (Wesen kennen nur, was sie gesehen oder gehört haben, und planen nur darüber), Simulationszonen A/B/C (fern der Kamera denkt ein Wesen seltener, Körper und Bilanz laufen überall weiter – nichts verschwindet). Wasser ist ein Modul im Simulationspfad.
+- **Leistungsprobe (Startbildschirm):** Messszene mit fester Kamerafahrt; Bericht `benchmark_report.txt` mit Bildzeit, Grafikkarte und Simulation getrennt. Blockgröße 0,25 m ist gemessen und bleibt experimentell (nur in der Messszene), Standard bleibt 0,50 m.
+- **Lichtung unverändert:** Die kleine Karte läuft bitgleich wie in Alpha 1.1 (Zustandsprüfsummen identisch). Spielstände aus Alpha 1.1 und älter laden weiter.
+- **Windows-Build** (experimentell): `Pflanzenwesen_alpha-1.2_windows.zip` – unter Windows **nicht verifiziert**.
+
+*Stand davor:* Alpha 1.1 – Fundament (28.11.2026).
+
+**Aus Alpha 1.1:**
 - **Neues Spiel mit Kartenwahl:** Der Startbildschirm fragt nach Karte und Startwert. Vorhanden ist „Lichtung (klein, wie v0.6)“ – die bisherige Welt. Größere Karten kommen mit Alpha 1.2; die Technik dafür (Kartenvorlagen in `data/maps/`, keine feste Kartengröße im Code) steht.
 - **Module:** Jedes Teilsystem (Leben, Geist, Soziales, Technik, Arbeit, Göttermenü …) ist ein Modul mit eigener Zeitmessung und eigenem Speicherabschnitt. Neue Systeme (Klima, Ökologie, Feuer) werden künftig ergänzt, ohne bestehende umzubauen. Die Leistungsanzeige zeigt die Zeit je Modul.
 - **Speicherformat 6:** Spielstände aus v0.6.1 und älter werden beim Laden umgestellt, das Original wird vorher gesichert. Ab jetzt bleiben Spielstände über Alpha-Versionen hinweg ladbar (jedes Modul hebt seinen Abschnitt selbst an).
@@ -10,7 +21,7 @@
 - **Vermessung:** `docs/world_expansion.md` – was die heutige Welt kostet und was daraus für große Karten folgt.
 - **Windows-Build** (experimentell): `Pflanzenwesen_alpha-1.1_windows.zip` – unter Windows noch **nicht verifiziert**.
 
-*Stand davor:* 0.6.1-prototype – Prompts 1 bis 6B.
+*Stand vor Alpha 1.1:* 0.6.1-prototype – Prompts 1 bis 6B.
 
 Spielbar ist eine **erste Lebenssimulation**: kleine Voxelwelt, Lebensbaum mit Wurzelbeet, genau 50 Pflanzenwesen, endliche Nahrung, Tag und Nacht. Die Wesen nehmen ihre Umgebung wahr, suchen Nahrung, gehen hin, greifen, essen, gewinnen Energie über ihre Blätter, verbrauchen Energie und Nährstoffe, reagieren auf Verletzungen und können sterben. Du kannst beobachten, einzelne Wesen untersuchen, pausieren, speichern und laden sowie im Entwicklermodus Körperveränderungen testen.
 
@@ -22,7 +33,7 @@ Spielbar ist eine **erste Lebenssimulation**: kleine Voxelwelt, Lebensbaum mit W
 - **Excel-Abgleich:** dokumentierte Importkonfiguration `design/import_config/datenbasis_korrekturen.json` (Kupfer-/Wasser-Verweis, MAT_Erde/Gras/Holz, Voxelgröße, Fortpflanzung, Setzling-Ernährung); Erfindungskatalog aus `Erfindungen_Echt_nach_Kategorien.xlsx` (5.862 Zeilen → 2.785 Einträge, Stufe nur Metadatum, Effekte nie angewendet, kein Startwissen); strukturierte Definitionen der tatsächlich umgesetzten Verfahren in `data/config/inventions_activated.json`. Berichte: `reports/import_report.md`, `reports/inventions_real_import_report.md`.
 - Speicherformat 5 (Lager, Bauwerke, Arbeitsketten, zweihändiges Halten) mit Migration aus v0.6.0 und älter.
 
-**Plan: Alpha 1.1, 1.2, … – `docs/ROADMAP_ALPHA.md`** (Entscheidungen des Nutzers vom 25.11.2026, Reihenfolge Alpha 1.1–1.21, Zielarchitektur für große Welten und Weltkarten, lebendige Welt). Alpha 1.1 – Fundament ist geliefert (28.11.2026). Nächste Version: **Alpha 1.2 – Große Welt I** (Chunk-Streaming, große Karte, Biome).
+**Plan: Alpha 1.1, 1.2, … – `docs/ROADMAP_ALPHA.md`** (Entscheidungen des Nutzers vom 25.11.2026, Reihenfolge Alpha 1.1–1.21, Zielarchitektur für große Welten und Weltkarten, lebendige Welt). Alpha 1.1 – Fundament ist geliefert (28.11.2026), **Alpha 1.2 – Große Welt I** (04.12.2026). Danach ist der Dauerlauf angehalten (D10); die nächste Version legt der Nutzer fest (laut Plan Alpha 1.3 – Zeit, Himmel und Klima).
 
 **Leitlinie „Steinzeit → Zukunft“ (Designdokument, kein Spielinhalt, 25.11.2026):** `design/Leitlinie_Steinzeit_bis_Zukunft.xlsx` – 24 Zeitalter, 2.680 Erfindungen mit physikalischer Kette (Material → Verfahren → Energie/Temperatur → Funktion), Vorläufern und Spielstand (heute / ab welchem Prompt / Lücke); kein Technologiebaum, keine Boni. Erzeugt aus `design/leitlinie/*.txt` mit `python3 tools/build_leitlinie.py`. Details und offene Entscheidungen: `docs/leitlinie.md`.
 
@@ -47,7 +58,8 @@ Noch **nicht** enthalten: freie Sprache (nur strukturierte Mitteilungen), strate
 
 | Bereich (Startbildschirm) | Inhalt |
 |---|---|
-| **Neues Spiel** | Dialog: Karte und Startwert wählen, dann Lebenssimulation mit 50 Wesen (siehe unten) |
+| **Neues Spiel** | Dialog: Karte (Lichtung, Weite Landschaft, Waldtal, Seenland, Hügelland, Tal 256 m) und Startwert wählen, mit Größe und Vorschau; dann Lebenssimulation mit 50 Wesen (siehe unten) |
+| **Leistungsprobe (Messszene)** | Alpha 1.2: feste Kamerafahrt über große Karten, Bericht mit Bildzeit und Simulationszeit getrennt (`benchmark_report.txt`) |
 | **Fortsetzen / Laden** | letzten Spielstand laden (`user://saves/spielstand.json`) |
 | **Physiklabor** | Fall, Wärme, Schmelzen/Erstarren von Kupfer, Bruch, Teilen/Zusammenführen, Massen- und Energieerhaltung |
 | **Weltvorschau** | Bearbeitbare Voxelwelt 64×32×64 Zellen, Wasser, abbrechende Teile, Lebensbaum mit Wurzeln und Wurzelbeet, Pflanzen, Pilze |

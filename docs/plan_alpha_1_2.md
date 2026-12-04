@@ -134,7 +134,7 @@ Status: offen / teilweise / erledigt / blockiert (Fn) / nicht verifiziert – Te
 | W15 | §15: neue Welten speichern Größe, Auflösung, Startwert, Generatorversion, Änderungen; alte Welten behalten Größe; keine automatische Skalierung; Erweiterung nur ausdrücklich; Chunkgrenzen und entfernte Regionen testen | AP2, AP5 | **erledigt** (AP5) | AP2: Region speichert Generator, Version, Größe, Zellgröße (`_t06`); fremde Generatorversion wird beim Laden abgewiesen, Vorlage mit fehlender Version ungültig (`_t04`). AP5 (`_t13`): Änderungen gespeichert und geladen, auch an Chunkgrenzen und in fernen, entladenen Spalten; andere Größe abgewiesen (keine Skalierung); Alpha-1.1-Welt bleibt 64 × 32 × 64. Erweiterung: keine in 1.2 (E13) |
 | W16 | §16 (Teil 1.2): Anzeige Weltgröße in m, Grundfläche, Blockgröße, geladene und aktive Chunks; Spielmodus und Entwicklerwerkzeuge klar getrennt | AP10 | **erledigt** (AP10) | `WorldInfo.player_text` (Kopf der Übersichtskarte: „144 × 144 m = 20.736 m² (20,25-fache Fläche der Lichtung) · 48 m hoch · Blockgröße 0,50 m“), `WorldInfo.chunk_text` in der Leistungsanzeige (geladene Chunk-Spalten, Darstellungs-Chunks, Fernsicht, Zonen A/B/C); Entwickleransicht der Karte nur im Entwicklermodus, beschriftet; `_t18` (Lichtung und Landschaft), Szenentest „Große Welt“. Abbau-Anzeigen: 1.4 |
 | W17 | §17 Bericht: Hardware, Weltgröße, Sichtweite, aktive Chunks, Bildzeiten, Simulationszeiten, Speicher, Mesh- und Kollisionsdauer | AP11 | **erledigt** (Bericht; Bildzeiten auf Grafikkarte: Test beim Nutzer) | `BenchmarkScene.report` (alle Punkte, geprüft in `_t19` und im Szenentest); Arbeitsumgebung: `world_expansion.md` Abschnitt 20 |
-| W18 | §18 (Teil 1.2): `docs/world_expansion.md`, Architektur, Speicherformat, Testbericht, Implementierungsstatus; startbare größere Welt; gemessene Leistung; offene Grenzen | AP12 | offen | Szenarien Wall/Grube/Tunnel: 1.4 |
+| W18 | §18 (Teil 1.2): `docs/world_expansion.md`, Architektur, Speicherformat, Testbericht, Implementierungsstatus; startbare größere Welt; gemessene Leistung; offene Grenzen | AP12 | **erledigt** (AP12b) | `world_expansion.md` Abschnitt 21 (startbare Welt, Leistung, offene Grenzen), `architecture.md` „Ergänzungen aus Alpha 1.2“, `save_format.md` (Format 6, Alpha 1.2), `test_results.md` „Gesamtergebnis Alpha 1.2“, `implementation_status.md` „Alpha 1.2“. Szenarien Wall/Grube/Tunnel: 1.4 |
 | XB | Excel-Biome Wald, Wiese, Berg, Seeufer, Pilzwald aus der Datenbasis (nur importierte Definitionen, Excel unverändert) | AP2 | **erledigt** (AP2) | Biome aus `data/generated/excel/biomes.json` (Feuchtigkeit, Höhenbereich, Boden_Material); alle fünf kommen vor (`_t04`), Bodenmaterial Berg = Stein, Wiese = Gras; unbekanntes Biom in einer Vorlage wird abgewiesen |
 
 ### 3.4 Übernommen aus Alpha 1.1 (`docs/plan_alpha_1_1.md` Abschnitt 5)
@@ -154,10 +154,10 @@ Status: offen / teilweise / erledigt / blockiert (Fn) / nicht verifiziert – Te
 | Q2 | Zustandsprüfsummen „Lichtung“ vor jeder Codeänderung (E3) | AP0 | erledigt | Abschnitt 5 |
 | Q3 | Ausgangsvermessung `tools/benchmark_world.gd` | AP0 | erledigt | Abschnitt 1, Zeile „Vermessung AP0“ |
 | Q4 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests | AP12 | offen | |
-| Q5 | Versionsvergleich alpha-1.1 → alpha-1.2, jede Entfernung begründet | AP12 | offen | |
-| Q6 | Definitionsfingerabdruck in `SaveSchema.SHIPPED_DEFINITIONS` | AP12 | offen | |
+| Q5 | Versionsvergleich alpha-1.1 → alpha-1.2, jede Entfernung begründet | AP12 | **erledigt** (AP12b) | `reports/versionsvergleiche/versionsvergleich_alpha-1.1_zu_alpha-1.2.md`: 42 Dateien neu, **0 entfernt**, keine Klasse, Funktion, Testprüfung oder Konfigurationsschlüssel entfernt; Eintrag in `reports/versionsvergleiche/README.md` |
+| Q6 | Definitionsfingerabdruck in `SaveSchema.SHIPPED_DEFINITIONS` | AP12 | **erledigt** (AP12b) | `tools/print_definitions_fingerprint.gd` = `0d52dc9a…61a0` = Eintrag `alpha-1.2` (unverändert seit AP12a); Einträge v0.6.1 und alpha-1.1 unverändert; Prüfung „Ausgelieferte Definitionen dieser Version sind eingetragen“ grün |
 | Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap-Status, `architecture.md`, `save_format.md`, `world_expansion.md`, `physics_model.md` (falls betroffen), `test_results.md`, `implementation_status.md` | AP12 | offen | |
-| Q8 | Leitlinie nachziehen (Alpha-Plan +0; `python3 tools/build_leitlinie.py --pruefen`) | AP12 | offen | |
+| Q8 | Leitlinie nachziehen (Alpha-Plan +0; `python3 tools/build_leitlinie.py --pruefen`) | AP12 | **erledigt** (AP12b) | `--pruefen`: „Prüfung bestanden“ (A 95, unverändert); keine neuen Verfahren oder Materialien, nichts in `vokabular.py` zu ändern; Vermerk in `docs/leitlinie.md` |
 | Q9 | Version `alpha-1.2`, Startbildschirm „Alpha 1.2“, Lieferung nach `docs/AUTOLAUF.md` Abschnitt 5, ZIP, Windows-Build-Versuch | AP12 | offen | |
 
 ## 4. Arbeitspakete (Reihenfolge für den Dauerlauf)
@@ -273,4 +273,27 @@ AP0 (03.12.2026, unveränderter Code Alpha 1.1) bestätigt alle drei Werte. In `
 Bisher bestätigt nach AP1, AP2, AP3a, AP3b, AP3c, AP4, AP5, AP6, AP7 (04.12.2026: alle drei Werte identisch; Wasser jetzt im Simulationspfad, der See der Lichtung ist von Anfang an in Ruhe, Wassermenge 90,5 m³) und **AP8** (04.12.2026: alle drei Werte identisch; Erkundungswissen wird auf der Lichtung nur aufgezeichnet) und **AP9** (04.12.2026: alle drei Werte identisch; Zonen wirken auf der Lichtung nicht) und **AP10** (04.12.2026: alle drei Werte identisch; Fernsicht und Übersichtskarte sind reine Darstellung, die Lichtung hat keine Fernsicht) und **AP11** (04.12.2026: alle drei Werte identisch; Messszene und Wassernetz-Kacheln sind Darstellung, der Simulationspfad meldet bewegte Spalten nur mit Szenenbaum) und **AP12a** (04.12.2026: alle drei Werte identisch; Bachböschung betrifft nur `landschaft_v1`, symmetrischer Abstieg nur die hierarchische Suche).
 
 ## 6. Offene Punkte nach Alpha 1.2
-(wird bei der Lieferung gefüllt; nichts fällt stillschweigend weg. Nach D10 beginnt der Dauerlauf 1.3 nicht; die Punkte warten auf die nächste Entscheidung des Nutzers.)
+Gefüllt bei der Lieferung (04.12.2026). Nichts fällt stillschweigend weg. Nach D10 beginnt der Dauerlauf 1.3 nicht; die Punkte warten auf die nächste Entscheidung des Nutzers und werden vom Plan der nächsten Version übernommen.
+
+**Nicht verifiziert – Test beim Nutzer:**
+| Nr | Punkt | Herkunft |
+|---|---|---|
+| O1 | Bildzeiten auf GTX 1660 Ti und RTX 3080 (Messszene „Leistungsprobe“ → „Standardmessung“, Bericht `benchmark_report.txt`); danach E19 (0,25 m experimentell) überprüfen und Tabelle in `docs/test_results.md` füllen | M4, M5, M12, A7, W4, W17, Ü1 |
+| O2 | Windows-Build unter Windows starten (`Pflanzenwesen_alpha-1.2_windows.zip`; Rückmeldung zu 1.1 steht ebenfalls aus) | Ü4 |
+| O3 | Neues-Spiel-Dialog mit den neuen Vorlagen, Übersichtskarte (Taste M), Kamera und Fernsicht von Hand bedienen; flüssiges Nachladen beim Flug | Ü5, M6, M10 |
+| O4 | Echte Ollama-Tests; Animationen als bewegte Bilder auf einer Grafikkarte (aus v0.6.1) | Ü6 |
+| O5 | Takt Standardkarte ≤ 8 ms je Bild (Roadmap 8.9) auf dem PC des Nutzers – Arbeitsumgebung (2 Kerne): Ø 8,64 ms im 10-Minuten-Lauf | A11 |
+
+**Technisch offen (Kandidaten für spätere Versionen):**
+| Nr | Punkt | Wohin |
+|---|---|---|
+| O6 | Wasser ist der teuerste Dauerposten großer Karten: Ruheschwelle (Modelländerung mit Vergleich) oder Wasser in Zone C seltener; Quellen, Regen, Verdunstung (Bäche werden nicht nachgespeist) | 1.3 (Klima) bzw. nach Entscheidung |
+| O7 | Spitzen beim ersten weiten Weg (Bau der Navigationscluster, längster Takt 2,29 s): Cluster im Hintergrund vorbauen oder über Takte verteilen | nach Entscheidung |
+| O8 | Neues Spiel großer Karten: Profil aller Spalten im Hauptthread (Standard ≈ 6 s, 512 m ≈ 35 s) → `WorkerThreadPool` | nach Entscheidung |
+| O9 | Wasser dünn besetzt im Spielstand (heute alle Spalten, Standardkarte ≈ 0,86 MB) – Abschnittsänderung mit Migration und Prüfling | 1.17 oder früher |
+| O10 | Spielstand als Ordner je Region/Chunk (Roadmap 8.8), ausdrückliche Erweiterung bestehender Welten (E13), Speicher 512 m (+1,4 GB) – mit Regionen | 1.17 |
+| O11 | Bestandsmodelle für Zone B/C (Biomassefelder, Herden, Tagesabläufe) | 1.5, 1.9 |
+| O12 | Eigene Bodentypen für Seeufer (Schlamm) und Pilzwald (Pilzboden) – heute Erde (E6) | 1.4/1.5 |
+| O13 | Hügelland: 6 Einbahn-Spalten an Diagonalecken (Diagonalregel prüft Ecken nur vom Ausgangspunkt), harmlos; Klettern/Graben zum Befreien aus Fallen | 1.4 |
+| O14 | Abbau, Bau, Einsturz, Geologie; Szenarien Wall/Grube/Tunnel (Weltarchitektur §6–12, §14) | 1.4 |
+

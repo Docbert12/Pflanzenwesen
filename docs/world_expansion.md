@@ -1,6 +1,6 @@
 # Weltausbau – Vermessung und Weg zur großen Welt
 
-**Stand:** Alpha 1.1 (28.11.2026). Auftrag: Zusatz Weltarchitektur §2 („Welt zuerst vermessen“), Roadmap Abschnitt 6 (Alpha 1.1, Muss 1) und Abschnitt 8.
+**Stand:** Alpha 1.2 (04.12.2026; Vermessung Alpha 1.1 vom 28.11.2026 in den Abschnitten 1–7, Alpha 1.2 in den Abschnitten 8–21). Auftrag: Zusatz Weltarchitektur §2 („Welt zuerst vermessen“), Roadmap Abschnitt 6 (Alpha 1.1, Muss 1) und Abschnitt 8.
 Dieses Dokument hält fest, **was heute gemessen ist**, wo die Engpässe liegen und was daraus für Alpha 1.2 (große, gestreamte Welt) folgt. Zahlen ohne Grafikkarte stammen aus der Arbeitsumgebung der KI (2 Prozessorkerne, kein Grafikprozessor). **Bildzeiten auf einer Grafikkarte sind nicht verifiziert** – sie misst der Nutzer ab Alpha 1.2 mit der Messszene.
 
 ## 1. So wird gemessen
@@ -287,3 +287,20 @@ Entscheidungen E19 (Blockgröße) und E20 (Wassernetz) in `docs/plan_alpha_1_2.m
 **Obergrenze für 1.17 (M4):** Heute tragfähig ist die **Standardkarte 144 m** (Takt Ø 5,9 ms). **256 m** liegt über dem Ziel (Ø 15 ms), Ursache ist fast nur das Wasser (alle wasserführenden Spalten bleiben durch feine Ausgleichsflüsse aktiv). **512 m** ist ohne Umbau nicht tragfähig: Wasser 27 ms je Takt, neues Spiel 35 s, +1,4 GB (Felder für Wasser und Navigation über alle Spalten). Für Weltkarte und Regionen (1.17) heißt das: Regionen bis etwa 256 m mit Wasser-Ruheschwelle bzw. Wasser in Zone C seltener; größere Flächen nur als mehrere Regionen.
 
 **Wassernetz (E20):** Vorher wurde die ganze Wasseroberfläche alle 0,2 s neu gezeichnet, solange sich irgendwo Wasser bewegte (Standardkarte 30 ms, 512 m 515 ms – sichtbares Ruckeln). Jetzt Kacheln zu 32 × 32 Spalten; neu nur Kacheln mit sichtbar geänderten Spalten (≥ 5 mm). Spielszene „Weite Landschaft“ (headless): in den ersten 25 s Ø 21 Kacheln je Neuzeichnen, von 25 bis 65 s Ø 9 Kacheln, zuletzt 5 ms; die Wassermengen und der Simulationspfad sind unverändert.
+
+## 21. Alpha 1.2 – Ergebnis, gemessene Leistung, offene Grenzen (AP12, 04.12.2026)
+**Startbare größere Welt:** Standardkarte „Weite Landschaft“ 144 × 48 × 144 m (288 × 96 × 288 Zellen à 0,50 m, 20.736 m² = 20,25-fache Fläche der Lichtung), dazu „Waldtal“, „Seenland“, „Hügelland“ (gleich groß) und „Tal 256 m“; gestreamt, mit Fernsicht und Übersichtskarte. Die Lichtung ist unverändert (Prüfsummen = Alpha 1.1).
+
+**10-Minuten-Lauf mit 50 Wesen auf der Standardkarte** (`TestWorldLarge._t20`, vollständiger Testlauf, headless, 2 Kerne, kein Fokus = alle Wesen in Zone A, also der ungünstigste Fall): 50 → 50 Wesen, 200 → 200 Nahrungsquellen, jede Minute Bilanzprüfung ohne Befund, keine feststeckenden Handlungen, Wasser 2.118,5 m³ erhalten, Speicher +18,7 MB. **Takt Ø 8,64 ms, 99 % 37,5 ms, längster 2,29 s** (der erste weite Weg baut Navigationscluster); Wasser Ø 4,0 ms je Aufruf. Der Richtwert ≤ 8 ms je Bild (Roadmap 8.9) gilt für die GTX 1660 Ti des Nutzers; in der Arbeitsumgebung wird er knapp überschritten – Messung beim Nutzer mit der Messszene.
+
+**Gefundener und behobener Fehler (AP12a):** Einbahn-Fallen in Bachbetten (senkrechte 1-m-Wände, hinab 2 Zellen erlaubt, hinauf 1). Behoben durch Bachböschungen im Generator (E21) und Abstieg ≤ Aufstieg auf großen Karten (E22); Werkzeug `tools/probe_traps.gd`.
+
+**Offene Grenzen (weiter in `docs/plan_alpha_1_2.md` Abschnitt 6):**
+- **Wasser** ist der teuerste Dauerposten großer Karten (feine Ausgleichsflüsse halten ≈ 6.000–7.000 Spalten aktiv; 256 m Ø 5,8 ms, 512 m Ø 27 ms je Takt). Kandidaten: Ruheschwelle (Modelländerung mit Vergleich), Wasser in Zone C seltener. Quellen, Regen, Verdunstung kommen mit dem Klima (1.3).
+- **Spitzen beim ersten weiten Weg** (Bau der Navigationscluster bis ≈ 2,3 s in einem Takt): Cluster im Hintergrund vorbauen oder die abstrakte Suche über Takte verteilen.
+- **Neues Spiel** großer Karten: Profil aller Spalten im Hauptthread (Standard ≈ 6 s, 512 m ≈ 35 s) – Kandidat `WorkerThreadPool`.
+- **Speicher 512 m** +1,4 GB (Wasser- und Navigationsfelder über alle Spalten) – mit Regionen (1.17); tragfähige Obergrenze heute 144 m.
+- **Spielstand:** Wasser aller Spalten im Spielstand (Standardkarte ≈ 0,86 MB von 1,3–1,9 MB); dünn besetzt erst mit einer Abschnittsänderung samt Migration. Ordner je Region mit 1.17.
+- **Blockgröße 0,25 m** experimentell (E19), Entscheidung nach der Messung auf der Grafikkarte.
+- **Bildzeiten auf Grafikkarte, Windows-Build unter Windows, Dialog und Übersichtskarte von Hand:** nicht verifiziert – Test beim Nutzer.
+- Hügelland: 6 Spalten an Diagonalecken bleiben Einbahn-Stellen (die Diagonalregel prüft die Ecken nur vom Ausgangspunkt) – harmlos, vermerkt.

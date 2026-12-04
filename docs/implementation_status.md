@@ -1,6 +1,37 @@
-# Implementierungsstand (Alpha 1.1; darunter 0.6.1-prototype – Prompt 1 bis 6B)
+# Implementierungsstand (Alpha 1.2; darunter Alpha 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
 
 Statuswerte: **fertig + getestet** · **fertig, Sichtprüfung** · **teilweise** · **nicht implementiert (bewusst)**
+
+## Alpha 1.2 – Große Welt I: Chunk-Streaming, große Karte, Biome (04.12.2026)
+Aufgabenliste mit Nachweis: `docs/plan_alpha_1_2.md` Abschnitt 3 (Muss M1–M12, Abnahme A1–A13, Weltarchitektur W3–W18). Kurzfassung:
+
+| Bereich | Stand |
+|---|---|
+| Speicher-Chunks 16³ (homogen/dicht, kompakt mit Lauflängen) | fertig + getestet (`TestWorldLarge._t02`, `_t03`) |
+| Generator `landschaft_v1` (Höhenzüge, Täler, Seen, Bäche mit Böschung, fünf Excel-Biome, Startvegetation, Startgebiet), reihenfolgeunabhängig | fertig + getestet (`_t04`–`_t06`) |
+| Streaming der Daten (Säulenprofil statt Luft, Laden/Entladen nach Interessenpunkten, Erzeugung im Hintergrund) | fertig + getestet (`_t07`–`_t09`, `_t11`) |
+| Streaming der Darstellung (Netze im Hintergrund, Übergabe mit Budget) | fertig + getestet (`_t10`); flüssige Darstellung auf Grafikkarte **nicht verifiziert** |
+| Kartenvorlagen „Weite Landschaft“ (20,25-fach), „Waldtal“, „Seenland“, „Hügelland“, „Tal 256 m“; Dialog mit Größe und Vorschau | fertig + getestet (`_t12`, Szenentest); Dialog von Hand **nicht verifiziert** |
+| Spielstand nur aus geänderten Chunks (Format 6 unverändert, eine Datei) | fertig + getestet (`_t13`); Ordner je Region → 1.17 |
+| Hierarchische Navigation, Körpergrößenklassen vorbereitet, Abstieg ≤ Aufstieg auf großen Karten | fertig + getestet (`_t14`, `_t20`) |
+| Wasser als Modul `world.water` mit aktiven Spalten | fertig + getestet (`_t15`) |
+| Erkundungswissen `mind.exploration`, Planung nur über Bekanntes | fertig + getestet (`_t16`) |
+| Simulationszonen A/B/C `sim.zones` (Geist seltener, Körper überall) | fertig + getestet (`_t17`) |
+| Fernsicht (Höhenfeld ohne Kollision), Übersichtskarte (Taste M), Anzeigen | fertig + getestet (`_t18`, Szenentest); Aussehen nur als Standbild (Software-Rendering) geprüft |
+| Messszene „Leistungsprobe“, Blockgrößenvergleich 0,50/0,25 m | fertig + getestet (`_t19`, Szenentest); **Bildzeiten auf Grafikkarte nicht verifiziert** |
+| 10-Minuten-Lauf mit 50 Wesen auf der Standardkarte | fertig + getestet (`_t20`) |
+| Karte „Lichtung“ bitgleich zu Alpha 1.1 | geprüft (Zustandsprüfsummen identisch) |
+| Abbau, Bau, Geologie; Jahreszeiten, Wetter | nicht Teil von 1.2 → Alpha 1.4 bzw. 1.3 |
+
+### Manuelle Prüfschritte Alpha 1.2 auf deinem PC (ca. 15 Minuten)
+1. Projekt in Godot importieren, **F5**. Der Untertitel beginnt mit „Alpha 1.2“.
+2. **Neues Spiel** → Karte „Weite Landschaft“ wählen: Größe und Vorschau erscheinen; Startwert ändern → die Vorschau ändert sich. **Starten** (Laden ≈ 6 s auf 2 Kernen, auf deinem PC meist schneller).
+3. Kamera über die Landschaft bewegen und herauszoomen: Nahbereich in Blöcken, Ferne als Höhenfeld, keine Löcher oder Lufträume.
+4. **M** drücken: Übersichtskarte mit Biomfarben, Wasser, Lebensbaum und Wesen; Klick auf die Karte setzt die Kamera.
+5. **F5** speichern, ins Menü, **Fortsetzen / Laden** – Welt, Wesen und Gegenstände sind wieder da.
+6. „Waldtal“, „Seenland“, „Hügelland“ ansehen (sichtbar verschieden), „Lichtung“ wie bisher.
+7. **Leistungsprobe (Messszene)** → „Standardmessung“ (≈ 5 Minuten). Bericht `%APPDATA%\Godot\app_userdata\Pflanzenwesen\benchmark_report.txt` schicken – er entscheidet, ob 0,25-m-Blöcke experimentell bleiben (Plan E19).
+8. Optional Windows-Build: `Pflanzenwesen_alpha-1.2_windows.zip` entpacken, `Pflanzenwesen.exe` starten, Schritte 2–5 wiederholen.
 
 ## Alpha 1.1 – Fundament (28.11.2026)
 Aufgabenliste mit Nachweis: `docs/plan_alpha_1_1.md` Abschnitt 3. Kurzfassung:
@@ -14,8 +45,8 @@ Aufgabenliste mit Nachweis: `docs/plan_alpha_1_1.md` Abschnitt 3. Kurzfassung:
 | Zufallsströme je Modul | umgesetzt und getestet |
 | Vermessung der Welt | umgesetzt (ohne Grafikkarte); **Bildzeiten nicht verifiziert** |
 | Windows-Exportprofil und Build | Build erzeugt; **unter Windows nicht verifiziert** |
-| Wasser als eigenes Modul | **offen** → Alpha 1.2 |
-| Spielstand als Ordner je Region/Chunk | **offen** → Alpha 1.2 |
+| Wasser als eigenes Modul | **offen** → Alpha 1.2 (dort erledigt) |
+| Spielstand als Ordner je Region/Chunk | **offen** → Alpha 1.2 (dort begründet als eine Datei mit geänderten Chunks; Ordner mit Regionen 1.17) |
 | Größere Karten, Streaming, Biome | nicht Teil von 1.1 → Alpha 1.2 |
 
 ### Manuelle Prüfschritte Alpha 1.1 auf deinem PC (ca. 10 Minuten)

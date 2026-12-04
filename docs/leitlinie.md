@@ -4,6 +4,8 @@ Stand 25.11.2026, Spielversion 0.6.1. Ein Designdokument, keine neue Spielversio
 
 **Alpha 1.1 (28.11.2026):** keine neuen Spielinhalte, laut Alpha-Plan +0 Erfindungen; `python3 tools/build_leitlinie.py --pruefen` ohne Befund (`docs/plan_alpha_1_1.md`, Punkt L). Der Spielstand „A – im Spiel (v0.6.1)“ gilt deshalb unverändert auch für Alpha 1.1. Die nächste Änderung der Leitlinie kommt mit der ersten Version, die neue Verfahren oder Materialien spielbar macht (laut Alpha-Plan Alpha 1.3).
 
+**Alpha 1.2 (04.12.2026):** große, gestreamte Welt mit Biomen – keine neuen Verfahren oder Materialien, laut Alpha-Plan **+0** Erfindungen; `python3 tools/build_leitlinie.py --pruefen` ohne Befund (Plan `docs/plan_alpha_1_2.md`, Q8). Der Spielstand „A“ gilt unverändert auch für Alpha 1.2; keine Abweichung vom Alpha-Plan.
+
 ## Worum es geht
 Der Nutzer will, dass die Pflanzenwesen sich **selbst** von der Steinzeit bis in die Zukunft entwickeln, vom Steinhammer über Schmelzen und Legieren bis zu Abbauwerkzeugen. Seine Erfindungs-Excel ist dafür nur eine Leitlinie.
 Diese Leitlinie hat 24 Zeitalter mit je 50–500 Erfindungen. Für jede Erfindung beschreibt sie die **physikalische Kette**:

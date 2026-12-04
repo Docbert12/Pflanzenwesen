@@ -1,4 +1,4 @@
-# Architektur (Stand Alpha 1.1; Grundaufbau seit 0.6.0-prototype)
+# Architektur (Stand Alpha 1.2; Grundaufbau seit 0.6.0-prototype)
 
 > **Zielarchitektur ab Alpha 1.1** (Modulvertrag, Weltkarte → Region → Chunk, Streaming, Simulationszonen, Speicherformat 6): `docs/ROADMAP_ALPHA.md` Abschnitt 8. Dieses Dokument beschreibt den Ist-Stand und wird mit jeder Alpha-Version nachgezogen.
 
@@ -395,3 +395,39 @@ LifeSimulation.step(Δt)
 | `scripts/god/god_commands.gd`, `scripts/settlement/structure_system.gd`, `scripts/agents/perception.gd`, `scripts/lab/mind_scenarios.gd` | Geländezugriff über `ctx.terrain` | einzige Geländeschnittstelle |
 | `scripts/ui/main_menu.gd`, `scripts/world/living_world.gd` | Neues-Spiel-Dialog (Karte, Startwert), Anzeige „Alpha 1.N“, Startmeldung nennt die Karte | Kartenwahl, Versionsschema |
 | `scripts/debug/performance_monitor.gd` | Zeile „Module (ms je Takt)“ | Leistung je Modul |
+
+
+# Ergänzungen aus Alpha 1.2 – Große Welt I (Chunk-Streaming, große Karte, Biome)
+
+Details: `docs/plan_alpha_1_2.md` (Entscheidungen E1–E22, Aufgabenliste mit Nachweis), `docs/world_expansion.md` Abschnitte 8–21 (Messungen je Arbeitspaket), `docs/save_format.md` (Format 6, unverändert).
+
+## Module (neu: 3, insgesamt 19)
+```
+core → sim.zones → time.sky → actors → actions → technology.tools
+je lebendem Wesen:  life → mind.perception → technology.perception → settlement → mind.decision   (in Zone B/C seltener, außer life)
+social → god → technology → work → communication → ecology.food → mind.exploration → world.water
+```
+| Modul-ID | Datei (`scripts/modules/`) | Aufgabe | Abschnitt |
+|---|---|---|---|
+| `sim.zones` | `zones_module.gd` | Zone A/B/C je Wesen nach Abstand zum Fokus (Kamera), Hysterese, kritische Vorgänge → A; Akteur-Module mit `tick_hz` > 0 laufen in B/C seltener, Körper und Bilanz überall jedes Bild (E17) | `zones` (optional) |
+| `mind.exploration` | `exploration_module.gd` | Erkundungswissen je Wesen (Gebiete 8 m, Orte); auf großen Karten Planung nur über Bekanntes (E16) | `exploration` (optional) |
+| `world.water` | `water_module.gd` | Wasser im Simulationspfad, nur aktive Spalten, Schritte aus der Simulationszeit (E15) | – (Mengen in der Region) |
+
+## Welt-Schicht (Alpha 1.2)
+| Teil | Datei | Aufgabe |
+|---|---|---|
+| Speicher-Chunks | `scripts/world/voxel_data.gd` `VoxelData` | 16³-Chunks homogen oder dicht im Pool, kompakt mit Lauflängen; entladene Chunks mit **Säulenprofil** (nie Luft); `install_column`, `changed_chunk_indices`, `profile_hash` (E5, E7) |
+| Generator | `scripts/world/landscape_generator.gd` `LandscapeGenerator` | `landschaft_v1`: Höhe → Biome → Seen/Bäche (mit Böschung) → Startvegetation → Startgebiet; je Spalte deterministisch, auch als reine Felder für Hintergrundaufträge (`column_cells`, `job_plan`) (E6, E9, E21). `lichtung_v0` (`WorldGenerator`) unverändert |
+| Streaming | `scripts/world/chunk_streamer.gd` `ChunkStreamer` | Laden/Entladen von Chunk-Spalten nach Interessenpunkten (Kamera, Wesen), Vorladen, Hysterese, Budget; Erzeugung im `WorkerThreadPool` nur in der Spielszene (E7, E9) |
+| Darstellung | `scripts/world/voxel_world.gd`, `voxel_chunk.gd` | Darstellungs-Chunks 16 × 32 × 16 nur im Sichtbereich, Netze im `WorkerThreadPool`, Übergabe im Hauptthread mit Budget (E8); Wassernetz in Kacheln (E20) |
+| Fernsicht | `scripts/world/far_terrain.gd` `FarTerrain` | Höhenfeld-Kacheln aus dem Säulenprofil, ohne Kollision, bis 192 m (E18) |
+| Navigation | `scripts/world/navigation_service.gd`, `nav_clusters.gd` `NavClusters` | große/gestreamte Karten: fein bis 24 Spalten, sonst HPA* über Cluster 16 × 16; Körpergrößenklassen; Abstieg ≤ Aufstieg (E14, E22). Lichtung: feine Suche wie 1.1 |
+| Vorlagen, Vorschau | `map_template.gd`, `map_preview.gd`, `data/maps/*.json` | 8 Vorlagen: Lichtung, Prüfkarte schmal (aus 1.1), neu Weite Landschaft, Waldtal, Seenland, Hügelland, Tal 256 m, experimentell 512 m (nicht gelistet); Vorschau aus Spaltenwerten (E11) |
+| Spielstand | `region_store.gd` | gestreamte Welten: nur abweichende Zellen geänderter Speicher-Chunks gegenüber der Generatorausgabe (E12) |
+
+## Oberfläche und Messung (Alpha 1.2)
+- `scripts/ui/overview_map.gd` `OverviewMap` (Taste M, Spielerwissen; Entwickleransicht getrennt), `scripts/ui/world_info.gd` `WorldInfo` (Weltgröße, Fläche, Blockgröße; Chunks und Zonen in der Leistungsanzeige).
+- `scripts/debug/benchmark_scene.gd` `BenchmarkScene` (Startbildschirm „Leistungsprobe“, Modus `messung` in `LivingWorld`, Bericht `user://benchmark_report.txt`).
+
+## Änderungen an bestehendem Code (mit Grund)
+Vollständig im CHANGELOG, Abschnitt „Alpha 1.2“, je Arbeitspaket („Neu“, „Geändert“, „Geänderte Prüfungen“). Die wichtigsten: `VoxelData.cells` ist nur noch ein Verträglichkeitszugang (kompakte Ablage); `RegionStore.load_into` weist fremde Generatoren/Versionen ab statt neu zu erzeugen; `NavigationService.find_path` hat den Parameter `size_class`; `WaterSystem.step` rechnet nur aktive Spalten (bitgleich); `VoxelWorld._physics_process` rechnet Wasser nur noch ohne Lebenssimulation (Weltvorschau). Die Karte „Lichtung“ ist bitgleich zu Alpha 1.1 (Plan Abschnitt 5).

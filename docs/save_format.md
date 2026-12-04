@@ -1,4 +1,4 @@
-# Speicherformat (Formatversion 6, seit Alpha 1.1)
+# Speicherformat (Formatversion 6, seit Alpha 1.1; unverändert in Alpha 1.2)
 
 Dateien: `scripts/persistence/save_manager.gd`, `save_schema.gd`, `save_migrations.gd`.
 
@@ -28,8 +28,12 @@ Die Datei besteht weiter aus Kopfzeile + Nutzdaten (siehe „Dateiaufbau“). Ne
 | `social` | `social` |
 | `god` | `interventions` |
 | `communication` | `communication`, `ai_note` |
+| `sim.zones` (Alpha 1.2, optional) | `zones`: `active`, je Wesen Zone, aufgelaufene Zeit, nächster Takt; angehobene Bereiche (`raises`) |
+| `mind.exploration` (Alpha 1.2, optional) | `exploration`: Raster (`area_m`, `nx`, `nz`), je Wesen Gebiete (Base64, 0 unbekannt / 1 mitgeteilt / 2 gesehen), Orte, Stand des Hörensagens |
 
-Module ohne Zustand (`time.sky`, `technology.tools`, `life`, `mind.perception`, `technology.perception`, `mind.decision`) schreiben keinen Abschnitt.
+Module ohne Zustand (`time.sky`, `technology.tools`, `life`, `mind.perception`, `technology.perception`, `mind.decision`, ab Alpha 1.2 auch `world.water` – die Wassermengen stehen weiter in der Region, `water_b64`) schreiben keinen Abschnitt.
+
+**Alpha 1.2:** Die Formatversion bleibt **6**, es gibt **keine Migration**. Neu sind nur die zwei optionalen Abschnitte oben (ältere Spielstände laden mit dem Startzustand dieser Module) und bei gestreamten Welten die Felder `hash_mode` und `changed_store_chunks` in der Region (siehe Regeln). Spielstände aus Alpha 1.1 (echte Prüflinge `tests/fixtures/save_v6_alpha11*.json`) und Format 1–5 laden unverändert; `SHIPPED_DEFINITIONS` enthält jetzt v0.6.1, alpha-1.1 und alpha-1.2.
 
 **Regeln:**
 - **Abschnittsversion je Modul** (`"v"`). Beim Laden hebt jedes Modul seinen Abschnitt selbst an (`SimModule.migrate_section`). Die Formatversion 6 bleibt, solange der Kopf sich nicht ändert.
