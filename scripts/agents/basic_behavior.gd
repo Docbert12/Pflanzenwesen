@@ -67,7 +67,22 @@ static func mark_unusable(cr: Creature, ctx: LifeContext, target: int, r: Action
 	cr.behavior_reason = "Nahrung #%d verworfen bis t=%.0f s: %s" % [target, until, r.message]
 
 
-static func explore(cr: Creature, ctx: LifeContext, radius: float) -> Dictionary:
+## purpose "food": Nahrungssuche. Alpha 1.2 (AP8): Auf großen Karten (Planung nur über Bekanntes) geht
+## die Nahrungssuche zuerst zu einem erinnerten Nahrungsort, sonst – wie freies Erkunden mit einer
+## Wahrscheinlichkeit nach Neugier – an den Rand des bekannten Gebiets. Karte „Lichtung“: unverändert.
+static func explore(cr: Creature, ctx: LifeContext, radius: float, purpose: String = "") -> Dictionary:
+	if ctx.exploration != null and ctx.exploration.restricting():
+		if purpose == "food" or cr.rng.randf() < float(ctx.exploration.frontier_chance(cr)):
+			var t: Dictionary = ctx.exploration.explore_target(cr, purpose)
+			if not t.is_empty():
+				var tp: Vector3 = t["pos"]
+				var r0 := ctx.executor.request(cr.id, "move_to", 0, tp)
+				if r0["result"].ok:
+					cr.goal = {"type": "explore"}
+					var food_place: bool = t["kind"] == "nahrungsort"
+					ctx.exploration.stats["food_place_walks" if food_place else "frontier_walks"] += 1
+					var a: Vector2i = t["area"]
+					return {"ok": true, "state": "erkundet", "reason": "geht %s (%.1f m, Gebiet %d, %d)" % ["zu einem erinnerten Nahrungsort" if food_place else "an den Rand des bekannten Gebiets", ctx.distance_xz(cr.position, tp), a.x, a.y]}
 	var p = random_walkable(cr, ctx, radius)
 	if p == null:
 		return {"ok": false, "state": "", "reason": "kein begehbarer Punkt gefunden"}

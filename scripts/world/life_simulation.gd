@@ -92,7 +92,7 @@ func _register_modules(extra: Array = []) -> bool:
 	for m in [CoreModule.new(), TimeModule.new(), ActorsModule.new(), ActionsModule.new(), ToolUseModule.new(), LifeModule.new(),
 			PerceptionModule.new(), TechPerceptionModule.new(), SettlementModule.new(), DecisionModule.new(), SocialModule.new(),
 			GodModule.new(), TechnologyModule.new(), WorkModule.new(), CommunicationModule.new(), FoodModule.new(),
-			WaterModule.new()] + extra:
+			ExplorationModule.new(), WaterModule.new()] + extra:
 		modules.register(m)
 	if not modules.errors.is_empty() or not modules.resolve():
 		errors.append_array(modules.errors)
@@ -156,6 +156,7 @@ func build_world(world_seed: int, map_id: String = "", template: MapTemplate = n
 		world.terrain_changed.connect(_on_terrain_changed)
 	tree_info["footprint_cols"] = footprint.size()
 	tree_info["shade_cols"] = ctx.shade_cols.size()
+	modules.world_built_all()      # Alpha 1.2 (AP8): kartengebundener Modulzustand (Erkundungswissen)
 	return true
 
 

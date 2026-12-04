@@ -38,6 +38,12 @@ static func spawn(ctx: LifeContext, count: int, base_seed: int, center: Vector3)
 			rejected["nicht_begehbar"] += 1
 			continue
 		p.y = ctx.nav.ground_y(col)
+		# Alpha 1.2 (AP8, Weltarchitektur §13): auf großen Karten nur Plätze, die mit dem Lebensbaum
+		# zusammenhängen (Weg vorhanden) – die Startgruppe beginnt in einem zusammenhängenden Gebiet.
+		# Karte „Lichtung“ (feine Suche): unverändert, keine Prüfung.
+		if ctx.nav.hierarchical and not _connected(ctx, col, center):
+			rejected["nicht_erreichbar"] = int(rejected.get("nicht_erreichbar", 0)) + 1
+			continue
 		var ok := true
 		for q in placed:
 			if Vector2(p.x - q.x, p.z - q.z).length() < spacing:
@@ -82,3 +88,9 @@ static func spawn(ctx: LifeContext, count: int, base_seed: int, center: Vector3)
 		ids.append(cr.id)
 	ctx.log_event("population_spawned", ids.slice(0, 3), {"count": count, "attempts": attempts, "rejected": rejected, "seed": base_seed})
 	return {"ok": true, "ids": ids, "attempts": attempts, "rejected": rejected, "message": "%d Wesen erzeugt." % count}
+
+
+## Weg von der Spalte zum Lebensbaum (Ankunft am Stamm genügt)?
+static func _connected(ctx: LifeContext, col: Vector2i, center: Vector3) -> bool:
+	var r := ctx.nav.find_path(col, ctx.nav.world_to_col(center), 2.5)
+	return bool(r["ok"])

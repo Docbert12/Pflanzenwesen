@@ -135,6 +135,12 @@ func tick_all(dt: float, actor_ids: Array, actors: Dictionary, zone: int = SimMo
 				_add(m.id, int(timing[m.id]["acc_us"]))
 
 
+## Alpha 1.2 (AP8): nach LifeSimulation.build_world (neues Spiel und Laden), Reihenfolge der Takte.
+func world_built_all() -> void:
+	for m in order:
+		(m as SimModule).on_world_built()
+
+
 func tick_paused_all() -> void:
 	for m in order:
 		m.tick_paused()

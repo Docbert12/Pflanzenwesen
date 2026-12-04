@@ -61,6 +61,18 @@
       "groß": {"width_cols": 2, "clearance_cells": 4, "max_step_up_cells": 1, "max_drop_cells": 2, "max_water_depth_m": 0.5}
     }
   },
+  "exploration": {
+    "info": "Alpha 1.2 (AP8): Erkundungswissen je Wesen. Gebiete im Raster area_m (8 m = ein Navigationscluster); gesehen = schneidet den Wahrnehmungskreis, mitgeteilt = Ort einer gehörten Aussage. restrict: auto = Planung nur über Bekanntes, wenn die Navigation hierarchisch sucht (große/gestreamte Karten; Lichtung unverändert); an/aus erzwingt.",
+    "area_m": 8.0,
+    "interval_s": 1.0,
+    "restrict": "auto",
+    "max_unknown_route_areas": 2,
+    "frontier_radius_m": 32.0,
+    "food_place_max_m": 64.0,
+    "place_check_radius_m": 3.0,
+    "water_min_depth_m": 0.05,
+    "max_places": 48
+  },
   "metabolism": {
     "energy_capacity_j_per_kg": 1500.0,
     "nutrient_capacity_g_per_kg": 2.0,

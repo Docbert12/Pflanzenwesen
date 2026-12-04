@@ -17,6 +17,11 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 	var col := ctx.nav.world_to_col(a.target_pos)
 	if not ctx.nav.in_bounds(col):
 		return ActionResult.fail("out_of_world", "Ziel liegt außerhalb der Welt.")
+	# Alpha 1.2 (AP8): auf großen Karten plant ein Wesen nur über bekanntes Gebiet (Rand = Erkunden)
+	if ctx.exploration != null and ctx.exploration.restricting():
+		var chk: Dictionary = ctx.exploration.check_target(ctx.creature(a.actor_id), a.target_pos)
+		if not chk["ok"]:
+			return ActionResult.fail(str(chk["code"]), str(chk["reason"]))
 	return ActionResult.success()
 
 
@@ -37,6 +42,10 @@ func _plan(a: GameAction, ctx: LifeContext) -> ActionResult:
 	a.state["expansions"] = int(a.state.get("expansions", 0)) + int(r["expansions"])
 	if not r["ok"]:
 		return ActionResult.fail(r["code"], r["reason"])
+	if ctx.exploration != null and ctx.exploration.restricting():
+		var chk: Dictionary = ctx.exploration.check_route(cr, r["path"])
+		if not chk["ok"]:
+			return ActionResult.fail(str(chk["code"]), str(chk["reason"]))
 	Locomotion.assign_path(cr, r["path"], a.target_pos, ctx)
 	return ActionResult.success()
 

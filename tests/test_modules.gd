@@ -96,8 +96,9 @@ static func _n(v):
 func _t01_order() -> void:
 	var life := _env()
 	var want := ["core", "time.sky", "actors", "actions", "technology.tools", "life", "mind.perception", "technology.perception", "settlement",
-		"mind.decision", "social", "god", "technology", "work", "communication", "ecology.food", "world.water"]
+		"mind.decision", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "world.water"]
 	# Alpha 1.2 (AP7): "world.water" (Wasser im Simulationspfad) läuft zuletzt – wie bis 1.1 nach der Lebenssimulation
+	# Alpha 1.2 (AP8): "mind.exploration" (Erkundungswissen) nach ecology.food, vor dem Wasser
 	_check("Vorhandene Systeme sind als Module angemeldet; Reihenfolge aus Abhängigkeiten = Taktreihenfolge bis v0.6.1", life.modules.ids() == want and life.modules.errors.is_empty(), str(life.modules.ids()))
 	var groups: Array = []
 	for g in life.modules.groups:
@@ -649,8 +650,8 @@ func _t13_timing() -> void:
 			all_called = false
 	var tick_avg := float(life.perf["sum_us"]) / float(life.perf["ticks"]) / 1000.0
 	var mod_avg := float(rep["total_ms"]) / 300.0
-	# 17 Module: 16 aus Alpha 1.1 + world.water (Alpha 1.2, AP7)
-	_check("Zeitmessung je Modul: jedes Modul 300 Takte gemessen, Anteile ergeben 100 %, Summe ≤ gemessene Taktzeit", mods.size() == 17 and all_called and absf(share - 1.0) < 1e-6 and mod_avg <= tick_avg + 0.05 and mod_avg > 0.0,
+	# 18 Module: 16 aus Alpha 1.1 + world.water (Alpha 1.2, AP7) + mind.exploration (AP8)
+	_check("Zeitmessung je Modul: jedes Modul 300 Takte gemessen, Anteile ergeben 100 %, Summe ≤ gemessene Taktzeit", mods.size() == 18 and all_called and absf(share - 1.0) < 1e-6 and mod_avg <= tick_avg + 0.05 and mod_avg > 0.0,
 		"Module %.3f ms, Takt %.3f ms" % [mod_avg, tick_avg])
 	var top: Array = mods.keys()
 	top.sort_custom(func(a, b): return float(mods[a]["avg_ms"]) > float(mods[b]["avg_ms"]))

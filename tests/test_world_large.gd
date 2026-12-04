@@ -23,7 +23,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates, _t13_save_streamed, _t14_navigation, _t15_water_module]:
+	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates, _t13_save_streamed, _t14_navigation, _t15_water_module, _t16_exploration]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Welt-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1598,3 +1598,167 @@ func _t15_water_module() -> void:
 		w2.water.amount == w.water.amount and absf(life2.ctx.now() - life.ctx.now()) < 1e-9,
 		"%.6f / %.6f m³" % [w2.water.total(), w.water.total()])
 
+
+# ── AP8: Erkundungswissen und Startgebiet ───────────
+
+func _far_unknown(ex: ExplorationModule, cid: int) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	for az in ex.nz:
+		for ax in ex.nx:
+			var a := Vector2i(ax, az)
+			if not ex.plannable(cid, a):
+				best = a
+	return best
+
+
+func _t16_exploration() -> void:
+	# (1) Lichtung: Modul im Simulationspfad, Wissen wird nur aufgezeichnet (keine Planungsgrenze, E3/E16)
+	var lich := _env()
+	lich.new_game(12345)
+	var lex := lich.modules.get_module("mind.exploration") as ExplorationModule
+	var ids: Array = lich.modules.ids()
+	_check("M8a Erkundungswissen ist ein Modul (mind.exploration nach ecology.food, vor world.water); Lichtung ohne Planungsgrenze",
+		lex != null and lich.ctx.exploration == lex and ids.find("mind.exploration") == ids.find("ecology.food") + 1 and ids[-1] == "world.water"
+		and not lex.restricting() and lex.nx == 4 and lex.nz == 4, str(ids))
+	_run(lich, 3.0)
+	var all_seen := true
+	var tree_known := 0
+	for cid in lich.ctx.creatures:
+		if lex.known_count(cid, ExplorationModule.SEEN) < 1:
+			all_seen = false
+		if lex.places(cid).has("lebensbaum"):
+			tree_known += 1
+	_check("M8a Lichtung: jedes Wesen hat seine Umgebung gesehen; Wesen in Sichtweite kennen den Lebensbaum als Ort", all_seen and tree_known > 0 and lex.audit().is_empty(),
+		"Lebensbaum bekannt: %d, %s" % [tree_known, str(lex.metrics())])
+	var doc: Dictionary = _n(SaveManager.document(lich))
+	var sec: Dictionary = doc["modules"].get("mind.exploration", {})
+	var l2 := _env()
+	var lr := SaveManager.apply(l2, doc)
+	var lex2 := l2.modules.get_module("mind.exploration") as ExplorationModule
+	_check("M8a Spielstand: Abschnitt mind.exploration wird gespeichert und unverändert geladen (Gebiete, Orte, Zeiten)",
+		lr.get("ok", false) and int(sec.get("v", 0)) == 1 and sec["exploration"]["creatures"].size() == 50 and TestTechnology.first_diff(_n(lex2.save_section()), _n(lex.save_section()), "exploration") == "",
+		str(lr.get("message", "")))
+	var d_old: Dictionary = doc.duplicate(true)
+	d_old["modules"].erase("mind.exploration")
+	var l3 := _env()
+	var r3 := SaveManager.apply(l3, d_old)
+	var lex3 := l3.modules.get_module("mind.exploration") as ExplorationModule
+	_run(l3, 1.1)
+	_check("A5 Spielstand ohne Abschnitt (wie Alpha 1.1) lädt mit leerem Wissen; danach nehmen die Wesen ihre Umgebung neu auf",
+		r3.get("ok", false) and lex3.know.size() == 50, str(r3.get("message", "")))
+	var bad: Dictionary = doc.duplicate(true)
+	bad["modules"]["mind.exploration"]["exploration"]["nx"] = 5
+	var r4 := SaveManager.apply(_env(), bad)
+	_check("M8a Erkundungswissen, das nicht zur Karte passt, wird abgewiesen", not r4.get("ok", false), str(r4.get("message", "")).substr(0, 160))
+
+	# (2) Große Landschaft (96 × 24 × 96 m, hierarchische Navigation): Planung nur über Bekanntes
+	var t := _landscape_template(Vector3(96, 24, 96))
+	var life := _env()
+	var r := life.new_game(2024, "", t)
+	if not r.get("ok", false):
+		_check("M8 Neues Spiel auf der Landschaft 96 m", false, str(r.get("message", "")) + str(life.errors))
+		return
+	var ctx := life.ctx
+	var ex := life.modules.get_module("mind.exploration") as ExplorationModule
+	var center := ctx.nav.world_to_col(life.tree_node.position)
+	var conn := 0
+	for cid in ctx.creatures:
+		var cr0: Creature = ctx.creatures[cid]
+		if ctx.nav.find_path(ctx.nav.world_to_col(cr0.position), center, 2.5)["ok"]:
+			conn += 1
+	_check("M8b Startgruppe: alle 50 Wesen stehen in einem zusammenhängenden Gebiet (Weg zum Lebensbaum vorhanden)", conn == 50 and ctx.nav.hierarchical,
+		"verbunden %d, abgewiesene Plätze %s" % [conn, str(r.get("rejected", {}))])
+	_check("M8a Große Karte: Planung nur über Bekanntes ist aktiv (Navigation hierarchisch); Raster 12 × 12 Gebiete à 8 m", ex.restricting() and ex.nx == 12 and ex.nz == 12)
+	_run(life, 3.0)
+	var max_known := 0
+	var sum3 := 0
+	for cid in ctx.creatures:
+		var kc := ex.known_count(cid)
+		max_known = maxi(max_known, kc)
+		sum3 += ex.known_count(cid, ExplorationModule.SEEN)
+	_check("M8a Wesen kennen nach 3 s nur ihre Umgebung, nicht die Karte (höchstens ein Viertel der 144 Gebiete)", max_known >= 1 and max_known <= 36 and sum3 >= 50,
+		"höchstens %d Gebiete bekannt" % max_known)
+	# Ziel in unbekanntem Gebiet → abgewiesen; Rand → erlaubt
+	var ids_l: Array = ctx.creatures.keys()
+	ids_l.sort()
+	var c1: Creature = ctx.creatures[ids_l[0]]
+	ctx.executor.cancel(c1.id, "test", "Test")
+	var far := _far_unknown(ex, c1.id)
+	var far_p := Vector3((far.x + 0.5) * ex.area_m, 0, (far.y + 0.5) * ex.area_m)
+	var q1 := ctx.executor.request(c1.id, "move_to", 0, far_p)
+	_check("M8a Bewegung zu einem unbekannten Gebiet wird abgewiesen (Code unknown_area)", far.x >= 0 and not q1["result"].ok and str(q1["result"].code) == "unknown_area", str(q1["result"].message))
+	var frt := ex.explore_target(c1, "")
+	var frt_ok := not frt.is_empty() and ex.is_frontier(c1.id, frt["area"]) and ctx.nav.is_walkable(ctx.nav.world_to_col(frt["pos"]))
+	var q2 := ctx.executor.request(c1.id, "move_to", 0, frt["pos"]) if not frt.is_empty() else {"result": ActionResult.fail("x", "kein Rand")}
+	_check("M8a Unbekanntes wird erkundet: Ziel am Rand des Bekannten ist begehbar und erlaubt", frt_ok and q2["result"].ok, str(frt) + " " + str(q2["result"].message))
+	# Weg über zu viele unbekannte Gebiete → abgewiesen; Weg durch Bekanntes → erlaubt
+	var path_far: Array = []
+	var from := ctx.nav.world_to_col(c1.position)
+	var to := ctx.nav.world_to_col(far_p)
+	for i in 61:
+		path_far.append(Vector2i(roundi(lerpf(from.x, to.x, i / 60.0)), roundi(lerpf(from.y, to.y, i / 60.0))))
+	_check("M8a Wegprüfung: Weg quer durch unbekannte Gebiete abgewiesen, Weg im Bekannten erlaubt",
+		not ex.check_route(c1, path_far)["ok"] and ex.check_route(c1, [from, from + Vector2i(1, 0)])["ok"], str(ex.check_route(c1, path_far)))
+	# Mitgeteilt (Hörensagen über vorhandene Gespräche) → Gebiet und Ort bekannt, nie „gesehen“
+	var c2: Creature = ctx.creatures[ids_l[1]]
+	ctx.executor.cancel(c2.id, "test", "Test")
+	var far2 := _far_unknown(ex, c2.id)
+	var p2 := Vector3((far2.x + 0.5) * ex.area_m, 10.0, (far2.y + 0.5) * ex.area_m)
+	var q3 := ctx.executor.request(c2.id, "move_to", 0, p2)
+	var hid := int(c2.ai.get("next_hearsay_id", 1))
+	c2.ai["hearsay"].append({"id": hid, "speaker": int(ids_l[2]), "subject": {"type": "food_source", "id": 999999, "pos": [p2.x, p2.y, p2.z]}, "status": "ungeprüft"})
+	c2.ai["next_hearsay_id"] = hid + 1
+	ex.know[c2.id]["next_t"] = 0.0
+	ex.tick(DT, 0)
+	var pl2: Dictionary = ex.places(c2.id).get("nahrung:999999", {})
+	_check("M8a Mitgeteilter Ort: Gebiet wird „mitgeteilt“ (nicht „gesehen“), Ort mit Sprecher gespeichert",
+		not q3["result"].ok and ex.status(c2.id, far2) == ExplorationModule.TOLD and str(pl2.get("src", "")) == "mitgeteilt" and int(pl2.get("speaker", 0)) == int(ids_l[2]),
+		str(pl2))
+	var q4 := ctx.executor.request(c2.id, "move_to", 0, p2)
+	_check("M8a Nach der Mitteilung ist das Gebiet ein erlaubtes Ziel", q4["result"].ok, str(q4["result"].message))
+	c2.ai["hearsay"].pop_back()
+	ex.know[c2.id]["places"].erase("nahrung:999999")
+	ctx.executor.cancel(c2.id, "test", "Test")
+	# Nahrungsorte bleiben über das kurze Nahrungsgedächtnis hinaus; Nahrungssuche geht dorthin
+	var c3: Creature = null
+	var fplace := {}
+	for cid in ids_l:
+		for k in ex.places(cid):
+			if str(ex.places(cid)[k]["kind"]) == "nahrung" and str(ex.places(cid)[k]["src"]) == "gesehen":
+				c3 = ctx.creatures[cid]
+				fplace = ex.places(cid)[k]
+				break
+		if c3 != null:
+			break
+	if c3 == null:
+		_check("M8a Gesehene Nahrungsquelle wird als Ort erinnert", false, "kein Wesen hat Nahrung gesehen")
+	else:
+		var fid := int(fplace["id"])
+		var fp: Array = fplace["pos"]
+		c3.food_memory.erase(fid)       # kurzes Nahrungsgedächtnis abgelaufen
+		var mem_pos := c3.position
+		c3.position = Vector3(float(fp[0]) + 6.0, c3.position.y, float(fp[2]))
+		var ft := ex.explore_target(c3, "food")
+		var ok_ft: bool = not ft.is_empty() and ft["kind"] == "nahrungsort" and (ft["pos"] as Vector3).distance_to(Vector3(float(fp[0]), float(fp[1]), float(fp[2]))) < 0.05
+		c3.position = Vector3(float(fp[0]) + 1.0, mem_pos.y, float(fp[2]))
+		c3.visible_food.clear()           # steht davor und sieht sie nicht: leer bzw. verschwunden
+		ex._observe(c3, ctx.now())
+		_check("M8a Nahrungsort bleibt nach Ablauf des Nahrungsgedächtnisses bekannt; Nahrungssuche geht dorthin; vor Ort nicht gesehen → vergessen",
+			ok_ft and not ex.places(c3.id).has("nahrung:%d" % fid), str(ft))
+		c3.position = mem_pos
+	# 20 s Lauf: Wissen wächst durch Erkunden, alle leben, Prüfung ohne Befund
+	_run(life, 20.0)
+	var sum23 := 0
+	var alive := 0
+	for cid in ctx.creatures:
+		sum23 += ex.known_count(cid, ExplorationModule.SEEN)
+		if (ctx.creatures[cid] as Creature).alive:
+			alive += 1
+	var mx := ex.metrics()
+	_check("M8a Erkunden: nach 23 s kennen die Wesen mehr Gebiete als nach 3 s; Gänge an den Rand; alle 50 leben; keine Befunde",
+		sum23 > sum3 and int(mx["randgaenge"]) + int(mx["nahrungsort_gaenge"]) > 0 and alive == 50 and ex.audit().is_empty(), str(mx))
+	notes.append("AP8 Erkundung (Landschaft 96 m, 23 s, 50 Wesen): gesehen Ø %.1f von 144 Gebieten (nach 3 s Ø %.1f), Orte Ø %.1f, Randgänge %d, Nahrungsortgänge %d, abgewiesen Ziel %d / Weg %d" % [
+		float(sum23) / 50.0, float(sum3) / 50.0, float(mx["orte_avg"]), int(mx["randgaenge"]), int(mx["nahrungsort_gaenge"]), int(mx["abgewiesen_ziel"]), int(mx["abgewiesen_weg"])])
+	var sv := ex.save_section()
+	ex.load_section(_n(sv))
+	_check("M8a Abschnitt der großen Karte: Speichern → Laden → Speichern gleich", TestTechnology.first_diff(_n(ex.save_section()), _n(sv), "exploration") == "")

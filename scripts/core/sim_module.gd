@@ -46,6 +46,12 @@ func actor_tick(_cr: Creature, _dt: float) -> void:
 	pass
 
 
+## Alpha 1.2 (AP8): Welt neu aufgebaut (neues Spiel oder Laden, LifeSimulation.build_world) –
+## Zustand, der an die Karte gebunden ist, hier zurücksetzen. Beim Laden folgen danach die Abschnitte.
+func on_world_built() -> void:
+	pass
+
+
 ## Pause: Simulation steht, Netzwerk o. Ä. darf weiterlaufen. Kein Zustand der Welt ändert sich.
 func tick_paused() -> void:
 	pass

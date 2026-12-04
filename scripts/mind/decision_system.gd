@@ -227,7 +227,7 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			f["reason"] = "Hunger %.0f %% → %s %s" % [hunger * 100, f["reason"], why]
 			return f
 		"search_food":
-			var e := BasicBehavior.explore(cr, ctx, float(bc.get("explore_radius_m", 8.0)))
+			var e := BasicBehavior.explore(cr, ctx, float(bc.get("explore_radius_m", 8.0)), "food")
 			if e["ok"]:
 				cr.explore_attempts += 1
 				e["state"] = "sucht_nahrung"
