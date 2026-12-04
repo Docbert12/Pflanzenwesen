@@ -61,11 +61,14 @@ func _ready() -> void:
 	_canvas = Control.new()
 	_canvas.custom_minimum_size = Vector2(display_px, display_px)
 	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
+	_canvas.size_flags_horizontal = Control.SIZE_SHRINK_CENTER   # Seitenverhältnis der Karte, nicht Breite des Panels
+	_canvas.clip_contents = true
 	_canvas.draw.connect(_on_draw)
 	_canvas.gui_input.connect(_on_input)
 	v.add_child(_canvas)
-	Nav.label(v, "Spielerwissen: Biome, Wasser, Lebensbaum (rot), Wesen (gelb), Kamera (weiß). Klick: Kamera dorthin.", 10)
+	Nav.label(v, "Spielerwissen: Biome, Wasser, Lebensbaum (rot), Wesen (gelb), Kamera (weiß). Klick: Kamera dorthin.", 10).custom_minimum_size = Vector2(display_px, 0)
 	_dev_label = Nav.label(v, "", 10)
+	_dev_label.custom_minimum_size = Vector2(display_px, 0)
 	_dev_label.modulate = Color(1, 0.7, 0.4)
 
 

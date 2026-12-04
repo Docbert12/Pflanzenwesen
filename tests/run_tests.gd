@@ -18,6 +18,14 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var t0 := Time.get_ticks_msec()
+	if "--nur-grosse-welt-szene" in OS.get_cmdline_user_args():
+		await _scene_tests_large_world()
+		for r in results:
+			print("%s %s%s" % ["PASS" if r["ok"] else "FAIL", r["name"], (" | " + str(r["detail"])) if str(r["detail"]) != "" else ""])
+		for n in notes:
+			print("- " + n)
+		quit(0 if results.all(func(r): return r["ok"]) else 1)
+		return
 	if "--nur-werkzeugkette-szene" in OS.get_cmdline_user_args():
 		await _scene_tests_work_chain()
 		for r in results:
@@ -81,6 +89,8 @@ func _run() -> void:
 	await _scene_tests_step2()
 	print("== Szenentests (Lebenssimulation) ==")
 	await _scene_tests_living()
+	print("== Szenentests (Große Welt: Fernsicht, Übersichtskarte) ==")
+	await _scene_tests_large_world()
 	print("== Szenentests (Testwerkstatt) ==")
 	await _scene_tests_workshop()
 	print("== Szenentests (Testszene Werkzeugkette) ==")
@@ -499,6 +509,65 @@ func _scene_tests_living() -> void:
 	for p2 in [TEST_PATH, TEST_PATH + ".bak", "user://saves/_test_spielstand.json", "user://saves/_test_spielstand.json.bak"]:
 		if FileAccess.file_exists(p2):
 			DirAccess.remove_absolute(p2)
+
+
+## Alpha 1.2 (AP10): Spielszene auf der Standardkarte „Weite Landschaft“ – Fernsicht, Übersichtskarte, Weltanzeige.
+func _scene_tests_large_world() -> void:
+	LivingWorld.ai_service_override = AIService.disabled()
+	LivingWorld.pending = {"mode": "new", "map": "weite_landschaft", "seed": 12345}
+	var t0 := Time.get_ticks_msec()
+	var lw: LivingWorld = load(Nav.LIVING).instantiate()
+	lw.save_path = "user://saves/_test_szene_gross.json"
+	root.add_child(lw)
+	await process_frame
+	await process_frame
+	var start_ms := Time.get_ticks_msec() - t0
+	var w := lw.world
+	_check("Große Welt (AP10): Spielszene startet auf „Weite Landschaft“ mit 50 Wesen, Fernsicht über die ganze Karte (18 × 18 Kacheln, ohne Kollision)",
+		lw.start_ok and lw.life.ctx.creatures.size() == 50 and w.far != null and w.far.tiles.size() == 324
+		and w.far.find_children("*", "CollisionObject3D", true, false).is_empty(), str(lw.errors))
+	if not lw.start_ok or w.far == null:
+		lw.queue_free()
+		await process_frame
+		return
+	var view := float(w.far.p["far_view_m"])
+	_check("Große Welt: Kamera sieht bis zur Sichtweite der Fernsicht, Zoom weiter, Dunst am Horizont",
+		lw.camera.far >= view + 60.0 and lw.camera.max_distance == 120.0 and lw._env.fog_enabled and lw._env.fog_depth_end > view, "far %.0f, Nebel %.0f–%.0f m" % [lw.camera.far, lw._env.fog_depth_begin, lw._env.fog_depth_end])
+	for i in 40:
+		await process_frame
+	var fs := w.far.summary()
+	_check("Große Welt: genaue Darstellung um die Kamera, ringsum Fernsicht (Kacheln teils ausgeblendet, teils sichtbar)",
+		int(fs["visible"]) > 0 and int(fs["hidden_detail"]) > 0 and w.chunks.size() > 0, str(fs))
+	lw._refresh_ui()
+	_check("W16 Leistungsanzeige nennt geladene Chunk-Spalten, Darstellungs-Chunks, Fernsicht und Zonen", lw._perf.label.text.find("Welt: Chunk-Spalten geladen") >= 0
+		and lw._perf.label.text.find("/324") >= 0 and lw._perf.label.text.find("Fernsicht") >= 0, lw._perf.label.text.get_slice("Welt:", 1))
+	lw.toggle_map()
+	await process_frame
+	var m := lw._map
+	_check("M10b Übersichtskarte (Taste M) öffnet sich: 144 × 144 Bildpunkte, Weltgröße 144 × 144 m = 20.736 m², Blockgröße",
+		m.visible and m.img_size == Vector2i(144, 144) and m._info.text.begins_with("144 × 144 m = 20.736 m² (20,25-fache Fläche der Lichtung) · 48 m hoch · Blockgröße 0,50 m")
+		and m._title.text.find("Weite Landschaft") >= 0, "%s · %s · %.0f ms" % [m.img_size, m._info.text, m.build_ms])
+	var kinds := {}
+	for mk in m.markers():
+		kinds[mk["kind"]] = true
+	_check("M10b Spielmodus: Karte zeigt Lebensbaum, Wesen und Kamera, keine Entwickleranzeigen", kinds.has("baum") and kinds.has("wesen") and kinds.has("kamera") and not kinds.has("geladen") and not m._dev_label.visible, str(kinds.keys()))
+	var p := m.choose(Vector2(20, 30))
+	await process_frame
+	_check("M10b Klick auf die Karte: Kamera springt an die Stelle", lw.camera.target.is_equal_approx(p + Vector3(0, 1, 0)), "%s / %s" % [lw.camera.target, p])
+	lw.life.ctx.dev_mode = true
+	lw._refresh_ui()
+	kinds.clear()
+	for mk in m.markers():
+		kinds[mk["kind"]] = true
+	_check("W16 Entwicklermodus getrennt: Karte zeigt zusätzlich geladene Chunk-Spalten und Sichtbereich, beschriftet als ENTWICKLERANSICHT",
+		m.dev and kinds.has("geladen") and kinds.has("sicht") and m._dev_label.visible and m._dev_label.text.begins_with("ENTWICKLERANSICHT"))
+	lw.life.ctx.dev_mode = false
+	lw.toggle_map()
+	notes.append("AP10 Spielszene „Weite Landschaft“ (headless): Start %d ms, Fernsicht %d Kacheln Aufbau %.0f ms, Übersichtskarte %d × %d Aufbau %.0f ms" % [start_ms, int(fs["tiles"]), float(fs["build_ms"]), m.img_size.x, m.img_size.y, m.build_ms])
+	lw.queue_free()
+	await process_frame
+	paused = false
+	LivingWorld.pending = {"mode": "new"}
 
 
 ## Testwerkstatt in der echten Spielszene (Prompt 6): Darstellung aus den Daten, Oberflächen,

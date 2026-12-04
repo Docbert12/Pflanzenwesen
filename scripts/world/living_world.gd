@@ -819,6 +819,12 @@ func toggle_map() -> void:
 		_refresh_ui()
 
 
+## Karte in der Bildmitte (Größe hängt von Kartenformat und Entwickleransicht ab).
+func _center_map() -> void:
+	_map.reset_size()
+	_map.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+
+
 func _on_map_point(pos: Vector3) -> void:
 	camera.target = pos + Vector3(0, 1.0, 0)
 	camera._apply()
@@ -1095,6 +1101,7 @@ func _refresh_ui() -> void:
 		_map.selected_id = selected_id
 		_map.set_camera(camera.global_position, -camera.global_transform.basis.z)
 		_map.refresh_info()
+		_center_map()
 	_ws_panel.visible = not life.workshop.is_empty() and not life.workshop.has("work_scene")
 	_work_panel.visible = life.workshop.has("work_scene")
 	if _god.visible:
