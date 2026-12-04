@@ -1,0 +1,5 @@
+04.12.2026
+Dauerlauf beendet nach Alpha 1.2 (D10)
+
+Solange diese Datei auf main liegt, erwirbt kein Lauf die Sperre (docs/AUTOLAUF.md Abschnitt 3).
+Fortsetzen nur auf Entscheidung des Nutzers: neue Zielversion in docs/AUTOLAUF.md Abschnitt 1 eintragen, diese Datei löschen, geplante Aufgabe „Pflanzenwesen Dauerlauf“ wieder einschalten.
