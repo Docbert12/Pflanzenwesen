@@ -96,6 +96,8 @@ func restore_water(amount: PackedFloat64Array) -> void:
 func generate(p_seed: int) -> void:
 	clear_fragments()
 	wait_render_jobs(true)
+	if streamer != null:
+		streamer.wait_gen_jobs(true)
 	world_seed = p_seed
 	streamer = null
 	var scfg := ChunkStreamer.params(cfg)
@@ -401,7 +403,7 @@ func _process(delta: float) -> void:
 	if streamer != null:
 		var pts := stream_points()
 		if not pts.is_empty():
-			streamer.update(pts)   # Budget je Bild: max_loads_per_update / max_unloads_per_update
+			streamer.update_async(pts)   # AP3c: Erzeugung im Hintergrund, Übergabe mit Budget je Bild (max_loads_per_update)
 	if render_streamed:
 		render_tick(render_points())
 	else:
@@ -714,3 +716,5 @@ func _notification(what: int) -> void:
 		for k in _jobs.keys():
 			WorkerThreadPool.wait_for_task_completion(int(_jobs[k]["task"]))
 		_jobs.clear()
+		if streamer != null:
+			streamer.wait_gen_jobs(true)

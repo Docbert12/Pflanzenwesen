@@ -23,7 +23,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream]:
+	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Welt-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -873,3 +873,176 @@ func _t10_render_stream() -> void:
 	_check("W5 Leere Bereiche erkannt ohne Kopie (geladen und ungeladen): nie fälschlich leer", air_ok and air_true > 10 and int(w.render_stats["skipped_air"]) > 0,
 		"%d von 300 Quadern leer, %d Chunks übersprungen" % [air_true, int(w.render_stats["skipped_air"])])
 	notes.append("AP3b Darstellung 96 × 24 × 96 m: %s" % str(w.render_summary()))
+
+
+# ── AP3c: Generierung der Spalten im Hintergrund ───────────
+
+func _t11_gen_background() -> void:
+	var r := _stream_gen(Vector3(48, 24, 48), 31337)
+	var full: Dictionary = r[0]
+	var st: Dictionary = r[1]
+	var df: VoxelData = full["data"]
+	var ds: VoxelData = st["data"]
+	var pl: Dictionary = st["plan"]
+	var pal: VoxelPalette = r[3].world.palette
+	var cc := ds.column_chunk_count()
+	# 1. Eigener Plan je Auftrag: keine geteilten Rauschquellen, gleiche Werte
+	var jp := LandscapeGenerator.job_plan(pl)
+	var indep: bool = jp["n_relief"] != pl["n_relief"] and jp["n_moist"] != pl["n_moist"] and jp["p"] != null
+	var same_cols := true
+	for xz in [Vector2i(0, 0), Vector2i(17, 40), Vector2i(95, 95), Vector2i(int(pl["start"]["x"]), int(pl["start"]["z"]))]:
+		var a := LandscapeGenerator.column(pl, xz.x, xz.y)
+		var b := LandscapeGenerator.column(jp, xz.x, xz.y)
+		if JSON.stringify(a) != JSON.stringify(b):
+			same_cols = false
+	_check("M6a Auftragsplan: eigene Rauschquellen, gleiche Spalten wie der Plan der Welt", indep and same_cols)
+	# 2. Zellen ohne VoxelData = Erzeugung im Hauptthread, jede Spalte, zufällige Reihenfolge (A8)
+	var order: Array = []
+	for cz in cc.y:
+		for cx in cc.x:
+			order.append(Vector2i(cx, cz))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for i in range(order.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = order[i]
+		order[i] = order[j]
+		order[j] = tmp
+	var box_ok := true
+	var uni := 0
+	var dense := 0
+	for k in order:
+		var kk: Vector2i = k
+		var chunks := LandscapeGenerator.column_cells(LandscapeGenerator.job_plan(pl), ds.chunk_dims, ds.chunk_count.y, kk.x, kk.y)
+		for c in chunks:
+			if typeof(c) == TYPE_INT:
+				uni += 1
+			else:
+				dense += 1
+		if ds.install_column(kk.x, kk.y, chunks) != 0:
+			box_ok = false
+		var o := Vector3i(kk.x * 16, 0, kk.y * 16)
+		var dims := Vector3i(16, ds.size.y, 16)
+		if ds.copy_box(o, dims) != df.copy_box(o, dims):
+			box_ok = false
+	_check("A8 Hintergrund-Erzeugung je Spalte = Erzeugung im Hauptthread (jede Spalte, zufällige Reihenfolge)", box_ok and ds.hash_sha256() == df.hash_sha256() and ds.unloaded_column_count() == 0, "%d homogen, %d dicht" % [uni, dense])
+	var m1 := ds.memory_stats()
+	var m2 := df.memory_stats()
+	_check("W5 Übergabe erkennt homogene Chunks wie der Hauptthread (gleich viele homogene/dichte Chunks)", int(m1["uniform"]) == int(m2["uniform"]) and int(m1["dense"]) == int(m2["dense"]), "%s / %s" % [str(m1["uniform"]), str(m2["uniform"])])
+	_check("M6a Ungültige Ergebnisse werden abgewiesen (Spalte bleibt entladen)", ds.install_column(0, 0, []) == -1)
+	var ds_bad: VoxelData = LandscapeGenerator.generate(r[2], pal, 31337, [], true)["data"]
+	_check("M6a Ungültige Ergebnisse werden abgewiesen (falsche Größe)", ds_bad.install_column(0, 0, [PackedByteArray([1, 2])]) == -2 and not ds_bad.is_column_loaded(0, 0))
+	# 3. Streamer im Hintergrund: Budget, Aufträge, Ergebnis = synchrones Laden
+	var da: VoxelData = LandscapeGenerator.generate(r[2], pal, 31337, [], true)["data"]
+	var dsync: VoxelData = LandscapeGenerator.generate(r[2], pal, 31337, [], true)["data"]
+	var sa := ChunkStreamer.new()
+	sa.setup(da, pl, {"streaming": {"max_loads_per_update": 2, "max_gen_jobs_in_flight": 3}})
+	var ss := ChunkStreamer.new()
+	ss.setup(dsync, pl)
+	var pt := ChunkStreamer.point(Vector3(20.0, 8.0, 20.0), 14.0, Vector3(1, 0, 0))
+	ss.update([pt], -1, 0)
+	var max_l := 0
+	var max_f := 0
+	var rounds := 0
+	for i in 2000:
+		var u := sa.update_async([pt], -2, 0)
+		max_l = maxi(max_l, u["loaded"].size())
+		max_f = maxi(max_f, int(u["in_flight"]))
+		rounds += 1
+		if int(u["pending"]) == 0 and int(u["in_flight"]) == 0:
+			break
+		OS.delay_usec(300)
+	var same_set := true
+	for cz in cc.y:
+		for cx in cc.x:
+			if da.is_column_loaded(cx, cz) != dsync.is_column_loaded(cx, cz):
+				same_set = false
+	_check("M6b Hintergrund-Laden: höchstens max_loads_per_update Übergaben und max_gen_jobs_in_flight Aufträge je Aufruf", max_l <= 2 and max_f <= 3 and max_l > 0 and int(sa.stats["gen_installed"]) > 0, "Übergaben ≤ %d, Aufträge ≤ %d, %d Runden" % [max_l, max_f, rounds])
+	_check("A8 Hintergrund-Laden lädt dieselben Spalten mit demselben Inhalt wie das synchrone Laden", same_set and da.hash_sha256() == df.hash_sha256() and sa.loaded_columns() == ss.loaded_columns(), "%d Spalten" % sa.loaded_columns())
+	# 4. Änderungen: entladen (zurückgelegt), im Hintergrund wieder laden → Änderung bleibt (A3)
+	var x := 20
+	var z := 20
+	var h := da.column_top(x, z, pal.solid)
+	var stone := pal.id_of("stone")
+	da.set_cell(x, h, z, stone)
+	var hash_mod := da.hash_sha256()
+	sa.unload_column(x >> 4, z >> 4)
+	sa.finish_async([pt])
+	_check("A3 Hintergrund-Laden legt zurückgelegte Änderungen darüber", da.is_column_loaded(x >> 4, z >> 4) and da.get_cell(x, h, z) == stone and da.hash_sha256() == hash_mod and da.stashed_count() == 0)
+	# 5. Spalte wird sofort gebraucht, während ihr Auftrag läuft: synchron geladen, Ergebnis verworfen
+	var dd: VoxelData = LandscapeGenerator.generate(r[2], pal, 31337, [], true)["data"]
+	var sd := ChunkStreamer.new()
+	sd.setup(dd, pl, {"streaming": {"max_loads_per_update": 0, "max_gen_jobs_in_flight": 4}})
+	var pfar := ChunkStreamer.point(Vector3(40.0, 8.0, 40.0), 4.0)
+	sd.update_async([pfar], 0, 0)
+	var had := sd.gen_in_flight() + sd.gen_ready_count()
+	var key := Vector2i(2, 2)
+	for kk in sd._gen_jobs:
+		key = kk
+		break
+	sd.ensure_loaded_cell(Vector3i(key.x * 16 + 1, 0, key.y * 16 + 1))
+	var hh := dd.column_top(key.x * 16 + 1, key.y * 16 + 1, pal.solid)
+	dd.set_cell(key.x * 16 + 1, hh, key.y * 16 + 1, stone)
+	sd.wait_gen_jobs()
+	sd.p["max_loads_per_update"] = 4
+	sd.finish_async([pfar])
+	_check("M6b Spalte sofort gebraucht, während ihr Auftrag lief: synchron geladen, Ergebnis verworfen, Änderung bleibt", had > 0 and int(sd.stats["gen_discarded"]) >= 1 and dd.get_cell(key.x * 16 + 1, hh, key.y * 16 + 1) == stone, "%d Aufträge, %d verworfen" % [had, int(sd.stats["gen_discarded"])])
+	# 6. Rückfall ohne Threads: gleiches Ergebnis
+	var dn: VoxelData = LandscapeGenerator.generate(r[2], pal, 31337, [], true)["data"]
+	var sn := ChunkStreamer.new()
+	sn.setup(dn, pl, {"streaming": {"gen_threaded": false}})
+	sn.finish_async([pt])
+	_check("M6a Rückfall ohne Threads (gen_threaded = false): gleiche Spalten, gleicher Inhalt", sn.loaded_columns() == ss.loaded_columns() and dn.hash_sha256() == df.hash_sha256() and sn.gen_in_flight() == 0)
+	# 7. Viele Wechsel: Pool bleibt begrenzt (freie Abschnitte werden neu gepackt), Inhalt unverändert
+	var dp: VoxelData = LandscapeGenerator.generate(r[2], pal, 31337, [], true)["data"]
+	var sp := ChunkStreamer.new()
+	sp.setup(dp, pl, {"streaming": {"max_loads_per_update": 8, "max_unloads_per_update": 64, "load_radius_m": 10.0, "unload_radius_m": 12.0}})
+	var max_pool := 0
+	for i in 24:
+		var ang := float(i) / 24.0 * TAU
+		var pc := ChunkStreamer.point(Vector3(24.0 + 14.0 * cos(ang), 8.0, 24.0 + 14.0 * sin(ang)), 10.0)
+		sp.finish_async([pc])
+		sp.update_async([pc], 0, -1)
+		max_pool = maxi(max_pool, int(dp.memory_stats()["pool"]))
+	var all_cells := dp.size.x * dp.size.y * dp.size.z
+	_check("W5 Viele Lade-/Entladewechsel im Hintergrund: Pool begrenzt, Inhalt = Generator", max_pool <= all_cells and dp.hash_sha256() == df.hash_sha256() and int(sp.stats["gen_installed"]) > 24,
+		"Pool max %d Bytes (dicht %d), %d Übergaben" % [max_pool, all_cells, int(sp.stats["gen_installed"])])
+	# 8. Spielwelt: Streaming im Hintergrund lädt die ferne Ecke; Simulation läuft weiter
+	var t := _landscape_template(Vector3(96, 24, 96))
+	var life := _env()
+	var gr := life.new_game(2024, "", t)
+	var w := life.world
+	if not gr.get("ok", false) or w.streamer == null:
+		_check("M6a Spielwelt mit Streaming erzeugt", false, str(gr))
+		return
+	var tc: Vector3i = w.generated["tree_cell"]
+	var corner := Vector3(90.0, 10.0, 90.0)
+	if Vector2(tc.x * 0.5, tc.z * 0.5).distance_to(Vector2(90, 90)) < 50.0:
+		corner = Vector3(6.0, 10.0, 6.0)
+	var cam := ChunkStreamer.point(corner, 16.0, Vector3(0, 0, -1))
+	var corner_col := Vector2i(int(corner.x / 8.0), int(corner.z / 8.0))
+	var was_loaded := w.data.is_column_loaded(corner_col.x, corner_col.y)
+	var ticks := 0
+	for i in 2000:
+		var pts: Array = [cam]
+		pts.append_array(w.interest_provider.call())   # wie VoxelWorld.stream_points: Kamera + Akteure
+		var u := w.streamer.update_async(pts, -2, -2)
+		if ticks % 10 == 0:
+			_run(life, 0.1)
+		ticks += 1
+		if int(u["pending"]) == 0 and int(u["in_flight"]) == 0:
+			break
+		OS.delay_usec(300)
+	var alive := 0
+	for c in life.ctx.creatures:
+		var cr: Creature = life.ctx.creatures[c]
+		if cr.alive:
+			alive += 1
+	var sm := w.streamer.summary()
+	_check("M6a Spielwelt: ferne Ecke im Hintergrund geladen, Wesen leben weiter, Startgebiet der Akteure bleibt geladen", not was_loaded and w.data.is_column_loaded(corner_col.x, corner_col.y) and alive == 50
+		and w.data.is_column_loaded(tc.x >> 4, tc.z >> 4) and int(sm["gen_installed"]) > 0, "%d Aufrufe, %s" % [ticks, str(sm)])
+	var sync_ms := float(ss.stats["load_ms"]) / maxf(1.0, float(ss.stats["loads"]))
+	var job_ms := float(sa.stats["gen_job_ms"]) / maxf(1.0, float(sa.stats["gen_installed"]))
+	var inst_ms := float(sa.stats["install_ms"]) / maxf(1.0, float(sa.stats["gen_installed"]))
+	notes.append("AP3c Spalte 16 × 16 × 48 Zellen: synchron Ø %.2f ms im Hauptthread; im Hintergrund Auftrag Ø %.2f ms (max %.2f), Übergabe im Hauptthread Ø %.3f ms (max %.3f)" % [sync_ms, job_ms, float(sa.stats["max_gen_job_ms"]), inst_ms, float(sa.stats["max_install_ms"])])
+	notes.append("AP3c Spiel 96 × 24 × 96 m, ferne Ecke: %s" % str(sm))

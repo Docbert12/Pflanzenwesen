@@ -343,12 +343,9 @@ static func generate_chunk(pl: Dictionary, data: VoxelData, cx: int, cz: int, ou
 			var h: int = col["h"]
 			var bi: int = col["biome"]
 			var b: Dictionary = table[bi] if bi >= 0 else {"name": "", "surface": "grass", "soil_depth": 3}
-			var top := int(ids.get(str(b["surface"]), ids["grass"]))
-			if int(col["water"]) > 0:
-				top = ids["soil"]
-			if col["root"]:
-				top = ids["root_bed"]
-			var soil_d: int = b["soil_depth"]
+			var lay := column_layers(pl, col)
+			var top := lay.y
+			var soil_d := lay.z
 			if not cells:
 				data.set_column_profile(x, z, h, top, soil_d)
 			for y in (h if cells else 0):
@@ -379,6 +376,102 @@ static func generate_chunk(pl: Dictionary, data: VoxelData, cx: int, cz: int, ou
 			var kind := _plant_kind(mix.get(str(b["name"]), {"grass": 1.0}), kroll, pseed)
 			spots.append({"cell": Vector3i(x, h, z), "kind": kind, "seed": pseed, "biome": str(b["name"])})
 	return spots
+
+
+## Schichtaufbau einer Spalte: Vector3i(Höhe = erste Luftzelle, Oberflächentyp, Bodentiefe in Zellen).
+## Einzige Stelle für Oberfläche und Bodentiefe – generate_chunk und column_cells benutzen sie beide.
+static func column_layers(pl: Dictionary, col: Dictionary) -> Vector3i:
+	var ids: Dictionary = pl["ids"]
+	var table: Array = pl["biomes"]
+	var bi: int = col["biome"]
+	var b: Dictionary = table[bi] if bi >= 0 else {"name": "", "surface": "grass", "soil_depth": 3}
+	var top := int(ids.get(str(b["surface"]), ids["grass"]))
+	if int(col["water"]) > 0:
+		top = ids["soil"]
+	if col["root"]:
+		top = ids["root_bed"]
+	return Vector3i(int(col["h"]), top, int(b["soil_depth"]))
+
+
+## AP3c: Zellen einer Chunk-Spalte **ohne** Zugriff auf VoxelData – läuft im WorkerThreadPool (mit einem
+## eigenen Plan aus job_plan). cdims: Maße eines Speicher-Chunks, ncy: Speicher-Chunks übereinander.
+## Rückgabe je cy (unten → oben): int = homogener Chunk (Typ) oder PackedByteArray (cdims.x·y·z Bytes in der
+## Reihenfolge des Pools: x + cdx·y + cdx·cdy·z). Inhalt = generate_chunk mit cells = true (A8).
+static func column_cells(pl: Dictionary, cdims: Vector3i, ncy: int, cx: int, cz: int) -> Array:
+	var size: Vector3i = pl["size"]
+	var ids: Dictionary = pl["ids"]
+	var vol := cdims.x * cdims.y * cdims.z
+	var cdxy := cdims.x * cdims.y
+	var buf := PackedByteArray()
+	buf.resize(vol * ncy)
+	buf.fill(0)
+	var bedrock: int = ids["bedrock"]
+	var stone: int = ids["stone"]
+	var soil: int = ids["soil"]
+	var x0 := cx * cdims.x
+	var z0 := cz * cdims.z
+	for z in range(z0, mini(z0 + cdims.z, size.z)):
+		for x in range(x0, mini(x0 + cdims.x, size.x)):
+			var lay := column_layers(pl, column(pl, x, z))
+			var h := lay.x
+			var base := (x - x0) + cdxy * (z - z0)
+			for y in h:
+				var t := soil   # gleiche Reihenfolge der Fälle wie generate_chunk
+				if y == 0:
+					t = bedrock
+				elif y < h - lay.z:
+					t = stone
+				elif y == h - 1:
+					t = lay.y
+				var cy := y / cdims.y
+				buf[cy * vol + base + cdims.x * (y - cy * cdims.y)] = t
+	var out: Array = []
+	var same := PackedByteArray()
+	same.resize(vol)
+	for cy in ncy:
+		var s := buf.slice(cy * vol, (cy + 1) * vol)
+		var first: int = s[0]
+		same.fill(first)
+		if s == same:
+			out.append(first)
+		else:
+			out.append(s)
+	return out
+
+
+## AP3c: unabhängige Kopie eines Plans für einen Hintergrundauftrag – eigene Rauschquellen (gleiche
+## Einstellungen) und tiefe Kopien aller Tabellen, damit kein Objekt zwischen Threads geteilt wird.
+## Im Hauptthread aufrufen.
+static func job_plan(pl: Dictionary) -> Dictionary:
+	var out := {}
+	for k in pl:
+		var v = pl[k]
+		if v is FastNoiseLite:
+			out[k] = _clone_noise(v)
+		elif typeof(v) == TYPE_DICTIONARY or typeof(v) == TYPE_ARRAY:
+			out[k] = v.duplicate(true)
+		else:
+			out[k] = v
+	return out
+
+
+static func _clone_noise(src: FastNoiseLite) -> FastNoiseLite:
+	var n := FastNoiseLite.new()
+	n.seed = src.seed
+	n.noise_type = src.noise_type
+	n.frequency = src.frequency
+	n.offset = src.offset
+	n.fractal_type = src.fractal_type
+	n.fractal_octaves = src.fractal_octaves
+	n.fractal_lacunarity = src.fractal_lacunarity
+	n.fractal_gain = src.fractal_gain
+	n.fractal_weighted_strength = src.fractal_weighted_strength
+	n.fractal_ping_pong_strength = src.fractal_ping_pong_strength
+	n.cellular_distance_function = src.cellular_distance_function
+	n.cellular_return_type = src.cellular_return_type
+	n.cellular_jitter = src.cellular_jitter
+	n.domain_warp_enabled = src.domain_warp_enabled
+	return n
 
 
 static func _plant_kind(m: Dictionary, r: float, pseed: int) -> String:

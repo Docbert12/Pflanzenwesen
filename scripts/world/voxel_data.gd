@@ -639,6 +639,38 @@ func finish_load_column(cx: int, cz: int) -> int:
 	return restored
 
 
+## AP3c: Lädt eine entladene Spalte aus fertigen Chunks (LandscapeGenerator.column_cells, im Hintergrund
+## erzeugt): je cy ein Typ (homogen) oder chunk_volume Bytes. Danach wie finish_load_column (zurückgelegte
+## Änderungen darüber). Dichte Chunks werden als Ganzes an den Pool gehängt (kein Kopieren Zelle für Zelle);
+## sind mehr als die Hälfte des Pools freie Abschnitte, wird er neu gepackt (compact, ändert keine Zelle).
+## Rückgabe: wiederhergestellte geänderte Chunks; -1 = schon geladen; -2 = ungültige Daten (Spalte bleibt entladen).
+func install_column(cx: int, cz: int, chunks: Array) -> int:
+	if is_column_loaded(cx, cz):
+		return -1
+	if chunks.size() != chunk_count.y:
+		return -2
+	for c in chunks:
+		if typeof(c) == TYPE_INT:
+			if int(c) < 0 or int(c) > 255:
+				return -2
+		elif typeof(c) != TYPE_PACKED_BYTE_ARRAY or (c as PackedByteArray).size() != chunk_volume:
+			return -2
+	begin_load_column(cx, cz)
+	for cy in chunk_count.y:
+		var ci := cx + chunk_count.x * (cy + chunk_count.y * cz)
+		var c = chunks[cy]
+		if typeof(c) == TYPE_INT:
+			_uniform[ci] = int(c)
+		else:
+			_offset[ci] = _pool.size()
+			_pool.append_array(c)
+			_uniform[ci] = DENSE
+	var r := finish_load_column(cx, cz)
+	if _free.size() > 16 and _free.size() * chunk_volume * 2 > _pool.size():
+		compact()
+	return r
+
+
 func _compact_chunk(ci: int) -> void:
 	if _uniform[ci] != DENSE:
 		return
