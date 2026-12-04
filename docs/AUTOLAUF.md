@@ -17,7 +17,7 @@ Die Titel sind die der Gesamtübersicht in `docs/ROADMAP_ALPHA.md` Abschnitt 5. 
 | Version | Titel | Arbeitszweig | Versionszweig |
 |---|---|---|---|
 | 1.1 | Fundament: modulare Architektur, Speicherformat 6, Kartenvorlagen – **geliefert 28.11.2026** | `wip/alpha-1.1` | `version/alpha-1.1` |
-| 1.2 | Große Welt I: Chunk-Streaming, große Karte, Biome | `wip/alpha-1.2` | `version/alpha-1.2` |
+| 1.2 | Große Welt I: Chunk-Streaming, große Karte, Biome – **geliefert 04.12.2026, Zielversion (D10), Dauerlauf danach angehalten** | `wip/alpha-1.2` | `version/alpha-1.2` |
 | 1.3 | Zeit, Himmel und Klima | `wip/alpha-1.3` | `version/alpha-1.3` |
 | 1.4 | Gelände und Geologie: Abbau, Bau, Einsturz, Schichten, Ton, Erz | `wip/alpha-1.4` | `version/alpha-1.4` |
 | 1.5 | Ökosystem I: Pflanzen und Pilze | `wip/alpha-1.5` | `version/alpha-1.5` |

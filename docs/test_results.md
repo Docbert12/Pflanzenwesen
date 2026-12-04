@@ -1,4 +1,4 @@
-# Testergebnisse (Alpha 1.1; darunter 0.6.1-prototype – Prompt 6B und älter)
+# Testergebnisse (Alpha 1.2; darunter Alpha 1.1 und 0.6.1-prototype – Prompt 6B und älter)
 
 Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.2026; Prompt 6: 22.11.2026; die Abschnitte zu Prompt 5 und Prompt 4 weiter unten sind vom 21.11. bzw. 19.11.2026. Protokolle liegen in `docs/test_reports/`.
 
@@ -20,7 +20,7 @@ Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.20
 - Bedienung mit Maus und Tastatur von Hand. Die Szenentests rufen dieselben Funktionen auf, die auch die Knöpfe auslösen.
 - **echtes Ollama** (nicht erreichbar, kein Modell, keine GPU).
 
-## Leistungsprobe Alpha 1.2 (AP11, 04.12.2026 – Zwischenstand, Gesamtergebnis folgt bei der Lieferung)
+## Leistungsprobe Alpha 1.2 (AP11, 04.12.2026)
 - **Arbeitsumgebung (headless, 2 Kerne, keine Grafikkarte)** – `tools/measure_block_size.gd`, 50 Wesen, je 30 s: Standardkarte 144 m bei 0,50 m Takt Ø 5,9 ms (99 % 23 ms), neues Spiel 5,9 s; dieselbe Karte bei 0,25 m Takt Ø 8,5 ms, neues Spiel 28,5 s, 2.940 statt 336 Darstellungs-Chunks im Sichtbereich; Tal 256 m Takt Ø 15,2 ms; experimentell 512 m Takt Ø 58 ms. Tabelle und Entscheidung: `docs/world_expansion.md` Abschnitt 20, Plan E19.
 - **Bildzeiten auf Grafikkarte: nicht verifiziert – Test beim Nutzer.** Startbildschirm → „Leistungsprobe (Messszene)“ → „Standardmessung“ auf GTX 1660 Ti und RTX 3080; Bericht `benchmark_report.txt` (Windows: `%APPDATA%\Godot\app_userdata\Pflanzenwesen\`). Ergebnisse hier eintragen:
 
@@ -30,6 +30,34 @@ Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.20
 | GTX 1660 Ti | Weite Landschaft 0,25 m | ausstehend | | | |
 | RTX 3080 | Weite Landschaft 0,50 m | ausstehend | | | |
 | RTX 3080 | Weite Landschaft 0,25 m | ausstehend | | | |
+
+## Gesamtergebnis (Alpha 1.2 – Große Welt I, 04.12.2026)
+| Lauf | Godot 4.7.2 | Godot 4.5 |
+|---|---|---|
+| Ausgangsbasis Alpha 1.1 vor jeder Änderung (03.12.2026) | **564/564** (459,5 s) | **564/564** (454,0 s) |
+| Projektimport, `tools/check_scripts.gd` | ohne Fehler | – |
+| `tests/run_tests.gd` vollständig (inkl. 10-Minuten-Dauerlauf Lichtung, 10-Minuten-Lauf Standardkarte, Beobachtungsläufe, Szenentests) – Lieferstand | **792/792** (971,7 s) | **792/792** (987,0 s) |
+| davon Alpha 1.2 (`tests/test_world_large.gd`, `[Große Welt]`) | **212/212** | **212/212** |
+| davon neue Szenenprüfungen (Spielszene „Weite Landschaft“, Messszene, Neues-Spiel-Dialog 1.2) | grün | grün |
+| Start aller 6 Szenen + Testwerkstatt + Testszene Werkzeugkette, je 240 Bilder (`tools/scene_smoke.gd`) | **8/8** | **8/8** |
+| Python-Tests (`tools/tests`) | **39/39** | – |
+| Leitlinie prüfen (`tools/build_leitlinie.py --pruefen`) | bestanden (Alpha 1.2: +0 Erfindungen, nichts zu ändern) | – |
+| Versionsvergleich gegen `version/alpha-1.1` | 0 Dateien, Klassen, Funktionen, Prüfungen oder Schlüssel entfernt (`reports/versionsvergleiche/versionsvergleich_alpha-1.1_zu_alpha-1.2.md`) | – |
+| Windows-Export (`--export-release "Windows Desktop"`) | Build erzeugt (`Pflanzenwesen.exe` + `.pck`, 6,2 MB); das Spielpaket läuft mit der Linux-Engine: neues Spiel „Weite Landschaft“ und „Lichtung“, je 10 s, Speichern, Laden in eine frische Welt, Prüfung ohne Befund, Version alpha-1.2 | – |
+
+Zwischenstände je Arbeitspaket (nur 4.7.2): `docs/autolauf_protokoll.md` (578 → 792 Prüfungen).
+
+**Nachweis „Lichtung verhaltensgleich zu Alpha 1.1“** (`tools/state_hash.gd`, je 120 s, Startwert 12345, nach jedem Arbeitspaket): Spiel `8a47aa1594d43d4b77048e00`, Testwerkstatt `dfcaaad48d16ffd95d1ff9b5`, Testszene Werkzeugkette `590346b6a35bfeae34110cce` – **identisch** mit Alpha 1.1 (`docs/plan_alpha_1_2.md` Abschnitt 5).
+
+**10-Minuten-Lauf mit 50 Wesen auf der Standardkarte** (`_t20`, headless, 2 Kerne, ohne Kamera = alle Wesen in Zone A): 50 → 50 Wesen, 200 → 200 Nahrungsquellen, 0 feststeckende Handlungen, höchstens 1 Fehlschlag je Wesen, keine Einbahn-Fallen (0 von 75.117 erreichbaren Spalten), Wasser 2.118,5 m³ erhalten, statischer Speicher +18,7 MB (4.5: +19,8 MB), 38 Wesen gehen ≥ 20 m, weitestes 124 m vom Start, gesehene Gebiete Ø 0 → 74 von 324. Takt **Ø 9,48 ms, 99 % 41,8 ms, längster 2,22 s** (4.7.2) bzw. Ø 9,25 ms, 99 % 39,9 ms, längster 2,31 s (4.5); im Lauf von AP12a Ø 8,64 ms. Wasser Ø 4,4 ms je Aufruf. Der längste Takt ist der Bau der Navigationscluster beim ersten weiten Weg (offener Punkt O7).
+
+**Neue Prüfungen (`[Große Welt]`, gezielte Regeltests – keine Aussage über eigenständiges Verhalten außer dem 10-Minuten-Lauf):** Prüflinge Format 6 aus Alpha 1.1 (`_t01`); Speicher-Chunks 8³/16³ gegen dichtes Referenzfeld (`_t02`, `_t03`); Generator `landschaft_v1`: Determinismus, Reihenfolge, Relief, Seen, Bäche, Biome, Startvegetation, Startgebiet, Abweisung fremder Generatorversion (`_t04`–`_t06`); Streaming: Budget, Priorität, Hysterese, Säulenprofil, Änderungen an Chunkgrenzen und in fernen Spalten (`_t07`–`_t09`); Netze und Erzeugung im Hintergrund bitgleich zum Hauptthread (`_t10`, `_t11`); Kartenvorlagen und Vorschau (`_t12`); Spielstand nur geänderter Chunks (`_t13`); hierarchische Navigation, Körpergrößenklassen (`_t14`); Wasser als Modul, aktive Spalten bitgleich (`_t15`); Erkundungswissen (`_t16`); Simulationszonen, nichts verschwindet (`_t17`); Fernsicht, Übersichtskarte, Anzeigen (`_t18`); Blockgröße und Messszene (`_t19`); 10-Minuten-Lauf (`_t20`).
+
+**Nicht verifiziert (Alpha 1.2):**
+- **Bildzeiten und Darstellung auf einer Grafikkarte** (Messszene beim Nutzer, Tabelle oben);
+- **Start des Windows-Builds unter Windows**;
+- **Neues-Spiel-Dialog, Übersichtskarte und Kamera von Hand**;
+- weiterhin: echtes Ollama, Animationen als bewegte Bilder.
 
 ## Gesamtergebnis (Alpha 1.1 – Fundament, 28.11.2026)
 | Lauf | Godot 4.7.2 | Godot 4.5 |

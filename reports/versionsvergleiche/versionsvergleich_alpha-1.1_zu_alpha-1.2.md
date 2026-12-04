@@ -1,6 +1,6 @@
 # Versionsvergleich `git:FETCH_HEAD` → `.`
 
-Dateien: **42 neu**, **0 entfernt**, **40 geändert** · Testprüfungen (Texte): 532 → 753
+Dateien: **43 neu**, **0 entfernt**, **41 geändert** · Testprüfungen (Texte): 532 → 753
 
 ## Entfernt (bitte jede Zeile begründen)
 - nichts
@@ -21,6 +21,7 @@ Dateien: **42 neu**, **0 entfernt**, **40 geändert** · Testprüfungen (Texte):
 - `docs/screenshots/screenshot_gross_2_karte.png`
 - `docs/screenshots/screenshot_gross_3_karte_entwickler.png`
 - `docs/screenshots/screenshot_gross_4_sprung_rand.png`
+- `reports/versionsvergleiche/versionsvergleich_alpha-1.1_zu_alpha-1.2.md`
 - `scripts/debug/benchmark_scene.gd`
 - `scripts/modules/exploration_module.gd`
 - `scripts/modules/water_module.gd`
@@ -64,6 +65,7 @@ Dateien: **42 neu**, **0 entfernt**, **40 geändert** · Testprüfungen (Texte):
 - `docs/test_results.md`
 - `docs/world_expansion.md`
 - `project.godot`
+- `reports/versionsvergleiche/README.md`
 - `scripts/actions/implementations/move_to_action.gd`
 - `scripts/agents/basic_behavior.gd`
 - `scripts/core/module_registry.gd`
