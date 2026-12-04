@@ -47,6 +47,13 @@ func _ready() -> void:
 	_entry(box, "Geistlabor (Testbereich)", "Kontrollierte Versuche zu Erfahrung, Hilfe, Belohnung, Widerspruch, Speichern", Nav.MIND_LAB)
 	_entry(box, "Weltvorschau", "Voxelwelt bearbeiten, Wasser, abbrechende Teile, Lebensbaum, Pflanzen und Pilze", Nav.WORLD)
 	_entry(box, "Kreaturenvorschau", "Pflanzenwesen erzeugen, verändern, animieren, speichern; 10er- und 50er-Ansicht", Nav.CREATURES)
+	var bm := Button.new()
+	bm.name = "Leistungsprobe"
+	bm.text = "Leistungsprobe (Messszene)\nBildzeiten, Grafik- und Simulationskosten auf diesem PC messen – Bericht benchmark_report.txt"
+	bm.custom_minimum_size = Vector2(560, 70)
+	bm.add_theme_font_size_override("font_size", 17)
+	bm.pressed.connect(open_benchmark_dialog)
+	box.add_child(bm)
 	var quit := Button.new()
 	quit.text = "Beenden"
 	quit.pressed.connect(func(): get_tree().quit())
@@ -206,3 +213,35 @@ func _load_entry(box: VBoxContainer) -> void:
 			LivingWorld.pending = {"mode": "load", "path": bak}
 			Nav.go(get_tree(), Nav.LIVING))
 		box.add_child(bb)
+
+
+var benchmark_dialog: ConfirmationDialog
+var benchmark_select: OptionButton
+
+
+## Alpha 1.2 (AP11, M12): Auswahl der Messreihe; „Messen“ startet die Messszene (BenchmarkScene).
+func open_benchmark_dialog() -> void:
+	if benchmark_dialog == null:
+		benchmark_dialog = ConfirmationDialog.new()
+		benchmark_dialog.title = "Leistungsprobe"
+		benchmark_dialog.ok_button_text = "Messen"
+		benchmark_dialog.cancel_button_text = "Abbrechen"
+		var v := VBoxContainer.new()
+		v.custom_minimum_size = Vector2(640, 0)
+		var info := Label.new()
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.text = "Die Messszene startet je Profil ein neues Spiel und fährt die Kamera fest über die Karte (Start, Flug, Übersicht). Bitte währenddessen nicht bedienen. Am Ende steht der Bericht in benchmark_report.txt im Benutzerordner von Pflanzenwesen (Windows: %APPDATA%\\Godot\\app_userdata\\Pflanzenwesen). Bitte die Datei an Claude schicken."
+		v.add_child(info)
+		benchmark_select = OptionButton.new()
+		for st in BenchmarkScene.SETS:
+			benchmark_select.add_item(str(st["title"]))
+		v.add_child(benchmark_select)
+		benchmark_dialog.add_child(v)
+		benchmark_dialog.confirmed.connect(start_benchmark)
+		add_child(benchmark_dialog)
+	benchmark_dialog.popup_centered()
+
+
+func start_benchmark() -> void:
+	var st: Dictionary = BenchmarkScene.SETS[maxi(0, benchmark_select.selected)]
+	BenchmarkScene.begin(get_tree(), st["profiles"], 1.0, str(st["title"]))

@@ -7,7 +7,8 @@ extends Node3D
 ## Takt: _physics_process (fester Physiktakt) → LifeSimulation.step. Pause hält den SceneTree und
 ## die Simulationsuhr an; Kamera und Oberfläche laufen mit PROCESS_MODE_ALWAYS weiter.
 
-## Startauftrag aus dem Menü: {"mode": "new"} oder {"mode": "load", "path": …}
+## Startauftrag aus dem Menü: {"mode": "new"} oder {"mode": "load", "path": …};
+## Alpha 1.2 (AP11): {"mode": "messung", "profile": …} = Messszene (BenchmarkScene)
 static var pending: Dictionary = {"mode": "new"}
 
 const SCENE := "res://scenes/living_world.tscn"
@@ -72,6 +73,7 @@ static var ai_service_override: AIService = null
 var _ai_panel: AIStatusPanel
 var _conv: ConversationViewer
 var _map: OverviewMap                # Alpha 1.2 (AP10): Übersichtskarte (M)
+var benchmark: BenchmarkScene = null # Alpha 1.2 (AP11): Messszene „Leistungsprobe“ (nur im Modus „messung“)
 
 
 func _ready() -> void:
@@ -133,6 +135,25 @@ func _ready() -> void:
 			_fail("Testszene Werkzeugkette konnte nicht erzeugt werden:\n" + str(rk.get("message", "")))
 			return
 		start_message = "TESTSZENE WERKZEUGKETTE (Testausrüstung, nicht im normalen Spiel): %s Ketten unten links gezielt auslösen." % rk["message"]
+	elif mode == "messung":
+		# Alpha 1.2 (AP11): Messszene „Leistungsprobe“ – neues Spiel auf einem Messprofil, Speichern aus
+		var pid := str(pending.get("profile", "weite_landschaft"))
+		var mt := BenchmarkScene.template_for(pid)
+		if not mt.errors.is_empty():
+			_fail("Messszene: " + "; ".join(mt.errors))
+			return
+		save_path = ""
+		var tm0 := Time.get_ticks_usec()
+		var rm := life.new_game(mt.default_seed, "", mt)
+		var ng_ms := (Time.get_ticks_usec() - tm0) / 1000.0
+		if not rm.get("ok", false):
+			_fail("Messszene: neues Spiel nicht möglich:\n" + str(rm.get("message", "")))
+			return
+		benchmark = BenchmarkScene.new()
+		add_child(benchmark)
+		start_message = "LEISTUNGSPROBE (Messszene): %s – neues Spiel %.0f ms. Bitte nicht bedienen." % [str(BenchmarkScene.PROFILES[pid]["title"]), ng_ms]
+		benchmark.set_meta("ng_ms", ng_ms)
+		benchmark.set_meta("pid", pid)
 	else:
 		var map_id := str(pending.get("map", MapTemplate.DEFAULT_ID))
 		var seed_value := int(pending.get("seed", db.config("world").get("seed", 12345)))
@@ -158,6 +179,8 @@ func _ready() -> void:
 	camera.yaw = 0.6
 	camera._apply()
 	camera.object_picked.connect(_on_pick)
+	if benchmark != null:
+		benchmark.setup(self, str(benchmark.get_meta("pid")), float(benchmark.get_meta("ng_ms")))
 	_sync_views(0.0)
 	_msg.text = start_message
 	_refresh_ui()
@@ -744,6 +767,9 @@ func toggle_pause() -> void:
 
 
 func do_save() -> void:
+	if benchmark != null or save_path == "":
+		_msg.text = "In der Messszene wird nicht gespeichert."
+		return
 	var r := SaveManager.save(life, save_path)
 	_msg.text = r["message"]
 

@@ -73,25 +73,10 @@ static func _fmt(v: float) -> String:
 	return ("%.0f" % v) if absf(v) >= 100.0 else ("%.2f" % v)
 
 
-## Vorlage mit anderer Blockgröße (und ggf. Größe) im Speicher.
-static func variant(base: MapTemplate, cell: float, size_m: float) -> MapTemplate:
-	var raw: Dictionary = base.raw.duplicate(true)
-	raw["id"] = "%s_%s" % [base.id, str(cell).replace(".", "_")]
-	raw["listed"] = false
-	raw["cell_size_m"] = cell
-	if size_m > 0.0:
-		raw["size_m"] = [size_m, float(base.size_m.y), size_m]
-	var t := MapTemplate.new()
-	t.id = str(raw["id"])
-	t.raw = raw
-	t._read()
-	return t
-
-
 func measure(base: MapTemplate, cell: float, size_m: float, secs: float) -> Dictionary:
 	var out: Array = []
 	var vals := {}
-	var tmpl := variant(base, cell, size_m)
+	var tmpl := base.with_cell_size(cell, size_m)
 	if not tmpl.errors.is_empty():
 		out.append("Blockgröße %.2f m: Vorlage ungültig: %s" % [cell, str(tmpl.errors)])
 		return {"cell": cell, "lines": out, "vals": vals}

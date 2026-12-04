@@ -26,6 +26,14 @@ func _run() -> void:
 			print("- " + n)
 		quit(0 if results.all(func(r): return r["ok"]) else 1)
 		return
+	if "--nur-messszene" in OS.get_cmdline_user_args():
+		await _scene_tests_benchmark()
+		for r in results:
+			print("%s %s%s" % ["PASS" if r["ok"] else "FAIL", r["name"], (" | " + str(r["detail"])) if str(r["detail"]) != "" else ""])
+		for n in notes:
+			print("- " + n)
+		quit(0 if results.all(func(r): return r["ok"]) else 1)
+		return
 	if "--nur-werkzeugkette-szene" in OS.get_cmdline_user_args():
 		await _scene_tests_work_chain()
 		for r in results:
@@ -91,6 +99,8 @@ func _run() -> void:
 	await _scene_tests_living()
 	print("== Szenentests (Große Welt: Fernsicht, Übersichtskarte) ==")
 	await _scene_tests_large_world()
+	print("== Szenentests (Messszene Leistungsprobe) ==")
+	await _scene_tests_benchmark()
 	print("== Szenentests (Testwerkstatt) ==")
 	await _scene_tests_workshop()
 	print("== Szenentests (Testszene Werkzeugkette) ==")
@@ -566,6 +576,72 @@ func _scene_tests_large_world() -> void:
 	notes.append("AP10 Spielszene „Weite Landschaft“ (headless): Start %d ms, Fernsicht %d Kacheln Aufbau %.0f ms, Übersichtskarte %d × %d Aufbau %.0f ms" % [start_ms, int(fs["tiles"]), float(fs["build_ms"]), m.img_size.x, m.img_size.y, m.build_ms])
 	lw.queue_free()
 	await process_frame
+	paused = false
+	LivingWorld.pending = {"mode": "new"}
+
+
+## Alpha 1.2 (AP11, M12): Messszene „Leistungsprobe“ in der echten Spielszene, verkürzte Phasen (headless:
+## Bildzeiten ohne Aussage, geprüft wird der Ablauf und der Bericht). Zwei Profile nacheinander (Lichtung, Standardkarte).
+func _scene_tests_benchmark() -> void:
+	LivingWorld.ai_service_override = AIService.disabled()
+	var menu: Control = load(Nav.MENU).instantiate()
+	root.add_child(menu)
+	await process_frame
+	var mb: Button = menu.find_child("Leistungsprobe", true, false)
+	var dialog_ok := false
+	if mb != null:
+		menu.open_benchmark_dialog()
+		dialog_ok = menu.benchmark_dialog.visible and menu.benchmark_select.item_count == BenchmarkScene.SETS.size()
+	_check("M12 Startbildschirm: Eintrag „Leistungsprobe (Messszene)“ öffnet die Auswahl der Messreihen", mb != null and dialog_ok)
+	menu.queue_free()
+	await process_frame
+	BenchmarkScene.results = []
+	BenchmarkScene.queue = []
+	BenchmarkScene.scale = 0.05
+	BenchmarkScene.set_title = "Test (verkürzt)"
+	var finished := [""]
+	BenchmarkScene.on_finished = func(txt: String): finished[0] = txt
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BenchmarkScene.REPORT))
+	var saves_before := DirAccess.get_files_at("user://saves").size() if DirAccess.dir_exists_absolute("user://saves") else 0
+	for pid in ["lichtung", "weite_landschaft"]:
+		LivingWorld.pending = {"mode": "messung", "profile": pid}
+		var lw: LivingWorld = load(Nav.LIVING).instantiate()
+		root.add_child(lw)
+		await process_frame
+		var ok_start := lw.start_ok and lw.benchmark != null and lw.life.ctx.creatures.size() == 50
+		lw.do_save()
+		_check("M12 Messszene startet „%s“ mit 50 Wesen; Speichern ist abgeschaltet" % pid, ok_start and lw._msg.text.find("nicht gespeichert") >= 0, str(lw.errors))
+		if not ok_start:
+			lw.queue_free()
+			await process_frame
+			break
+		var t0 := Time.get_ticks_msec()
+		var target0 := lw.camera.target
+		var max_move := 0.0
+		while not lw.benchmark.done and Time.get_ticks_msec() - t0 < 60000:
+			await process_frame
+			max_move = maxf(max_move, lw.camera.target.distance_to(target0))
+		var r: Dictionary = BenchmarkScene.results.back() if not BenchmarkScene.results.is_empty() else {}
+		var phases: Array = r.get("phases", [])
+		var frames_ok := phases.size() == 3 and phases.all(func(p): return int(p["frames"]) > 0 and int(p["sim_ticks"]) > 0)
+		_check("M12 Messszene „%s“: drei Phasen mit Bildern und Simulationstakten gemessen, Kamera fährt über die Karte, Wesen leben, Prüfung ohne Befund" % pid,
+			lw.benchmark.done and r.get("profile", "") == pid and frames_ok and max_move > (5.0 if pid == "lichtung" else 30.0) and int(r.get("alive", 0)) == 50 and int(r.get("audit", 1)) == 0,
+			"Phasen %d, Kamera bis %.0f m, %s" % [phases.size(), max_move, str(phases.map(func(p): return "%s %d Bilder" % [p["id"], p["frames"]]))])
+		if pid == "weite_landschaft" and phases.size() == 3:
+			_check("A7 Standardkarte im Flug: Darstellungs-Chunks und geladene Chunk-Spalten gemessen, Netze im Hintergrund gebaut und übergeben, Simulation getrennt gemessen",
+				float(phases[1]["chunks"]["max"]) > 0 and float(phases[1]["cols"]["max"]) > 0 and int(phases[1]["mesh_commits"]) > 0 and float(phases[1]["sim_avg_ms"]) > 0.0,
+				"Chunks max %.0f, Spalten max %.0f, Übergaben %d, Takt Ø %.2f ms" % [phases[1]["chunks"]["max"], phases[1]["cols"]["max"], phases[1]["mesh_commits"], phases[1]["sim_avg_ms"]])
+			notes.append("AP11 Messszene headless (verkürzt 5 %%): %s" % BenchmarkScene._short_summary(BenchmarkScene.results).replace("\n", " | "))
+		lw.queue_free()
+		await process_frame
+	var rep := FileAccess.get_file_as_string(BenchmarkScene.REPORT)
+	var saves_after := DirAccess.get_files_at("user://saves").size() if DirAccess.dir_exists_absolute("user://saves") else 0
+	_check("M12 Bericht user://benchmark_report.txt geschrieben: beide Profile, Hardware, Grafik und Simulation getrennt; kein Spielstand angelegt",
+		finished[0] != "" and rep.find("Lichtung 32 m") >= 0 and rep.find("Weite Landschaft 144 m, Blockgröße 0,50 m") >= 0 and rep.find("Hardware:") >= 0
+		and rep.find("Grafik: Bildzeit") >= 0 and rep.find("Simulation:") >= 0 and saves_after == saves_before, "%d Zeichen, Spielstände %d → %d" % [rep.length(), saves_before, saves_after])
+	BenchmarkScene.on_finished = Callable()
+	BenchmarkScene.scale = 1.0
+	BenchmarkScene.results = []
 	paused = false
 	LivingWorld.pending = {"mode": "new"}
 

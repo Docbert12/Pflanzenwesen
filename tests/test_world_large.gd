@@ -42,7 +42,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates, _t13_save_streamed, _t14_navigation, _t15_water_module, _t16_exploration, _t17_zones, _t18_surface_far]:
+	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates, _t13_save_streamed, _t14_navigation, _t15_water_module, _t16_exploration, _t17_zones, _t18_surface_far, _t19_block_size]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Welt-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -2198,3 +2198,97 @@ func _t18_surface_far() -> void:
 	_check("W16 Landschaft: Weltgröße 96 × 96 m, 9.216 m², Höhe, Blockgröße; geladene Chunk-Spalten, Darstellungs-Chunks, Fernsicht, Zonen",
 		pt == "96 × 96 m = 9.216 m² (9-fache Fläche der Lichtung) · 24 m hoch · Blockgröße 0,50 m" and int(st["columns"]) == 144 and int(st["loaded_columns"]) == w.streamer.loaded_columns()
 		and int(st["far_tiles"]) == 144 and ct2.contains("Chunk-Spalten geladen %d/144" % w.streamer.loaded_columns()) and ct2.contains("Darstellungs-Chunks %d" % w.chunks.size()) and ct2.contains("Fernsicht"), pt + " | " + ct2)
+
+
+## Alpha 1.2 AP11 (M5, W4, M12): Blockgröße als Vorlagenvariante (gleiche physische Größe), 0,25 m funktioniert
+## (experimentell), Messszene: Profile und Bericht.
+func _t19_block_size() -> void:
+	# (1) Vorlagenvariante mit anderer Blockgröße, nur im Speicher
+	var wl := MapTemplate.load_id("weite_landschaft")
+	var v := wl.with_cell_size(0.25)
+	_check("M5 Variante 0,25 m der Standardkarte: gleiche physische Größe (144 × 48 × 144 m), doppelte Zellen je Achse, gleicher Generator und Startwert, nicht gelistet, eigene ID, als experimentell benannt",
+		v.errors.is_empty() and is_equal_approx(v.cell_size_m, 0.25) and v.size_m == wl.size_m and v.size_cells == Vector3i(576, 192, 576) and v.generator == wl.generator
+		and v.default_seed == wl.default_seed and not v.listed and v.id != wl.id and v.name.find("experimentell") >= 0 and v.raw.get("generator_params", {}) == wl.raw.get("generator_params", {}),
+		"%s %s %s %s" % [v.id, v.size_cells, v.name, str(v.errors)])
+	var same := wl.with_cell_size(0.5)
+	_check("M5 Variante mit gleicher Blockgröße = die Vorlage selbst (ID, gelistet)", same.errors.is_empty() and same.id == wl.id and same.listed and same.size_cells == wl.size_cells)
+	var lv := MapTemplate.load_id("lichtung").with_cell_size(0.25)
+	_check("M5/E3 Lichtung (lichtung_v0, rechnet in Zellen) bekommt keine andere Blockgröße – abgewiesen", not lv.errors.is_empty(), str(lv.errors))
+	_check("M5 Datei der Vorlage unverändert (Variante nur im Speicher)", MapTemplate.load_id("weite_landschaft").cell_size_m == 0.5 and MapTemplate.load_id("weite_landschaft").sha256 == wl.sha256)
+
+	# (2) gleiche physische Welt bei 0,50 m und 0,25 m: Gelände in Metern gleich (bis auf eine Zelle), Spiel läuft
+	var base := _landscape_template(Vector3(32, 24, 32))
+	var lives: Array = []
+	var infos: Array = []
+	for cs in [0.5, 0.25]:
+		var t := base.with_cell_size(cs)
+		var life := _env()
+		var t0 := Time.get_ticks_msec()
+		var gr := life.new_game(12345, "", t)
+		var ng := Time.get_ticks_msec() - t0
+		var pos0 := {}
+		for c in life.ctx.creatures.values():
+			pos0[(c as Creature).id] = (c as Creature).position
+		t0 = Time.get_ticks_msec()
+		for i in 300:
+			life.step(1.0 / 60.0)
+		var moved := 0
+		for c in life.ctx.creatures.values():
+			if (c as Creature).position.distance_to(pos0[(c as Creature).id]) > 0.3:
+				moved += 1
+		lives.append(life)
+		infos.append({"ok": gr.get("ok", false), "ng": ng, "sim": Time.get_ticks_msec() - t0, "moved": moved, "alive": int(life.population_summary()["alive"]), "audit": life.audit().size()})
+	var a: LifeSimulation = lives[0]
+	var b: LifeSimulation = lives[1]
+	var ok_both: bool = infos[0]["ok"] and infos[1]["ok"]
+	_check("M5 Gleiche physische Karte bei 0,50 m und 0,25 m: beide Welten erzeugt, gleiche Größe in m, 8-fache Zellzahl",
+		ok_both and a.ctx.terrain.size_m().is_equal_approx(b.ctx.terrain.size_m()) and b.ctx.terrain.size_cells().x == 2 * a.ctx.terrain.size_cells().x
+		and b.ctx.terrain.size_cells().y == 2 * a.ctx.terrain.size_cells().y, "%s / %s" % [a.ctx.terrain.size_cells(), b.ctx.terrain.size_cells()])
+	if not ok_both:
+		return
+	var diff := 0.0
+	var worst := 0.0
+	var n := 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 19
+	for i in 120:
+		var xm := rng.randf_range(0.5, 31.5)
+		var zm := rng.randf_range(0.5, 31.5)
+		var ha := (a.ctx.terrain.surface_height(int(xm / 0.5), int(zm / 0.5)) + 1) * 0.5
+		var hb := (b.ctx.terrain.surface_height(int(xm / 0.25), int(zm / 0.25)) + 1) * 0.25
+		diff += absf(ha - hb)
+		worst = maxf(worst, absf(ha - hb))
+		n += 1
+	_check("M5 Gelände in Metern bei beiden Blockgrößen gleich (Oberkante Ø ≤ 0,35 m und höchstens 1 m Abweichung – Rundung auf ganze Zellen); Lebensbaum an derselben Stelle (≤ 1 m)",
+		diff / n <= 0.35 and worst <= 1.0 and a.tree_node.position.distance_to(b.tree_node.position) <= 1.0, "Ø %.3f m, max %.2f m, Baum %s / %s" % [diff / n, worst, a.tree_node.position, b.tree_node.position])
+	_check("W4 Feineres Profil 0,25 m funktioniert: 50 Wesen leben und bewegen sich, Bilanzprüfung ohne Befund (bei 0,50 m ebenso)",
+		infos[1]["alive"] == 50 and infos[1]["moved"] >= 10 and infos[1]["audit"] == 0 and infos[0]["alive"] == 50 and infos[0]["moved"] >= 10 and infos[0]["audit"] == 0, str(infos))
+	notes.append("AP11 Blockgröße 32 × 24 × 32 m: 0,50 m neues Spiel %d ms, 5 s Simulation %d ms; 0,25 m neues Spiel %d ms, 5 s Simulation %d ms" % [infos[0]["ng"], infos[0]["sim"], infos[1]["ng"], infos[1]["sim"]])
+
+	# (3) Messszene: Profile gültig, Bericht und Vergleich
+	var all_ok := true
+	var bad: Array = []
+	for pid in BenchmarkScene.PROFILES:
+		var pt := BenchmarkScene.template_for(str(pid))
+		if not pt.errors.is_empty() or absf(pt.cell_size_m - float(BenchmarkScene.PROFILES[pid]["cell"])) > 1e-9:
+			all_ok = false
+			bad.append(pid)
+	for st in BenchmarkScene.SETS:
+		for pid in st["profiles"]:
+			if not BenchmarkScene.PROFILES.has(pid):
+				all_ok = false
+				bad.append(pid)
+	_check("M12 Messszene: alle Messprofile und Messreihen gültig (Lichtung, Standardkarte 0,50/0,25 m, Tal 256 m, experimentell 512 m); unbekanntes Profil abgewiesen",
+		all_ok and BenchmarkScene.PROFILES.size() == 5 and not BenchmarkScene.template_for("gibt_es_nicht").errors.is_empty(), str(bad))
+	var ph := func(dt: float, sim: float) -> Dictionary:
+		var s := {"avg": dt, "p50": dt, "p95": dt, "p99": dt * 2.0, "max": dt * 3.0}
+		return {"id": "flug", "title": "Flug", "frames": 100, "secs": 2.0, "dt": s, "proc": s, "phys": s, "cpu_render": s, "gpu": s, "draws": s, "prims": s, "chunks": s, "cols": s, "far": s, "vmem": s,
+			"sim_ticks": 120, "sim_avg_ms": sim, "sim_max_ms": sim * 4.0, "modules": "actions Ø 1 ms", "mesh_jobs": 10, "mesh_job_avg_ms": 5.0, "mesh_commits": 10, "mesh_commit_max_ms": 1.0}
+	var mk := func(pid: String, dt: float, sim: float) -> Dictionary:
+		return {"profile": pid, "title": pid, "map": "weite_landschaft", "cell": 0.5, "world": "144 × 144 m", "new_game_ms": 1000.0, "phases": [ph.call(dt, sim), ph.call(dt, sim), ph.call(dt, sim)],
+			"creatures": 50, "alive": 50, "audit": 0, "mem_static_mb": 200.0, "cells_mb": 2.0, "render_radius_m": 48.0, "far_view_m": 192.0, "chunk_dims": "(16, 32, 16)", "streamed": true}
+	var rep := BenchmarkScene.report([mk.call("weite_landschaft", 8.0, 5.0), mk.call("weite_landschaft_025", 20.0, 8.0)])
+	_check("W17/A7 Bericht der Messszene: Hardware, Weltgröße, Sichtweite, aktive Chunks, Bildzeiten, Simulationszeiten, Speicher, Netz- und Kollisionsdauer; Grafik und Simulation getrennt; Blockgrößenvergleich mit Faktor",
+		rep.find("Hardware:") >= 0 and rep.find("Welt: 144 × 144 m") >= 0 and rep.find("Sichtweite genaue Darstellung 48 m, Fernsicht bis 192 m") >= 0 and rep.find("Darstellungs-Chunks Ø") >= 0
+		and rep.find("Grafik: Bildzeit Ø 8.00 ms") >= 0 and rep.find("Simulation: 120 Takte, Ø 5.00 ms") >= 0 and rep.find("Speicher: Prozess") >= 0 and rep.find("Netze und Kollision:") >= 0
+		and rep.find("| Bildzeit Ø ms (Flug) | 8.00 | 20.00 | 2.5× |") >= 0 and rep.find("| Simulation Ø ms je Takt (Flug) | 5.00 | 8.00 | 1.6× |") >= 0, rep.substr(0, 400))

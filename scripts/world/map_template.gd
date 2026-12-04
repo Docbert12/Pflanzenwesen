@@ -169,5 +169,31 @@ func _check_landscape(cfg: Dictionary) -> Array:
 	return errs
 
 
+## Alpha 1.2 (AP11, M5): dieselbe Vorlage mit anderer Blockgröße (und auf Wunsch anderer Grundfläche) – nur im
+## Speicher, für Messungen (Messszene, tools/measure_block_size.gd). Gleiche physische Größe, gleicher Startwert,
+## gleiche Generatorwerte in Metern. Nur für landschaft_v1: lichtung_v0 rechnet in Zellen und bleibt unverändert.
+## Die Variante ist nicht gelistet und als experimentell benannt; ein Spielstand davon ist nicht vorgesehen.
+func with_cell_size(cell_m: float, side_m: float = -1.0) -> MapTemplate:
+	var t := MapTemplate.new()
+	if generator != LandscapeGenerator.ID:
+		t.id = id
+		t.errors.append("Kartenvorlage '%s': andere Blockgröße nur für den Generator %s (diese Karte: %s)." % [id, LandscapeGenerator.ID, generator])
+		return t
+	var r: Dictionary = raw.duplicate(true)
+	var same := absf(cell_m - cell_size_m) < 1e-9 and side_m <= 0.0
+	r["id"] = id if same else "%s__%s_m" % [id, str(cell_m).replace(".", "_")]
+	r["listed"] = false if not same else listed
+	r["cell_size_m"] = cell_m
+	if side_m > 0.0:
+		r["size_m"] = [side_m, size_m.y, side_m]
+	if not same:
+		r["name"] = "%s – Blockgröße %s m (Messung, experimentell)" % [name, MapPreview._num(cell_m, 2)]
+	t.id = str(r["id"])
+	t.raw = r
+	t.sha256 = sha256
+	t._read()
+	return t
+
+
 func summary() -> String:
 	return "%s – %.0f × %.0f m Fläche, %.0f m hoch, Zellen %.2f m" % [name, size_m.x, size_m.z, size_m.y, cell_size_m]
