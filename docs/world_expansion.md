@@ -215,3 +215,22 @@ Dateien: `data/maps/weite_landschaft.json`, `waldtal.json`, `seenland.json`, `hu
 
 Mittel: kalt 595 ms (alle Cluster entlang des Wegs werden erst gebaut), warm 22 ms. Die feine Suche ohne Limit (Optimum) braucht 209–661 ms und 5.400–17.900 Knoten. Alle Wege sind Schritt für Schritt gültig (`check_path`), höchstens 6 % länger als das Optimum. Vor AP6 fand **kein** Wesen einen Weg über mehr als etwa 25 m (Knotenlimit).
 **Grenzen:** Der erste weite Weg durch unbekannte Cluster kostet einige 100 ms im Takt (Kandidat für AP9/AP11: Cluster im Hintergrund oder über mehrere Takte bauen). Diagonale Schritte über Clusterecken sind keine Portale (Wege dadurch etwas länger). Wasser meldet Änderungen noch nicht (`on_water_changed` für AP7); veraltete Zwischenspeicher werden bei der Verfeinerung erkannt und einmal neu gesucht. Körpergrößenklassen „klein“ und „groß“ benutzt noch kein Wesen.
+
+## 16. Alpha 1.2 – Wasser als Modul (AP7, 04.12.2026)
+- **Simulationspfad:** Das Modul `world.water` (nach `ecology.food`, wie bis 1.1 die Physikphase nach der Lebenssimulation) rechnet das Wasser in festen Schritten von 0,1 s Simulationszeit. Spielszene, Werkzeuge und Tests sehen dasselbe Wasser; Pause hält es an, Zeitraffer beschleunigt es (bis 1.1: Echtzeit, nur in der Spielszene). Die Schrittzahl folgt aus der Simulationszeit – ein geladener Spielstand rechnet bitgleich weiter (Plan E15). Die Weltvorschau (ohne Lebenssimulation) rechnet weiter selbst.
+- **Aktive Spalten:** Gerechnet werden nur Paare, an denen eine Spalte beteiligt ist, die im letzten Schritt Wasser getauscht hat oder deren Boden sich geändert hat. Die Buchungsreihenfolge ist dieselbe wie über alle Spalten, das Ergebnis bitgleich (`TestWorldLarge._t15`, 60 Schritte Standardkarte).
+- **Navigation:** Spalten, deren Tiefe eine Grenze der Körpergrößenklassen (0,1/0,25/0,5 m) kreuzt, meldet das Modul an `NavigationService.on_water_changed` (betroffene Cluster werden verworfen).
+
+**Messung** (Godot 4.7.2 headless, 2 Kerne, Standardkarte „Weite Landschaft“, Startwert 777, 82.944 Spalten, 5.384 nass):
+
+| Zeitpunkt | nasse Spalten (> 1 mm) | aktive Spalten | bewegt je Schritt | Ø je Schritt (aktive Spalten) |
+|---|---|---|---|---|
+| 10 s | 5.859 | 4.029 | 3,71 m³ | 3,9 ms |
+| 60 s | 6.133 | 5.804 | 1,07 m³ | 6,2 ms |
+| 120 s | 6.285 | 6.145 | 0,57 m³ | 6,9 ms |
+| 300 s | 6.342 | 6.735 | 0,23 m³ | 7,7 ms |
+
+Rechnung über alle Spalten: Ø 40,2 ms je Schritt (`_t15`: aktive Spalten Ø 3,4 ms in den ersten 6 s). Je 0,1 s Simulationszeit ein Schritt → auf der Standardkarte ≈ 0,6–1,3 ms je Simulationsbild (60 Hz). Lichtung: der See ist von Anfang an in Ruhe, nach dem ersten Schritt ist keine Spalte mehr aktiv (0,01 ms).
+**Beobachtung:** Die Bäche aus `landschaft_v1` laufen nicht leer, sondern gleichen ihren Spiegel in der Rinne aus und füllen Senken (nasse Spalten +18 % nach 5 min); die Gesamtmenge bleibt erhalten (rel. < 1e-12). Feine Ausgleichsflüsse halten ≈ 6.000–6.700 Spalten aktiv.
+**Grenzen:** keine Quellen, kein Regen, keine Verdunstung (Klima, 1.3) – Bäche fließen nicht dauerhaft. Wasser im Spielstand für alle Spalten (≈ 0,86 MB auf der Standardkarte); eine dünn besetzte Form wäre eine Änderung des Regionsabschnitts mit Migration (offen). Kandidaten für weniger aktive Spalten: Zone C seltener rechnen (AP9) oder Ruheschwelle (Modelländerung).
+
