@@ -2292,3 +2292,41 @@ func _t19_block_size() -> void:
 		rep.find("Hardware:") >= 0 and rep.find("Welt: 144 × 144 m") >= 0 and rep.find("Sichtweite genaue Darstellung 48 m, Fernsicht bis 192 m") >= 0 and rep.find("Darstellungs-Chunks Ø") >= 0
 		and rep.find("Grafik: Bildzeit Ø 8.00 ms") >= 0 and rep.find("Simulation: 120 Takte, Ø 5.00 ms") >= 0 and rep.find("Speicher: Prozess") >= 0 and rep.find("Netze und Kollision:") >= 0
 		and rep.find("| Bildzeit Ø ms (Flug) | 8.00 | 20.00 | 2.5× |") >= 0 and rep.find("| Simulation Ø ms je Takt (Flug) | 5.00 | 8.00 | 1.6× |") >= 0, rep.substr(0, 400))
+
+
+	# (4) AP11: Wassernetz in Kacheln, neu gezeichnet nur bei sichtbarer Änderung (Messung: Standardkarte 30 ms je
+	# vollständigem Neuzeichnen, alle 0,2 s, solange sich irgendwo Wasser bewegt)
+	var lw_life := _env()
+	lw_life.new_game(12345)
+	var vw := lw_life.world
+	vw._water_dirty = true
+	vw._redraw_water()
+	var tri_full := vw.water_triangles()
+	var wet := 0
+	for i in vw.water.w * vw.water.d:
+		if vw.water.depth_m(i) >= 0.001:
+			wet += 1
+	var lake := -1
+	for i in vw.water.w * vw.water.d:
+		if vw.water.depth_m(i) >= 0.05:
+			lake = i
+			break
+	var tiny_dirty := -1
+	var one_dirty := -1
+	var tri_part := -1
+	var tri_ref := -1
+	if lake >= 0:
+		vw.water.amount[lake] += 1e-6 * vw.water.area
+		vw.water_changed_cols([lake])
+		tiny_dirty = vw._water_dirty_tiles.size()
+		vw.water.amount[lake] += 0.2 * vw.water.area
+		vw.water_changed_cols([lake])
+		one_dirty = vw._water_dirty_tiles.size()
+		vw._redraw_water()
+		tri_part = vw.water_triangles()
+		vw._water_dirty = true
+		vw._redraw_water()
+		tri_ref = vw.water_triangles()
+	_check("AP11 Wassernetz in Kacheln (32 × 32 Spalten): Lichtung 4 Kacheln, jede nasse Spalte gezeichnet; unsichtbare Änderung (1 µm) zeichnet nichts neu, sichtbare (20 cm) nur die Kacheln um die Spalte; Ergebnis = vollständiges Neuzeichnen",
+		vw.WATER_TILE == 32 and vw._water_tiles.size() <= 4 and tri_full >= 2 * wet and wet > 0 and tiny_dirty == 0 and one_dirty >= 1 and one_dirty <= 3 and tri_part == tri_ref and tri_part > tri_full,
+		"Dreiecke %d (nass %d), unsichtbar %d, sichtbar %d Kacheln, teilweise %d / vollständig %d" % [tri_full, wet, tiny_dirty, one_dirty, tri_part, tri_ref])

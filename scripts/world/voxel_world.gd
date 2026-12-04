@@ -42,6 +42,12 @@ var far: FarTerrain = null
 
 var _water_mesh: MeshInstance3D
 var _water_dirty := true
+const WATER_TILE := 32                  # Alpha 1.2 (AP11): Wassernetz in Kacheln zu 32 × 32 Spalten
+const WATER_DRAW_TOL_M := 0.005         # sichtbare Spiegeländerung, ab der eine Kachel neu gezeichnet wird
+var _water_tiles := {}                  # Vector2i → MeshInstance3D (Kinder von _water_mesh)
+var _water_dirty_tiles := {}            # Kacheln mit sichtbar geänderten Spalten
+var _water_drawn := PackedFloat32Array()  # gezeichneter Spiegel je Spalte (−1 trocken)
+var water_draw_stats := {"redraws": 0, "tiles": 0, "last_ms": 0.0, "max_ms": 0.0}
 var _water_accum := 0.0
 var _water_tick := 0.1
 var _water_redraw_accum := 0.0
@@ -255,7 +261,7 @@ func set_voxel(c: Vector3i, t: int) -> Dictionary:
 	data.set_cell(c.x, c.y, c.z, t)
 	_mark_dirty_around(c)
 	water.update_column(data, palette, c.x, c.z)
-	_water_dirty = true
+	_mark_water_column(c.x, c.z)
 	sim.event_log.add("voxel_changed", [], {"cell": [c.x, c.y, c.z], "from": palette.display_name(old), "to": palette.display_name(t)})
 	var detached := 0
 	var large_kept := 0
@@ -298,6 +304,7 @@ func _detach(cells: Array) -> void:
 		data.set_cell(c.x, c.y, c.z, 0)       # Terrainzelle entfernen → keine doppelte Materie
 		_mark_dirty_around(c)
 		water.update_column(data, palette, c.x, c.z)
+		_mark_water_column(c.x, c.z)
 	var vol_cell := data.cell_size * data.cell_size * data.cell_size
 	var ids: Array = []
 	var total_mass := 0.0
@@ -412,8 +419,10 @@ func _physics_process(delta: float) -> void:
 		_water_accum += delta
 		while _water_accum >= _water_tick:
 			_water_accum -= _water_tick
+			var pre: Array = water.active.keys()
 			if water.step(_water_tick) > 1e-9:
-				_water_dirty = true
+				water_changed_cols(pre)
+				water_changed_cols(water.active.keys())
 	for f in fragments:
 		var b: RigidBody3D = f["body"]
 		if is_instance_valid(b) and not b.freeze and b.global_position.y < -20.0:
@@ -436,22 +445,95 @@ func _process(delta: float) -> void:
 	else:
 		flush_rebuilds(4)   # höchstens 4 Chunks pro Bild → keine Ruckler bei vielen Änderungen
 	_water_redraw_accum += delta
-	if _water_dirty and _water_redraw_accum >= 0.2:
+	if _water_pending() and _water_redraw_accum >= 0.2:
 		_water_redraw_accum = 0.0
 		_redraw_water()
 
 
-## Wasseroberfläche als ein Netz: Deckflächen je Spalte + Seitenflächen zu niedrigeren Nachbarn.
+## Wasseroberfläche: Deckflächen je Spalte + Seitenflächen zu niedrigeren Nachbarn.
+## Alpha 1.2 (AP11): in Kacheln zu WATER_TILE × WATER_TILE Spalten (Kindknoten von „Wasser“). Neu gezeichnet werden
+## nur Kacheln mit sichtbar geänderten Spalten (Spiegel ≥ WATER_DRAW_TOL_M oder nass/trocken gewechselt), alles nur
+## nach Neuerzeugung, Laden oder `water_changed()`. Reine Darstellung – die Wassermengen bleiben unberührt.
 func _redraw_water() -> void:
+	var n := water.w * water.d
+	if _water_drawn.size() != n:
+		_water_drawn.resize(n)
+		_water_dirty = true
+	var tx := int(ceil(float(water.w) / WATER_TILE))
+	var tz := int(ceil(float(water.d) / WATER_TILE))
+	var keys: Array = []
+	if _water_dirty:
+		for k in _water_tiles.keys():
+			var mi: MeshInstance3D = _water_tiles[k]
+			if mi.get_parent() == _water_mesh:
+				_water_mesh.remove_child(mi)
+			mi.queue_free()
+		_water_tiles.clear()
+		for z in tz:
+			for x in tx:
+				keys.append(Vector2i(x, z))
+	else:
+		keys = _water_dirty_tiles.keys()
 	_water_dirty = false
+	_water_dirty_tiles.clear()
+	var t0 := Time.get_ticks_usec()
+	for k in keys:
+		_build_water_tile(k)
+	water_draw_stats["redraws"] += 1
+	water_draw_stats["tiles"] += keys.size()
+	var ms := float(Time.get_ticks_usec() - t0) / 1000.0
+	water_draw_stats["last_ms"] = ms
+	water_draw_stats["max_ms"] = maxf(float(water_draw_stats["max_ms"]), ms)
+
+
+## Sichtbarer Spiegel einer Spalte (−1 = trocken) – Grundlage für „sichtbar geändert“.
+func _water_vis(i: int) -> float:
+	var min_d := float(cfg.get("water", {}).get("min_depth_m", 0.001))
+	return water.level_m(i) if water.depth_m(i) >= min_d else -1.0
+
+
+## Wasser hat sich in diesen Spalten bewegt (WaterModule nach jedem Schritt, Weltvorschau): Kacheln mit sichtbarer
+## Änderung vormerken; Seitenflächen hängen am Nachbarn, darum auch die Nachbarkachel an Kachelgrenzen.
+func water_changed_cols(cols) -> void:
+	if _water_drawn.size() != water.w * water.d:
+		_water_dirty = true
+		return
+	for c in cols:
+		var i: int = c
+		var v := _water_vis(i)
+		if absf(v - _water_drawn[i]) < WATER_DRAW_TOL_M:
+			continue
+		var x := i % water.w
+		var z := i / water.w
+		for d in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nx: int = x + d.x
+			var nz: int = z + d.y
+			if nx >= 0 and nz >= 0 and nx < water.w and nz < water.d:
+				_water_dirty_tiles[Vector2i(nx / WATER_TILE, nz / WATER_TILE)] = true
+
+
+func _mark_water_column(x: int, z: int) -> void:
+	for d in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var nx: int = x + d.x
+		var nz: int = z + d.y
+		if nx >= 0 and nz >= 0 and nx < water.w and nz < water.d:
+			_water_dirty_tiles[Vector2i(nx / WATER_TILE, nz / WATER_TILE)] = true
+
+
+func _water_pending() -> bool:
+	return _water_dirty or not _water_dirty_tiles.is_empty()
+
+
+func _build_water_tile(k: Vector2i) -> void:
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
 	var cs := data.cell_size
 	var min_d := float(cfg.get("water", {}).get("min_depth_m", 0.001))
 	var col := Color(MaterialVisuals.color(sim.materials, "water"), 0.62)
-	for z in water.d:
-		for x in water.w:
+	for z in range(k.y * WATER_TILE, mini((k.y + 1) * WATER_TILE, water.d)):
+		for x in range(k.x * WATER_TILE, mini((k.x + 1) * WATER_TILE, water.w)):
 			var i := x + water.w * z
+			_water_drawn[i] = _water_vis(i)
 			if water.depth_m(i) < min_d:
 				continue
 			var top := water.level_m(i)
@@ -491,16 +573,33 @@ func _redraw_water() -> void:
 				var q3 := Vector3(p0.x, top, p0.z)
 				verts.append_array([q0, q3, q2, q0, q2, q1])
 				cols.append_array([col, col, col, col, col, col])
+	var mi: MeshInstance3D = _water_tiles.get(k, null)
 	if verts.is_empty():
-		_water_mesh.mesh = null
+		if mi != null:
+			mi.mesh = null
 		return
+	if mi == null:
+		mi = MeshInstance3D.new()
+		mi.name = "Wasser_%d_%d" % [k.x, k.y]
+		_water_mesh.add_child(mi)
+		_water_tiles[k] = mi
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_COLOR] = cols
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_water_mesh.mesh = m
+	mi.mesh = m
+
+
+## Anzahl der Wasserdreiecke (Tests, Messung).
+func water_triangles() -> int:
+	var tri := 0
+	for k in _water_tiles:
+		var mi: MeshInstance3D = _water_tiles[k]
+		if mi.mesh != null:
+			tri += (mi.mesh as ArrayMesh).surface_get_array_len(0) / 3
+	return tri
 
 
 # ── Alpha 1.2 (AP3b): Darstellungs-Chunks im Sichtbereich, Netze im Hintergrund ───────────

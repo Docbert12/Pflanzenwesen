@@ -55,9 +55,14 @@ func tick(dt: float, _zone: int) -> void:
 		stats["skipped"] += target - done - MAX_STEPS_PER_TICK
 		done = target - MAX_STEPS_PER_TICK
 	var moved := 0.0
+	var draw := w.is_inside_tree()   # AP11: Wassernetz nur in Kacheln mit sichtbarer Änderung neu (nur mit Darstellung)
 	while done < target:
 		done += 1
+		var pre: Array = wa.active.keys() if draw else []
 		moved += wa.step(tick_s)
+		if draw:
+			w.water_changed_cols(pre)
+			w.water_changed_cols(wa.active.keys())
 		stats["steps"] += 1
 		stats["max_active"] = maxi(int(stats["max_active"]), wa.last_active)
 		if not wa.last_crossed.is_empty() and ctx.nav != null:
@@ -65,7 +70,6 @@ func tick(dt: float, _zone: int) -> void:
 			stats["nav_updates"] += wa.last_crossed.size()
 	if moved > 1e-9:
 		stats["moved_m3"] += moved
-		w.water_changed()
 
 
 ## Tiefengrenzen der Navigation: Körpergrößenklassen und Grenze der feinen Suche.

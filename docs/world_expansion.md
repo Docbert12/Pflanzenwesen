@@ -257,3 +257,33 @@ Entscheidung E18 (`docs/plan_alpha_1_2.md`).
 - **Bildschirmfotos** (`tools/capture_large_world.gd`, xvfb, Software-Rendering llvmpipe): nah genaue Voxel, dahinter die Fernsicht bis zum Kartenrand; nach einem Sprung über die Karte lädt die neue Gegend, die alte wird wieder Fernsicht. Bildzeiten mit Software-Rendering (≈ 300–400 ms) sind **nicht** aussagekräftig – Grafikkarte: Test beim Nutzer (AP11, Ü1).
 - **Kamera auf gestreamten Welten:** Sichtweite der Kamera = Fernsicht + 60 m (252 m), Zoom bis 120 m, Tiefendunst von 86 bis 212 m. „Lichtung“ unverändert (200 m, Zoom bis 60 m, kein Dunst).
 - **Offen für AP11:** Das Wassernetz zeichnet weiter alle Spalten der Karte neu, sobald sich Wasser bewegt (höchstens alle 0,2 s) – messen und ggf. auf den Sichtbereich beschränken.
+
+## 20. Alpha 1.2 – Messszene, Blockgrößenvergleich, Obergrenze (AP11, 04.12.2026)
+Entscheidungen E19 (Blockgröße) und E20 (Wassernetz) in `docs/plan_alpha_1_2.md`.
+
+**Messszene „Leistungsprobe“ (M12, W17, A7)** – Startbildschirm → „Leistungsprobe (Messszene)“. Je Profil ein neues Spiel in der echten Spielszene, dann feste Kamerafahrt: Start 15 s (am Lebensbaum), Flug 40 s (Acht über die Karte, lädt und entlädt Chunk-Spalten), Übersicht 12 s (weit herausgezoomt), nach 3 s Aufwärmen; Bildsynchronisation während der Messung aus. Profile: Lichtung, Weite Landschaft 0,50 m, Weite Landschaft 0,25 m (experimentell), Tal 256 m, experimentell 512 m; Messreihen „Standardmessung“ (die ersten vier), „Blockgrößenvergleich“, „Nur Standardkarte“, „Große Messvorlagen“. Bericht `user://benchmark_report.txt`: Hardware (Prozessor, Grafikkarte, Treiber-API), Weltgröße, Sichtweite (genau 48 m, Fernsicht 192 m), je Phase **Grafik** (Bildzeit Ø/Median/95/99 %/längstes, Grafikkarte, Zeichnen auf dem Prozessor, Hauptthread, Zeichenaufrufe, Dreiecke, Videospeicher) und **Simulation** (Takt Ø, Spitze, teuerste Module) getrennt, dazu Darstellungs-Chunks, geladene Chunk-Spalten, Netz- und Kollisionsaufträge (Dauer im Hintergrund, längste Übergabe), Spalten geladen/entladen; am Ende die Vergleichstabelle 0,50/0,25 m. Speichern ist in der Messszene aus.
+
+**Arbeitsumgebung (headless, 2 Kerne, keine Grafikkarte)** – `tools/measure_block_size.gd` (je 30 s Simulation, 50 Wesen, Startwert der Vorlage). Bildzeiten fehlen hier bewusst; Netz und Kollision sind die Kosten im Hauptthread bzw. im Hintergrund ohne Grafikkarte.
+
+| Größe | Weite Landschaft 0,50 m | Weite Landschaft 0,25 m | Faktor | Tal 256 m (0,50 m) | 512 m (0,50 m) |
+|---|---|---|---|---|---|
+| Zellen | 288 × 96 × 288 = 8,0 Mio. | 576 × 192 × 576 = 63,7 Mio. | 8,0× | 512 × 96 × 512 = 25,2 Mio. | 1024 × 96 × 1024 = 100,7 Mio. |
+| neues Spiel | 5,9 s | 28,5 s | 4,9× | 11,6 s | 34,9 s |
+| Zellspeicher (Pool + Index + Profil) | 1,7 MB | 6,9 MB | 4,2× | 2,8 MB | 7,6 MB |
+| Prozess nach neuem Spiel | +158 MB | +280 MB | 1,8× | +403 MB | +1.416 MB |
+| Darstellungs-Chunks im Sichtbereich (48 m) | 336 | 2.940 | 8,8× | 405 | 423 |
+| Netz + Kollision Sichtbereich am Stück (Hauptthread) | 1,8 s (Ø 5,3 ms je Chunk) | 14,8 s (Ø 5,0 ms) | 8,4× | 2,2 s | 2,3 s |
+| Netzauftrag im Hintergrund Ø / längste Übergabe | 6,8 / 1,4 ms | 8,2 / 1,8 ms | 1,2× | 6,5 / 5,3 ms | 6,5 / 1,2 ms |
+| Wasser je Schritt (0,1 s) | 3,6 ms | 11,0 ms | 3,1× | 10,7 ms | 45,9 ms |
+| Wassernetz vollständig neu zeichnen | 30 ms | – | – | – | 515 ms |
+| Wegsuche ≤ 40 m Ø / längste | 60 / 362 ms | 200 / 1.571 ms | 3,3× | 60 / 256 ms | 51 / 568 ms |
+| Takt 50 Wesen Ø / 99 % / längster | 5,9 / 23 / 88 ms | 8,5 / 35 / 40 ms | 1,4× | 15,2 / 54 / 415 ms | 58 / 253 / 286 ms |
+| teuerstes Modul | Wasser Ø 1,6 ms | Wasser Ø 4,0 ms | | Wasser Ø 5,8 ms | Wasser Ø 27 ms |
+| Wesen > 2 m bewegt (30 s) | 27 | 32 | | 29 | 30 |
+| Spielstand | 1,9 MB | 4,6 MB | 2,4× | 3,9 MB | 12,8 MB |
+
+**Blockgröße (M5, W4, E19):** Das Profil 0,25 m funktioniert – gleiche physische Karte, Gelände in Metern gleich (Prüfung `_t19`), 50 Wesen leben und bewegen sich, Bilanz ohne Befund. **Tragfähig ist es hier nicht:** Der Engpass ist die Darstellung – 8,8-mal so viele Darstellungs-Chunks im Sichtbereich, Netzbau in GDScript (Ø 5 ms je Chunk), mit dem Budget von 2 Übergaben je Bild dauert es mindestens 1.470 Bilder, bis der Sichtbereich steht; dazu das neue Spiel (28,5 s), Wasser (3,1×), Wegsuche (3,3×, längste 1,6 s) und der Takt über dem Ziel von 8 ms. **0,50 m bleibt Standard, 0,25 m ist experimentell** (nur Messvariante, nicht im Dialog). Wird 0,25 m gebraucht (Bau in 1.4), sind die Kandidaten: gröbere Darstellungs-Chunks für das feine Profil, Netzbau nativ (GDExtension, erst nach Messung beim Nutzer, Weltarchitektur §5), Wasser und Navigation auf einem gröberen Raster. Bildzeiten misst der Nutzer; danach wird E19 überprüft.
+
+**Obergrenze für 1.17 (M4):** Heute tragfähig ist die **Standardkarte 144 m** (Takt Ø 5,9 ms). **256 m** liegt über dem Ziel (Ø 15 ms), Ursache ist fast nur das Wasser (alle wasserführenden Spalten bleiben durch feine Ausgleichsflüsse aktiv). **512 m** ist ohne Umbau nicht tragfähig: Wasser 27 ms je Takt, neues Spiel 35 s, +1,4 GB (Felder für Wasser und Navigation über alle Spalten). Für Weltkarte und Regionen (1.17) heißt das: Regionen bis etwa 256 m mit Wasser-Ruheschwelle bzw. Wasser in Zone C seltener; größere Flächen nur als mehrere Regionen.
+
+**Wassernetz (E20):** Vorher wurde die ganze Wasseroberfläche alle 0,2 s neu gezeichnet, solange sich irgendwo Wasser bewegte (Standardkarte 30 ms, 512 m 515 ms – sichtbares Ruckeln). Jetzt Kacheln zu 32 × 32 Spalten; neu nur Kacheln mit sichtbar geänderten Spalten (≥ 5 mm). Spielszene „Weite Landschaft“ (headless): in den ersten 25 s Ø 21 Kacheln je Neuzeichnen, von 25 bis 65 s Ø 9 Kacheln, zuletzt 5 ms; die Wassermengen und der Simulationspfad sind unverändert.

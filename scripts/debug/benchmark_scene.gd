@@ -242,7 +242,7 @@ func _finish_phase() -> Dictionary:
 func _finish_profile() -> void:
 	done = true
 	var ta := lw.life.ctx.terrain
-	var ms := lw.world.data.memory_stats()
+	var ms := ta.memory_stats()
 	var r := {"profile": profile_id, "title": profile.get("title", profile_id), "map": lw.life.map.id, "cell": ta.cell_size(), "world": WorldInfo.player_text(lw.life),
 		"new_game_ms": new_game_ms, "phases": phase_res, "creatures": lw.life.ctx.creatures.size(), "alive": int(lw.life.population_summary()["alive"]),
 		"audit": lw.life.audit().size(), "mem_static_mb": Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,

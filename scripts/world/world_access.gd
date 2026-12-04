@@ -130,6 +130,11 @@ func water_level_cells() -> int:
 	return int(pl["wl"]) if pl.has("wl") else int(world.cfg.get("water_level_cells", 0))
 
 
+## Alpha 1.2 (AP11): Speicher des Zellspeichers (Messszene): Pool, Index, Profil in Byte, Speicher-Chunks je Zustand.
+func memory_stats() -> Dictionary:
+	return world.data.memory_stats()
+
+
 ## Darstellung und Streaming als Kennzahlen (Anzeige W16): Chunk-Spalten gesamt/geladen, Darstellungs-Chunks,
 ## offene Netzaufträge, Fernsicht (Kacheln gesamt/sichtbar), Sichtbereich der Darstellung in m (0 = ganz dargestellt).
 func view_stats() -> Dictionary:

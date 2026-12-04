@@ -149,6 +149,12 @@ func measure(base: MapTemplate, cell: float, size_m: float, secs: float) -> Dict
 	var t_w := (Time.get_ticks_usec() - t0) / 1000.0 / 50.0
 	out.append("  Wasser: Ø %.2f ms je Schritt (%d Spalten, %.1f m³)" % [t_w, data.size.x * data.size.z, world.water.total()])
 	vals["Wasser je Schritt ms"] = t_w
+	t0 = Time.get_ticks_usec()
+	world._water_dirty = true
+	world._redraw_water()
+	var t_wr := (Time.get_ticks_usec() - t0) / 1000.0
+	out.append("  Wassernetz neu zeichnen (Spielszene, höchstens alle 0,2 s, solange sich Wasser bewegt): %.1f ms" % t_wr)
+	vals["Wassernetz zeichnen ms"] = t_wr
 	# Wegsuche: Paare im Umkreis von 40 m um den Lebensbaum
 	var nav := life.ctx.nav
 	var rng := RandomNumberGenerator.new()

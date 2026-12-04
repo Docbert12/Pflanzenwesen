@@ -20,6 +20,17 @@ Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.20
 - Bedienung mit Maus und Tastatur von Hand. Die Szenentests rufen dieselben Funktionen auf, die auch die Knöpfe auslösen.
 - **echtes Ollama** (nicht erreichbar, kein Modell, keine GPU).
 
+## Leistungsprobe Alpha 1.2 (AP11, 04.12.2026 – Zwischenstand, Gesamtergebnis folgt bei der Lieferung)
+- **Arbeitsumgebung (headless, 2 Kerne, keine Grafikkarte)** – `tools/measure_block_size.gd`, 50 Wesen, je 30 s: Standardkarte 144 m bei 0,50 m Takt Ø 5,9 ms (99 % 23 ms), neues Spiel 5,9 s; dieselbe Karte bei 0,25 m Takt Ø 8,5 ms, neues Spiel 28,5 s, 2.940 statt 336 Darstellungs-Chunks im Sichtbereich; Tal 256 m Takt Ø 15,2 ms; experimentell 512 m Takt Ø 58 ms. Tabelle und Entscheidung: `docs/world_expansion.md` Abschnitt 20, Plan E19.
+- **Bildzeiten auf Grafikkarte: nicht verifiziert – Test beim Nutzer.** Startbildschirm → „Leistungsprobe (Messszene)“ → „Standardmessung“ auf GTX 1660 Ti und RTX 3080; Bericht `benchmark_report.txt` (Windows: `%APPDATA%\Godot\app_userdata\Pflanzenwesen\`). Ergebnisse hier eintragen:
+
+| PC | Profil | Bildzeit Ø / 99 % (Flug) | Grafikkarte Ø | Simulation Ø je Takt | Datum |
+|---|---|---|---|---|---|
+| GTX 1660 Ti | Weite Landschaft 0,50 m | ausstehend | | | |
+| GTX 1660 Ti | Weite Landschaft 0,25 m | ausstehend | | | |
+| RTX 3080 | Weite Landschaft 0,50 m | ausstehend | | | |
+| RTX 3080 | Weite Landschaft 0,25 m | ausstehend | | | |
+
 ## Gesamtergebnis (Alpha 1.1 – Fundament, 28.11.2026)
 | Lauf | Godot 4.7.2 | Godot 4.5 |
 |---|---|---|
