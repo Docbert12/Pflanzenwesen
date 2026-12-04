@@ -23,7 +23,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates, _t13_save_streamed, _t14_navigation]:
+	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates, _t13_save_streamed, _t14_navigation, _t15_water_module]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Welt-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1486,3 +1486,115 @@ func _t14_navigation() -> void:
 	var after := sn.find_path(s0, s1)
 	_check("M7 Nach der Änderung wieder ein gültiger Weg (betroffene Cluster bei Bedarf neu gebaut)", after["ok"] and sn.check_path(s0, after["path"]) == "")
 	notes.append("AP6 Standardkarte (122,154) → (216,9): fein %s, hierarchisch kalt %.0f ms, warm %.0f ms, %d Schritte, Verhältnis zum Optimum %.3f" % [str(flat["code"]), ms_cold, ms_warm, (hwarm["path"] as Array).size(), sratio])
+
+
+# ── AP7: Wasser als Modul (Ü2) ────────────────────
+
+func _t15_water_module() -> void:
+	# (1) Modul im Simulationspfad, Lichtung: See in Ruhe, nichts aktiv, Gesamtmenge unverändert
+	var lich := _env()
+	lich.new_game(12345)
+	var lw := lich.world
+	var wm := lich.modules.get_module("world.water") as WaterModule
+	var t0 := lw.water.total()
+	_run(lich, 1.0)
+	_check("Ü2 Wasser ist ein Modul im Simulationspfad (world.water nach ecology.food); VoxelWorld rechnet es nicht mehr selbst",
+		wm != null and lich.modules.ids()[-1] == "world.water" and lw.water_sim_driven and lw.water.steps == 10 and int(wm.stats["steps"]) == 10,
+		"Schritte %d nach 1 s" % lw.water.steps)
+	_check("E3 Lichtung: See bleibt in Ruhe (keine aktive Spalte, Gesamtmenge exakt gleich)", lw.water.active.is_empty() and lw.water.total() == t0 and lw.water.last_pairs == 0,
+		"%.4f m³, aktiv %d" % [lw.water.total(), lw.water.active.size()])
+	var st0 := lw.water.steps
+	lw._physics_process(0.5)
+	_check("Ü2 Kein doppelter Takt: _physics_process der Welt rechnet kein Wasser, wenn das Modul es tut", lw.water.steps == st0)
+	var mx: Dictionary = lich.modules.metrics_all().get("world.water", {})
+	_check("Ü2 Messwerte und Prüfung des Moduls (aktive Spalten, Menge; keine Befunde)", mx.has("aktive_spalten") and mx.has("wasser_m3") and int(mx["spalten"]) == 4096 and wm.audit().is_empty(), str(mx))
+	# (2) Navigation erfährt, wenn Wasser eine Tiefengrenze kreuzt (Hinweis aus AP6)
+	var nav := lich.ctx.nav
+	var col := Vector2i(-1, -1)
+	for z in range(8, nav.d - 8):
+		for x in range(8, nav.w - 8):
+			var ok := true
+			for dz in range(-2, 3):
+				for dx in range(-2, 3):
+					var j := (x + dx) + nav.w * (z + dz)
+					if lw.water.amount[j] > 0.0 or nav.ground[j] != nav.ground[x + nav.w * z] or not nav.is_walkable(Vector2i(x + dx, z + dz)):
+						ok = false
+			if ok:
+				col = Vector2i(x, z)
+				break
+		if col.x >= 0:
+			break
+	var ci := col.x + nav.w * col.y
+	var nu0 := int(wm.stats["nav_updates"])
+	if col.x >= 0:
+		lw.water.amount[ci] = 0.6 * lw.water.area
+		lw.water.activate(ci)
+	var walk_before := nav.is_walkable(col)
+	_run(lich, 2.0)
+	_check("Ü2 Ausgegossenes Wasser (0,6 m) verläuft im Simulationspfad; Tiefengrenzen werden der Navigation gemeldet",
+		col.x >= 0 and not walk_before and lw.water.depth_m(ci) < 0.25 and nav.is_walkable(col) and int(wm.stats["nav_updates"]) > nu0 and absf(lw.water.total() - t0 - 0.6 * lw.water.area) < 1e-9,
+		"Spalte %s, Tiefe jetzt %.3f m, Meldungen %d" % [str(col), lw.water.depth_m(ci) if col.x >= 0 else -1.0, int(wm.stats["nav_updates"]) - nu0])
+	# (3) Weltvorschau ohne LifeSimulation rechnet Wasser weiter selbst
+	var pv := VoxelWorld.new()
+	sc.nodes.append(pv)
+	var pv_ok := pv.setup(lich.sim, lich.world_cfg, db.config("voxel_palette"))
+	if pv_ok:
+		pv.generate(12345)
+		pv.water.amount[ci] += 0.6 * pv.water.area
+		pv.water.activate(ci)
+		var s0 := pv.water.steps
+		pv._physics_process(0.35)
+		pv_ok = not pv.water_sim_driven and pv.water.steps == s0 + 3
+	_check("Ü2 Weltvorschau (ohne Lebenssimulation) rechnet das Wasser weiter in _physics_process", pv_ok)
+	# (4) Standardkarte: aktive Spalten bitgleich zur Rechnung über alle Spalten, deutlich weniger Paare
+	var life := _env()
+	var r := life.new_game(777, "weite_landschaft")
+	if not r.get("ok", false):
+		_check("Ü2 Standardkarte startet", false, str(r.get("message", "")))
+		return
+	var w := life.world
+	var ref := WaterSystem.new()
+	ref.setup(w.data, w.palette, w.water.amount, w.water.flow_rate)
+	var probe := WaterSystem.new()
+	probe.setup(w.data, w.palette, w.water.amount, w.water.flow_rate)
+	var same := true
+	var pairs := 0
+	var ta := 0
+	var tb := 0
+	for i in 60:
+		var c0 := Time.get_ticks_usec()
+		var ma := probe.step(0.1)
+		ta += Time.get_ticks_usec() - c0
+		pairs += probe.last_pairs
+		c0 = Time.get_ticks_usec()
+		var mb := ref.step_all(0.1)
+		tb += Time.get_ticks_usec() - c0
+		if ma != mb or probe.amount != ref.amount:
+			same = false
+			break
+	var all_pairs := 60 * (2 * ref.w * ref.d - ref.w - ref.d)
+	_check("Ü2 Aktive Spalten: 60 Schritte bitgleich zur Rechnung über alle Spalten, höchstens 1/4 der Paare", same and pairs * 4 <= all_pairs,
+		"%d von %d Paaren; Ø %.2f ms statt %.2f ms je Schritt" % [pairs, all_pairs, ta / 60000.0, tb / 60000.0])
+	notes.append("AP7 Wasser Standardkarte (82.944 Spalten): aktive Spalten Ø %.2f ms je Schritt, alle Spalten Ø %.2f ms (60 Schritte)" % [ta / 60000.0, tb / 60000.0])
+	# (5) Bäche und Seen aus dem Generator: Wasser bewegt sich im Simulationspfad, Menge bleibt erhalten
+	var wt0 := w.water.total()
+	_run(life, 3.0)
+	var wmod := life.modules.get_module("world.water") as WaterModule
+	_check("Ü2 Standardkarte: Wasser fließt im Simulationspfad (Tests sehen Wasser), Erhaltung rel. < 1e-12",
+		w.water.steps == 30 and float(wmod.stats["moved_m3"]) > 0.0 and absf(w.water.total() - wt0) / wt0 < 1e-12,
+		"bewegt %.3f m³ in 3 s, aktiv %d" % [float(wmod.stats["moved_m3"]), w.water.active.size()])
+	# (6) Speichern/Laden: Schrittzahl folgt der Simulationszeit → Fortsetzung gleich dem ununterbrochenen Lauf
+	_run(life, 0.05)   # Zeit absichtlich zwischen zwei Wasserschritten
+	var doc: Dictionary = _n(SaveManager.document(life))
+	_run(life, 2.0)
+	var life2 := _env()
+	var lr := SaveManager.apply(life2, doc)
+	if not lr.get("ok", false):
+		_check("Ü2 Spielstand der Standardkarte lädt", false, str(lr.get("message", "")))
+		return
+	_run(life2, 2.0)
+	var w2 := life2.world
+	_check("Ü2/A4 Laden mitten zwischen Wasserschritten: nach 2 s weiter dieselben Wassermengen wie ohne Unterbrechung (bitgleich)",
+		w2.water.amount == w.water.amount and absf(life2.ctx.now() - life.ctx.now()) < 1e-9,
+		"%.6f / %.6f m³" % [w2.water.total(), w.water.total()])
+

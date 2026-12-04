@@ -42,6 +42,10 @@ var _water_dirty := true
 var _water_accum := 0.0
 var _water_tick := 0.1
 var _water_redraw_accum := 0.0
+## Alpha 1.2 (AP7): true, sobald eine LifeSimulation das Wasser über WaterModule im Simulationspfad
+## rechnet. Dann rechnet _physics_process es nicht mehr (sonst doppelt). Die Weltvorschau (ohne
+## LifeSimulation) rechnet es weiter selbst.
+var water_sim_driven := false
 var _fragment_root: Node3D
 
 
@@ -84,6 +88,11 @@ func apply_map_cfg(p_cfg: Dictionary) -> void:
 func mark_all_dirty() -> void:
 	for k in chunks:
 		dirty[k] = true
+
+
+## Wasser hat sich bewegt (WaterModule): Oberfläche beim nächsten Bild neu zeichnen.
+func water_changed() -> void:
+	_water_dirty = true
 
 
 ## Wasserstand aus einem Spielstand übernehmen (gleiche Spaltenzahl vorausgesetzt).
@@ -387,11 +396,12 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float = 200.0) -> Dictiona
 func _physics_process(delta: float) -> void:
 	if data == null:
 		return
-	_water_accum += delta
-	while _water_accum >= _water_tick:
-		_water_accum -= _water_tick
-		if water.step(_water_tick) > 1e-9:
-			_water_dirty = true
+	if not water_sim_driven:
+		_water_accum += delta
+		while _water_accum >= _water_tick:
+			_water_accum -= _water_tick
+			if water.step(_water_tick) > 1e-9:
+				_water_dirty = true
 	for f in fragments:
 		var b: RigidBody3D = f["body"]
 		if is_instance_valid(b) and not b.freeze and b.global_position.y < -20.0:
