@@ -196,3 +196,22 @@ Dateien: `data/maps/weite_landschaft.json`, `waldtal.json`, `seenland.json`, `hu
 - **Laden:** nur die Spalten mit Änderungen werden geladen und die Zellen gesetzt (`apply_deltas_streamed`, erst prüfen, dann schreiben).
 - **Messung** (`TestWorldLarge._t13`, Standardkarte 288 × 96 × 288 Zellen, 14 geänderte Zellen in 7 Darstellungs-Chunks, 2 davon entladen, headless, 2 Kerne, Godot 4.7.2): neues Spiel 6,0 s (AP4: ≈ 8 s), Speichern 0,10 s, Laden 6,2 s (fast nur Neuerzeugung), Datei 1.341 kB – davon ≈ 0,86 MB das Wasser aller 82.944 Spalten als float64 (`water_b64`, AP7).
 - **Folgerung:** Der Spielstand wächst mit den Änderungen, nicht mit der Kartengröße – bis auf das Wasser (AP7). Die Ladezeit bestimmt das Profil aller Spalten (≈ 4,3 s, AP11).
+
+## 15. Alpha 1.2 – Hierarchische Navigation (AP6, 04.12.2026)
+**Verfahren** (`NavigationService`, `NavClusters`, HPA*): Die Karte wird in Cluster zu 16 × 16 Spalten geteilt (eine Spalte von Speicher-Chunks). Jeder zusammenhängende Abschnitt einer Clustergrenze, über den ein Schritt möglich ist, wird zum Portal (Mitte; ab 7 Spalten Länge beide Enden), mit gerichteten Kanten nach Stufenhöhe (hinauf 1, hinab 2 Zellen). Innenkanten zwischen den Portalen eines Clusters kommen aus lokalen Dijkstra-Suchen (gleiche Schritt-, Ecken- und Kostenregeln wie die feine Suche). Grenzen und Innenkanten entstehen **bei Bedarf** und bleiben je Cluster zwischengespeichert; eine Geländeänderung verwirft nur die vier Grenzen des Clusters und die Innenkanten von höchstens fünf Clustern. Ein Weg wird abstrakt gesucht (Start und Ziel über lokale Suchen angebunden) und dann Abschnitt für Abschnitt mit lokaler A*-Suche zum Spaltenweg verfeinert. Kurze Wege (≤ 24 Spalten = 12 m) sucht weiter die feine Suche mit Knotenlimit 2.500; scheitert sie am Limit, übernimmt die hierarchische.
+**Wegkosten:** Grundschritt 1 bzw. √2 + 0,5 je Stufe + 4 je m Wassertiefe der Zielspalte (nur große Karten; „Lichtung“ unverändert ohne Wasserkosten, E3).
+**Körpergrößenklassen (vorbereitet, WA §12):** klein (1 Spalte, Kopffreiheit 1 Zelle, Wasser ≤ 0,1 m), mittel (= Wesen heute: 1 Spalte, 2 Zellen, Stufen und Wasser aus `locomotion`), groß (2 × 2 Spalten, 4 Zellen, Fußabdruck höchstens eine Stufe uneben, Wasser ≤ 0,5 m). Je Klasse ein eigener Zwischenspeicher.
+
+**Messung** (`tools/measure_navigation.gd -- --pairs=6`, Standardkarte „Weite Landschaft“, Startwert 777, 288 × 288 Spalten, Godot 4.7.2 headless, 2 Kerne):
+
+| Weg (Spalten) | Luftlinie | fein, Limit 2.500 | hierarchisch kalt | warm | Schritte | Kosten / Optimum |
+|---|---|---|---|---|---|---|
+| (122,154) → (216,9) | 86 m | Abbruch am Limit, 54 ms | 356 ms | 16 ms | 154 | 1,033 |
+| (187,33) → (132,234) | 104 m | Abbruch, 55 ms | 486 ms | 19 ms | 204 | 1,038 |
+| (77,204) → (0,4) | 107 m | Abbruch, 53 ms | 598 ms | 23 ms | 223 | 1,059 |
+| (174,73) → (21,220) | 106 m | Abbruch, 55 ms | 441 ms | 21 ms | 179 | 1,030 |
+| (175,71) → (232,286) | 111 m | Abbruch, 55 ms | 894 ms | 25 ms | 235 | 1,042 |
+| (13,242) → (236,13) | 160 m | Abbruch, 55 ms | 793 ms | 29 ms | 268 | 1,043 |
+
+Mittel: kalt 595 ms (alle Cluster entlang des Wegs werden erst gebaut), warm 22 ms. Die feine Suche ohne Limit (Optimum) braucht 209–661 ms und 5.400–17.900 Knoten. Alle Wege sind Schritt für Schritt gültig (`check_path`), höchstens 6 % länger als das Optimum. Vor AP6 fand **kein** Wesen einen Weg über mehr als etwa 25 m (Knotenlimit).
+**Grenzen:** Der erste weite Weg durch unbekannte Cluster kostet einige 100 ms im Takt (Kandidat für AP9/AP11: Cluster im Hintergrund oder über mehrere Takte bauen). Diagonale Schritte über Clusterecken sind keine Portale (Wege dadurch etwas länger). Wasser meldet Änderungen noch nicht (`on_water_changed` für AP7); veraltete Zwischenspeicher werden bei der Verfeinerung erkannt und einmal neu gesucht. Körpergrößenklassen „klein“ und „groß“ benutzt noch kein Wesen.
