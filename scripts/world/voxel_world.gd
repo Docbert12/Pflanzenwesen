@@ -136,7 +136,9 @@ func generate(p_seed: int) -> void:
 	flush_rebuilds()
 	_water_dirty = true
 	_redraw_water()
-	sim.event_log.add("world_generated", [], {"seed": world_seed, "size": [data.size.x, data.size.y, data.size.z], "cell_m": data.cell_size, "hash": data.hash_sha256().substr(0, 12)})
+	# gestreamte Welten (AP5): Prüfsumme des Säulenprofils statt aller Zellen (beschreibt das Grundgelände zellgenau)
+	var gh := data.profile_hash() if streamer != null else data.hash_sha256()
+	sim.event_log.add("world_generated", [], {"seed": world_seed, "size": [data.size.x, data.size.y, data.size.z], "cell_m": data.cell_size, "hash": gh.substr(0, 12)})
 
 
 ## Interessenpunkte für das Streaming: Kamera (mit Blickrichtung, nur in der Spielszene) und Akteure.

@@ -129,8 +129,14 @@ func build_world(world_seed: int, map_id: String = "", template: MapTemplate = n
 	world.apply_map_cfg(mcfg)
 	ctx.rng_streams.reset(world_seed)
 	world.generate(world_seed)
-	base_cells = world.data.to_dense()
-	base_hash = world.data.hash_sha256()
+	if world.streamer != null:
+		# AP5: gestreamte Welt – keine dichte Kopie; der Spielstand vergleicht je Speicher-Chunk mit der
+		# Generatorausgabe, das Grundgelände wird über das Säulenprofil geprüft (RegionStore).
+		base_cells = PackedByteArray()
+		base_hash = world.data.profile_hash()
+	else:
+		base_cells = world.data.to_dense()
+		base_hash = world.data.hash_sha256()
 	for c in objects_root.get_children():
 		c.queue_free()
 	var r := WorldObjects.spawn(objects_root, sim, db, world, world.cfg, extra_food_spots(world_seed))

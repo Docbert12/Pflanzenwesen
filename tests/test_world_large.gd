@@ -23,7 +23,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates]:
+	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates, _t13_save_streamed]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Welt-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -688,7 +688,19 @@ func _t09_stream_world() -> void:
 	var h_before := w.data.hash_sha256()
 	w.streamer.unload_column(far.x >> 4, far.z >> 4)
 	var reg := RegionStore.save(life)
-	_check("A3/A4-Vorstufe Speichern lädt zurückgelegte Änderungen: Region zellgenau (1 geänderte Zelle)", int(reg["changed_cells"]) == 1 and str(reg["current_hash"]) == h_before and w.data.stashed_count() == 0, "%d Zellen" % int(reg["changed_cells"]))
+	# AP5: Speichern lädt zurückgelegte Chunks nicht mehr, sondern liest sie kompakt. Zellgenau heißt: Generator +
+	# gespeicherte Änderungen ergeben genau die Welt vor dem Entladen (Prüfsumme über alle Zellen).
+	var stash_after := w.data.stashed_count()
+	var ref: Dictionary = LandscapeGenerator.generate(t.world_cfg(life.world_cfg), w.palette, 2024)
+	var rd: VoxelData = ref["data"]
+	var cs_a: Array = reg["chunk_size"]
+	var ar := RegionStore.apply_deltas(rd.to_dense(), reg["chunks"], rd.size, Vector3i(int(cs_a[0]), int(cs_a[1]), int(cs_a[2])))
+	var h_rec := ""
+	if ar["ok"]:
+		rd.from_dense(ar["cells"])
+		h_rec = rd.hash_sha256()
+	_check("A3/A4-Vorstufe Speichern erfasst zurückgelegte Änderungen ohne Laden: Region zellgenau (1 geänderte Zelle, Generator + Änderungen = Welt vor dem Entladen)",
+		int(reg["changed_cells"]) == 1 and h_rec == h_before and stash_after == 1 and not w.data.is_column_loaded(far.x >> 4, far.z >> 4), "%d Zellen, zurückgelegt %d" % [int(reg["changed_cells"]), stash_after])
 	_run(life, 3.0)
 	var alive := 0
 	for c in life.ctx.creatures:
@@ -1169,3 +1181,135 @@ func _t12_map_templates() -> void:
 			alive += 1
 	_check("M3 Simulation auf der Standardkarte läuft (3 s, alle 50 Wesen am Leben)", alive == 50, "%d leben" % alive)
 	notes.append("AP4 Neues Spiel „Weite Landschaft“ (headless, Arbeitsumgebung): %d ms; %s" % [load_ms, str(w.data.memory_stats())])
+
+
+# ── AP5: Spielstand – nur geänderte Chunks (M11, A4, W15, Ü3) ───────────
+
+func _alive(life: LifeSimulation) -> int:
+	var n := 0
+	for c in life.ctx.creatures:
+		var cr: Creature = life.ctx.creatures[c]
+		if cr.alive:
+			n += 1
+	return n
+
+
+func _t13_save_streamed() -> void:
+	var life := _env()
+	var t0 := Time.get_ticks_usec()
+	var r := life.new_game(777, "weite_landschaft")
+	var ms_new := float(Time.get_ticks_usec() - t0) / 1000.0
+	var w := life.world
+	_check("M11 Gestreamte Standardwelt hält keine dichte Kopie des Grundgeländes; Prüfsumme über das Säulenprofil",
+		r.get("ok", false) and w.streamer != null and life.base_cells.is_empty() and life.base_hash == w.data.profile_hash() and life.base_hash.length() == 64,
+		"neues Spiel %.0f ms, %s" % [ms_new, str(r.get("message", ""))])
+	if not r.get("ok", false) or w.streamer == null:
+		return
+	var ter := life.ctx.terrain
+	var stone := ter.type_id("stone")
+	var tc: Vector3i = w.generated["tree_cell"]
+	# Änderungen: nahe am Start (geladen), beidseits von Chunkgrenzen (x 31/32, z 15/16), in zwei fernen Ecken
+	# (danach entladen = zurückgelegt), dazu eine Zelle, die geändert und wieder zurückgesetzt wird.
+	var expect := {}   # Vector3i -> Typ nach allen Änderungen
+	var orig := {}     # Vector3i -> Typ vom Generator
+	var spots := [Vector2i(tc.x + 9, tc.z + 4), Vector2i(31, 15), Vector2i(32, 16), Vector2i(31, 16), Vector2i(32, 15), Vector2i(280, 282), Vector2i(283, 6)]
+	var all_ok := true
+	for sp in spots:
+		var v: Vector2i = sp
+		var h := ter.surface_height(v.x, v.y)
+		for dy in 2:   # zwei Blöcke übereinander
+			var c := Vector3i(v.x, h + dy, v.y)
+			orig[c] = ter.type_at(c)
+			var res := ter.set_material(c, stone, "Test AP5")
+			all_ok = all_ok and res.get("ok", false)
+			expect[c] = stone
+	var rc := Vector3i(150, ter.surface_height(150, 150), 150)
+	orig[rc] = ter.type_at(rc)
+	ter.set_material(rc, stone, "Test AP5")
+	ter.set_material(rc, int(orig[rc]), "Test AP5 zurück")
+	expect[rc] = int(orig[rc])
+	var n_changed := 0
+	var keys_exp := {}
+	for c in expect:
+		var cc: Vector3i = c
+		if int(expect[cc]) != int(orig[cc]):
+			n_changed += 1
+			keys_exp[RegionStore.chunk_key(Vector3i(cc.x / w.chunk_dims.x, cc.y / w.chunk_dims.y, cc.z / w.chunk_dims.z))] = true
+	var far_cols := [Vector2i(280 >> 4, 282 >> 4), Vector2i(283 >> 4, 6 >> 4)]
+	for fc in far_cols:
+		var f: Vector2i = fc
+		w.streamer.unload_column(f.x, f.y)
+	var stash_before := w.data.stashed_count()
+	var loaded_before := w.streamer.loaded_columns()
+	var h_world := ""
+	var path := "user://saves/test_ap5_streamed.json"
+	_remove_with_backups(path)
+	t0 = Time.get_ticks_usec()
+	var sr := SaveManager.save(life, path)
+	var ms_save := float(Time.get_ticks_usec() - t0) / 1000.0
+	var rf := SaveManager.read_file(path)
+	var reg: Dictionary = rf.get("payload", {}).get("regions", {}).get("main", {}) if rf.get("ok", false) else {}
+	var fsize := 0
+	if FileAccess.file_exists(path):
+		var fa := FileAccess.open(path, FileAccess.READ)
+		fsize = fa.get_length()
+		fa.close()
+	var reg_keys: Dictionary = reg.get("chunks", {})
+	var same_keys := reg_keys.size() == keys_exp.size()
+	for k in keys_exp:
+		same_keys = same_keys and reg_keys.has(k)
+	_check("M11/A4 Spielstand enthält nur die geänderten Chunks (%d Zellen in %d Darstellungs-Chunks, zurückgesetzte Zelle nicht dabei)" % [n_changed, keys_exp.size()],
+		all_ok and sr.get("ok", false) and rf.get("ok", false) and int(reg.get("changed_cells", -1)) == n_changed and same_keys and str(reg.get("hash_mode", "")) == RegionStore.HASH_STREAMED,
+		"gespeichert %s Zellen, Chunks %s; Datei %d kB, Speichern %.0f ms" % [str(reg.get("changed_cells", "?")), str(reg_keys.keys()), fsize / 1024, ms_save])
+	_check("M11 Speichern lädt nichts nach: zurückgelegte Spalten bleiben entladen, keine dichte Kopie",
+		w.data.stashed_count() == stash_before and stash_before >= 2 and w.streamer.loaded_columns() == loaded_before
+		and not w.data.is_column_loaded(int(far_cols[0].x), int(far_cols[0].y)), "zurückgelegt %d, geladen %d" % [stash_before, loaded_before])
+	# Laden in eine frische Welt
+	var life2 := _env()
+	t0 = Time.get_ticks_usec()
+	var lr := SaveManager.load_into(life2, path)
+	var ms_load := float(Time.get_ticks_usec() - t0) / 1000.0
+	var cells_ok: bool = lr.get("ok", false)
+	var bad := ""
+	if cells_ok:
+		for c in expect:
+			var cc: Vector3i = c
+			if life2.world.data.get_cell(cc.x, cc.y, cc.z) != int(expect[cc]):
+				cells_ok = false
+				bad = str(cc)
+				break
+	_check("A4 Laden stellt jede geänderte Zelle wieder her (Standardkarte, auch zurückgelegte und an Chunkgrenzen)", cells_ok, str(lr.get("message", "")) + " " + bad)
+	if not lr.get("ok", false):
+		return
+	w.streamer.load_stashed()
+	h_world = w.data.hash_sha256()
+	var h_loaded := life2.world.data.hash_sha256()
+	_check("A4 Gelände nach dem Laden = Gelände vor dem Speichern (Prüfsumme über alle Zellen)", h_world == h_loaded and h_world != "", h_world.substr(0, 16) + " / " + h_loaded.substr(0, 16))
+	var reg2: Dictionary = _n(RegionStore.save(life2))
+	_check("A4 Erneutes Speichern nach dem Laden liefert dieselben Änderungen und Prüfsummen",
+		JSON.stringify(reg2.get("chunks", {}), "", true) == JSON.stringify(_n(reg_keys), "", true) and str(reg2["current_hash"]) == str(reg["current_hash"]) and str(reg2["base_hash"]) == str(reg["base_hash"]))
+	_run(life2, 1.0)
+	_check("A4 Geladene Standardwelt läuft weiter (1 s, 50 Wesen leben)", _alive(life2) == 50, "%d leben" % _alive(life2))
+	# Alte Welten bleiben in ihrer Größe, keine automatische Skalierung (W15)
+	var doc: Dictionary = rf["payload"].duplicate(true)
+	doc["regions"]["main"]["size"] = [576, 96, 576]
+	var r3 := SaveManager.apply(_env(), doc)
+	_check("W15 Region mit anderer Größe wird abgewiesen statt skaliert (alte Welten behalten ihre Größe)", not r3.get("ok", false) and str(r3.get("code", "")) == "world_mismatch", str(r3.get("message", "")))
+	var doc2: Dictionary = rf["payload"].duplicate(true)
+	doc2["regions"]["main"]["chunks"]["99,0,0"] = doc2["regions"]["main"]["chunks"].values()[0]
+	var r4 := SaveManager.apply(_env(), doc2)
+	var doc3: Dictionary = rf["payload"].duplicate(true)
+	doc3["regions"]["main"]["current_hash"] = "0".repeat(64)
+	var r5 := SaveManager.apply(_env(), doc3)
+	var doc4: Dictionary = rf["payload"].duplicate(true)
+	doc4["regions"]["main"].erase("hash_mode")
+	var r6 := SaveManager.apply(_env(), doc4)
+	_check("A4 Beschädigte Änderungen (Chunk außerhalb, falsche Prüfsumme, fehlende Prüfsummenart) werden abgewiesen",
+		not r4.get("ok", false) and str(r4.get("code", "")) == "invalid" and not r5.get("ok", false) and str(r5.get("code", "")) == "invalid" and not r6.get("ok", false),
+		"%s | %s | %s" % [str(r4.get("message", "")), str(r5.get("message", "")), str(r6.get("message", ""))])
+	var lich := _env()
+	var lf := SaveManager.load_into(lich, "res://tests/fixtures/save_v6_alpha11.json")
+	_check("W15/A5 Spielstand aus Alpha 1.1 bleibt die Lichtung 64 × 32 × 64 (kein Streaming, keine Skalierung auf die neue Standardkarte)",
+		lf.get("ok", false) and lich.map.id == "lichtung" and lich.world.data.size == Vector3i(64, 32, 64) and lich.world.streamer == null and not lich.base_cells.is_empty(), str(lf.get("message", "")))
+	_remove_with_backups(path)
+	notes.append("AP5 Standardkarte: neues Spiel %.0f ms, Speichern %.0f ms (%d kB, %d Zellen in %d Chunks), Laden %.0f ms" % [ms_new, ms_save, fsize / 1024, n_changed, reg_keys.size(), ms_load])

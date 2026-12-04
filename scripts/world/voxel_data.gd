@@ -554,6 +554,62 @@ func stashed_count() -> int:
 	return _stash.size()
 
 
+## AP5 (Spielstand): Speicher-Chunks, die seit der Erzeugung geändert sein können – geladen und geändert
+## oder zurückgelegt (entladen mit Änderungen). Aufsteigend nach Index. Ein Chunk, der geändert und wieder
+## zurückgesetzt wurde, steht auch darin; den echten Unterschied zeigt erst der Vergleich mit dem Generator.
+func changed_chunk_indices() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for ci in _modified.size():
+		if _modified[ci] == 1 or _stash.has(ci):
+			out.append(ci)
+	return out
+
+
+## AP5: Zellen eines Speicher-Chunks (chunk_volume Bytes, Reihenfolge des Pools x + dx·y + dx·dy·z),
+## ohne ihn zu laden. Entladen: die zurückgelegte Form; ein entladener Chunk ohne Änderungen liefert ein
+## leeres Feld (sein Inhalt ist die Generatorausgabe).
+func chunk_bytes(ci: int) -> PackedByteArray:
+	var u := _uniform[ci]
+	if u == DENSE:
+		return _pool.slice(_offset[ci], _offset[ci] + chunk_volume)
+	var out := PackedByteArray()
+	if u >= 0:
+		out.resize(chunk_volume)
+		out.fill(u)
+		return out
+	if _stash.has(ci):
+		return unpack_bytes(_stash[ci], chunk_volume)
+	return out
+
+
+## Kompakte Form (pack_chunk) → Zellen. Leeres Feld bei ungültigen Daten.
+static func unpack_bytes(packed: Dictionary, volume: int) -> PackedByteArray:
+	var out := PackedByteArray()
+	if packed.has("u"):
+		out.resize(volume)
+		out.fill(clampi(int(packed["u"]), 0, 255))
+		return out
+	var rle: PackedByteArray = packed.get("rle", PackedByteArray())
+	if rle.size() % 2 != 0:
+		return PackedByteArray()
+	for i in range(0, rle.size(), 2):
+		_append_fill(out, rle[i + 1], rle[i])
+	return out if out.size() == volume else PackedByteArray()
+
+
+## AP5: Prüfsumme des Säulenprofils (Größe, Schichttypen, Höhe, Oberfläche, Bodentiefe je Spalte).
+## Direkt nach der Erzeugung einer gestreamten Welt beschreibt das Profil das Grundgelände zellgenau
+## (E7) – die Prüfsumme ersetzt dort die teure Prüfsumme über alle Zellen (Grundgelände im Spielstand).
+func profile_hash() -> String:
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	ctx.update(PackedInt32Array([size.x, size.y, size.z, _prof_ids.x, _prof_ids.y, _prof_ids.z]).to_byte_array())
+	ctx.update(_prof_h.to_byte_array())
+	ctx.update(_prof_top)
+	ctx.update(_prof_soil)
+	return ctx.finish().hex_encode()
+
+
 ## Hat die Spalte zurückgelegte (geänderte) Chunks?
 func column_has_stash(cx: int, cz: int) -> bool:
 	for cy in chunk_count.y:
