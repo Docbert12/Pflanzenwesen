@@ -124,6 +124,11 @@ func _hier(cname: String) -> NavClusters:
 
 ## Wasser hat sich in diesen Spalten (Index x + w·z) geändert: betroffene Cluster verwerfen (für AP7).
 func on_water_changed(cols: Array) -> void:
+	invalidate_cols(cols)
+
+
+## Zwischenspeicher der Cluster dieser Spalten (Index x + w·z) verwerfen, sonst nichts.
+func invalidate_cols(cols: Array) -> void:
 	for cname in hier:
 		var hc: NavClusters = hier[cname]
 		for i in cols:

@@ -43,7 +43,23 @@
   "navigation": {
     "max_expansions": 2500,
     "max_path_requests_per_tick": 4,
-    "max_replans": 2
+    "max_replans": 2,
+    "hierarchical": {
+      "mode": "auto",
+      "mode_info": "auto = hierarchisch bei gestreamten Welten oder ab min_columns Spalten; an/aus erzwingt. Karte Lichtung: feine Suche wie Alpha 1.1",
+      "min_columns": 16384,
+      "cluster_cols": 16,
+      "local_search_cols": 24,
+      "max_abstract_expansions": 6000,
+      "slope_cost": 0.5,
+      "water_cost_per_m": 4.0
+    },
+    "size_classes": {
+      "info": "Körpergrößenklassen (Alpha 1.2 vorbereitet, Weltarchitektur §12); mittel übernimmt Stufen und Wassertiefe aus locomotion",
+      "klein": {"width_cols": 1, "clearance_cells": 1, "max_step_up_cells": 1, "max_drop_cells": 2, "max_water_depth_m": 0.1},
+      "mittel": {"width_cols": 1, "clearance_cells": 2},
+      "groß": {"width_cols": 2, "clearance_cells": 4, "max_step_up_cells": 1, "max_drop_cells": 2, "max_water_depth_m": 0.5}
+    }
   },
   "metabolism": {
     "energy_capacity_j_per_kg": 1500.0,

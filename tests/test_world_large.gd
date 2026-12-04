@@ -23,7 +23,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates, _t13_save_streamed]:
+	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates, _t13_save_streamed, _t14_navigation]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Welt-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1313,3 +1313,176 @@ func _t13_save_streamed() -> void:
 		lf.get("ok", false) and lich.map.id == "lichtung" and lich.world.data.size == Vector3i(64, 32, 64) and lich.world.streamer == null and not lich.base_cells.is_empty(), str(lf.get("message", "")))
 	_remove_with_backups(path)
 	notes.append("AP5 Standardkarte: neues Spiel %.0f ms, Speichern %.0f ms (%d kB, %d Zellen in %d Chunks), Laden %.0f ms" % [ms_new, ms_save, fsize / 1024, n_changed, reg_keys.size(), ms_load])
+
+
+# ── AP6: hierarchische Navigation ───────────
+
+## Ebene Testfläche auf der Lichtung: Boden überall 10 Zellen, kein Wasser, nichts belegt.
+func _flat_nav(life: LifeSimulation, h: int = 10) -> NavigationService:
+	var nav := life.ctx.nav
+	nav.ground.fill(h)
+	nav.blocked.fill(0)
+	life.world.water.amount.fill(0.0)
+	nav.invalidate_all()
+	return nav
+
+
+static func _set_g(nav: NavigationService, x: int, z: int, h: int) -> void:
+	nav.ground[x + nav.w * z] = h
+
+
+func _t14_navigation() -> void:
+	# 1. Lichtung bleibt bei der feinen Suche ohne Wasserkosten (E3)
+	var lich := _env()
+	lich.new_game(12345)
+	var nav := lich.ctx.nav
+	_check("M7/E3 Karte „Lichtung“ benutzt weiter die feine Suche ohne Wasserkosten (bitgleich zu Alpha 1.1)",
+		not nav.hierarchical and nav.water_cost == 0.0 and nav.hier.is_empty() and nav.size_classes["mittel"]["max_step_up_cells"] == nav.max_up
+		and nav.size_classes["mittel"]["max_water_depth_m"] == nav.max_water, "hierarchisch %s" % str(nav.hierarchical))
+	# 2. Synthetische Fläche, Cluster 8 × 8: Wand bei x = 30 mit Lücke 1 Spalte (z = 10) und 3 Spalten (z = 50–52)
+	_flat_nav(lich)
+	nav.set_hierarchical(true, 8)
+	for z in nav.d:
+		if z != 10 and (z < 50 or z > 52):
+			_set_g(nav, 30, z, 14)
+	nav.invalidate_all()
+	var a := Vector2i(5, 10)
+	var b := Vector2i(55, 10)
+	var rm := nav.find_path(a, b)
+	var opt := nav._astar(a, b, 0.0, nav.size_classes["mittel"], Rect2i(0, 0, nav.w, nav.d), 1 << 30)
+	var ratio := nav.path_cost(a, rm["path"]) / maxf(0.001, nav.path_cost(a, opt["path"])) if rm["ok"] and opt["ok"] else 99.0
+	_check("M7 Hierarchische Suche (Cluster 8 × 8) findet den Weg durch die schmale Lücke, gültig Schritt für Schritt, Kosten ≤ 1,2 × Optimum",
+		rm["ok"] and nav.check_path(a, rm["path"]) == "" and (rm["path"] as Array).has(Vector2i(30, 10)) and ratio <= 1.2 and int(nav.stats["hier_found"]) >= 1,
+		"%s, Verhältnis %.3f, %s" % [str(rm["code"]), ratio, nav.check_path(a, rm["path"]) if rm["ok"] else str(rm["reason"])])
+	var rg := nav.find_path(a, b, 0.0, "groß")
+	var through_gap := true
+	for p in rg["path"]:
+		var c: Vector2i = p
+		if c.x >= 29 and c.x <= 30 and (c.y < 50 or c.y > 51):
+			through_gap = false
+	_check("M7/W12 Körpergrößenklasse „groß“ (2 × 2 Spalten) meidet die 1-Spalten-Lücke und nimmt die breite Lücke",
+		rg["ok"] and through_gap and nav.check_path(a, rg["path"], "groß") == "", "%s %s" % [str(rg["code"]), nav.check_path(a, rg["path"], "groß") if rg["ok"] else ""])
+	var rk := nav.find_path(a, b, 0.0, "klein")
+	_check("W12 Körpergrößenklasse „klein“ findet ebenfalls einen gültigen Weg; unbekannte Klasse wird erklärt abgewiesen",
+		rk["ok"] and nav.check_path(a, rk["path"], "klein") == "" and nav.find_path(a, b, 0.0, "riesig")["code"] == "unknown_class")
+	# 3. Nur betroffene Cluster neu: breite Lücke schließen
+	var hc: NavClusters = nav.hier["groß"]
+	var borders0 := hc.border_nodes.size()
+	var intra0 := hc.intra.size()
+	var cols: Array = []
+	for z in [50, 51, 52]:
+		_set_g(nav, 30, z, 14)
+		cols.append(30 + nav.w * z)
+	nav.invalidate_cols(cols)
+	var intra_after := hc.intra.size()
+	var dropped := borders0 - hc.border_nodes.size()
+	var rg2 := nav.find_path(a, b, 0.0, "groß")
+	_check("M7/W12 Geländeänderung verwirft nur den betroffenen Cluster (≤ 4 Grenzen, Innenkanten höchstens 5 Cluster), keine weltweite Neuberechnung",
+		dropped >= 1 and dropped <= 4 and intra0 - intra_after <= 5 and intra_after > 0, "Grenzen verworfen %d von %d gebauten (Karte %d), Innenkanten vorher %d, nachher %d" % [dropped, borders0, 2 * hc.cw * (hc.cd - 1), intra0, intra_after])
+	_check("M7 Nach dem Schließen der breiten Lücke: „groß“ hat keinen Weg mehr (erklärt), „mittel“ weiter durch die schmale",
+		not rg2["ok"] and str(rg2["code"]) == "unreachable" and nav.find_path(a, b)["ok"], str(rg2["reason"]))
+	# 4. Veralteter Zwischenspeicher führt nie zu einem ungültigen Weg
+	for z in [50, 51, 52]:
+		_set_g(nav, 30, z, 10)
+	nav.invalidate_all()
+	var warm := nav.find_path(a, b, 0.0, "groß")
+	for z in range(48, 55):
+		for x in range(27, 34):
+			lich.world.water.amount[x + nav.w * z] = 0.6 * lich.world.water.area   # 0,6 m Wasser, ohne Meldung
+	var stale := nav.find_path(a, b, 0.0, "groß")
+	_check("M7 Zwischenspeicher veraltet (Wasser ohne Meldung): kein ungültiger Weg – neu gesucht bzw. erklärt abgewiesen",
+		warm["ok"] and ((stale["ok"] and nav.check_path(a, stale["path"], "groß") == "") or (not stale["ok"] and str(stale["code"]) == "unreachable")),
+		"%s %s" % [str(stale["code"]), str(stale.get("reason", ""))])
+	# 5. Wegkosten Wasser und Steigung
+	_flat_nav(lich)
+	nav.set_hierarchical(true, 8)
+	var pond: Array = []
+	for z in range(18, 23):
+		for x in range(30, 33):
+			lich.world.water.amount[x + nav.w * z] = 0.24 * lich.world.water.area
+			pond.append(Vector2i(x, z))
+	nav.invalidate_all()
+	var p0 := Vector2i(25, 20)
+	var p1 := Vector2i(35, 20)
+	nav.water_cost = 8.0
+	var wet := nav.find_path(p0, p1)
+	var avoids := true
+	for p in wet["path"]:
+		if pond.has(p):
+			avoids = false
+	nav.water_cost = 0.0
+	nav.invalidate_all()
+	var dry := nav.find_path(p0, p1)
+	var crosses := false
+	for p in dry["path"]:
+		if pond.has(p):
+			crosses = true
+	_check("M7 Wegkosten Wasser: flaches Wasser (0,24 m) wird bei Wasserkosten umgangen, ohne Wasserkosten durchquert",
+		wet["ok"] and avoids and dry["ok"] and crosses and nav.check_path(p0, wet["path"]) == "", "mit %d Schritten, ohne %d" % [(wet["path"] as Array).size(), (dry["path"] as Array).size()])
+	nav.water_cost = 8.0
+	var q0 := Vector2i(5, 20)
+	var q1 := Vector2i(58, 20)
+	nav.invalidate_all()
+	var far_wet := nav.find_path(q0, q1)
+	var far_avoids := true
+	for p in far_wet["path"]:
+		if pond.has(p):
+			far_avoids = false
+	_check("M7 Wasserkosten gelten auch in der hierarchischen Suche (weiter Weg um den Teich)", far_wet["ok"] and far_avoids and nav.check_path(q0, far_wet["path"]) == "")
+	_flat_nav(lich)
+	var bump: Array = []
+	for z in range(18, 23):
+		_set_g(nav, 30, z, 11)
+		bump.append(Vector2i(30, z))
+	nav.invalidate_all()
+	nav.slope_cost = 5.0
+	var steep := nav.find_path(p0, p1)
+	nav.slope_cost = 0.5
+	var mild := nav.find_path(p0, p1)
+	var s_avoids := true
+	var m_crosses := false
+	for p in steep["path"]:
+		if bump.has(p):
+			s_avoids = false
+	for p in mild["path"]:
+		if bump.has(p):
+			m_crosses = true
+	_check("M7 Wegkosten Steigung: eine Stufe wird bei hohen Steigungskosten umgangen, bei 0,5 je Stufe überschritten",
+		steep["ok"] and s_avoids and mild["ok"] and m_crosses)
+	# 6. Standardkarte: quer über die Karte
+	var life := _env()
+	var r := life.new_game(777, "weite_landschaft")
+	if not r.get("ok", false):
+		_check("M7 Standardkarte für die Wegsuche", false, str(r.get("message", "")))
+		return
+	var sn := life.ctx.nav
+	var s0 := Vector2i(122, 154)
+	var s1 := Vector2i(216, 9)
+	var flat := sn._find_path_flat(s0, s1, 0.0)
+	var t0 := Time.get_ticks_usec()
+	var hcold := sn.find_path(s0, s1)
+	var ms_cold := (Time.get_ticks_usec() - t0) / 1000.0
+	t0 = Time.get_ticks_usec()
+	var hwarm := sn.find_path(s0, s1)
+	var ms_warm := (Time.get_ticks_usec() - t0) / 1000.0
+	var sopt := sn._astar(s0, s1, 0.0, sn.size_classes["mittel"], Rect2i(0, 0, sn.w, sn.d), 1 << 30)
+	var sratio := sn.path_cost(s0, hwarm["path"]) / maxf(0.001, sn.path_cost(s0, sopt["path"])) if hwarm["ok"] and sopt["ok"] else 99.0
+	_check("M7 Standardkarte: hierarchisch aktiv; quer über die Karte (≈ 86 m) scheitert die feine Suche am Knotenlimit, die hierarchische findet einen gültigen Weg ≤ 1,15 × Optimum",
+		sn.hierarchical and sn.is_walkable(s0) and sn.is_walkable(s1) and str(flat["code"]) == "search_limit" and hcold["ok"] and hwarm["ok"]
+		and hwarm["path"] == hcold["path"] and sn.check_path(s0, hwarm["path"]) == "" and sratio <= 1.15,
+		"fein %s, kalt %.0f ms, warm %.0f ms, Verhältnis %.3f" % [str(flat["code"]), ms_cold, ms_warm, sratio])
+	var hcs: NavClusters = sn.hier["mittel"]
+	var nodes0 := int(hcs.stats["nodes"])
+	var intra_n := hcs.intra.size()
+	var inv0 := int(hcs.stats["invalidations"])
+	var ter := life.ctx.terrain
+	var cc := Vector2i(s0.x + 3, s0.y)
+	var hh := ter.surface_height(cc.x, cc.y)
+	var smr := ter.set_material(Vector3i(cc.x, hh + 1, cc.y), ter.type_id("stone"), "Test AP6")
+	var inv := int(hcs.stats["invalidations"]) - inv0
+	_check("M7 Geländeänderung auf der Standardkarte (über WorldAccess) verwirft nur die Cluster um die Spalte, der Rest bleibt zwischengespeichert",
+		inv >= 1 and inv <= 4 and hcs.intra.size() >= intra_n - 9 and sn.ground[cc.x + sn.w * cc.y] == ter.surface_height(cc.x, cc.y) and sn.ground[cc.x + sn.w * cc.y] > hh,
+		"verworfen %d, Innenkanten %d → %d, Knoten %d → %d, Boden %d → %d, %s" % [inv, intra_n, hcs.intra.size(), nodes0, int(hcs.stats["nodes"]), hh, sn.ground[cc.x + sn.w * cc.y], str(smr)])
+	var after := sn.find_path(s0, s1)
+	_check("M7 Nach der Änderung wieder ein gültiger Weg (betroffene Cluster bei Bedarf neu gebaut)", after["ok"] and sn.check_path(s0, after["path"]) == "")
+	notes.append("AP6 Standardkarte (122,154) → (216,9): fein %s, hierarchisch kalt %.0f ms, warm %.0f ms, %d Schritte, Verhältnis zum Optimum %.3f" % [str(flat["code"]), ms_cold, ms_warm, (hwarm["path"] as Array).size(), sratio])
