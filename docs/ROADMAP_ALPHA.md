@@ -968,7 +968,7 @@ Die Schleife ist eine **Option im einzigen Entscheider** (`DecisionSystem`), kei
 | Version | Status | Datum | Commit | Bemerkung |
 |---|---|---|---|---|
 | 1.1 | **geliefert** | 28.11.2026 | 33c0765 | 564/564 Tests auf 4.7.2 und 4.5; Verhalten bitgleich zu v0.6.1; offen → 1.2: Bildzeiten auf Grafikkarte, Wasser als Modul, Spielstand als Ordner, Windows-Build unter Windows prüfen (`docs/plan_alpha_1_1.md` Abschnitt 5) |
-| 1.2 | **geliefert** | 04.12.2026 | COMMIT_NACHTRAG | 792/792 Tests auf 4.7.2 und 4.5; Lichtung bitgleich zu 1.1; Standardkarte 144 m (20,25-fach) mit 4 Landschaften; im Dauerlauf (AP0–AP12b, Plan `docs/plan_alpha_1_2.md`); offen (Plan Abschnitt 6): Bildzeiten auf Grafikkarte, Windows-Build unter Windows, Bedienung von Hand, Wasserkosten großer Karten, Clusterbau-Spitzen. Danach Halt (D10) |
+| 1.2 | **geliefert** | 04.12.2026 | 582a47a | 792/792 Tests auf 4.7.2 und 4.5; Lichtung bitgleich zu 1.1; Standardkarte 144 m (20,25-fach) mit 4 Landschaften; im Dauerlauf (AP0–AP12b, Plan `docs/plan_alpha_1_2.md`); offen (Plan Abschnitt 6): Bildzeiten auf Grafikkarte, Windows-Build unter Windows, Bedienung von Hand, Wasserkosten großer Karten, Clusterbau-Spitzen. Danach Halt (D10) |
 | 1.3 | geplant | – | – | – |
 | 1.4 | geplant | – | – | – |
 | 1.5 | geplant | – | – | – |
