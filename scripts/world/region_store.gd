@@ -294,9 +294,10 @@ static func load_into(life, r: Dictionary) -> Dictionary:
 			return {"ok": false, "code": "invalid", "message": sr["message"]}
 		for c in sr["cells"]:
 			w._mark_dirty_around(c)
+			# AP6: nur die betroffenen Spalten bzw. Cluster der Navigation neu (statt der ganzen Karte)
+			life.ctx.nav.on_terrain_changed(c)
 		if not chunks.is_empty():
 			w.flush_rebuilds()
-			life.ctx.nav.setup(w, life.ctx.cfg, life.footprint)
 		if store_chunks_hash(w.data, sr["store_chunks"]) != str(r.get("current_hash", "")):
 			return {"ok": false, "code": "invalid", "message": "Gelände nach Anwendung der Änderungen inkonsistent."}
 	elif not chunks.is_empty():
