@@ -10,6 +10,7 @@ func _init() -> void:
 	title = "Leben (Stoffwechsel, Photosynthese, Tod)"
 	depends_on = ["technology.tools"]
 	per_actor = true
+	tick_hz = {"A": 0.0, "B": 0.0, "C": 0.0}   # AP9: Körper und Bilanz in jeder Zone jedes Simulationsbild
 
 
 func tick(_dt: float, _zone: int) -> void:

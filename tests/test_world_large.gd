@@ -9,6 +9,25 @@ extends RefCounted
 const DT := 1.0 / 60.0
 const FIXTURES_V6 := [["save_v6_alpha11.json", "normales Spiel"], ["save_v6_alpha11_werkstatt.json", "Testwerkstatt"], ["save_v6_alpha11_werkzeugkette.json", "Werkzeugkette mitten in einer Kette"]]
 
+## AP9: zählt je Wesen Aufrufe und übergebene Zeit eines Akteur-Moduls (Körper-Takt oder Geist-Takt).
+class ZoneProbe extends SimModule:
+	var calls: Dictionary = {}
+	var dt_sum: Dictionary = {}
+	func _init(p_id: String, every_frame: bool) -> void:
+		id = p_id
+		title = "Prüfmodul Zonen"
+		depends_on = ["mind.decision"] as Array[String]
+		per_actor = true
+		if every_frame:
+			tick_hz = {"A": 0.0, "B": 0.0, "C": 0.0}
+	func actor_tick(cr: Creature, dt: float) -> void:
+		calls[cr.id] = int(calls.get(cr.id, 0)) + 1
+		dt_sum[cr.id] = float(dt_sum.get(cr.id, 0.0)) + dt
+	func reset() -> void:
+		calls.clear()
+		dt_sum.clear()
+
+
 var results: Array = []
 var notes: Array = []
 var db: DefinitionDB
@@ -23,7 +42,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates, _t13_save_streamed, _t14_navigation, _t15_water_module, _t16_exploration]:
+	for f in [_t01_fixtures_v6, _t02_chunk_store, _t03_chunk_store_lichtung, _t04_landscape_generator, _t05_landscape_order, _t06_landscape_game, _t07_stream_profile, _t08_stream_changes, _t09_stream_world, _t10_render_stream, _t11_gen_background, _t12_map_templates, _t13_save_streamed, _t14_navigation, _t15_water_module, _t16_exploration, _t17_zones]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Welt-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1762,3 +1781,206 @@ func _t16_exploration() -> void:
 	var sv := ex.save_section()
 	ex.load_section(_n(sv))
 	_check("M8a Abschnitt der großen Karte: Speichern → Laden → Speichern gleich", TestTechnology.first_diff(_n(ex.save_section()), _n(sv), "exploration") == "")
+
+
+# ── AP9: Simulationszonen A/B/C (Muss 9, Abnahme A12, Weltarchitektur §13; Plan E17) ─────────
+
+func _zone_hash(life: LifeSimulation) -> String:
+	var snap: Dictionary = SaveManager.snapshot(life)
+	var t := ""
+	for k in ["creatures", "foods", "items", "ledger", "social", "work"]:
+		t += SaveSchema.sha256_text(JSON.stringify(snap.get(k, null), "", true, true))
+	return SaveSchema.sha256_text(t)
+
+
+func _all_present(life: LifeSimulation, ids: Array) -> bool:
+	for i in ids:
+		if not (life.ctx.creatures.has(i) or life.ctx.foods.has(i) or life.ctx.items.has(i)):
+			return false
+	return true
+
+
+func _zone_counts(life: LifeSimulation) -> Dictionary:
+	return (life.ctx.zones as ZonesModule).counts()
+
+
+## Zeitbilanz des Geistes: übergebene + aufgelaufene Zeit je lebendem Wesen.
+func _mind_time(zm: ZonesModule, probe: ZoneProbe, life: LifeSimulation) -> Dictionary:
+	var r := {}
+	for cid in life.ctx.creatures:
+		if (life.ctx.creatures[cid] as Creature).alive:
+			r[cid] = float(probe.dt_sum.get(cid, 0.0)) + zm.pending(cid)
+	return r
+
+
+func _zone_env(t: MapTemplate, start: bool = true) -> Array:
+	var life := _env()
+	var body := ZoneProbe.new("probe.koerper", true)
+	var mind := ZoneProbe.new("probe.geist", false)
+	life.errors.clear()
+	life.modules = ModuleRegistry.new()
+	var ok := life._register_modules([body, mind])
+	var r := {"ok": ok, "message": str(life.errors)}
+	if ok and start:
+		r = life.new_game(2024, "", t)
+	return [life, body, mind, r]
+
+
+func _t17_zones() -> void:
+	# (1) Lichtung: Modul direkt nach core, Zonen wirken nicht (nicht gestreamt) – auch mit Fokus alles A (E3)
+	var lich := _env()
+	lich.new_game(12345)
+	var lz := lich.ctx.zones as ZonesModule
+	var ids: Array = lich.modules.ids()
+	lz.set_focus([Vector3(-500, 0, -500)])
+	_run(lich, 1.0)
+	var lc := _zone_counts(lich)
+	_check("M9 Simulationszonen sind ein Modul (sim.zones nach core); Lichtung: keine Zonen, auch mit fernem Fokus alle 50 Wesen in Zone A",
+		lz != null and ids.find("sim.zones") == ids.find("core") + 1 and not lz.enabled() and not lz.active and int(lc["A"]) == 50 and lich.modules.zoning == lz, str(ids) + " " + str(lc))
+	var lsec: Dictionary = _n(SaveManager.document(lich))["modules"].get("sim.zones", {})
+	_check("M9 Lichtung: Abschnitt sim.zones ohne Einträge (optional, Version 1)", int(lsec.get("v", 0)) == 1 and (lsec["zones"]["creatures"] as Dictionary).is_empty() and not bool(lsec["zones"]["active"]), str(lsec))
+
+	# (2) Landschaft 96 m mit Prüfmodulen (Körper-Takt jedes Bild, Geist-Takt nach Zone)
+	var t := _landscape_template(Vector3(96, 24, 96))
+	var e := _zone_env(t)
+	var life: LifeSimulation = e[0]
+	var body: ZoneProbe = e[1]
+	var mind: ZoneProbe = e[2]
+	if not e[3].get("ok", false):
+		_check("M9 Neues Spiel mit Prüfmodulen auf der Landschaft 96 m", false, str(e[3].get("message", "")))
+		return
+	var zm := life.ctx.zones as ZonesModule
+	var center: Vector3 = life.tree_node.position
+	_run(life, 1.0)
+	_check("M9 Ohne Fokus (Simulationspfad, Tests, Werkzeuge) wirken keine Zonen: alle Wesen A, jedes Modul jedes Bild",
+		zm.enabled() and not zm.active and int(_zone_counts(life)["A"]) == 50 and mind.calls.get(mind.calls.keys()[0], 0) == 60, str(zm.metrics()))
+	# (3) Fokus in der Mitte → A; Fokus 58 m entfernt → B; 170 m entfernt → C
+	zm.set_focus([center])
+	_run(life, 0.5)
+	var ca := _zone_counts(life)
+	zm.set_focus([center + Vector3(-70, 0, 0)])
+	life.step(DT)
+	var cb := _zone_counts(life)
+	zm.set_focus([center + Vector3(-170, 0, 0)])
+	life.step(DT)
+	var cc := _zone_counts(life)
+	_check("M9 Zonen nach Abstand zum Fokus: Mitte → alle A, 70 m → alle B, 170 m → alle C",
+		int(ca["A"]) == 50 and int(cb["B"]) == 50 and int(cc["C"]) == 50, "%s %s %s" % [str(ca), str(cb), str(cc)])
+	# Zone C 4 s: Körper jedes Bild, Geist im Takt 1 Hz; Zeitbilanz exakt; nichts verschwindet
+	var sum0 := life.population_summary()
+	var n_food := life.ctx.foods.size()
+	var n_items := life.ctx.items.size()
+	var before_ids: Array = life.ctx.creatures.keys() + life.ctx.foods.keys() + life.ctx.items.keys()
+	var t0 := life.ctx.now()
+	body.reset()
+	mind.reset()
+	var m0 := _mind_time(zm, mind, life)
+	_run(life, 4.0)
+	var el := life.ctx.now() - t0
+	var m1 := _mind_time(zm, mind, life)
+	var bal_ok := true
+	var body_ok := true
+	var mind_calls_max := 0
+	var mind_calls_min := 999
+	for cid in m1:
+		if absf(float(m1[cid]) - float(m0.get(cid, 0.0)) - el) > 1e-6:
+			bal_ok = false
+		if int(body.calls.get(cid, 0)) != 240 or absf(float(body.dt_sum.get(cid, 0.0)) - el) > 1e-6:
+			body_ok = false
+		mind_calls_max = maxi(mind_calls_max, int(mind.calls.get(cid, 0)))
+		mind_calls_min = mini(mind_calls_min, int(mind.calls.get(cid, 0)))
+	_check("M9 Zone C: Körper und Stoffwechsel laufen jedes Bild (240 Aufrufe in 4 s, Zeit = 4 s), der Geist im Takt 1 Hz (3–5 Aufrufe)",
+		body_ok and mind_calls_min >= 3 and mind_calls_max <= 5, "Geist %d–%d Aufrufe" % [mind_calls_min, mind_calls_max])
+	_check("M9 Zeitbilanz in Zone C: übergebene + aufgelaufene Zeit des Geistes = vergangene Simulationszeit (je Wesen, ±1e-6 s)", bal_ok and m1.size() == 50)
+	var sum1 := life.population_summary()
+	var aud := life.audit()
+	_check("A12 Außerhalb der Kamera verschwindet nichts: alle Wesen, Nahrungsquellen und vorher vorhandenen Gegenstände noch da; Nahrungs- und Energiebilanz ohne Befund",
+		int(sum1["alive"]) + int(sum1["dead"]) == 50 and int(sum1["alive"]) == int(sum0["alive"]) and life.ctx.foods.size() == n_food and _all_present(life, before_ids)
+		and aud.is_empty() and float(sum1["time_s"]) > float(sum0["time_s"]), "%s lebend %d→%d tot %d Nahrung %d→%d Gegenstände %d→%d" % [str(aud.slice(0, 3)), int(sum0["alive"]), int(sum1["alive"]), int(sum1["dead"]), n_food, life.ctx.foods.size(), n_items, life.ctx.items.size()])
+	# Wesen in C entscheiden und bewegen sich weiter (seltener nachdenken ≠ einfrieren)
+	var moved := 0
+	var pos0 := {}
+	for cid in life.ctx.creatures:
+		pos0[cid] = (life.ctx.creatures[cid] as Creature).position
+	_run(life, 4.0)
+	for cid in life.ctx.creatures:
+		if (life.ctx.creatures[cid] as Creature).position.distance_to(pos0[cid]) > 0.05:
+			moved += 1
+	_check("M9 Wesen in Zone C handeln weiter (Bewegung, Entscheidungen im 1-Hz-Takt)", moved >= 10, "bewegt %d von 50" % moved)
+	# Kritischer Vorgang hebt die Zone an (ausdrücklich bzw. laufende Arbeitskette)
+	var ids_s: Array = life.ctx.creatures.keys()
+	ids_s.sort()
+	var c1: Creature = life.ctx.creatures[ids_s[0]]
+	zm.raise_area(c1.position, 0.5, life.ctx.now() + 2.0, "Prüfung")
+	life.step(DT)
+	var z_raise := zm.zone_of(c1.id)
+	life.ctx.work.by_actor[ids_s[1]] = 999999
+	life.step(DT)
+	var z_work := zm.zone_of(ids_s[1])
+	life.ctx.work.by_actor.erase(ids_s[1])
+	_run(life, 2.1)
+	_check("M9 Kritische Vorgänge heben die Zone an: Anhebung um ein Wesen → A, laufende Arbeitskette → A; nach Ablauf wieder C",
+		z_raise == SimModule.ZONE_A and z_work == SimModule.ZONE_A and zm.zone_of(c1.id) == SimModule.ZONE_C and zm.zone_of(ids_s[1]) == SimModule.ZONE_C and zm.raises.is_empty(),
+		"Anhebung %d, Arbeitskette %d" % [z_raise, z_work])
+	# Spielstand mitten in Zone C: Abschnitt mit Zone, aufgelaufener Zeit und nächstem Takt; Laden gleich
+	_run(life, 0.3)
+	var doc: Dictionary = _n(SaveManager.document(life))
+	var sec: Dictionary = doc["modules"].get("sim.zones", {})
+	var pend := 0
+	for k in sec["zones"]["creatures"]:
+		if float(sec["zones"]["creatures"][k]["acc"]) > 0.0:
+			pend += 1
+	# (Die Prüfkarte liegt nur im Speicher, ein ganzer Spielstand ließe sich nicht laden: Abschnitt über
+	#  SaveManager.document erzeugt, in eine zweite Welt derselben Karte über load_section übernommen.)
+	var e2 := _zone_env(t)
+	var z2 := (e2[0] as LifeSimulation).ctx.zones as ZonesModule
+	var lr := z2.load_section(sec)
+	var diff := TestTechnology.first_diff(_n(z2.save_section()), _n(zm.save_section()), "zones") if lr.get("ok", false) else "nicht geladen"
+	_check("M9 Spielstand: Zonen, aufgelaufene Zeit und nächster Takt werden gespeichert und gleich geladen",
+		lr.get("ok", false) and int(sec.get("v", 0)) == 1 and (sec["zones"]["creatures"] as Dictionary).size() == 50 and pend > 0 and diff == "" and z2.active and z2.audit().is_empty(),
+		str(lr.get("message", "")) + " " + diff)
+	var bad: Dictionary = sec.duplicate(true)
+	var k0: String = (bad["zones"]["creatures"] as Dictionary).keys()[0]
+	bad["zones"]["creatures"][k0]["zone"] = 7
+	var rb := z2.load_section(bad)
+	_check("M9 Ungültige Zone im Spielstand wird abgewiesen", not rb.get("ok", false), str(rb.get("message", "")).substr(0, 120))
+	# Aufstieg C → A: im selben Bild nachgeholt, danach nichts mehr aufgelaufen
+	zm.set_focus([center])
+	life.step(DT)
+	var still := 0
+	for cid in life.ctx.creatures:
+		if zm.pending(cid) > 0.0:
+			still += 1
+	_check("M9 Übergang C → A: alle Wesen in A, Aufgelaufenes im selben Bild nachgeholt (nichts mehr ausstehend)",
+		int(_zone_counts(life)["A"]) == int(life.population_summary()["alive"]) and still == 0 and int(zm.stats["catchups"]) > 0 and zm.audit().is_empty(), str(zm.metrics()))
+	# Hysterese: Grenze A/B bei 48 m, Abstieg erst jenseits 52 m
+	var c3: Creature = life.ctx.creatures[ids_s[2]]
+	zm.set_focus([c3.position + Vector3(50, 0, 0)])
+	life.step(DT)
+	var zh1 := zm.zone_of(c3.id)
+	zm.set_focus([c3.position + Vector3(53, 0, 0)])
+	life.step(DT)
+	var zh2 := zm.zone_of(c3.id)
+	_check("M9 Hysterese: bei 50 m bleibt ein Wesen in A, bei 53 m wechselt es nach B", zh1 == SimModule.ZONE_A and zh2 == SimModule.ZONE_B, "%d %d" % [zh1, zh2])
+
+	# (4) Übergänge deterministisch: zwei Welten mit demselben Fokusverlauf → gleicher Zustand;
+	#     Fokus wieder weg → alle A, Zeitbilanz geschlossen
+	var hs: Array = []
+	for rep in 2:
+		var ex := _zone_env(t)
+		var lx: LifeSimulation = ex[0]
+		var zx := lx.ctx.zones as ZonesModule
+		var cx: Vector3 = lx.tree_node.position
+		_run(lx, 1.0)
+		zx.set_focus([cx + Vector3(-70, 0, 0)])
+		_run(lx, 2.0)
+		zx.set_focus([cx + Vector3(-170, 0, 0)])
+		_run(lx, 3.0)
+		zx.set_focus([cx])
+		_run(lx, 1.0)
+		zx.clear_focus()
+		_run(lx, 0.5)
+		hs.append([_zone_hash(lx), zx.active, int(_zone_counts(lx)["A"]), lx.audit().is_empty()])
+	_check("M9 Übergänge A → B → C → A deterministisch: gleicher Fokusverlauf → gleicher Zustand (Wesen, Nahrung, Gegenstände, Bilanz)",
+		str(hs[0][0]) == str(hs[1][0]) and not bool(hs[0][1]) and bool(hs[0][3]), str(hs[0].slice(1)) + " " + str(hs[0][0]).substr(0, 12) + "/" + str(hs[1][0]).substr(0, 12))
+	notes.append("AP9 Zonen (Landschaft 96 m, 50 Wesen): %s" % str(zm.metrics()))

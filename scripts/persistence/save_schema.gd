@@ -38,7 +38,7 @@ const SHIPPED_DEFINITIONS := {
 	"v0.6.1": "011a6f986667927a42a7b454e6d747ff04089272d0390f3b71f53380bd433c0c",   # über Migration 5→6
 	"alpha-1.1": "78c0cbf4e6420ce4d4b3a1ee3459810c3d36aaec1e022ffa27ffeceeeec69063",
 	# Alpha 1.2 in Arbeit (Plan E10): wird bei jeder Definitionsänderung auf wip/alpha-1.2 nachgezogen, endgültig bei der Lieferung.
-	"alpha-1.2": "e6a003444ab43e87c75f613627c3962b5cf49ac34bcfe927e589b7e9f551ad9e",
+	"alpha-1.2": "0d52dc9ae14c16458f53fe17e72c7ed196a26a05b99b90b9115c179fb5ec61a0",
 }
 
 

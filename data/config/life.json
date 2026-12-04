@@ -73,6 +73,16 @@
     "water_min_depth_m": 0.05,
     "max_places": 48
   },
+  "zones": {
+    "info": "Alpha 1.2 (AP9): Simulationszonen A/B/C (Roadmap 8.6, Plan E17). A = bis a_radius_m um die Kamera bzw. Messpunkte und um kritische Vorgänge (Arbeitsketten, ausdrückliche Anhebungen); B bis b_radius_m; C weiter weg. In B/C läuft der Geist (Wahrnehmung, Technik-Wahrnehmung, Siedlung, Entscheidung) im Takt actor_hz; Körper, Stoffwechsel, Handlungen und Wasser laufen überall jedes Bild (gleiche Bilanz). mode: auto = nur gestreamte Karten und nur mit Fokus (Lichtung, Tests ohne Fokus: alles A); an/aus erzwingt.",
+    "mode": "auto",
+    "a_radius_m": 48.0,
+    "b_radius_m": 96.0,
+    "hysteresis_m": 4.0,
+    "actor_hz": {"B": 4.0, "C": 1.0},
+    "critical_work_chains": true,
+    "use_scene_camera": true
+  },
   "metabolism": {
     "energy_capacity_j_per_kg": 1500.0,
     "nutrient_capacity_g_per_kg": 2.0,

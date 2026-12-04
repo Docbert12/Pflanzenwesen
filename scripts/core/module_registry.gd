@@ -16,6 +16,7 @@ var errors: Array = []
 var resolved: bool = false
 var timing: Dictionary = {}        # id -> {"calls", "sum_us", "max_us", "last_us", "window": Array, "acc_us"}
 var measure: bool = true
+var zoning = null                  # Alpha 1.2 (AP9): ZonesModule (Simulationszonen); null = alles Zone A
 
 
 func register(m: SimModule) -> bool:
@@ -121,15 +122,29 @@ func tick_all(dt: float, actor_ids: Array, actors: Dictionary, zone: int = SimMo
 				timing[m.id]["acc_us"] = Time.get_ticks_usec() - t1
 		for aid in actor_ids:
 			var cr: Creature = actors[aid]
+			# Alpha 1.2 (AP9): Zone B/C – Module mit tick_hz > 0 für diese Zone laufen nur, wenn ihr Takt
+			# fällig ist, und bekommen die aufgelaufene Zeit; alle anderen (Körper, Stoffwechsel) jedes Bild.
+			var z := SimModule.ZONE_A
+			var zdt := dt
+			if zoning != null and cr.alive:
+				zdt = zoning.actor_dt(int(aid), dt)
+				z = zoning.zone_of(int(aid))
 			for m in mods:
 				if not cr.alive:
 					break
+				var mdt := dt
+				if z != SimModule.ZONE_A and ZonesModule.reduces(m, z):
+					if zdt <= 0.0:
+						continue
+					mdt = zdt
+				elif z == SimModule.ZONE_A and zoning != null:
+					mdt = zdt     # Zone A: dt bzw. beim Aufstieg einmal dt + Aufgelaufenes
 				if measure:
 					var t2 := Time.get_ticks_usec()
-					m.actor_tick(cr, dt)
+					m.actor_tick(cr, mdt)
 					timing[m.id]["acc_us"] += Time.get_ticks_usec() - t2
 				else:
-					m.actor_tick(cr, dt)
+					m.actor_tick(cr, mdt)
 		if measure:
 			for m in mods:
 				_add(m.id, int(timing[m.id]["acc_us"]))

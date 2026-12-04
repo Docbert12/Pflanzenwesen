@@ -18,6 +18,7 @@ var rng_streams := RngStreams.new()   # Alpha 1.1: Zufallsströme je Modul (neue
 var perceived_actor_id: int = 0       # Wesen, das in diesem Simulationsbild gerade wahrgenommen hat (0 = keines)
 var nav: NavigationService
 var exploration                       # Alpha 1.2 (AP8): ExplorationModule (Erkundungswissen); untypisiert gegen Typzyklen
+var zones                             # Alpha 1.2 (AP9): ZonesModule (Simulationszonen A/B/C); untypisiert gegen Typzyklen
 var day_night: DayNightSystem
 var executor: ActionExecutor
 var ledger: ResourceLedger

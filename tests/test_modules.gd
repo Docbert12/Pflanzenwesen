@@ -95,10 +95,11 @@ static func _n(v):
 
 func _t01_order() -> void:
 	var life := _env()
-	var want := ["core", "time.sky", "actors", "actions", "technology.tools", "life", "mind.perception", "technology.perception", "settlement",
+	var want := ["core", "sim.zones", "time.sky", "actors", "actions", "technology.tools", "life", "mind.perception", "technology.perception", "settlement",
 		"mind.decision", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "world.water"]
 	# Alpha 1.2 (AP7): "world.water" (Wasser im Simulationspfad) läuft zuletzt – wie bis 1.1 nach der Lebenssimulation
 	# Alpha 1.2 (AP8): "mind.exploration" (Erkundungswissen) nach ecology.food, vor dem Wasser
+	# Alpha 1.2 (AP9): "sim.zones" (Simulationszonen) direkt nach core – Zonen stehen fest, bevor Akteure takten
 	_check("Vorhandene Systeme sind als Module angemeldet; Reihenfolge aus Abhängigkeiten = Taktreihenfolge bis v0.6.1", life.modules.ids() == want and life.modules.errors.is_empty(), str(life.modules.ids()))
 	var groups: Array = []
 	for g in life.modules.groups:
@@ -338,10 +339,10 @@ func _t07_sections_roundtrip() -> void:
 		if int(body["modules"][mid].get("v", 0)) != 1:
 			versions_ok = false
 	_check("Format 6: Kopf + Abschnitt je Modul (jeder mit Version) + Region; Formatversion 6 in Kopfzeile und Datei", sv["ok"] and int(header["format_version"]) == 6 and int(body["format_version"]) == 6
-		and body.has("meta") and versions_ok and body["modules"].keys().size() == 11 and body["regions"].has("main") and str(body["meta"]["game_version"]).begins_with("alpha-1."),
+		and body.has("meta") and versions_ok and body["modules"].keys().size() == 12 and body["regions"].has("main") and str(body["meta"]["game_version"]).begins_with("alpha-1."),
 		"Abschnitte %s" % str(body["modules"].keys()))
-	# Alpha 1.2 (AP8): + "mind.exploration" (Erkundungswissen, optionaler Abschnitt)
-	var want := ["core", "actors", "actions", "settlement", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration"]
+	# Alpha 1.2 (AP8): + "mind.exploration" (Erkundungswissen, optionaler Abschnitt); AP9: + "sim.zones" (Zonen, optionaler Abschnitt)
+	var want := ["core", "actors", "actions", "settlement", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "sim.zones"]
 	want.sort()
 	var got: Array = body["modules"].keys()
 	got.sort()
@@ -651,8 +652,8 @@ func _t13_timing() -> void:
 			all_called = false
 	var tick_avg := float(life.perf["sum_us"]) / float(life.perf["ticks"]) / 1000.0
 	var mod_avg := float(rep["total_ms"]) / 300.0
-	# 18 Module: 16 aus Alpha 1.1 + world.water (Alpha 1.2, AP7) + mind.exploration (AP8)
-	_check("Zeitmessung je Modul: jedes Modul 300 Takte gemessen, Anteile ergeben 100 %, Summe ≤ gemessene Taktzeit", mods.size() == 18 and all_called and absf(share - 1.0) < 1e-6 and mod_avg <= tick_avg + 0.05 and mod_avg > 0.0,
+	# 19 Module: 16 aus Alpha 1.1 + world.water (Alpha 1.2, AP7) + mind.exploration (AP8) + sim.zones (AP9)
+	_check("Zeitmessung je Modul: jedes Modul 300 Takte gemessen, Anteile ergeben 100 %, Summe ≤ gemessene Taktzeit", mods.size() == 19 and all_called and absf(share - 1.0) < 1e-6 and mod_avg <= tick_avg + 0.05 and mod_avg > 0.0,
 		"Module %.3f ms, Takt %.3f ms" % [mod_avg, tick_avg])
 	var top: Array = mods.keys()
 	top.sort_custom(func(a, b): return float(mods[a]["avg_ms"]) > float(mods[b]["avg_ms"]))

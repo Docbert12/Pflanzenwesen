@@ -89,7 +89,7 @@ func setup(p_sim: Simulation, p_db: DefinitionDB, p_world: VoxelWorld, p_objects
 ## Zusätzliche Module (Tests, spätere Versionen) über `extra`; sie werden mit angemeldet und geordnet.
 func _register_modules(extra: Array = []) -> bool:
 	modules = ModuleRegistry.new()
-	for m in [CoreModule.new(), TimeModule.new(), ActorsModule.new(), ActionsModule.new(), ToolUseModule.new(), LifeModule.new(),
+	for m in [CoreModule.new(), ZonesModule.new(), TimeModule.new(), ActorsModule.new(), ActionsModule.new(), ToolUseModule.new(), LifeModule.new(),
 			PerceptionModule.new(), TechPerceptionModule.new(), SettlementModule.new(), DecisionModule.new(), SocialModule.new(),
 			GodModule.new(), TechnologyModule.new(), WorkModule.new(), CommunicationModule.new(), FoodModule.new(),
 			ExplorationModule.new(), WaterModule.new()] + extra:
