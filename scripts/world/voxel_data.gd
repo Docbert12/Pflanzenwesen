@@ -229,6 +229,29 @@ func copy_box(origin: Vector3i, dims: Vector3i) -> PackedByteArray:
 	return out
 
 
+## Alpha 1.2 (AP3b): true, wenn der Quader (innerhalb der Welt) sicher nur Luft enthält – ohne Zellen zu kopieren:
+## Speicher-Chunks homogen Luft, entladene über das Säulenprofil (Höhe ≤ Unterkante). Dichte Chunks zählen als
+## „nicht sicher leer“ (false). Für das Überspringen leerer Darstellungs-Chunks.
+func box_is_air(origin: Vector3i, dims: Vector3i) -> bool:
+	var lo := Vector3i(maxi(origin.x, 0), maxi(origin.y, 0), maxi(origin.z, 0))
+	var hi := Vector3i(mini(origin.x + dims.x, size.x), mini(origin.y + dims.y, size.y), mini(origin.z + dims.z, size.z))
+	if lo.x >= hi.x or lo.y >= hi.y or lo.z >= hi.z:
+		return true
+	for cz in range(lo.z >> chunk_shift.z, ((hi.z - 1) >> chunk_shift.z) + 1):
+		for cy in range(lo.y >> chunk_shift.y, ((hi.y - 1) >> chunk_shift.y) + 1):
+			for cx in range(lo.x >> chunk_shift.x, ((hi.x - 1) >> chunk_shift.x) + 1):
+				var u := _uniform[cx + chunk_count.x * (cy + chunk_count.y * cz)]
+				if u == 0:
+					continue
+				if u != UNLOADED:
+					return false
+				for z in range(maxi(lo.z, cz << chunk_shift.z), mini(hi.z, (cz + 1) << chunk_shift.z)):
+					for x in range(maxi(lo.x, cx << chunk_shift.x), mini(hi.x, (cx + 1) << chunk_shift.x)):
+						if _prof_h[x + size.x * z] > lo.y:
+							return false
+	return true
+
+
 func hash_sha256() -> String:
 	var ctx := HashingContext.new()
 	ctx.start(HashingContext.HASH_SHA256)

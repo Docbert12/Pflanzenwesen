@@ -35,7 +35,7 @@ var render_p: Dictionary = {}
 var _jobs: Dictionary = {}          # Vector3i -> {"task": int, "out": Dictionary}
 var _ready_results: Dictionary = {} # Vector3i -> Felder aus VoxelChunk.run_job (warten auf Übergabe)
 var render_stats := {"created": 0, "freed": 0, "submitted": 0, "completed": 0, "committed": 0, "discarded": 0,
-	"job_ms": 0.0, "max_job_ms": 0.0, "max_commit_ms": 0.0, "last_tick_ms": 0.0, "max_tick_ms": 0.0}
+	"job_ms": 0.0, "max_job_ms": 0.0, "max_commit_ms": 0.0, "last_tick_ms": 0.0, "max_tick_ms": 0.0, "skipped_air": 0}
 
 var _water_mesh: MeshInstance3D
 var _water_dirty := true
@@ -601,11 +601,19 @@ func render_tick(points: Array) -> Dictionary:
 	cand.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and _key_less(a[1], b[1])))
 	var limit := int(render_p["max_jobs_in_flight"])
 	for c in cand:
-		if _jobs.size() >= limit:
+		if _jobs.size() >= limit or (not bool(render_p["threaded"]) and submitted >= limit):
 			break
 		var k: Vector3i = c[1]
-		var job: Dictionary = chunks[k].make_job(data, palette)
 		dirty.erase(k)
+		var ch0: VoxelChunk = chunks[k]
+		if data.box_is_air(ch0.origin_cell, chunk_dims):
+			# sicher leer (Luft über dem Gelände): kein Schnappschuss, kein Auftrag – leeres Netz sofort
+			ch0.apply_job_result({"verts": PackedVector3Array(), "norms": PackedVector3Array(), "cols": PackedColorArray(),
+				"collision": PackedVector3Array(), "faces": 0, "solid_cells": 0})
+			total_rebuilds += 1
+			render_stats["skipped_air"] += 1
+			continue
+		var job: Dictionary = ch0.make_job(data, palette)
 		var out := {}
 		render_stats["submitted"] += 1
 		submitted += 1

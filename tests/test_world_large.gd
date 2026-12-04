@@ -815,7 +815,7 @@ func _t10_render_stream() -> void:
 		var tr2 := w2.render_tick([pt])
 		for k in w2.chunks:
 			var ch2: VoxelChunk = w2.chunks[k]
-			if ch2.rebuild_count > 0 and not seen.has(k):
+			if ch2.rebuild_count > 0 and ch2.face_count > 0 and not seen.has(k):   # leere (Luft) zählen nicht
 				seen[k] = true
 				order.append(w2.render_chunk_distance_m(k, Vector2(70, 20)))
 		if int(tr2["dirty"]) == 0 and int(tr2["ready"]) == 0:
@@ -851,4 +851,25 @@ func _t10_render_stream() -> void:
 	w3.wait_render_jobs()
 	w3.finish_render([ChunkStreamer.point(Vector3(6.0, 10.0, 90.0), 10.0)])
 	_check("M6b Chunk freigegeben, während sein Auftrag lief: Ergebnis verworfen, Rest fertig", had_jobs > 0 and int(w3.render_stats["discarded"]) > 0 and w3.dirty.is_empty() and w3._ready_results.is_empty(), str(w3.render_summary()))
+	# 7. Leere Chunks (Luft über dem Gelände) werden ohne Schnappschuss übersprungen – nie fälschlich
+	var air_ok := true
+	var air_true := 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for i in 300:
+		var o := Vector3i(rng.randi_range(-4, w.data.size.x - 4), rng.randi_range(0, w.data.size.y - 4), rng.randi_range(-4, w.data.size.z - 4))
+		var dm := Vector3i(rng.randi_range(1, 20), rng.randi_range(1, 40), rng.randi_range(1, 20))
+		var claimed := w.data.box_is_air(o, dm)
+		var box := w.data.copy_box(o, dm)
+		var any := false
+		for v in box:
+			if v != 0:
+				any = true
+				break
+		if claimed and any:
+			air_ok = false
+		if claimed:
+			air_true += 1
+	_check("W5 Leere Bereiche erkannt ohne Kopie (geladen und ungeladen): nie fälschlich leer", air_ok and air_true > 10 and int(w.render_stats["skipped_air"]) > 0,
+		"%d von 300 Quadern leer, %d Chunks übersprungen" % [air_true, int(w.render_stats["skipped_air"])])
 	notes.append("AP3b Darstellung 96 × 24 × 96 m: %s" % str(w.render_summary()))
