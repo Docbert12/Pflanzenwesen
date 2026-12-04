@@ -171,3 +171,22 @@ Code: `scripts/world/landscape_generator.gd` (`column_cells`, `column_layers`, `
 - **Nur in der Spielszene:** Der Simulationspfad (Wesen laden jede Sekunde ihre Umgebung), Tests und Prüfsummen laden weiterhin synchron und damit reproduzierbar; `gen_threaded = false` rechnet dieselben Aufträge im Hauptthread (Rückfall).
 - **Messung** (Test `_t11`, Landschaft 48 × 24 × 48 m, Spalte 16 × 16 × 48 Zellen, Godot 4.7.2 headless, 2 Kerne, 04.12.2026): synchrones Laden im Hauptthread Ø 4,7 ms je Spalte; im Hintergrund Auftrag Ø 2,7 ms (max 2,9 ms, schneller, weil er Felder statt einzelner `set_cell`-Aufrufe schreibt), **Übergabe im Hauptthread Ø 0,02 ms (max 0,1 ms)**. Spielwelt 96 × 24 × 96 m, Kamera in die ferne Ecke: 9 Spalten im Hintergrund erzeugt, Übergabe zusammen 0,24 ms, 50 Wesen leben weiter. Die Standardkarte (Spalten mit 96 Zellen Höhe) wird mit AP4/AP11 gemessen.
 
+
+## 13. Alpha 1.2 – Kartenvorlagen und Standardkarte (AP4, 04.12.2026)
+Dateien: `data/maps/weite_landschaft.json`, `waldtal.json`, `seenland.json`, `huegelland.json`, `tal_256.json`, `experimentell_512.json`; Code `scripts/world/map_preview.gd` (`MapPreview`: Kennzahlen und Vorschau), Neues-Spiel-Dialog `scripts/ui/main_menu.gd`; Messwerkzeug `tools/probe_maps.gd`. Entscheidungen: Plan E10, E11.
+
+- **„20-mal größer“ als Fläche (Weltarchitektur §3, A1):** Lichtung 32 × 32 m = 1.024 m². Seiten × √20 = 143,1 m, aufgerundet auf ganze Speicher-Chunks (16 Zellen = 8 m): **144 × 144 m = 20.736 m² = 20,25-fache Fläche**. Höhe getrennt festgelegt: **48 m** (96 Zellen) – Grundhöhe 17,5 m, Seespiegel 15,5 m, darüber Höhenzüge bis etwa 30 m, darunter Gestein für Gruben und Untergrund (1.4). Startpopulation 50.
+- **Blockgröße und physische Größe (A2):** Alle Vorlagen: Zellen × 0,5 m = Größe in m auf allen Achsen, alle Seiten auf Chunkgrenzen. Die erzeugte Standardwelt hat 288 × 96 × 288 Zellen = 7,96 Mio. Zellen in 1.944 Speicher-Chunks (324 Chunk-Spalten).
+- **Vorlagen zur Wahl (M10a, E4):** gleiche Größe, eigene Startwerte, Biomanteile und Generatorwerte. Anteile in der Vorschau (Startwert der Vorlage): Weite Landschaft Wiese 31 %, Wald 28 %, Berg 18 %, Pilzwald 12 %, Seeufer 7 %, Wasser 5 %; **Waldtal** Wald 36 %, Wiese 19 %, Wasser 15 % (tiefes, breites Tal mit Bach und See); **Seenland** Wiese 38 %, Seeufer 27 %, Wasser 17 %; **Hügelland** Wald 32 %, Berg 31 % (hohe Höhenzüge, wenig Wasser). Der Test `_t12` verlangt: Waldtal hat den meisten Wald, Seenland das meiste Wasser und Ufer, Hügelland den meisten Berg.
+- **Vorschau im Dialog:** `MapPreview.render` rechnet nur Spaltenwerte (`LandscapeGenerator.column` auf einem Raster von höchstens 96 × 96 Punkten, ohne Zellen und ohne Palette) – dieselben Werte wie die Welt, das Startgebiet in der Vorschau ist die Spalte des Lebensbaums. Dauer headless: Lichtung 52 ms (ganze kleine Karte erzeugt), 144-m-Karten ≈ 0,12 s, Tal 256 m 0,21 s, 512 m 0,7 s. Ein anderer Startwert im Dialog erneuert die Vorschau.
+- **Erste Messung neues Spiel** (`tools/probe_maps.gd -- --spiel --secs=5|10`, Godot 4.7.2 headless, 2 Kerne, 04.12.2026):
+
+| Vorlage | neues Spiel | davon (Standardkarte) | Speicher-Pool / dicht | Takt mit 50 Wesen |
+|---|---|---|---|---|
+| Weite Landschaft 144 m | 8,0 s | Erzeugung (Profil aller 82.944 Spalten + Laden um den Start) 4,3 s, Pflanzen und Objekte 1,8 s, dichte Kopie + Prüfsumme des Grundgeländes 1,8 s, Navigation 0,07 s | 1,23 MB / 7,96 MB (15 %) | Ø 3,75 ms (10 s) |
+| Waldtal | 8,5 s | | 1,31 MB / 7,96 MB | Ø 3,94 ms (5 s) |
+| Seenland | 7,6 s | | 1,29 MB / 7,96 MB | Ø 3,25 ms (5 s) |
+| Hügelland | 8,6 s | | 1,54 MB / 7,96 MB | Ø 3,81 ms (5 s) |
+| Tal 256 m | 21,4 s | | 1,40 MB / 25,2 MB | Ø 7,56 ms (5 s) |
+
+  Die Ladezeit ist für AP4 tragbar, aber der größte Posten für größere Karten: Das Profil aller Spalten wird in GDScript gerechnet, und `LifeSimulation.base_cells` ist noch eine dichte Kopie (AP5: Vergleich je Chunk gegen die Generatorausgabe). Der höhere Takt auf „Tal 256 m“ ist noch nicht aufgeschlüsselt (AP6 Navigation, AP11 Messszene). Die Vorlage „experimentell 512 m“ ist nicht gelistet; das neue Spiel darauf wurde in AP4 nicht gemessen (AP11).
