@@ -168,7 +168,9 @@ func _ready() -> void:
 	else:
 		var map_id := str(pending.get("map", MapTemplate.DEFAULT_ID))
 		var seed_value := int(pending.get("seed", db.config("world").get("seed", 12345)))
-		var r2 := life.new_game(seed_value, map_id)
+		# Entwicklerwerkzeuge (tools/capture_sky.gd --cell=…) dürfen eine fertige Vorlage übergeben (z. B. andere Blockgröße, nur im Speicher)
+		var tpl: MapTemplate = pending.get("template") as MapTemplate
+		var r2 := life.new_game(seed_value, map_id) if tpl == null else life.new_game(seed_value, "", tpl)
 		if not r2["ok"]:
 			_fail("Neues Spiel konnte nicht erzeugt werden:\n" + str(r2["message"]))
 			return

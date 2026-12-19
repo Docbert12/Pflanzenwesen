@@ -5,6 +5,7 @@ extends SceneTree
 ## --advance=SEKUNDEN: rechnet die Simulation vor der Aufnahme so viele Sekunden ohne Darstellung weiter (z. B. 345 → 21 Uhr).
 ## --day=N --tod=0…1: stellt die Uhr für die Aufnahme auf Spieltag N (0 = erster) und Tageszeit (nur für Bilder – die Welt wird dabei nicht weitergerechnet).
 ## --lapse=2|5|10: schaltet vor den letzten Bildern den Zeitraffer ein (Kopfzeile zeigt gewünschtes und erreichtes Tempo).
+## --cell=0.25 [--side=48]: dieselbe Karte mit anderer Blockgröße (und Seitenlänge in Metern), nur im Speicher (nur Generator landschaft_v1).
 ## --weather=klar|heiter|bewoelkt|regen|gewitter: stellt für die Aufnahme diese Wetterlage ein. --pitch= --yaw= --distance=: Kamera.
 
 func _initialize() -> void:
@@ -25,6 +26,13 @@ func _run() -> void:
 	var mt := MapTemplate.load_id(map_id)
 	LivingWorld.ai_service_override = AIService.disabled()
 	LivingWorld.pending = {"mode": "new", "map": map_id, "seed": mt.default_seed}
+	if _arg("cell", "") != "":
+		var mt2 := mt.with_cell_size(float(_arg("cell", "0.5")), float(_arg("side", "-1")))
+		if not mt2.errors.is_empty():
+			printerr("ERROR: ", "; ".join(mt2.errors))
+			quit(2)
+			return
+		LivingWorld.pending["template"] = mt2
 	var lw: LivingWorld = load(LivingWorld.SCENE).instantiate()
 	lw.save_path = "user://saves/_capture_sky.json"
 	root.add_child(lw)
