@@ -125,5 +125,18 @@
     "rain_cooling_full_mm_h": 5.0,
     "start_kind": "heiter",
     "_note": "Wetter (nur Profile mit Jahreszeiten), scripts/world/weather_system.gd. Eine Wetterlage dauert spell_min_s…spell_max_s Sekunden Simulationszeit (Gewitter × storm_spell_factor); die nächste wird nach season_weights gezogen (Zeilen = Jahreszeiten, Spalten = klar, heiter, bewoelkt, regen, gewitter). Bewölkung, Regen (mm je Spielstunde; ein Spieltag = 24 Spielstunden) und Wind (m/s) nähern sich den Werten der Wetterlage mit der Zeitkonstante relax_s. Gewitter nur ab storm_min_c; Blitze alle flash_min_s…flash_max_s. Unter snow_below_c fällt Niederschlag als Schnee. Wolken nehmen dem Sonnenlicht bis zu cloud_light_loss, Regen kühlt die Luft um bis zu rain_cooling_c. Eine Vorlage darf Werte unter climate.weather überschreiben."
+  },
+  "hydrology": {
+    "step_s": 25.0,
+    "soil_capacity_mm": 60.0,
+    "soil_start_fraction": 0.5,
+    "baseflow_per_h": 0.01,
+    "evap_mm_h_at_20c": 1.8,
+    "evap_wind_factor": 0.08,
+    "evap_cloud_loss": 0.5,
+    "et_factor": 0.6,
+    "groundwater_per_h": 0.1,
+    "melt_mm_h_per_c": 0.5,
+    "_note": "Wasserkreislauf (nur Profile mit Jahreszeiten), scripts/world/hydrology_system.gd, gerechnet alle step_s Sekunden (25 s = eine Spielstunde). Regen füllt die Bodenfeuchte (mm, höchstens soil_capacity_mm; Überschuss fließt ab) und fällt direkt auf die Gewässer. Je Spielstunde fließt der Anteil baseflow_per_h der Bodenfeuchte als Quellwasser zum nächsten Gewässer. Verdunstung offener Wasserflächen: evap_mm_h_at_20c mm je Spielstunde bei 20 °C, proportional zur Temperatur über 0 °C, + evap_wind_factor je m/s Wind, − evap_cloud_loss unter geschlossener Wolkendecke; aus dem Boden et_factor davon × Bodenfeuchte/Kapazität. Zeitmaß: Das Spieljahr hat 32 Tage, die Jahresmengen sind die eines Erdjahres (Regen ≈ 800 mm, Verdunstung offener Flächen ≈ 700 mm) – je Spielstunde also rund elfmal so viel wie in der Natur. Seebecken gleichen ihren Spiegel je Spielstunde um den Anteil groundwater_per_h dem Grundwasserspiegel (Wasserspiegel der Kartenvorlage) an – äußerer Fluss „Grundwasser“. Schnee schmilzt mit melt_mm_h_per_c mm je Spielstunde und Grad über 0 °C. Eine Vorlage darf Werte unter climate.hydrology überschreiben."
   }
 }

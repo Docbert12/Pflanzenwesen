@@ -14,6 +14,7 @@ const WET_DEPTH_M := 0.05
 
 var model := ClimateModel.new()
 var weather := WeatherSystem.new()
+var hydro := HydrologySystem.new()   # Wasserkreislauf (AP6)
 var enabled: bool = false
 var cloud: float = 0.0            # Bewölkung 0…1 (vom Wetter)
 var _yf: float = 0.0
@@ -72,34 +73,35 @@ func on_world_built() -> void:
 	weather.setup(wc)
 	weather.reset()
 	cloud = weather.cloud if ctx.day_night.seasons else 0.0
+	var hc: Dictionary = (life.db.config("climate").get("hydrology", {}) as Dictionary).duplicate(true)
+	if t != null and typeof(t.climate.get("hydrology", {})) == TYPE_DICTIONARY:
+		for k in (t.climate.get("hydrology", {}) as Dictionary):
+			hc[k] = t.climate["hydrology"][k]
+	hydro.setup(hc)
 	_scan_wet()
+	hydro.reset()
 	_compute_near()
 	_refresh()
 
 
-## Nasse Spalten der Ausgangslage (direkt nach dem Erzeugen der Welt, vor dem Laden von Wasserständen).
+## Nasse Spalten der Ausgangslage (direkt nach dem Erzeugen der Welt, vor dem Laden von Wasserständen):
+## Grundlage für Gewässernähe (Temperatur) und Wasserkreislauf (Gewässerspalten, Landflächen, Abflussziele).
 func _scan_wet() -> void:
 	_wet = PackedFloat32Array()
 	_near = PackedFloat32Array()
 	_gw = 0
 	_gh = 0
+	hydro.gw = 0
 	var w: VoxelWorld = life.world
 	if w == null or w.data == null or w.water.amount.is_empty():
 		return
 	var cs := ctx.terrain.cell_size()
 	var size := ctx.terrain.size_cells()
 	_level_m = float(ctx.terrain.water_level_cells()) * cs
-	var per := maxi(1, int(round(GRID_M / cs)))
-	_gw = int(ceil(float(size.x) / float(per)))
-	_gh = int(ceil(float(size.z) / float(per)))
-	_wet.resize(_gw * _gh)
-	var wa: WaterSystem = w.water
-	var full := float(per * per)
-	for z in size.z:
-		var gz := z / per
-		for x in size.x:
-			if wa.depth_m(x + z * size.x) > WET_DEPTH_M:
-				_wet[x / per + gz * _gw] += 1.0 / full
+	hydro.build(w.water, size.x, size.z, cs, GRID_M, WET_DEPTH_M, _level_m)
+	_gw = hydro.gw
+	_gh = hydro.gh
+	_wet = hydro.wet_frac
 
 
 ## Gewässernähe je Rasterzelle aus den nassen Zellen im Umkreis water_radius_m (linear abfallend).
@@ -148,6 +150,14 @@ func tick(dt: float, _zone: int) -> void:
 			ctx.log_event("lightning", [], {"pos": [snappedf(lp.x, 0.01), snappedf(lp.y, 0.01), snappedf(lp.z, 0.01)], "t": float(ev["t"])})
 		else:
 			ctx.log_event("weather_changed", [], {"from": ev["from"], "to": ev["to"], "t": float(ev["t"])})
+	# Wasserkreislauf: Niederschlag vormerken, fällige Schritte rechnen (vor dem Wassermodul dieses Takts)
+	var hour_s := dn.day_length_s / 24.0
+	hydro.add_precip(weather.rain_mm_h * dt / hour_s, weather.snowing)
+	var w: VoxelWorld = life.world
+	if w != null and w.data != null and not w.water.amount.is_empty():
+		hydro.run_due(now, dt, w.water, hour_s, dry_c - weather.rain_cooling_c(), weather.wind_m_s, weather.cloud)
+		if not hydro.changed_cols.is_empty() and w.is_inside_tree():
+			w.water_changed_cols(Array(hydro.changed_cols))
 	_refresh()
 
 
@@ -217,7 +227,7 @@ func weather_text() -> String:
 
 
 func save_section() -> Dictionary:
-	return {"temperature": model.to_dict(), "weather": weather.to_dict()}
+	return {"temperature": model.to_dict(), "weather": weather.to_dict(), "hydro": hydro.to_dict()}
 
 
 func load_section(d: Dictionary) -> Dictionary:
@@ -234,6 +244,12 @@ func load_section(d: Dictionary) -> Dictionary:
 		var werr := weather.from_dict(d["weather"])
 		if not werr.is_empty():
 			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: " + "; ".join(werr)}
+	if d.has("hydro"):
+		if typeof(d["hydro"]) != TYPE_DICTIONARY:
+			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: hydro muss ein Objekt sein."}
+		var herr := hydro.from_dict(d["hydro"])
+		if not herr.is_empty():
+			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: " + "; ".join(herr)}
 	_compute_near()
 	_refresh()
 	return {"ok": true}
@@ -249,7 +265,10 @@ func metrics() -> Dictionary:
 		return {"aktiv": false}
 	return {"aktiv": true, "luft_c": _base_c, "wasser_c": _water_c, "boden_c": _ground_c, "bewoelkung": cloud, "raster": _gw * _gh,
 		"wetter": weather.title(), "regen_mm_h": weather.rain_mm_h, "wind_m_s": weather.wind_m_s, "wind_aus": WeatherSystem.compass(weather.wind_dir_deg),
-		"wetterlagen": weather.spells, "blitze": weather.flashes, "regen_mm": float(weather.totals["rain_mm"]), "schnee_mm": float(weather.totals["snow_mm"])}
+		"wetterlagen": weather.spells, "blitze": weather.flashes, "regen_mm": float(weather.totals["rain_mm"]), "schnee_mm": float(weather.totals["snow_mm"]),
+		"bodenfeuchte_mm": hydro.soil_mean_mm(), "schneedecke_mm": hydro.snow_mm, "niederschlag_m3": float(hydro.totals["precip_m3"]),
+		"verdunstung_m3": float(hydro.totals["evap_m3"]) + float(hydro.totals["et_m3"]), "grundwasser_netto_m3": float(hydro.totals["ground_in_m3"]) - float(hydro.totals["ground_out_m3"]),
+		"gewaesser_netto_m3": float(hydro.totals["water_net_m3"]), "bilanzfehler_m3": hydro.balance_error_m3()}
 
 
 func audit() -> Array:
@@ -258,4 +277,11 @@ func audit() -> Array:
 		problems.append("Klima: Lufttemperatur ungültig (%s °C)" % str(_base_c))
 	if enabled and (weather.cloud < 0.0 or weather.cloud > 1.0 or weather.rain_mm_h < 0.0 or is_nan(weather.rain_mm_h) or weather.wind_m_s < 0.0):
 		problems.append("Klima: Wetterwerte ungültig (Bewölkung %s, Regen %s, Wind %s)" % [str(weather.cloud), str(weather.rain_mm_h), str(weather.wind_m_s)])
+	if enabled and hydro.gw > 0:
+		var be := hydro.balance_error_m3()
+		var scale := maxf(1.0, float(hydro.totals["precip_m3"]) + float(hydro.totals["evap_m3"]) + float(hydro.totals["et_m3"]) + hydro.start_store_m3)
+		if absf(be) > 1e-7 * scale:
+			problems.append("Klima: Wasserkreislauf – Buchungsfehler %s m³" % str(be))
+		if hydro.snow_mm < 0.0:
+			problems.append("Klima: negative Schneedecke")
 	return problems

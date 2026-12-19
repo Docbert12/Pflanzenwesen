@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game, _t12_weather, _t13_weather_in_game]:
+	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game, _t12_weather, _t13_weather_in_game, _t14_water_cycle]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Klima-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1054,3 +1054,138 @@ func _t13_weather_in_game() -> void:
 			and sc2.weather.rain_cooling_c() > 1.0 and sc2.weather_text().begins_with("Gewitter"), "%d Blitze, letzter bei %s; %s" % [sc2.weather.flashes, str(fp), sc2.weather_text()])
 	else:
 		_check("M8b Gewitter im Spiel", false, str(rst))
+
+
+# ── AP6 / M9, A6, X2, X3: Wasserkreislauf ─────────
+
+## Spiel auf dem Gelände der Lichtung mit festem Wetter `kind` und eigenen Werten für Wasserkreislauf/Temperatur.
+func _cycle_game(tid: String, start_day: int, kind: String, hydro: Dictionary, temp: Dictionary = {}) -> LifeSimulation:
+	var w := [0.0, 0.0, 0.0, 0.0, 0.0]
+	w[WeatherSystem.KINDS.find(kind)] = 1.0
+	var tpl := _season_template(tid, start_day)
+	tpl.raw["climate"]["weather"] = {"start_kind": kind, "season_weights": [w], "spell_min_s": 5000.0, "spell_max_s": 5000.0, "storm_min_c": -99.0}
+	tpl.raw["climate"]["hydrology"] = hydro
+	if not temp.is_empty():
+		tpl.raw["climate"]["temperature"] = temp
+	tpl._read()
+	var life := _env()
+	var r := life.new_game(int(db.config("world").get("seed", 12345)), "", tpl)
+	return life if r.get("ok", false) else null
+
+
+func _t14_water_cycle() -> void:
+	# 1. Regen ohne Boden, Verdunstung und Grundwasser: der Wasserzuwachs ist genau die Regenmenge
+	var off := {"soil_capacity_mm": 0.0, "soil_start_fraction": 0.0, "evap_mm_h_at_20c": 0.0, "groundwater_per_h": 0.0, "baseflow_per_h": 0.0}
+	var a := _cycle_game("pruef_regen_a", 9, "regen", off)
+	var d := _cycle_game("pruef_regen_d", 9, "regen", {})
+	var dry := _cycle_game("pruef_trocken", 9, "klar", {})
+	if a == null or d == null or dry == null:
+		_check("A6 Wasserkreislauf", false, "Spiel nicht gestartet")
+		return
+	var ca: ClimateModule = a.modules.get_module("world.climate")
+	var w0 := a.world.water.total()
+	_run(a, 75.0)
+	var gain := a.world.water.total() - w0
+	var area := a.ctx.terrain.size_m().x * a.ctx.terrain.size_m().z
+	var rain_m3 := float(ca.weather.totals["rain_mm"]) * 0.001 * area
+	_check("A6 Regenmenge = Wasserzuwachs: 75 s Regen (4 mm je Spielstunde, drei Spielstunden) ohne Bodenspeicher, Verdunstung und Grundwasser – der Zuwachs der Gewässer ist genau die Regenmenge auf die ganze Karte (12 mm × 1.024 m²)",
+		absf(float(ca.weather.totals["rain_mm"]) - 12.0) < 1e-6 and absf(gain - rain_m3) < 1e-6 and absf(float(ca.hydro.totals["precip_m3"]) - rain_m3) < 1e-9 and absf(float(ca.hydro.totals["water_net_m3"]) - gain) < 1e-6
+		and absf(ca.hydro.balance_error_m3()) < 1e-9 and a.audit().is_empty(), "Regen %.4f m³, Zuwachs %.4f m³, Buchungsfehler %s m³" % [rain_m3, gain, str(ca.hydro.balance_error_m3())])
+	# 2. Regen mit den Vorgabewerten: zuerst füllt sich der Boden, die Gewässer bekommen den direkten Regen und Quellwasser
+	var cd: ClimateModule = d.modules.get_module("world.climate")
+	var soil0 := cd.hydro.soil_mean_mm()
+	var wd0 := d.world.water.total()
+	_run(d, 75.0)
+	var t: Dictionary = cd.hydro.totals
+	_check("M9 Regen → Bodenfeuchte und Gewässer (Vorgabewerte, 75 s): Bodenfeuchte steigt (höchstens bis zur Kapazität 60 mm), die Gewässer steigen um den gebuchten Zufluss; Buchung geht auf",
+		cd.hydro.soil_mean_mm() > soil0 + 5.0 and cd.hydro.soil_mean_mm() <= 60.0 + 1e-9 and absf((d.world.water.total() - wd0) - float(t["water_net_m3"])) < 1e-6 and float(t["water_net_m3"]) > 0.0
+		and absf(cd.hydro.balance_error_m3()) < 1e-9 and d.audit().is_empty(),
+		"Bodenfeuchte %.1f → %.1f mm; Gewässer %+.3f m³; Niederschlag %.3f m³, Verdunstung %.3f m³" % [soil0, cd.hydro.soil_mean_mm(), float(t["water_net_m3"]), float(t["precip_m3"]), float(t["evap_m3"]) + float(t["et_m3"])])
+	# 3. Trockenes Sommerwetter: Verdunstung aus Gewässern und Boden, als Fluss in die Atmosphäre gebucht; nie negative Mengen
+	var cdry: ClimateModule = dry.modules.get_module("world.climate")
+	var s_dry0 := cdry.hydro.soil_mean_mm()
+	_run(dry, 125.0)
+	var td: Dictionary = cdry.hydro.totals
+	var neg := false
+	for am in dry.world.water.amount:
+		if am < 0.0:
+			neg = true
+	_check("X2/X3 Verdunstung (klarer Sommertag, 125 s): Wasser verlässt Gewässer und Boden nur als gebuchter Fluss in die Atmosphäre; Bodenfeuchte sinkt; keine negative Wassermenge; Buchung geht auf",
+		float(td["evap_m3"]) > 0.0 and float(td["et_m3"]) > 0.0 and float(td["precip_m3"]) == 0.0 and cdry.hydro.soil_mean_mm() < s_dry0 and not neg
+		and absf(cdry.hydro.balance_error_m3()) < 1e-9 and dry.audit().is_empty(),
+		"Verdunstung Gewässer %.4f m³, Boden %.4f m³; Bodenfeuchte %.2f → %.2f mm" % [float(td["evap_m3"]), float(td["et_m3"]), s_dry0, cdry.hydro.soil_mean_mm()])
+	# 4. Grundwasser: ein zu hoher See sinkt zum Grundwasserspiegel, ein zu niedriger wird gespeist (äußerer Fluss, gebucht)
+	var gw_cfg := {"evap_mm_h_at_20c": 0.0, "baseflow_per_h": 0.0, "groundwater_per_h": 0.3}
+	var hi := _cycle_game("pruef_gw_hoch", 9, "klar", gw_cfg)
+	var lo := _cycle_game("pruef_gw_tief", 9, "klar", gw_cfg)
+	if hi != null and lo != null:
+		var chi: ClimateModule = hi.modules.get_module("world.climate")
+		var clo: ClimateModule = lo.modules.get_module("world.climate")
+		for i in chi.hydro.all_wet:
+			hi.world.water.amount[i] += 0.2 * hi.world.water.area
+			hi.world.water.activate(i)
+		for i in clo.hydro.all_wet:
+			lo.world.water.amount[i] = maxf(0.0, lo.world.water.amount[i] - 0.2 * lo.world.water.area)
+			lo.world.water.activate(i)
+		var hi0 := hi.world.water.total()
+		var lo0 := lo.world.water.total()
+		_run(hi, 75.0)
+		_run(lo, 75.0)
+		_check("M9 Grundwasser als äußerer Fluss: ein um 0,2 m zu hoher See verliert Wasser an das Grundwasser, ein um 0,2 m zu niedriger wird gespeist – jeweils gebucht, Buchung geht auf",
+			hi.world.water.total() < hi0 - 0.5 and float(chi.hydro.totals["ground_out_m3"]) > 0.5 and lo.world.water.total() > lo0 + 0.5 and float(clo.hydro.totals["ground_in_m3"]) > 0.5
+			and absf(chi.hydro.balance_error_m3()) < 1e-9 and absf(clo.hydro.balance_error_m3()) < 1e-9,
+			"hoch: %+.2f m³ (Grundwasser −%.2f); tief: %+.2f m³ (Grundwasser +%.2f)" % [hi.world.water.total() - hi0, float(chi.hydro.totals["ground_out_m3"]), lo.world.water.total() - lo0, float(clo.hydro.totals["ground_in_m3"])])
+	# 5. Schnee: bei Frost bleibt der Niederschlag als Decke liegen, der Boden bekommt nichts; bei Tauwetter schmilzt er in den Boden
+	var sn := _cycle_game("pruef_schnee", 26, "regen", {}, {"mean_equator_c": 8.0})
+	if sn != null:
+		var cs: ClimateModule = sn.modules.get_module("world.climate")
+		var soil_s0 := cs.hydro.soil_mean_mm()
+		_run(sn, 75.0)
+		var snow_after := cs.hydro.snow_mm
+		var soil_frost := cs.hydro.soil_mean_mm()
+		var frost_c := cs.base_air_c()
+		for i in 6:
+			cs.hydro._step(sn.world.water, 1.0, 6.0, 0.0, 1.0)      # sechs Spielstunden Tauwetter bei 6 °C, bedeckt
+		_check("M8c/M9 Schnee: bei Frost wächst die Schneedecke um den Niederschlag (12 mm), die Bodenfeuchte steigt nicht; bei Tauwetter schmilzt sie in den Boden; Buchung geht auf",
+			frost_c < 0.0 and cs.weather.snowing and absf(snow_after - 12.0) < 1e-6 and soil_frost <= soil_s0 + 1e-9 and cs.hydro.snow_mm < 1e-9 and cs.hydro.soil_mean_mm() > soil_frost + 5.0
+			and absf(cs.hydro.balance_error_m3()) < 1e-9 and cs.weather_text().begins_with("Schnee"),
+			"%.1f °C; Schneedecke %.2f mm → %.2f mm; Bodenfeuchte %.1f → %.1f mm" % [frost_c, snow_after, cs.hydro.snow_mm, soil_frost, cs.hydro.soil_mean_mm()])
+	# 6. Zustand als Daten und Determinismus
+	var h2 := HydrologySystem.new()
+	h2.setup(cd.hydro.p)
+	h2.build(d.world.water, d.ctx.terrain.size_cells().x, d.ctx.terrain.size_cells().z, d.ctx.terrain.cell_size(), ClimateModule.GRID_M, ClimateModule.WET_DEPTH_M, cd.hydro.ref_level_m)
+	var err := h2.from_dict(JSON.parse_string(JSON.stringify(cd.hydro.to_dict(), "", true, true)))
+	var same_soil := err.is_empty() and h2.soil_mm.size() == cd.hydro.soil_mm.size()
+	if same_soil:
+		for i in h2.soil_mm.size():
+			if h2.soil_mm[i] != cd.hydro.soil_mm[i]:
+				same_soil = false
+	var bad := HydrologySystem.new()
+	bad.setup({})
+	bad.gw = 3
+	bad.gh = 3
+	var err_bad := bad.from_dict(JSON.parse_string(JSON.stringify(cd.hydro.to_dict(), "", true, true)))
+	var d2 := _cycle_game("pruef_regen_d2", 9, "regen", {})
+	var det := false
+	if d2 != null:
+		_run(d2, 75.0)
+		var cd2: ClimateModule = d2.modules.get_module("world.climate")
+		det = JSON.stringify(cd2.hydro.to_dict(), "", true, true) == JSON.stringify(cd.hydro.to_dict(), "", true, true) and d2.world.water.total() == d.world.water.total()
+	var tot_ok := absf(h2.snow_mm - cd.hydro.snow_mm) <= 1e-12 * maxf(1.0, cd.hydro.snow_mm)
+	for k in cd.hydro.totals:
+		# Zahlen im JSON können beim Lesen um 1 ulp abweichen (HANDOVER 9) → relative Toleranz 1e-12
+		if absf(float(h2.totals[k]) - float(cd.hydro.totals[k])) > 1e-12 * maxf(1.0, absf(float(cd.hydro.totals[k]))):
+			tot_ok = false
+	_check("A7/A8 Wasserkreislauf im Spielstand und reproduzierbar: Bodenfeuchte je Rasterzelle nach Speichern und Laden bitgleich (Rohdaten), Schneedecke und Summen gleich (1e-12); Bodenfeuchte einer anderen Kartengröße wird abgewiesen; zwei gleiche Spiele ergeben denselben Zustand",
+		same_soil and tot_ok and err_bad.size() == 1 and det, "Boden gleich %s, Summen gleich %s, zwei Spiele gleich %s %s%s" % [str(same_soil), str(tot_ok), str(det), str(err), str(err_bad)])
+	var e := HydrologySystem.check({"gibt_es_nicht": 1.0}) + HydrologySystem.check({"soil_capacity_mm": -1.0}) + HydrologySystem.check({"step_s": 0.0})
+	_check("M9 Ungültige Werte des Wasserkreislaufs (unbekannter Name, negative Kapazität, Schritt 0) werden abgewiesen", e.size() == 3, str(e))
+	# 7. Lichtung (gleichmaessig): kein Wasserkreislauf
+	var li := _env()
+	var rl := li.new_game(int(db.config("world").get("seed", 12345)))
+	if rl.get("ok", false):
+		var wl0 := li.world.water.total()
+		_run(li, 10.0)
+		var cl: ClimateModule = li.modules.get_module("world.climate")
+		_check("E1 „Lichtung“ (gleichmaessig): kein Wasserkreislauf – kein Schritt gerechnet, Wassermenge unverändert", cl.hydro.steps == 0 and li.world.water.total() == wl0 and float(cl.hydro.totals["precip_m3"]) == 0.0)
+	notes.append("AP6 Wasserkreislauf, Lichtung im Jahreslauf, 75 s Regen (Vorgabewerte): Niederschlag %.3f m³, Bodenfeuchte %.1f → %.1f mm, Gewässer %+.3f m³" % [float(t["precip_m3"]), soil0, cd.hydro.soil_mean_mm(), float(t["water_net_m3"])])
