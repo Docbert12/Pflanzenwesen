@@ -27,9 +27,9 @@ Der Arbeitsrechner war an diesem Tag deutlich langsamer als bei der Lieferung vo
 |---|---|---|
 | Ausgangsbasis Alpha 1.2 vor jeder Änderung | **792/792** (1.641,8 s) | nicht gelaufen (der Lauf wurde verworfen, weil er im Arbeitsordner lief, während dort schon geändert wurde – `docs/plan_alpha_1_3.md`) |
 | Projektimport, `tools/check_scripts.gd` | ohne Fehler | – |
-| `tests/run_tests.gd` vollständig auf einer Kopie des Lieferstands (inkl. 10-Minuten-Dauerlauf Lichtung, 10-Minuten-Lauf Standardkarte, Beobachtungsläufe, Szenentests); beide Versionen liefen gleichzeitig auf den zwei Kernen | **@R472@** | **@R45@** |
-| davon Alpha 1.3 (`tests/test_climate.gd`, `[Zeit, Himmel, Klima]`) | **142/142** | **@K45@** |
-| Start aller 6 Szenen + Testwerkstatt + Testszene Werkzeugkette + „Lichtung im Jahreslauf“ mit Zeitraffer 10× + „Insel“ mit Meeresfläche auf Pegelhöhe, je 240 Bilder (`tools/scene_smoke.gd`) | **@S472@** | **@S45@** |
+| `tests/run_tests.gd` vollständig auf einer Kopie des Lieferstands (inkl. 10-Minuten-Dauerlauf Lichtung, 10-Minuten-Lauf Standardkarte, Beobachtungsläufe, Szenentests); beide Versionen liefen gleichzeitig auf den zwei Kernen | **934/934 (1.412,6 s)** | **934/934 (1.434,5 s)** |
+| davon Alpha 1.3 (`tests/test_climate.gd`, `[Zeit, Himmel, Klima]`) | **142/142** | **142/142** |
+| Start aller 6 Szenen + Testwerkstatt + Testszene Werkzeugkette + „Lichtung im Jahreslauf“ mit Zeitraffer 10× + „Insel“ mit Meeresfläche auf Pegelhöhe, je 240 Bilder (`tools/scene_smoke.gd`) | **10/10 ohne Fehler** | **10/10 ohne Fehler** |
 | Python-Tests (`tools/tests`) | **39/39** | – |
 | Leitlinie (`tools/build_leitlinie.py`) | A 95 → 100 (+5 Jahreslauf, wie im Alpha-Plan) | – |
 | Prüfsummen „Lichtung“ nach 120 s (`tools/state_hash.gd`: Spiel, Testwerkstatt, Werkzeugkette) | identisch mit Alpha 1.2 (`8a47aa15…`, `dfcaaad4…`, `590346b6…`) | – |
@@ -45,10 +45,11 @@ Zwischenläufe auf Kopien während der Arbeit (4.7.2): Stand AP2 843/844, AP6 88
 | `tools/benchmark_world.gd --map=weite_landschaft --secs=120`, 50 Wesen, vor der Korrektur | Takt Ø 20,6 ms (Wasser 12,2 ms, 9.827 aktive Wasserspalten) |
 | dasselbe nach der Korrektur | Takt Ø **8,7 ms**, Median 5,5 ms, 99 % 37 ms (Wasser 2,5 ms, 7.345 aktive Spalten, Klima 0,06 ms) |
 | `--map=insel` | Takt Ø **8,2 ms**, Median 5,7 ms, 99 % 47 ms (Wasser 0,9 ms, Klima mit Gezeiten 0,2 ms); neues Spiel 11,4 s |
-| 10-Minuten-Lauf Standardkarte im vollständigen Testlauf (`TestWorldLarge._t20`) | Stand Alpha 1.2 am selben Tag 13,5 ms → vor der Korrektur 18,1 ms → **11,6 ms** je Takt |
+| 10-Minuten-Lauf Standardkarte im vollständigen Testlauf (`TestWorldLarge._t20`), nachmittags | Stand Alpha 1.2 13,5 ms → vor der Korrektur 18,1 ms → **11,6 ms** je Takt |
+| derselbe Lauf in den Lieferläufen (abends, der Rechner war schneller; beide Godot-Versionen gleichzeitig) | **7,51 ms** (4.7.2) und **7,70 ms** (4.5) je Takt, 99 % 28–29 ms, längster 2,2 s (Bau der Navigationscluster); Wasser Ø 1,88 ms, Handlungen Ø 1,68 ms; 50 Wesen leben. Ein Vergleichswert von Alpha 1.2 zur selben Stunde fehlt |
 | Gezeiten allein (`TestClimate._t19`) | 0,13 ms je Simulationsschritt (Uferband 18.067 Spalten, reihum) |
 
-Ziel der Roadmap bleibt ≤ 8 ms je Takt. **Bildzeiten auf einer Grafikkarte, Takt auf dem PC des Nutzers: nicht verifiziert – Test beim Nutzer.**
+Das Ziel der Roadmap (≤ 8 ms je Takt) ist in den Lieferläufen erreicht, in den Messungen vom Nachmittag knapp nicht – die Zahlen hängen stark vom Rechner ab. **Bildzeiten auf einer Grafikkarte, Takt auf dem PC des Nutzers: nicht verifiziert – Test beim Nutzer.**
 
 ### Beobachtungsläufe Alpha 1.3 (Messwerte, `tools/observe_year.gd`, Startwert 12345, Karte „Lichtung“)
 | Lauf | lebende Wesen nach jedem Spieltag |

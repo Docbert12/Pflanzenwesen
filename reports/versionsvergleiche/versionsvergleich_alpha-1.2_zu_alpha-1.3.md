@@ -1,6 +1,6 @@
 # Versionsvergleich `git:FETCH_HEAD` → `.`
 
-Dateien: **42 neu**, **0 entfernt**, **41 geändert** · Testprüfungen (Texte): 753 → 896
+Dateien: **43 neu**, **0 entfernt**, **42 geändert** · Testprüfungen (Texte): 753 → 896
 
 ## Entfernt (bitte jede Zeile begründen)
 - Testprüfung: „A11 Wasser auf der Standardkarte bleibt erhalten (keine Quellen, kein Regen in 1.2: Gesamtmenge gleich)“
@@ -25,6 +25,7 @@ Dateien: **42 neu**, **0 entfernt**, **41 geändert** · Testprüfungen (Texte):
 - `docs/test_reports/beobachtung_lichtung_gleichmaessig_8_tage.txt`
 - `docs/test_reports/beobachtung_winter_achsneigung_12.txt`
 - `docs/test_reports/beobachtung_winter_achsneigung_23.txt`
+- `reports/versionsvergleiche/versionsvergleich_alpha-1.2_zu_alpha-1.3.md`
 - `scripts/modules/climate_module.gd`
 - `scripts/modules/sky_awareness_module.gd`
 - `scripts/rendering/sky_view.gd`
@@ -71,6 +72,7 @@ Dateien: **42 neu**, **0 entfernt**, **41 geändert** · Testprüfungen (Texte):
 - `docs/save_format.md`
 - `docs/test_results.md`
 - `project.godot`
+- `reports/versionsvergleiche/README.md`
 - `scripts/biology/metabolism.gd`
 - `scripts/mind/belief_store.gd`
 - `scripts/modules/life_module.gd`

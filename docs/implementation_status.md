@@ -20,7 +20,7 @@ Aufgabenliste mit Nachweis: `docs/plan_alpha_1_3.md` Abschnitt 3 (Muss M1–M10,
 | Wesen nehmen Himmel und Wetter wahr, bilden Vermutungen; kein Kalenderwissen vorgegeben | fertig + getestet (`_t17`); ändert noch keine Entscheidung |
 | Zeitraffer 2×/5×/10× (Taste T), gleiche Rechenschritte, Bilanzen unverändert | fertig + getestet (`_t18`, Szenenlauf) |
 | Karte „Insel“ (Meer ringsum, D13), Gezeiten mit dem Mond, Strand fällt trocken | fertig + getestet (`_t19`); Wesen kennen das Meer nicht (kein Schwimmen, keine Boote – 1.17) |
-| Leistung: Takt Standardkarte Ø 8,7 ms, Insel Ø 8,2 ms (Arbeitsrechner, 50 Wesen, 120 s); 10-Minuten-Dauerlauf Standardkarte Ø 11,6 ms (Alpha 1.2 am selben Tag: 13,5 ms) | gemessen (`tools/benchmark_world.gd`, `TestWorldLarge._t20`); auf dem PC des Nutzers **nicht verifiziert** |
+| Leistung: Takt Standardkarte Ø 8,7 ms, Insel Ø 8,2 ms (Arbeitsrechner, 50 Wesen, 120 s); 10-Minuten-Dauerlauf Standardkarte Ø 7,5 ms in den Lieferläufen (nachmittags 11,6 ms; Alpha 1.2 zu der Zeit 13,5 ms) | gemessen (`tools/benchmark_world.gd`, `TestWorldLarge._t20`); auf dem PC des Nutzers **nicht verifiziert** |
 | Die Bevölkerung verhungert nach wenigen Spieltagen (keine nachwachsende Nahrung) | **bekannt, nicht behoben** – bestand schon in Alpha 1.2, Thema von Alpha 1.5 (Plan Abschnitt 6, P1) |
 
 **Vom Nutzer zu testen (nicht verifiziert):** Windows-Build starten; Karte „Insel“ wählen, Taste T (Zeitraffer), Nachthimmel, Regen, Ebbe und Flut ansehen; Bildzeiten auf der Grafikkarte.

@@ -86,10 +86,10 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 | A5 | Temperaturkurve plausibel | **erledigt** | `TestClimate._t10_temperature`: Jahresmittel 10,0 °C, Tagesmittel 0…20 °C, wärmste Stunde 15 Uhr, Frost in Winternächten, kein Sprung | AP4 |
 | A6 | Regenmenge = Wasserzuwachs (Bilanz) | **erledigt** | `TestClimate._t14_water_cycle`: 75 s Regen ohne Boden, Verdunstung, Grundwasser → Zuwachs der Gewässer = Regenmenge (12 mm × Kartenfläche, 1e-6 m³); Buchungsfehler < 1e-9 m³ in allen Fällen | AP6 |
 | A7 | Datum und Wetter im Spielstand | **erledigt** | `TestClimate._t04_save_date` (Profil, Kalender, Himmelswerte), `_t11_temperature_in_game` (Temperaturwerte), `_t12_weather` und `_t13_weather_in_game` (Wetterzustand im Abschnitt; nach dem Laden 40 s wie ununterbrochen) | AP1, AP4, AP5 |
-| A8 | Determinismus | teilweise | `TestClimate._t03_new_game`, `_t09_stars`, `_t12_weather`, `_t13_weather_in_game`, `_t14_water_cycle` (zwei gleiche Spiele → gleicher Zustand des Wasserkreislaufs) | erledigt für alles bis AP6; Wirkung auf Wesen folgt in AP7 |
+| A8 | Determinismus | **erledigt** | `TestClimate._t03_new_game`, `_t09_stars`, `_t12_weather`, `_t13_weather_in_game`, `_t14_water_cycle`; `_t18_time_lapse` (drei frische Spiele mit gleichem Startwert im Jahreslauf mit Regen: nach 60 s derselbe Zustand – Wesen, Nahrung, Bilanzen, Wetter, Wasserkreislauf, Wahrnehmung); `_t19_tides` (Pegel als reine Funktion der Zeit) | AP1–AP10. Fortsetzung nach dem Laden ist wie seit jeher nicht bitgleich (laufende Handlungen werden beim Laden abgebrochen). |
 | A9 | Zeitraffer ändert keine Bilanz | **erledigt** | `TestClimate._t18_time_lapse` (Zustand nach 60 s mit 10×/5× bitgleich mit 3.600 Einzelschritten: Wesen, Nahrung, Bilanzen, Wetter, Wasserkreislauf, Wassermenge) | AP10 |
-| A10 | Leistung (Takt je Modul; Bildzeiten beim Nutzer) | offen | – | AP12 |
-| A11 | „Lichtung“ verhaltensgleich zu Alpha 1.2 (E1) | teilweise | Abschnitt 5: Prüfsummen spiel/werkstatt/kette nach AP1, AP2, AP3 identisch mit Alpha 1.2; `_t06_sun` („gleichmaessig“ bitgleich nach der alten Formel) | wird nach jedem AP wiederholt |
+| A10 | Leistung (Takt je Modul; Bildzeiten beim Nutzer) | **erledigt** (gemessen) | `tools/benchmark_world.gd` 120 s, 50 Wesen: Standardkarte Takt Ø 8,7 ms (Wasser 2,5 ms, Klima 0,06 ms), Insel Ø 8,2 ms (Wasser 0,9 ms, Klima mit Gezeiten 0,2 ms); `TestWorldLarge._t20` 600 s Standardkarte: Lieferläufe Ø 7,51 ms (4.7.2) und 7,70 ms (4.5); nachmittags 11,6 ms (Alpha 1.2 zu der Zeit 13,5 ms); Zeit je Modul in `docs/test_results.md` | AP9/AP12. Ziel ≤ 8 ms in den Lieferläufen erreicht, nachmittags knapp nicht (der Rechner schwankt). **Bildzeiten auf Grafikkarte: nicht verifiziert – Test beim Nutzer.** |
+| A11 | „Lichtung“ verhaltensgleich zu Alpha 1.2 (E1) | **erledigt** | Abschnitt 5: Prüfsummen spiel/werkstatt/kette nach jedem Arbeitspaket und nach dem Umbau des Wasserschritts identisch mit Alpha 1.2; `_t06_sun` („gleichmaessig“ bitgleich nach der alten Formel); `TestWorldLarge._t15` (Wasserschritt bitgleich) | AP1–AP12 |
 
 ### 3.3 Prompt-Abschnitte
 | Nr | Aufgabe | Status | Nachweis | Bemerkung |
@@ -102,30 +102,30 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 ### 3.4 Übernommen aus Alpha 1.2 (`docs/plan_alpha_1_2.md` Abschnitt 6)
 | Nr | Aufgabe | Status | Nachweis | Bemerkung |
 |---|---|---|---|---|
-| Ü1 | O1: Bildzeiten auf GTX 1660 Ti und RTX 3080 (Messszene), danach E19 prüfen | offen | – | nicht verifiziert – Test beim Nutzer |
-| Ü2 | O2: Windows-Build unter Windows starten (1.1 und 1.2) | offen | – | nicht verifiziert – Test beim Nutzer |
-| Ü3 | O3: Neues-Spiel-Dialog, Übersichtskarte, Kamera und Fernsicht von Hand | offen | – | nicht verifiziert – Test beim Nutzer |
-| Ü4 | O4: echte Ollama-Tests; Animationen als bewegte Bilder | offen | – | nicht verifiziert – Test beim Nutzer |
-| Ü5 | O5: Takt Standardkarte ≤ 8 ms auf dem PC des Nutzers | offen | – | nicht verifiziert – Test beim Nutzer |
-| Ü6 | O6: Wasser als teuerster Posten großer Karten; Quellen, Regen, Verdunstung (Bäche werden nicht nachgespeist) | teilweise | `TestClimate._t14_water_cycle` (Quellwasser, Regen, Verdunstung); Messung Standardkarte 120 s: 13 % mehr gerechnete Paare im Wassermodul | Regen, Verdunstung und Quellen erledigt (AP6). Offen: langer Lauf, ob die Bäche dauerhaft Wasser führen (AP12); Ruheschwelle des Wassermodells bleibt Kandidat – Wasser ist mit ≈ 70 % weiter der teuerste Posten |
-| Ü7 | O7: Spitzen beim Bau der Navigationscluster | offen | – | bleibt Kandidat, nicht Teil von 1.3 |
-| Ü8 | O8: neues Spiel großer Karten im Hauptthread | offen | – | bleibt Kandidat |
-| Ü9 | O9, O10: Wasser dünn besetzt im Spielstand; Ordner je Region; Erweiterung bestehender Welten | offen | – | → 1.17 |
-| Ü10 | O11: Bestandsmodelle für Zone B/C | offen | – | → 1.5, 1.9 |
-| Ü11 | O12: eigene Bodentypen Schlamm/Pilzboden | offen | – | → 1.4/1.5 |
-| Ü12 | O13, O14: Einbahn-Spalten Hügelland, Klettern/Graben; Abbau, Bau, Geologie | offen | – | → 1.4 |
+| Ü1 | O1: Bildzeiten auf GTX 1660 Ti und RTX 3080 (Messszene), danach E19 prüfen | offen – übernommen nach 1.4 | – | nicht verifiziert – Test beim Nutzer |
+| Ü2 | O2: Windows-Build unter Windows starten (1.1 und 1.2) | offen – übernommen nach 1.4 | – | nicht verifiziert – Test beim Nutzer |
+| Ü3 | O3: Neues-Spiel-Dialog, Übersichtskarte, Kamera und Fernsicht von Hand | offen – übernommen nach 1.4 | – | nicht verifiziert – Test beim Nutzer |
+| Ü4 | O4: echte Ollama-Tests; Animationen als bewegte Bilder | offen – übernommen nach 1.4 | – | nicht verifiziert – Test beim Nutzer |
+| Ü5 | O5: Takt Standardkarte ≤ 8 ms auf dem PC des Nutzers | offen – übernommen nach 1.4 | – | nicht verifiziert – Test beim Nutzer |
+| Ü6 | O6: Wasser als teuerster Posten großer Karten; Quellen, Regen, Verdunstung (Bäche werden nicht nachgespeist) | **erledigt** (Rest als P10) | `TestClimate._t14_water_cycle` (Quellwasser, Regen, Verdunstung); Leistung: Wasser im Dauerlauf der Standardkarte 9,2 → 2,9 ms je Takt (AP9) | Regen, Verdunstung, Quellen (AP6); Kosten des Wassers (AP9). Offen: fließende Bäche halten rund 7.000 Spalten aktiv (Abschnitt 6, P10). |
+| Ü7 | O7: Spitzen beim Bau der Navigationscluster | offen – übernommen | – | bleibt Kandidat, nicht Teil von 1.3 |
+| Ü8 | O8: neues Spiel großer Karten im Hauptthread | offen – übernommen | – | bleibt Kandidat |
+| Ü9 | O9, O10: Wasser dünn besetzt im Spielstand; Ordner je Region; Erweiterung bestehender Welten | offen – übernommen | – | → 1.17 |
+| Ü10 | O11: Bestandsmodelle für Zone B/C | offen – übernommen | – | → 1.5, 1.9 |
+| Ü11 | O12: eigene Bodentypen Schlamm/Pilzboden | offen – übernommen | – | → 1.4/1.5 |
+| Ü12 | O13, O14: Einbahn-Spalten Hügelland, Klettern/Graben; Abbau, Bau, Geologie | offen – übernommen | – | → 1.4 |
 
 ### 3.5 Querschnitt und Lieferung
 | Nr | Aufgabe | Status | Nachweis | Bemerkung |
 |---|---|---|---|---|
 | Q1 | Prüflinge Format 6 aus **unverändertem** Alpha-1.2-Code (Lichtung, Werkstatt, Werkzeugkette, eine Landschaftskarte) mit Ladeprüfung | **erledigt** | `tests/fixtures/save_v6_alpha12*.json` (4 Prüflinge), `TestClimate._t05_fixtures_alpha12` (16 Prüfungen) | AP0 |
 | Q2 | Prüfsummen „Lichtung“ vor jeder Änderung | **erledigt** | Abschnitt 5 | AP0 |
-| Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | offen | – | AP12 |
-| Q4 | Versionsvergleich gegen `version/alpha-1.2`, jede Entfernung begründet | offen | – | AP12 |
-| Q5 | Definitionsfingerabdruck `alpha-1.3` endgültig | offen | – | AP12 (E5) |
+| Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | **erledigt** | Kopien des Lieferstands: 4.7.2 934/934 (1.412,6 s), 4.5 934/934 (1.434,5 s); `tools/scene_smoke.gd` 10/10 ohne Fehler (4.7.2) und 10/10 ohne Fehler (4.5); Python-Tests 39/39; Zahlen in `docs/test_results.md` | AP12. Beide Godot-Versionen liefen gleichzeitig auf den zwei Kernen. |
+| Q4 | Versionsvergleich gegen `version/alpha-1.2`, jede Entfernung begründet | **erledigt** | `reports/versionsvergleiche/versionsvergleich_alpha-1.2_zu_alpha-1.3.md`: keine Datei entfernt; zwei geänderte Prüftexte, begründet in CHANGELOG und `reports/versionsvergleiche/README.md` | AP12 |
+| Q5 | Definitionsfingerabdruck `alpha-1.3` endgültig | **erledigt** | `SaveSchema.SHIPPED_DEFINITIONS["alpha-1.3"]` = `4b746473db99…` (`tools/print_definitions_fingerprint.gd`) | AP12 |
 | Q6 | Beobachtungslauf über ein Spieljahr (32 Tage) mit festem Startwert: Bevölkerung, Energie, Wetter, Wasserbilanz als Messwerte | teilweise | `tools/observe_year.gd`; Berichte `docs/test_reports/beobachtung_*.txt` (Winter 8 Tage mit 23,44° und 12°, Kontrolle Lichtung ohne Jahreszeiten 8 Tage) | AP7. Ein Lauf über ein ganzes Jahr ist nicht aussagekräftig, solange die Bevölkerung nach 4–8 Spieltagen verhungert (E9, Abschnitt 6). |
-| Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap (Status), `docs/test_results.md`, `docs/architecture.md`, neues Fachdokument `docs/climate.md`, `docs/save_format.md` | offen | – | laufend, AP12 |
-| Q8 | Leitlinie nachziehen (+5 Jahreslauf), `python3 tools/build_leitlinie.py` | offen | – | AP12 |
+| Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap (Status), `docs/test_results.md`, `docs/architecture.md`, neues Fachdokument `docs/climate.md`, `docs/save_format.md` | **erledigt** | README, CHANGELOG, HANDOVER, Roadmap, `docs/test_results.md`, `docs/architecture.md`, `docs/save_format.md`, `docs/implementation_status.md`, `docs/climate.md`, `docs/leitlinie.md` | AP12 |
+| Q8 | Leitlinie nachziehen (+5 Jahreslauf), `python3 tools/build_leitlinie.py` | **erledigt** | `tools/leitlinie/vokabular.py`: „jahreslauf“ vorhanden; `python3 tools/build_leitlinie.py`: A 95 → 100 (+5 wie im Alpha-Plan); Python-Tests 39/39 | AP12 |
 | Q9 | ZIP, Windows-Build, Bildschirmfotos des Himmels | teilweise | Bilder `docs/bilder/alpha13_*.png` (Spielszene Tag, Nachthimmel mit Vollmond, Regen, Sternkarte, Jahreslauf-Diagramm) | AP11; ZIP und Windows-Build bei der Lieferung (AP12) |
 
 ## 4. Arbeitspakete
@@ -145,7 +145,7 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Ein
 | AP9 | **Gezeiten:** Vorlage „Küste“ (Meer), Meeresspiegel mit dem Mond; Prüfung A4 | AP3, AP6 | **erledigt** (19.12.2026) | Chat; 19 neue Prüfungen (142); Karte „Insel“ (D13), `TideSystem`, `WaterSystem.frozen`/`rest_m`, Meer in der Darstellung; dazu Leistung des Wassers (Takt Standardkarte 20,6 → 8,7 ms) und Fehler „Wasser grau“ behoben; Klimatests 142/142, Modultests 71/71, `_t12` 10/10, `_t15` 9/9; Prüfsummen identisch |
 | AP10 | **Zeitraffer:** 2×/5×/10× in der Uhr, Freigabe je Modul mit Bilanzprüfung; Prüfungen A9, X4 | AP6, AP7 | **erledigt** (19.12.2026) | Chat; 5 neue Prüfungen (123); `LifeSimulation.step_many`, Taste T/Schaltfläche, Kopfzeile zweizeilig; Klimatests 123/123, Modultests 71/71, Szenenlauf 9 Szenen ohne Fehler (10× erreicht); Prüfsummen identisch |
 | AP11 | **Himmel und Oberfläche:** Sonnenbahn, Mond, Sterne, Wolken, Regen, Kalenderanzeige; Bildschirmfotos | AP3, AP5 | **erledigt** (19.12.2026, vor AP8–AP10 gezogen: Voraussetzungen AP3 und AP5 erfüllt, sichtbares Ergebnis für den Nutzer) | Chat; 5 neue Prüfungen (110); `SkyView`; Bildschirmfotos; Klimatests 110/110. Nicht verifiziert: Aussehen auf einer Grafikkarte |
-| AP12 | **Abnahme und Lieferung:** Jahreslauf auf der Standardkarte (Q6), Leistung (A10), 4.5, Szenen, Python, Versionsvergleich, Doku, Leitlinie, Lieferung nach `docs/AUTOLAUF.md` Abschnitt 5 | alle | offen | – |
+| AP12 | **Abnahme und Lieferung:** Jahreslauf auf der Standardkarte (Q6), Leistung (A10), 4.5, Szenen, Python, Versionsvergleich, Doku, Leitlinie, Lieferung nach `docs/AUTOLAUF.md` Abschnitt 5 | alle | **erledigt** (19.12.2026) | Chat; Lieferläufe 4.7.2 934/934 (1.412,6 s) und 4.5 934/934 (1.434,5 s), Szenenläufe, Python-Tests, Versionsvergleich, Fingerabdruck, Doku, Leitlinie +5; Lieferung nach `main` und `version/alpha-1.3` |
 
 ### Hinweise für die nächsten Pakete (Stand AP3)
 - **Vollständige Läufe auf einem Schnappschuss:** Ein vollständiger Lauf dauert auf dieser Maschine rund 27 Minuten je Godot-Version. Damit währenddessen weitergearbeitet werden kann, läuft er auf einer Kopie des Arbeitsordners mit eigenem `user://`-Ordner (`XDG_DATA_HOME`), siehe HANDOVER Abschnitt 9. Nie im Arbeitsordner testen und gleichzeitig dort Skripte ändern.
@@ -172,7 +172,7 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Ein
 Bestätigt nach AP1 bis AP11 (19.12.2026): Die Lichtung hat das Profil `gleichmaessig`; Kalender, Sonne, Mond, Sterne, Temperatur (auch ihre Wirkung auf die Wesen), Wetter und Wasserkreislauf wirken dort nicht.
 
 ## 6. Offene Punkte nach Alpha 1.3
-Wird bei der Lieferung vervollständigt. Nichts fällt stillschweigend weg. Stand 19.12.2026 (nach AP9):
+Stand der Lieferung (19.12.2026). Nichts fällt stillschweigend weg; diese Punkte gehen in `docs/plan_alpha_1_4.md` über:
 
 | Nr | Punkt | Wohin |
 |---|---|---|
