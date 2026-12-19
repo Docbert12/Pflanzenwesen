@@ -69,6 +69,7 @@ func setup(p_sim: Simulation, p_db: DefinitionDB, p_world: VoxelWorld, p_objects
 			return false
 	ctx.day_night = DayNightSystem.new()
 	ctx.day_night.setup(ctx.cfg)
+	ctx.day_night.setup_climate(db.config("climate"))   # Alpha 1.3: Klimaprofile und Kalender
 	ctx.ledger = ResourceLedger.new()
 	ctx.ledger.digest_efficiency = float(ctx.c("metabolism").get("digest_efficiency", 0.8))
 	ctx.executor = ActionExecutor.new(ctx)
@@ -123,6 +124,8 @@ func build_world(world_seed: int, map_id: String = "", template: MapTemplate = n
 	var terr: Array = t.errors.duplicate()
 	if terr.is_empty():
 		terr.append_array(t.check_cfg(mcfg))
+	if terr.is_empty():
+		terr.append_array(ctx.day_night.check_profile(t.climate_profile, t.climate))   # Alpha 1.3 (E1)
 	if not terr.is_empty():
 		errors.append_array(terr)
 		return false
@@ -396,7 +399,7 @@ func population_summary() -> Dictionary:
 	return {"alive": alive, "dead": dead, "avg_hunger": hunger / maxf(alive, 1), "states": states, "food_kg": food, "food_free_kg": food_free,
 		"food_sources": ctx.foods.size(), "food_sources_nonempty": nonempty, "items": ctx.items.size(), "ground_items": ground_items,
 		"time_s": ctx.now(), "clock": ctx.day_night.clock_text(ctx.now()), "phase": ctx.day_night.phase_name(ctx.now()),
-		"light": ctx.day_night.light(ctx.now()), "running_actions": ctx.executor.running.size(), "reservations": ctx.executor.reservations.size()}
+		"light": ctx.day_night.light(ctx.now()), "date": ctx.day_night.date_text(ctx.now()), "running_actions": ctx.executor.running.size(), "reservations": ctx.executor.reservations.size()}
 
 
 ## Vollständige Konsistenzprüfung. Leere Liste = in Ordnung.

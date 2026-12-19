@@ -339,14 +339,15 @@ func _t07_sections_roundtrip() -> void:
 		if int(body["modules"][mid].get("v", 0)) != 1:
 			versions_ok = false
 	_check("Format 6: Kopf + Abschnitt je Modul (jeder mit Version) + Region; Formatversion 6 in Kopfzeile und Datei", sv["ok"] and int(header["format_version"]) == 6 and int(body["format_version"]) == 6
-		and body.has("meta") and versions_ok and body["modules"].keys().size() == 12 and body["regions"].has("main") and str(body["meta"]["game_version"]).begins_with("alpha-1."),
+		and body.has("meta") and versions_ok and body["modules"].keys().size() == 13 and body["regions"].has("main") and str(body["meta"]["game_version"]).begins_with("alpha-1."),
 		"Abschnitte %s" % str(body["modules"].keys()))
 	# Alpha 1.2 (AP8): + "mind.exploration" (Erkundungswissen, optionaler Abschnitt); AP9: + "sim.zones" (Zonen, optionaler Abschnitt)
-	var want := ["core", "actors", "actions", "settlement", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "sim.zones"]
+	# Alpha 1.3 (AP1): + "time.sky" – das Modul Zeit hat jetzt Zustand: Klimaprofil und Kalender der Welt (optionaler Abschnitt).
+	var want := ["core", "actors", "actions", "settlement", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "sim.zones", "time.sky"]
 	want.sort()
 	var got: Array = body["modules"].keys()
 	got.sort()
-	_check("Abschnitte gehören den Modulen mit Zustand; Module ohne Zustand (Zeit, Werkzeuggebrauch, Wahrnehmung, Entscheidung) schreiben keinen", got == want, str(got))
+	_check("Abschnitte gehören den Modulen mit Zustand; Module ohne Zustand (Werkzeuggebrauch, Wahrnehmung, Entscheidung) schreiben keinen", got == want, str(got))
 	var life2 := _env()
 	var lr := SaveManager.load_into(life2, path)
 	_check("Rundlauf: Speichern → Laden in frische Welt", lr["ok"] and life2.audit().is_empty(), str(lr.get("message", "")) + str(life2.audit().slice(0, 2)))

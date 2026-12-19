@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "_note": "Alpha 1.3 – Zeit, Himmel und Klima. Spieldefinition (gehört zum Definitionsfingerabdruck). Die Tageslänge steht weiter in data/config/life.json (day_night.day_length_s). Eine Kartenvorlage wählt ein Profil mit \"climate\": {\"profile\": …} und darf einzelne Werte aus \"calendar\" überschreiben. Ohne Angabe gilt default_profile.",
+  "default_profile": "gleichmaessig",
+  "profiles": {
+    "gleichmaessig": {
+      "title": "Gleichmäßig",
+      "description": "Wie bis Alpha 1.2: jeder Tag gleich, keine Jahreszeiten, kein Wetter.",
+      "seasons": false
+    },
+    "jahreslauf": {
+      "title": "Jahreslauf",
+      "description": "Kalender mit Jahreszeiten (Alpha 1.3).",
+      "seasons": true
+    }
+  },
+  "calendar": {
+    "days_per_season": 8,
+    "seasons": ["Frühling", "Sommer", "Herbst", "Winter"],
+    "start_day_of_year": 0,
+    "_note": "Jahr = Anzahl Jahreszeiten × days_per_season Spieltage (Vorgabe 4 × 8 = 32). Das Jahr beginnt mit dem Frühlingsanfang (Tagundnachtgleiche). start_day_of_year: Tag des Jahres (0 = erster Frühlingstag), an dem ein neues Spiel beginnt."
+  }
+}

@@ -1099,7 +1099,7 @@ func _refresh_ui() -> void:
 		return
 	var ctx := life.ctx
 	var t := ctx.now()
-	_top_label.text = "  Tag %d · %s · %s · Licht %.0f %%%s%s" % [ctx.day_night.day_number(t), ctx.day_night.clock_text(t), ctx.day_night.phase_name(t),
+	_top_label.text = "  %s · %s · %s · Licht %.0f %%%s%s" % [ctx.day_night.date_text(t), ctx.day_night.clock_text(t), ctx.day_night.phase_name(t),
 		ctx.day_night.light(t) * 100, "  · PAUSE" if get_tree().paused else "", "  · ENTWICKLERMODUS" if ctx.dev_mode else ""]
 	_population.refresh(life, selected_id)
 	_inspector.show_creature(life, selected_id)

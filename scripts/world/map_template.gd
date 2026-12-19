@@ -26,6 +26,8 @@ var generator: String = "lichtung_v0"
 var generator_version: int = 1
 var latitude_deg: float = 50.0
 var sea: bool = false
+var climate_profile: String = ""     # Alpha 1.3: Klimaprofil (data/config/climate.json); "" = Vorgabeprofil
+var climate: Dictionary = {}         # Alpha 1.3: Angabe "climate" der Vorlage (Profil, Überschreibungen)
 var raw: Dictionary = {}
 var sha256: String = ""
 var errors: Array = []
@@ -90,6 +92,12 @@ func _read() -> void:
 	generator_version = int(raw.get("generator_version", 0))
 	latitude_deg = float(raw.get("latitude_deg", 50.0))
 	sea = bool(raw.get("sea", false))
+	var cl = raw.get("climate", {})
+	if typeof(cl) != TYPE_DICTIONARY:
+		errors.append("Kartenvorlage '%s': climate muss ein Objekt sein (z. B. {\"profile\": \"jahreslauf\"})." % id)
+	else:
+		climate = cl
+		climate_profile = str(cl.get("profile", ""))
 	if cell_size_m <= 0.0:
 		errors.append("Kartenvorlage '%s': cell_size_m fehlt oder ist nicht positiv." % id)
 		return

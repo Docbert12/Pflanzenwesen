@@ -16,6 +16,9 @@
   "generator_version": 1,
   "latitude_deg": 50,
   "sea": false,
+  "climate": {
+    "profile": "jahreslauf"
+  },
   "biomes": {
     "Wiese": 0.32,
     "Wald": 0.3,

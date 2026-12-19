@@ -15,7 +15,7 @@ const FORMAT_VERSION := 6   # 6 = Alpha 1.1 (Kopf + Abschnitte je Modul mit eige
 const DEFINITION_DIRS := ["res://data/generated/excel", "res://data/materials", "res://data/maps"]
 const DEFINITION_FILES := ["res://data/config/life.json", "res://data/config/mind.json", "res://data/config/world.json", "res://data/config/voxel_palette.json",
 	"res://data/config/creature_defaults.json", "res://data/config/material_mapping.json", "res://data/settings/simulation.json",
-	"res://data/config/technology.json"]
+	"res://data/config/technology.json", "res://data/config/climate.json"]   # climate.json seit Alpha 1.3
 const EXCLUDED := ["_manifest.json"]
 
 const REQUIRED := {"format_version": TYPE_FLOAT, "game_version": TYPE_STRING, "definitions": TYPE_DICTIONARY, "simulation": TYPE_DICTIONARY,
@@ -39,6 +39,8 @@ const SHIPPED_DEFINITIONS := {
 	"alpha-1.1": "78c0cbf4e6420ce4d4b3a1ee3459810c3d36aaec1e022ffa27ffeceeeec69063",
 	# Alpha 1.2 ausgeliefert 04.12.2026 (Plan E10, Q6): endgültiger Fingerabdruck.
 	"alpha-1.2": "0d52dc9ae14c16458f53fe17e72c7ed196a26a05b99b90b9115c179fb5ec61a0",
+	# Alpha 1.3 in Arbeit (docs/plan_alpha_1_3.md E5): Stand des letzten Arbeitspakets, endgültig bei der Lieferung.
+	"alpha-1.3": "0536adc1a48b0847c5e0788c74066c1b47f9cba74de9fc883d5a4c0d3602ab7e",
 }
 
 
