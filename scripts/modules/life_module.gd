@@ -4,6 +4,7 @@ extends SimModule
 
 var _light: float = 1.0
 var _mcfg: Dictionary = {}
+var _climate_on: bool = false      # Alpha 1.3 (AP7): Temperatur wirkt auf Stoffwechsel und Photosynthese (nur im Jahreslauf)
 
 func _init() -> void:
 	id = "life"
@@ -16,11 +17,17 @@ func _init() -> void:
 func tick(_dt: float, _zone: int) -> void:
 	_light = ctx.day_night.light(ctx.now())
 	_mcfg = ctx.c("metabolism")
+	_climate_on = ctx.climate != null and ctx.climate.enabled
 
 
 func actor_tick(cr: Creature, dt: float) -> void:
 	var shade := Photosynthesis.shade_at(ctx, cr.position)
 	var lw := Photosynthesis.power_w(float(cr.caps.get("leaf_area_m2", 0.0)), _light, shade, ctx.cfg)
+	if _climate_on:
+		# Kälte bremst Photosynthese und Stoffwechsel, Hitze treibt den Verbrauch an (docs/climate.md Abschnitt 9)
+		var air_c: float = ctx.climate.air_c(cr.position)
+		lw *= float(ctx.climate.photosynthesis_factor_c(air_c))
+		cr.metabolism.rate_factor = float(ctx.climate.metabolic_factor_c(air_c))
 	var aw := 0.0
 	if ctx.executor.running.has(cr.id):
 		var a: GameAction = ctx.executor.running[cr.id]

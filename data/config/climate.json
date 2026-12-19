@@ -138,5 +138,16 @@
     "groundwater_per_h": 0.1,
     "melt_mm_h_per_c": 0.5,
     "_note": "Wasserkreislauf (nur Profile mit Jahreszeiten), scripts/world/hydrology_system.gd, gerechnet alle step_s Sekunden (25 s = eine Spielstunde). Regen füllt die Bodenfeuchte (mm, höchstens soil_capacity_mm; Überschuss fließt ab) und fällt direkt auf die Gewässer. Je Spielstunde fließt der Anteil baseflow_per_h der Bodenfeuchte als Quellwasser zum nächsten Gewässer. Verdunstung offener Wasserflächen: evap_mm_h_at_20c mm je Spielstunde bei 20 °C, proportional zur Temperatur über 0 °C, + evap_wind_factor je m/s Wind, − evap_cloud_loss unter geschlossener Wolkendecke; aus dem Boden et_factor davon × Bodenfeuchte/Kapazität. Zeitmaß: Das Spieljahr hat 32 Tage, die Jahresmengen sind die eines Erdjahres (Regen ≈ 800 mm, Verdunstung offener Flächen ≈ 700 mm) – je Spielstunde also rund elfmal so viel wie in der Natur. Seebecken gleichen ihren Spiegel je Spielstunde um den Anteil groundwater_per_h dem Grundwasserspiegel (Wasserspiegel der Kartenvorlage) an – äußerer Fluss „Grundwasser“. Schnee schmilzt mit melt_mm_h_per_c mm je Spielstunde und Grad über 0 °C. Eine Vorlage darf Werte unter climate.hydrology überschreiben."
+  },
+  "organisms": {
+    "q10": 2.0,
+    "reference_c": 20.0,
+    "rate_min": 0.15,
+    "rate_max": 3.0,
+    "photo_zero_c": 0.0,
+    "photo_full_c": 12.0,
+    "photo_hot_start_c": 32.0,
+    "photo_hot_zero_c": 45.0,
+    "_note": "Wirkung der Lufttemperatur auf Lebewesen (nur Profile mit Jahreszeiten). Stoffwechselrate (Grundumsatz, Blattunterhalt, Nährstoffverbrauch) × q10^((T − reference_c)/10), begrenzt auf rate_min…rate_max: bei 20 °C wie bis Alpha 1.2, bei 10 °C die Hälfte, bei 0 °C ein Viertel (Winterruhe), bei 30 °C das Doppelte. Photosynthese × Faktor 0 bei photo_zero_c und kälter, voll ab photo_full_c, Abfall zwischen photo_hot_start_c und photo_hot_zero_c. Eine Vorlage darf Werte unter climate.organisms überschreiben."
   }
 }

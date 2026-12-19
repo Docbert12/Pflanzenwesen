@@ -2457,8 +2457,13 @@ func _t20_long_run_large() -> void:
 		"gegessen %.2f kg, Rest %.1f kg; Weg ≥ 20 m: %d Wesen, ≥ 16 m vom Start: %d (weitestes %.1f m); Gebiete gesehen Ø %.1f → %.1f" % [ctx.ledger.eaten_kg, s_end["food_kg"], walkers, far_from_start, max_dist, float(ex0.get("gesehen_avg", 0.0)), float(ex1.get("gesehen_avg", 0.0))])
 	_check("A6 Keine Einbahn-Fallen auf der Standardkarte nach dem Lauf (Bachböschung E21, Abstieg nur so tief wie Aufstieg E22): höchstens 0,1 %% der erreichbaren Spalten" % [],
 		int(traps["traps"]) * 1000 <= int(traps["reach"]) and int(traps["reach"]) > 50000, "erreichbar %d, zurück %d, Fallen %d %s" % [traps["reach"], traps["back"], traps["traps"], str(traps["examples"])])
-	_check("A11 Wasser auf der Standardkarte bleibt erhalten (keine Quellen, kein Regen in 1.2: Gesamtmenge gleich)", absf(water1 - water0) <= 1e-6 * maxf(1.0, water0),
-		"%.6f → %.6f m³" % [water0, water1])
+	# Alpha 1.3 (AP6): Die Standardkarte hat einen Wasserkreislauf (Regen, Verdunstung, Quellwasser, Grundwasser).
+	# Erhaltung heißt seitdem: Die Änderung der Gesamtmenge ist genau der gebuchte Nettozufluss des Wasserkreislaufs.
+	# Ohne Wasserkreislauf (Profil „gleichmaessig“) ist der gebuchte Wert 0 – dann gilt die Prüfung wie in 1.2.
+	var cyc: ClimateModule = life.modules.get_module("world.climate")
+	var booked := float(cyc.hydro.totals["water_net_m3"]) if cyc != null else 0.0
+	_check("A11 Wasser auf der Standardkarte bleibt erhalten (Änderung der Gesamtmenge = gebuchter Nettozufluss des Wasserkreislaufs; ohne Wasserkreislauf Gesamtmenge gleich)", absf((water1 - water0) - booked) <= 1e-6 * maxf(1.0, water0),
+		"%.6f → %.6f m³, gebucht %+.6f m³" % [water0, water1, booked])
 	_check("A11 Takt der Lebenssimulation auf der Standardkarte im Mittel unter einem Bild bei 60 Hz (16,7 ms; Zielwert 8 ms siehe Bericht)", avg_ms < 16.7,
 		"Ø %.2f ms, 99 %% %.2f ms, längster %.1f ms" % [avg_ms, p99_ms, max_ms])
 	notes.append("Dauerlauf Standardkarte: neues Spiel %d ms; %.0f s Simulationszeit, %d Takte in %.1f s Rechenzeit → Ø %.3f ms/Takt, 99 %% %.2f ms, längster %.1f ms; Wasser Ø %.3f ms, Handlungen Ø %.3f ms je Aufruf; lebend %d, tot %d; Wasser %.3f m³; Erkundung %s; Handlungen %s; Wegsuchen %s; Objekte %+d, statischer Speicher %+.1f MB" % [new_ms, long_run_s, ticks, total_ms / 1000.0, avg_ms, p99_ms, max_ms, water_ms, actions_ms, s_end["alive"], s_end["dead"], water1, str(ex1), str(ctx.executor.stats), str(ctx.nav.stats), int(obj1 - obj0), (mem1 - mem0) / 1048576.0])

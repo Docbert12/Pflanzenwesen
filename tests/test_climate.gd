@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game, _t12_weather, _t13_weather_in_game, _t14_water_cycle]:
+	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game, _t12_weather, _t13_weather_in_game, _t14_water_cycle, _t15_organisms]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Klima-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1189,3 +1189,77 @@ func _t14_water_cycle() -> void:
 		var cl: ClimateModule = li.modules.get_module("world.climate")
 		_check("E1 „Lichtung“ (gleichmaessig): kein Wasserkreislauf – kein Schritt gerechnet, Wassermenge unverändert", cl.hydro.steps == 0 and li.world.water.total() == wl0 and float(cl.hydro.totals["precip_m3"]) == 0.0)
 	notes.append("AP6 Wasserkreislauf, Lichtung im Jahreslauf, 75 s Regen (Vorgabewerte): Niederschlag %.3f m³, Bodenfeuchte %.1f → %.1f mm, Gewässer %+.3f m³" % [float(t["precip_m3"]), soil0, cd.hydro.soil_mean_mm(), float(t["water_net_m3"])])
+
+
+# ── AP7 / M7b: Wirkung der Temperatur auf Wesen ───
+
+func _t15_organisms() -> void:
+	var cm := ClimateModule.new()
+	cm._setup_bio(db.config("climate").get("organisms", {}))
+	_check("M7b Kälte senkt den Stoffwechsel (Q10 = 2): Faktor 1 bei 20 °C, ½ bei 10 °C, ¼ bei 0 °C, 2 bei 30 °C; begrenzt auf 0,15 … 3",
+		absf(cm.metabolic_factor_c(20.0) - 1.0) < 1e-12 and absf(cm.metabolic_factor_c(10.0) - 0.5) < 1e-12 and absf(cm.metabolic_factor_c(0.0) - 0.25) < 1e-12 and absf(cm.metabolic_factor_c(30.0) - 2.0) < 1e-12
+		and cm.metabolic_factor_c(-40.0) == 0.15 and cm.metabolic_factor_c(60.0) == 3.0 and cm.metabolic_factor_c(5.0) < cm.metabolic_factor_c(6.0))
+	_check("M7b Photosynthese und Temperatur: bei Frost 0, bei 6 °C die Hälfte, ab 12 °C voll, über 32 °C fallend bis 0 bei 45 °C",
+		cm.photosynthesis_factor_c(-3.0) == 0.0 and cm.photosynthesis_factor_c(0.0) == 0.0 and absf(cm.photosynthesis_factor_c(6.0) - 0.5) < 1e-12 and cm.photosynthesis_factor_c(12.0) == 1.0
+		and cm.photosynthesis_factor_c(25.0) == 1.0 and cm.photosynthesis_factor_c(38.5) < 1.0 and cm.photosynthesis_factor_c(38.5) > 0.0 and cm.photosynthesis_factor_c(45.0) == 0.0)
+	var e := ClimateModule.check_organisms({"gibt_es_nicht": 1.0}) + ClimateModule.check_organisms({"q10": 0.0}) + ClimateModule.check_organisms({"photo_full_c": -5.0}) + ClimateModule.check_organisms({"rate_min": "kalt"})
+	_check("M7b Ungültige Werte (unbekannter Name, Q10 = 0, volle Photosynthese unter dem Nullpunkt, Text statt Zahl) werden abgewiesen", e.size() == 4, str(e))
+	# Im Spiel: Sommer gegen Winter bei klarem Himmel, je 150 s ab 07:12
+	var su := _cycle_game("pruef_org_sommer", 9, "klar", {})
+	var wi := _cycle_game("pruef_org_winter", 26, "klar", {})
+	var li := _env()
+	var rl := li.new_game(int(db.config("world").get("seed", 12345)))
+	if su == null or wi == null or not rl.get("ok", false):
+		_check("M7b Temperatur wirkt im Spiel", false, "Spiel nicht gestartet")
+		return
+	_run(su, 150.0)
+	_run(wi, 150.0)
+	_run(li, 5.0)
+	var csu: ClimateModule = su.modules.get_module("world.climate")
+	var cwi: ClimateModule = wi.modules.get_module("world.climate")
+	var basal_cfg := float(db.config("life").get("metabolism", {}).get("basal_w_per_kg", 1.0))
+	var fac_ok := true
+	var bal := 0.0
+	var f_su := 0.0
+	var f_wi := 0.0
+	var n := 0
+	for pair in [[su, csu], [wi, cwi]]:
+		var life: LifeSimulation = pair[0]
+		var cmod: ClimateModule = pair[1]
+		for cid in life.ctx.creatures:
+			var cr: Creature = life.ctx.creatures[cid]
+			if not cr.alive:
+				continue
+			var want := cmod.metabolic_factor_c(cmod.air_c(cr.position))
+			var got := float(cr.metabolism.last_power["basal_w"]) / (basal_cfg * cr.mass_kg)
+			if absf(got - want) > 1e-9 or absf(cr.metabolism.rate_factor - want) > 1e-12:
+				fac_ok = false
+			bal = maxf(bal, absf(cr.metabolism.energy_balance_error()))
+			if life == su:
+				f_su += got
+				n += 1
+			else:
+				f_wi += got
+	var legacy_ok := true
+	for cid in li.ctx.creatures:
+		if (li.ctx.creatures[cid] as Creature).metabolism.rate_factor != 1.0:
+			legacy_ok = false
+	var e_su := _light_energy(su)
+	var e_wi := _light_energy(wi)
+	_check("M7b Im Spiel: der Grundumsatz jedes Wesens folgt der Lufttemperatur an seinem Ort (Sommer und Winter, alle Wesen); im Winter deutlich niedriger als im Sommer (Winterruhe); Energiebilanz geht auf",
+		fac_ok and n > 0 and f_wi / float(n) < 0.5 * f_su / float(n) and bal < 1e-6 and su.audit().is_empty() and wi.audit().is_empty(),
+		"mittlerer Faktor Sommer %.2f (%.1f °C), Winter %.2f (%.1f °C)" % [f_su / float(maxi(n, 1)), csu.base_air_c(), f_wi / float(maxi(n, 1)), cwi.base_air_c()])
+	_check("M7b Im Spiel: bei Frost und knapp darüber bringt auch die Wintersonne kaum Lichtenergie (Winter unter 10 % des Sommers, 150 s ab 07:12)",
+		e_su > 0.0 and e_wi < 0.10 * e_su, "Sommer %.0f J, Winter %.0f J (%.1f %%)" % [e_su, e_wi, e_wi / maxf(e_su, 1.0) * 100.0])
+	_check("E1 „Lichtung“ (gleichmaessig): Temperatur wirkt nicht – Faktor der Stoffwechselrate bleibt bei allen Wesen 1", legacy_ok)
+	notes.append("AP7 Wirkung der Temperatur, 150 s ab 07:12, klarer Himmel: Sommer %.1f °C → Stoffwechselfaktor %.2f, Lichtenergie %.0f J; Winter %.1f °C → Faktor %.2f, Lichtenergie %.0f J" % [csu.base_air_c(), f_su / float(maxi(n, 1)), e_su, cwi.base_air_c(), f_wi / float(maxi(n, 1)), e_wi])
+	var sec := csu.save_section()
+	var bad := (sec.duplicate(true) as Dictionary)
+	bad["organisms"]["q10"] = -1.0
+	var probe := _cycle_game("pruef_org_laden", 9, "klar", {})
+	if probe != null:
+		var cp: ClimateModule = probe.modules.get_module("world.climate")
+		var r_bad := cp.load_section(JSON.parse_string(JSON.stringify(bad, "", true, true)))
+		var r_ok := cp.load_section(JSON.parse_string(JSON.stringify(sec, "", true, true)))
+		_check("A7 Spielstand: Abschnitt „world.climate“ trägt die Werte für die Wirkung auf Lebewesen; ungültige Werte werden abgewiesen",
+			float(sec.get("organisms", {}).get("q10", 0.0)) == 2.0 and not r_bad.get("ok", true) and r_ok.get("ok", false), str(r_bad.get("message", "")))

@@ -28,6 +28,50 @@ var _gw: int = 0
 var _gh: int = 0
 var _level_m: float = 0.0
 var _overrides: Dictionary = {}
+## Wirkung der Temperatur auf Lebewesen (AP7), Werte aus climate.json → organisms.
+const ORGANISM_DEFAULTS := {"q10": 2.0, "reference_c": 20.0, "rate_min": 0.15, "rate_max": 3.0,
+	"photo_zero_c": 0.0, "photo_full_c": 12.0, "photo_hot_start_c": 32.0, "photo_hot_zero_c": 45.0}
+var bio: Dictionary = ORGANISM_DEFAULTS.duplicate()
+
+
+static func check_organisms(d: Dictionary) -> Array:
+	var errs: Array = []
+	for k in d:
+		if str(k).begins_with("_"):
+			continue
+		if not ORGANISM_DEFAULTS.has(k):
+			errs.append("Lebewesen und Temperatur: unbekannter Wert '%s'." % str(k))
+		elif typeof(d[k]) != TYPE_FLOAT and typeof(d[k]) != TYPE_INT:
+			errs.append("Lebewesen und Temperatur: '%s' muss eine Zahl sein." % str(k))
+	if errs.is_empty():
+		var m := ORGANISM_DEFAULTS.duplicate()
+		for k in d:
+			if not str(k).begins_with("_"):
+				m[k] = float(d[k])
+		if float(m["q10"]) <= 0.0 or float(m["rate_min"]) <= 0.0 or float(m["rate_max"]) < float(m["rate_min"]):
+			errs.append("Lebewesen und Temperatur: q10 und rate_min müssen positiv sein, rate_max mindestens rate_min.")
+		if float(m["photo_full_c"]) <= float(m["photo_zero_c"]) or float(m["photo_hot_zero_c"]) <= float(m["photo_hot_start_c"]):
+			errs.append("Lebewesen und Temperatur: photo_full_c muss über photo_zero_c liegen und photo_hot_zero_c über photo_hot_start_c.")
+	return errs
+
+
+func _setup_bio(d: Dictionary) -> void:
+	bio = ORGANISM_DEFAULTS.duplicate()
+	for k in d:
+		if not str(k).begins_with("_") and ORGANISM_DEFAULTS.has(k):
+			bio[k] = float(d[k])
+
+
+## Faktor der Stoffwechselrate bei der Lufttemperatur t_c (Q10-Regel; 1 bei der Bezugstemperatur 20 °C).
+func metabolic_factor_c(t_c: float) -> float:
+	return clampf(pow(float(bio["q10"]), (t_c - float(bio["reference_c"])) / 10.0), float(bio["rate_min"]), float(bio["rate_max"]))
+
+
+## Faktor der Photosynthese bei der Lufttemperatur t_c: 0 bei Frost, voll ab photo_full_c, Abfall bei großer Hitze.
+func photosynthesis_factor_c(t_c: float) -> float:
+	var cold := clampf((t_c - float(bio["photo_zero_c"])) / (float(bio["photo_full_c"]) - float(bio["photo_zero_c"])), 0.0, 1.0)
+	var hot := 1.0 - clampf((t_c - float(bio["photo_hot_start_c"])) / (float(bio["photo_hot_zero_c"]) - float(bio["photo_hot_start_c"])), 0.0, 1.0)
+	return cold * hot
 var _weather_overrides: Dictionary = {}
 
 
@@ -78,6 +122,11 @@ func on_world_built() -> void:
 		for k in (t.climate.get("hydrology", {}) as Dictionary):
 			hc[k] = t.climate["hydrology"][k]
 	hydro.setup(hc)
+	var oc: Dictionary = (life.db.config("climate").get("organisms", {}) as Dictionary).duplicate(true)
+	if t != null and typeof(t.climate.get("organisms", {})) == TYPE_DICTIONARY:
+		for k in (t.climate.get("organisms", {}) as Dictionary):
+			oc[k] = t.climate["organisms"][k]
+	_setup_bio(oc)
 	_scan_wet()
 	hydro.reset()
 	_compute_near()
@@ -227,7 +276,7 @@ func weather_text() -> String:
 
 
 func save_section() -> Dictionary:
-	return {"temperature": model.to_dict(), "weather": weather.to_dict(), "hydro": hydro.to_dict()}
+	return {"temperature": model.to_dict(), "weather": weather.to_dict(), "hydro": hydro.to_dict(), "organisms": bio.duplicate()}
 
 
 func load_section(d: Dictionary) -> Dictionary:
@@ -244,6 +293,10 @@ func load_section(d: Dictionary) -> Dictionary:
 		var werr := weather.from_dict(d["weather"])
 		if not werr.is_empty():
 			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: " + "; ".join(werr)}
+	if d.has("organisms"):
+		if typeof(d["organisms"]) != TYPE_DICTIONARY or not check_organisms(d["organisms"]).is_empty():
+			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: organisms ungültig."}
+		_setup_bio(d["organisms"])
 	if d.has("hydro"):
 		if typeof(d["hydro"]) != TYPE_DICTIONARY:
 			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: hydro muss ein Objekt sein."}

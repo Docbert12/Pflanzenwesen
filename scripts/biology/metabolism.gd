@@ -52,10 +52,18 @@ func hunger() -> float:
 
 
 ## Ein Stoffwechselschritt. Rückgabe Dictionary mit Mangelinformation.
+## Alpha 1.3 (AP7): Faktor der Stoffwechselrate aus der Lufttemperatur (Kälte bremst, Hitze treibt an).
+## 1,0 = wie bis Alpha 1.2. Kein Speicherzustand – LifeModule setzt ihn vor jedem Schritt (nur im Jahreslauf).
+var rate_factor: float = 1.0
+
+
 func step(dt: float, mass_kg: float, leaf_count: int, moved_m: float, action_w: float, light_w: float, cfg: Dictionary) -> Dictionary:
 	var m: Dictionary = cfg.get("metabolism", {})
 	var basal := float(m.get("basal_w_per_kg", 1.0)) * mass_kg
 	var upkeep := float(m.get("leaf_upkeep_w", 0.25)) * leaf_count
+	if rate_factor != 1.0:
+		basal *= rate_factor
+		upkeep *= rate_factor
 	var move_j := float(m.get("move_cost_j_per_kg_m", 2.0)) * mass_kg * moved_m
 	var e_in := light_w * dt
 	var e_out := (basal + upkeep + action_w) * dt + move_j
@@ -71,6 +79,8 @@ func step(dt: float, mass_kg: float, leaf_count: int, moved_m: float, action_w: 
 		totals["deficit_j"] += deficit
 		energy_j = 0.0
 	var n_use := float(m.get("nutrient_use_g_per_s_per_kg", 0.0006)) * mass_kg * dt
+	if rate_factor != 1.0:
+		n_use *= rate_factor
 	totals["nutrient_use_g"] += minf(n_use, nutrients_g)
 	nutrients_g -= n_use
 	var n_deficit := false
