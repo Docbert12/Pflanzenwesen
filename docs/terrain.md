@@ -48,3 +48,71 @@ Quellen (vollständig mit Adresse in den Materialdateien): Engineering ToolBox (
 - Feuchte ändert die Kennwerte nicht: nasser Sand ist im Modell so schwer und so standfest wie trockener.
 - Die Werte für Erde (Porenraum, Bindigkeit), der Böschungswinkel bindiger Böden und alle Angaben zum Erzgestein außer Auflockerung, Reibungswinkel und Bindigkeit sind Annahmen oder Spielwerte.
 - Schlamm und Pilzboden (offener Punkt O12 aus Alpha 1.2) gibt es weiterhin nicht als eigene Bodentypen; sie hängen an Feuchte und Bewuchs und gehören zu Alpha 1.5.
+
+## 2. Geologie im Generator (AP2)
+
+### 2.1 Grundsatz
+Die Geologie beschreibt, **was** im Untergrund liegt – den Geländeverlauf (Höhen, Gewässer, Bäche, Biome) ändert sie nicht. Sie folgt allein aus dem Startwert der Welt, der Spaltenkoordinate und den Spaltenwerten des Generators (Höhe, Wasser, Bach, Feuchte). Gleicher Startwert → gleiche Schichten und gleiche Funde.
+
+- **Profil je Karte:** `geology_profile` in der Kartenvorlage wählt ein Profil aus `data/config/geology.json`; unter `geology` darf die Vorlage einzelne Werte überschreiben. Vorhanden: `keins` (Aufbau wie bis Alpha 1.3) und `schichten`.
+- **Generator-Version:** Geologie gibt es im Generator `landschaft_v1` ab **Version 2**. Alle Landschaftskarten (Insel, Waldtal, Hügelland, Seenland, Weite Landschaft und die großen Karten) haben Version 2 und das Profil `schichten`. Die Karten der „Lichtung“ (Generator `lichtung_v0`) bleiben ohne Geologie.
+- **Alte Spielstände:** Eine Region speichert Generator und Version. Eine Region aus Version 1 wird beim Laden wieder mit Version 1 erzeugt – ohne Geologie, ihr Grundgelände ist genau das gespeicherte. Beim erneuten Speichern bleibt sie Version 1. Eine neue Welt auf derselben Karte hat Geologie.
+
+### 2.2 Geologiewort und Schichtaufbau
+Je Spalte berechnet `GeologyModel.column_word` ein **Geologiewort** (eine Ganzzahl). Aus Wort und Säulenprofil (Höhe, Oberfläche des Bioms, Bodentiefe) folgt jede Zelle der Spalte: `GeologyModel.cell_type` ist die einzige Stelle für den Schichtaufbau. Dieselbe Funktion benutzen die Erzeugung im Hauptthread, die Erzeugung im Hintergrund (`column_cells`) und das Säulenprofil entladener Spalten einer gestreamten Welt – die drei Wege liefern Zelle für Zelle dasselbe (geprüft). Wort 0 ergibt den Aufbau bis Alpha 1.3.
+
+Von unten nach oben:
+1. **Grundgestein** (Zelle 0, nicht abbaubar).
+2. **Gestein:** je Gebiet Stein oder Kalkstein (weites Rauschen, Wellenlänge rund 140 m). Im Stein können **Erzbänder** liegen.
+3. **Deckschicht** in der Bodentiefe des Bioms: Erde, an sandigen Ufern Sand (dort einige Zellen dicker), im Bachbett Kies. Direkt unter der Oberfläche kann eine **Tonlinse** von 1–3 Zellen liegen.
+4. **Oberfläche:** die des Bioms (Gras, Erde, Stein); an sandigen Ufern, am Gewässergrund und im Bachbett Sand; wo blanker Fels ansteht, Kalkstein im Kalkgebiet und Erzgestein über einem Erzband ohne Überdeckung (Aufschluss).
+
+Das Wort belegt 25 Bits: Gestein (2), Deckschicht (2), Oberfläche (3), zusätzliche Dicke der Deckschicht (4), Tiefe und Dicke der Tonlinse (3 + 3), Tiefe und Dicke des Erzbands (4 + 3), Bachbett (1). Es steht je Spalte in `VoxelData.geo` und gehört zum Grundgelände: bei gestreamten Welten geht es in die Prüfsumme des Säulenprofils ein.
+
+### 2.3 Regeln des Profils `schichten`
+| Was | Wo | Werte (`geology.json`) |
+|---|---|---|
+| Kalkstein statt Stein | wo das Gesteinsrauschen über der Schwelle liegt (rund ein Drittel der Fläche) | `limestone.freq`, `limestone.threshold` |
+| Sand als Oberfläche und Deckschicht | Gewässergrund und Ufer bis `sand_above_m` über dem Wasserspiegel – an Seen nur dort, wo das Tonrauschen unter `sand_noise_max` liegt (sandige und schlammige Ufer wechseln sich ab) | `shore.*`; Vorgabe 0,5 m |
+| Sand über Kies | im Bachbett (zugleich Seifenlagerstätte für Zinnerz und Gold) | – |
+| Tonlinse | an Ufern (zwischen `shore_below_m` unter und `shore_above_m` über dem Wasserspiegel) und in feuchten Senken, wo das Tonrauschen über der Schwelle liegt; nie unter blankem Fels | `clay.*` |
+| Erzband (Erzgestein) | nur im Stein, nur ab `min_above_water_m` über dem Wasserspiegel, entlang schmaler Adern (Nulllinien eines Rauschens); Tiefe 0–5 Zellen unter der Gesteinsoberkante, Dicke 1–3 Zellen | `ore.*` |
+
+**Insel:** überschreibt `shore` – Sand bis 1,5 m über dem mittleren Wasserspiegel und an jedem Ufer. Der Strand im Bereich von Ebbe und Flut und der Meeresgrund sind damit durchgehend Sand (E10). Das Gezeitengebiet rechnet mit der Bodenhöhe, gleich aus welchem Material.
+
+Gemessen an den Vorlagen mit ihrem Startwert (`tools/observe_geology.gd`, 19.12.2026):
+
+| Karte | Kalkgebiet | Sandoberfläche | Tonlinsen | Erzband | Bachbett |
+|---|---|---|---|---|---|
+| Insel (192 m) | 40 % der Spalten | 66 % (davon 51 % Meeresgrund) | 11 % | 1,3 % | 1,1 % |
+| Waldtal | 36 % | 15 % | 11 % | 2,2 % | 0,7 % |
+| Seenland | 35 % | 25 % | 20 % | 1,5 % | 1,1 % |
+
+### 2.4 Funde (Einschlüsse)
+Seltene Stoffe sind keine eigenen Blöcke, sondern **Einschlüsse** (E3): ob eine Zelle einen Fund trägt, ist eine reine Funktion aus Startwert, Zellkoordinate und Blocktyp (`GeologyModel.find_at`). Nichts wird je Zelle gespeichert. Der Fund fällt beim Abbau der Zelle an – genau einmal (Abschnitt Abbau).
+
+| Fund | Wirtsmaterial | Häufigkeit je Zelle | Physikmaterial des Stücks | Masse |
+|---|---|---|---|---|
+| Feuersteinknolle | Kalkstein und Kreide | 6 % | Stein | 0,3–1,2 kg |
+| Fossil | Kalkstein und Kreide | 1,2 % | Kalkstein | 0,1–0,8 kg |
+| Malachit (Kupfererz) | Erzgestein | 50 % | Erzgestein | 0,2–1,5 kg |
+| Gediegenes Kupfer | Erzgestein | 5 % | Kupfer | 0,05–0,4 kg |
+| Ocker | Lehm und Ton | 5 % | Ton | 0,1–0,6 kg |
+| Zinnerz (Zinnstein) | Sand und Kies eines Bachbetts | 1,2 % | Erzgestein | 0,05–0,3 kg |
+| Gediegenes Gold | Sand und Kies eines Bachbetts | 0,3 % | Erzgestein | 5–50 g |
+
+Häufigkeiten und Massen sind Spielwerte. Feuerstein, Erze und Gold haben noch kein eigenes Physikmaterial; das Stück trägt das angegebene Modellmaterial und den Namen des Fundes. Eigene Materialien für Erze kommen mit der Verhüttung (Alpha 1.15). Erdbeben gibt es nicht.
+
+**Streuwert:** `GeologyModel.mix` ist eine eigene Ganzzahlrechnung mit 32-Bit-Masken. Sie hängt nicht von der Godot-Version ab (Festwerte geprüft auf 4.7.2 und 4.5).
+
+### 2.5 Werkzeuge
+- `tools/observe_geology.gd -- --map=ID [--version=1]` – zählt Gestein, Deckschichten, Linsen, Erzbänder, Zellen je Blocktyp und Funde einer Karte.
+- `tools/geologie_schnitt.gd -- --map=ID --z=ZELLE` – Schnittbild durch den Untergrund als PNG mit Farbtabelle.
+- `tools/bild_geologie.py` – setzt Bildschirmfoto und Schnitte zum Bild `docs/bilder/alpha14_geologie.png` zusammen.
+
+### 2.6 Grenzen
+- Die Grenze zwischen Stein und Kalkstein steht senkrecht (ein Gebiet je Spalte). Schräg einfallende Schichten gibt es nicht.
+- Erzbänder und Tonlinsen sind je Spalte ein Band; in die dritte Richtung entstehen sie aus dem Nebeneinander der Spalten.
+- Die Kartenvorschau im Hauptmenü zeigt weiter Biome und Gewässer, nicht die Geologie.
+- Regionen aus Alpha 1.2 und 1.3 bekommen keine Geologie (siehe 2.1).
+

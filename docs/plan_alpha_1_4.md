@@ -33,13 +33,13 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 |---|---|---|
 | E1 | **Die „Lichtung“ bleibt der Gleichheitsnachweis.** Sie behält `geology_profile: "keins"` und bekommt in der Vorlage `terrain_work: false` – ihre Wesen graben nicht von sich aus. Die Prüfsummen aus Plan 1.3 Abschnitt 5 müssen nach jedem Arbeitspaket identisch sein. Geologie und Grabtätigkeit gibt es auf den Landschaftskarten und der Insel | wie Klimaprofil in 1.3 (E1): Neues darf Altes nicht unbemerkt ändern; ohne festen Vergleich wäre jede Änderung am Verhalten ungeprüft |
 | E2 | **Neue Blocktypen werden hinten angehängt** (Nummern ab 9): Sand, Kies, Lehm/Ton, Kalkstein/Kreide, Erzgestein. „Stein“ bleibt der Fels. Bestehende Nummern ändern sich nicht | alte Spielstände speichern Blocknummern; angehängte Typen brauchen keine Migration |
-| E3 | **Seltene Funde sind Einschlüsse, keine eigenen Blöcke:** Feuersteinknollen (in Kreide), Ocker, gediegenes Kupfer und Malachit (im Erzgestein), Zinnerz und Gold (im Flusssand), Fossilien (im Kalk). Ob eine Zelle einen Fund trägt, folgt allein aus Startwert der Welt und Zellkoordinate; der Fund entsteht beim Abbau der Zelle, genau einmal | spart Speicher (nichts je Zelle zu speichern), ist reproduzierbar, und eine abgebaute Zelle kann nicht zweimal liefern |
+| E3 | **Seltene Funde sind Einschlüsse, keine eigenen Blöcke:** Feuersteinknollen (in Kreide), Ocker (im Ton), gediegenes Kupfer und Malachit (im Erzgestein), Zinnerz und Gold (im Flusssand), Fossilien (im Kalk). Ob eine Zelle einen Fund trägt, folgt allein aus Startwert der Welt und Zellkoordinate; der Fund entsteht beim Abbau der Zelle, genau einmal | spart Speicher (nichts je Zelle zu speichern), ist reproduzierbar, und eine abgebaute Zelle kann nicht zweimal liefern |
 | E4 | **Arbeitsfortschritt je Block** in einer dünn besetzten Liste (Zelle → geleistete Arbeit). Mehrere Wesen arbeiten am selben Eintrag; ist die Arbeit voll, wird die Zelle einmal entfernt und das Schüttgut einmal erzeugt. Abgebrochene Arbeit bleibt erhalten und verfällt langsam | Weltarchitektur §7: keine doppelten Mengen, dokumentierte Regel bei Abbruch |
 | E5 | **Schüttgut ist ein Haufen mit Masse und Volumen**, kein getragener Würfel. Masse = Zellvolumen × Dichte des gewachsenen Materials; das Schüttvolumen ist größer (Auflockerung), Verdichten macht es wieder kleiner – die Masse bleibt. Ein Wesen trägt Teilmengen nach seiner Tragfähigkeit; eine Zelle zu füllen verbraucht die Masse einer Zelle | Weltarchitektur §8, §9; ein Erdblock von 0,125 m³ wiegt 175 kg und ist für ein 0,85 m großes Wesen nicht in einem Stück tragbar |
 | E6 | **Stabilität in zwei Regeln:** (a) loses Material rutscht, wenn der Höhenunterschied zu einer Nachbarspalte größer ist als der Böschungswinkel des Materials erlaubt (in ganzen Zellen, je Schritt begrenzte Menge, Masse bleibt); (b) Decken aus Erde tragen nur eine kleine Spannweite, Holzstützen verlängern sie; Fels trägt Überhänge wie bisher (`SupportSystem`). Keine Bodenmechanik | Weltarchitektur §10: klar begrenzte Regeln, Masse und Hindernisse erhalten |
 | E7 | **Wasser bleibt ein Spaltenmodell.** Eine Grube unter dem Wasserspiegel läuft über das vorhandene Modell voll. Tunnel und Hohlräume unter festem Boden führen kein Wasser – das wird als Grenze gekennzeichnet, nicht vorgetäuscht. Gezeitengebiet, Gewässer des Wasserkreislaufs und Gewässernähe werden nach Geländeänderungen neu bestimmt | Weltarchitektur §11: keine behauptete Tunnelflutung; Plan 1.3 P4 und P6 |
 | E8 | **Autonome Nutzung über das vorhandene Arbeits- und Entscheidungssystem**, aus eigenem Bedarf: Weg freimachen, Baumaterial gewinnen, Grube, Wall. Ollama darf nur vorschlagen | Weltarchitektur §14, Roadmap Muss 8 |
-| E9 | **Format 6 bleibt, keine Migration.** Neu ist ein optionaler Abschnitt für den Arbeitsfortschritt; Abbau und Bau stehen wie bisher in den geänderten Chunks; Schüttgut sind Materialstücke | Bestandsprüfung: geänderte Chunks und Materialstücke werden schon gespeichert |
+| E9 | **Format 6 bleibt, keine Migration.** Neu ist ein optionaler Abschnitt für den Arbeitsfortschritt; Abbau und Bau stehen wie bisher in den geänderten Chunks; Schüttgut sind Materialstücke. **AP2:** Die Geologie ist Generator-Version 2 von `landschaft_v1`; eine Region aus Version 1 wird beim Laden mit Version 1 erzeugt (ohne Geologie) und bleibt Version 1 | Bestandsprüfung: geänderte Chunks und Materialstücke werden schon gespeichert. Eine Region speichert nur die Unterschiede zum erzeugten Gelände – mit neuer Geologie darunter wäre ein alter Spielstand eine andere Welt |
 | E10 | **Sand am Strand der Insel** kommt aus der Geologie (Sand an Ufern). Das Gezeitengebiet rechnet mit dem Boden, gleich aus welchem Material | D13, Plan 1.3 P11 |
 
 ## 3. Aufgabenliste mit Nachweis
@@ -51,10 +51,10 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | M1a | Blockmaterialien in `data/materials/` mit Quellen oder Annahmen: Erde, Lehm/Ton, Sand, Kies, Kalkstein/Kreide, Fels, Erzgestein | **erledigt** | `data/materials/sand.json`, `gravel.json`, `clay.json`, `limestone.json`, `ore_rock.json`; `soil.json` und `stone.json` um den Abschnitt `ground` ergänzt; `TestTerrain._t02_block_materials` (Prüfungen „M1a“) | AP1; jede Quelle am 19.12.2026 nachgeschlagen |
 | M1b | je Material: Dichte, Porosität, Festigkeit, Bindigkeit, Böschungswinkel | **erledigt** | Abschnitt `ground` je Materialdatei, `TerrainMaterials`; Prüfungen „M1b“ (Kennwerte, Auflockerung, Böschungswinkel, Härte, Gegenprobe) | AP1; Böschungswinkel von Erde und Ton sind Spielwerte, Festigkeit = Bearbeitungshärte (Spielwert) |
 | M1c | 1 m³ Erde ≠ 1 m³ Stein (Masse je Zelle aus dem Material) | **erledigt** | Prüfung „M1c“: Zelle Erde 175 kg, Stein 337,5 kg, Sand 194,4 kg | AP1 |
-| M2a | Geologie im Generator: Schichtenfolge nach Biom und Höhe | offen | – | AP2 |
-| M2b | Feuersteinknollen in Kreide, Tonlinsen an Seeufern, Sand an Ufern, Ocker | offen | – | AP2 |
-| M2c | Kupfererz (Malachit) und gediegenes Kupfer in Felsgebieten, Zinnerz selten (Flusssand), gediegenes Gold selten (Flusssand) | offen | – | AP2 |
-| M2d | Fossilien in Kalk als Fundobjekte; Erdbeben nicht | offen | – | AP2, AP3 |
+| M2a | Geologie im Generator: Schichtenfolge nach Biom und Höhe | **erledigt** | `GeologyModel` (Geologiewort je Spalte, `cell_type`), `data/config/geology.json`; `TestTerrain._t03_geology_rules`, `_t04_geology_world` (Prüfungen „M2a“: Schichtaufbau, ein Ergebnis auf drei Wegen, Schichtenfolge je Spalte, Vorlagenprüfung) | AP2; Grenze Stein/Kalk steht senkrecht |
+| M2b | Feuersteinknollen in Kreide, Tonlinsen an Seeufern, Sand an Ufern, Ocker | **erledigt** | Prüfungen „M2b“: Sand nur an Ufern, Gewässergrund und im Bachbett; Tonlinsen am Ufer 25,6 % der Spalten, sonst 4,9 %; Feuerstein nur im Kalkstein, Ocker nur im Ton | AP2; Ocker als Einschluss im Ton |
+| M2c | Kupfererz (Malachit) und gediegenes Kupfer in Felsgebieten, Zinnerz selten (Flusssand), gediegenes Gold selten (Flusssand) | **erledigt** | Prüfungen „M2c“ (Erzband nur im Stein und im höheren Gelände, unter 8 % der Spalten) und „M2b–M2d“ (Häufigkeit: Zinnerz 1,2 %, Gold 0,3 % der Zellen von Sand und Kies im Bachbett) | AP2 |
+| M2d | Fossilien in Kalk als Fundobjekte; Erdbeben nicht | teilweise | Fundart „Fossil“ im Kalkstein (Prüfungen „M2b–M2d“, „M2d Fundarten“); als Gegenstand entsteht der Fund erst beim Abbau | AP2 erledigt, Fundobjekt in AP3 |
 | M3a | Handlungen `dig` und `compact` aktivieren (aus 6B vorbereitet) | offen | – | AP3, AP4 |
 | M3b | Schüttgut aufnehmen und tragen (Hände), aufschütten, platzieren | offen | – | AP4 |
 | M3c | Arbeitsfortschritt je Block: zwei Wesen erzeugen nie doppelte Mengen | offen | – | AP3 |
@@ -84,7 +84,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | A8 | §17.10 Terrainänderungen aktualisieren Wege | offen | – | AP7 |
 | A9 | §17.11 Kleine Tunnel bleiben für große Körper unpassierbar | offen | – | AP7 |
 | A10 | §17.12 Wasser verhält sich innerhalb seines dokumentierten Modells konsistent | offen | – | AP6 |
-| A11 | Geologie reproduzierbar (gleicher Startwert → gleiche Schichten und Funde) | offen | – | AP2 |
+| A11 | Geologie reproduzierbar (gleicher Startwert → gleiche Schichten und Funde) | **erledigt** | Prüfungen „A11“: gleiche Geologiewörter und Zellen, anderer Startwert andere Geologie; Streuwert mit Festwerten, gleich auf Godot 4.7.2 und 4.5 | AP2 |
 | A12 | Erz, Ton, Sand und Feuerstein abbaubar und als Material vorhanden | offen | – | AP3 |
 | A13 | Fossilien sind Fundobjekte | offen | – | AP3 |
 | A14 | Abbau im Spielstand erhalten | offen | – | AP3, AP4 |
@@ -96,7 +96,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 |---|---|---|---|---|
 | Ü1 | P1: Bevölkerung verhungert ohne nachwachsende Nahrung | offen | – | → 1.5; Entscheidung des Nutzers steht aus |
 | Ü2 | P4, P6: Gezeitengebiet, Gewässer des Wasserkreislaufs und Gewässernähe nach Geländeänderungen neu bestimmen | offen | – | AP6 |
-| Ü3 | P11: Strand ohne eigenes Material (Sand) | offen | – | AP2 (E10) |
+| Ü3 | P11: Strand ohne eigenes Material (Sand) | **erledigt** | Prüfung „Ü3/E10 Strand der Insel“: Meeresgrund 27.603/27.603 und Strand 4.882/4.882 Spalten Sand, Hochland 0/3.123; Bild `docs/bilder/alpha14_geologie.png` | AP2 |
 | Ü4 | P10: Leistung – rund 3 ms je Takt außerhalb der Module, fließende Bäche halten Wasserspalten aktiv | offen | – | AP11, soweit es die Grabtätigkeit betrifft |
 | Ü5 | P7: Verhalten der Wesen am Strand über viele Gezeiten nicht verifiziert | offen | – | Beobachtung, sobald Wesen länger leben (1.5) |
 | Ü6 | P2, P3: Wasserhaushalt der Wesen, Eis auf Gewässern | offen | – | → 1.5 bzw. später |
@@ -115,7 +115,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | offen | – | AP12 |
 | Q4 | Versionsvergleich gegen `version/alpha-1.3`, jede Entfernung begründet | offen | – | AP12 |
 | Q5 | Definitionsfingerabdruck `alpha-1.4` | offen | – | AP12 |
-| Q6 | Neues Fachdokument `docs/terrain.md` (Materialien, Geologie, Abbau, Stabilität, Wasser, Grenzen) | teilweise | Abschnitt 1 (Bodenmaterialien) | ab AP1 laufend |
+| Q6 | Neues Fachdokument `docs/terrain.md` (Materialien, Geologie, Abbau, Stabilität, Wasser, Grenzen) | teilweise | Abschnitte 1 (Bodenmaterialien) und 2 (Geologie) | ab AP1 laufend |
 | Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap, `docs/test_results.md`, `docs/architecture.md`, `docs/save_format.md`, `docs/implementation_status.md` | offen | – | laufend, AP12 |
 | Q8 | Leitlinie nachziehen (+42 laut Alpha-Plan) | offen | – | AP12 |
 | Q9 | ZIP, Windows-Build, Bilder; am Ende jedes Abschnitts ein Bild für den Nutzer (D11) | offen | – | laufend |
@@ -127,7 +127,7 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_terrain.gd`, Ein
 |---|---|---|---|---|
 | AP0 | **Ausgangsbasis:** Bestandsprüfung (Abschnitt 1), Prüflinge Format 6 aus Alpha 1.3 mit Ladeprüfung (Q1), dieser Plan | – | **erledigt** (19.12.2026) | Chat; Ausgangstests = Lieferläufe 1.3 (934/934 auf beiden Versionen), Prüflinge 16/16 |
 | AP1 | **Blockmaterialien** (M1): Materialdateien mit Quellen, neue Blocktypen (E2), Masse je Zelle aus dem Material | AP0 | **erledigt** (19.12.2026) | Chat; Gelände-Tests 25/25, Modultests 71/71, Prüfsummen gleich; Volllauf siehe Protokoll |
-| AP2 | **Geologie im Generator** (M2, A11, Ü3): Geologieprofile je Vorlage, Schichten, Tonlinsen, Sand an Ufern, Einschlüsse (E3); „Lichtung“ unverändert | AP1 | offen | – |
+| AP2 | **Geologie im Generator** (M2, A11, Ü3): Geologieprofile je Vorlage, Schichten, Tonlinsen, Sand an Ufern, Einschlüsse (E3); „Lichtung“ unverändert | AP1 | **erledigt** (19.12.2026) | Chat; Gelände-Tests siehe Protokoll, Prüfsummen gleich; Bild `docs/bilder/alpha14_geologie.png` |
 | AP3 | **Abbau** (M3a, M3c, M3d, M4a, A1, A2, A12–A14): Handlung `dig`, Arbeitsfortschritt je Block (E4), Werkzeugeinfluss, Schüttgut mit gleicher Masse, Funde | AP2 | offen | – |
 | AP4 | **Tragen, Aufschütten, Platzieren, Verdichten** (M3b, M4b, M4c, A3–A6): Haufen (E5), Teilmengen nach Tragfähigkeit, Zelle füllen, `compact` | AP3 | offen | – |
 | AP5 | **Stabilität und Einsturz** (M5, A7): Böschungswinkel, Spannweite von Erddecken, Holzstützen (E6) | AP4 | offen | – |
@@ -148,7 +148,7 @@ Sollwerte wie in `docs/plan_alpha_1_3.md` Abschnitt 5 (unverändert seit Alpha 1
 | `tools/state_hash.gd -- 120 werkstatt` | `dfcaaad48d16ffd95d1ff9b5` |
 | `tools/state_hash.gd -- 120 kette` | `590346b6a35bfeae34110cce` |
 
-Bestätigt auf dem Lieferstand von Alpha 1.3 (19.12.2026), nach AP0 und nach AP1.
+Bestätigt auf dem Lieferstand von Alpha 1.3 (19.12.2026), nach AP0, AP1 und AP2.
 
 ## 6. Offene Punkte
 Wird mit den Arbeitspaketen gefüllt.

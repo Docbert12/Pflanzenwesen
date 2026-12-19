@@ -15,6 +15,7 @@
   "biomes": {"Wiese": 1.0},
   "start_area": {"biome": "Wiese", "near_water": true, "radius_m": 4.0},
   "geology_profile": "keins",
+  "terrain_work": false,
   "generator_params": {
     "start_area": {"center": [20, 24], "radius_cells": 8},
     "lake": {"center": [30, 60], "radius_cells": 8, "floor_cells": 6},

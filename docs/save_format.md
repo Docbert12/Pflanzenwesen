@@ -16,6 +16,8 @@ Die Datei besteht weiter aus Kopfzeile + Nutzdaten (siehe „Dateiaufbau“). Ne
 }
 ```
 
+**Generator-Version der Region (Alpha 1.4):** `generator` und `generator_version` nennen, womit das Grundgelände erzeugt wurde. Der Generator `landschaft_v1` hat die Versionen 1 (bis Alpha 1.3, ohne Geologie) und 2 (mit Geologie, `docs/terrain.md` Abschnitt 2). Beim Laden wird die Welt mit der Version **der Region** erzeugt – eine Region aus Version 1 bleibt ohne Geologie, ihr Grundgelände ist genau das gespeicherte (`base_hash`), und beim erneuten Speichern bleibt sie Version 1. Eine Version, die der Generator nicht mehr kennt, wird wie bisher abgewiesen. Das Format ist unverändert 6; es gibt keine Migration.
+
 | Abschnitt (Modul) | Inhalt (Schlüssel wie bis Format 5) |
 |---|---|
 | `core` | `time_s`, `tick_count`, `registry_next_id`, `sim_rng`, `dev_mode`, `population_initial`, **`rng_streams`** (Zufallsströme je Modul, neu) |

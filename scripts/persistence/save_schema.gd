@@ -42,7 +42,7 @@ const SHIPPED_DEFINITIONS := {
 	# Alpha 1.3 ausgeliefert 19.12.2026 (Commit 6f5ac4a): endgültiger Fingerabdruck.
 	"alpha-1.3": "4b746473db9916c06ab4847929dc6fa3bfe1d3282f73368d4cdf4721db5094d8",
 	# Alpha 1.4 in Arbeit (docs/plan_alpha_1_4.md Q5): Stand des letzten Arbeitspakets, endgültig bei der Lieferung.
-	"alpha-1.4": "19b373095dea66bfd45639c278a49038f32275f89686f14b59672daeae2e9047",
+	"alpha-1.4": "73f5d5cb858f0d7c7a8ecec6483aa489cd5c31eba95d8f52f1e8e210ab9cf29c",
 }
 
 

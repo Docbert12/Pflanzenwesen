@@ -16,6 +16,7 @@
   "biomes": {"Wiese": 1.0},
   "start_area": {"biome": "Wiese", "near_water": true, "radius_m": 4.5},
   "geology_profile": "keins",
+  "terrain_work": false,
   "_note": "generator_params leer = alle Generatorwerte aus data/config/world.json (Stand v0.6.1). latitude_deg, sea, biomes, start_area und geology_profile werden ab Alpha 1.2–1.4 ausgewertet. climate (Alpha 1.3): Diese Karte bleibt gleichmäßig wie bis Alpha 1.2 (jeder Tag gleich) und dient als Gleichheitsnachweis; die Karte mit Jahreszeiten ist „lichtung_jahreslauf“.",
   "generator_params": {}
 }

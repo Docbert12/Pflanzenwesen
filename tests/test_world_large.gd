@@ -354,7 +354,7 @@ func _t04_landscape_generator() -> void:
 	_check("M2 Vorlage mit Generator landschaft_v1 ist gültig (Biome aus der Datenbasis, Startgebiet passt)", t.errors.is_empty() and t.check_cfg(cfg).is_empty(), str(t.errors) + str(t.check_cfg(cfg)))
 	var bad := _landscape_template(Vector3(96, 24, 96), 0.5, {"biomes": {"Wüste": 1.0}})
 	_check("M2 Unbekanntes Biom (nicht im Blatt 10_Biome_Gelände) wird abgewiesen", not bad.check_cfg(bad.world_cfg(life.world_cfg)).is_empty())
-	var badv := _landscape_template(Vector3(96, 24, 96), 0.5, {"generator_version": 2})
+	var badv := _landscape_template(Vector3(96, 24, 96), 0.5, {"generator_version": 99})   # Alpha 1.4: Version 2 gibt es jetzt (Geologie); 99 gibt es nicht
 	_check("M2/W15 Nicht vorhandene Generatorversion wird abgewiesen (keine stille Erzeugung mit anderem Generator)", not badv.errors.is_empty(), str(badv.errors))
 	var t0 := Time.get_ticks_msec()
 	var g := LandscapeGenerator.generate(cfg, life.world.palette, 12345)

@@ -14,8 +14,11 @@ extends RefCounted
 ## „10_Biome_Gelände“); die Excel selbst wird nie verändert. Annahmen dazu: docs/plan_alpha_1_2.md E6.
 
 const ID := "landschaft_v1"
-const VERSION := 1
-const VERSIONS := [1]                        # vorhandene Versionen dieses Generators
+const VERSION := 2
+## Vorhandene Versionen dieses Generators. 1 = bis Alpha 1.3 (ohne Geologie). 2 = Alpha 1.4: derselbe
+## Geländeverlauf, zusätzlich der Untergrund nach dem Geologieprofil der Vorlage (GeologyModel). Eine Region
+## aus Version 1 wird weiter mit Version 1 erzeugt (RegionStore) – nie unbemerkt mit neuer Geologie.
+const VERSIONS := [1, 2]
 const REGION := "main"
 const BIOMES_PATH := "res://data/generated/excel/biomes.json"
 
@@ -64,6 +67,8 @@ static func plan(cfg: Dictionary, palette: VoxelPalette, seed: int) -> Dictionar
 		"n_moist": _noise(seed, 67, float(p["moisture_freq"]), 2),
 		"ids": _ids(palette)}
 	pl["biomes"] = _biome_table(cfg, p)
+	# Alpha 1.4: Geologie erst ab Generator-Version 2 und nur mit einem eingeschalteten Profil der Vorlage
+	GeologyModel.plan_into(pl, cfg.get("geology", {}) if int(pl["version"]) >= 2 else {}, palette)
 	pl["shore"] = _biome_index(pl["biomes"], "Seeufer")
 	pl["start"] = {}
 	pl["start"] = _find_start(pl, cfg)
@@ -230,7 +235,7 @@ static func column(pl: Dictionary, x: int, z: int) -> Dictionary:
 	var biome := _pick_biome(pl, h, raw["moist"], water > 0 and not stream)
 	if not st.is_empty() and Vector2(x, z).distance_to(Vector2(st["x"], st["z"])) * cell <= float(st["radius_m"]) and int(st["biome"]) >= 0:
 		biome = int(st["biome"])
-	return {"h": h, "biome": biome, "water": water, "stream": stream, "root": root}
+	return {"h": h, "biome": biome, "water": water, "stream": stream, "root": root, "moist": raw["moist"]}
 
 
 static func _pick_biome(pl: Dictionary, h: int, moist: float, underwater: bool) -> int:
@@ -387,6 +392,8 @@ static func generate_chunk(pl: Dictionary, data: VoxelData, cx: int, cz: int, ou
 	var mix: Dictionary = p["plant_mix"]
 	var per_col := float(p["plants_per_m2"]) * area
 	var spots: Array = []
+	var geo_on: bool = not (pl["geo"] as Dictionary).is_empty()
+	var gids: PackedInt32Array = pl["gids"]
 	for z in range(z0, z1):
 		for x in range(x0, x1):
 			var col := column(pl, x, z)
@@ -396,18 +403,26 @@ static func generate_chunk(pl: Dictionary, data: VoxelData, cx: int, cz: int, ou
 			var lay := column_layers(pl, col)
 			var top := lay.y
 			var soil_d := lay.z
+			var k := x + size.x * z
+			var gw := 0
+			if geo_on:
+				gw = GeologyModel.column_word(pl, x, z, col, top)
+				data.geo[k] = gw
 			if not cells:
 				data.set_column_profile(x, z, h, top, soil_d)
-			for y in (h if cells else 0):
-				var t: int = ids["soil"]
-				if y == 0:
-					t = ids["bedrock"]
-				elif y < h - soil_d:
-					t = ids["stone"]
-				elif y == h - 1:
-					t = top
-				data.set_cell(x, y, z, t)
-			var k := x + size.x * z
+			if gw != 0:
+				for y in (h if cells else 0):
+					data.set_cell(x, y, z, GeologyModel.cell_type(gw, y, h, top, soil_d, gids))
+			else:
+				for y in (h if cells else 0):
+					var t: int = ids["soil"]
+					if y == 0:
+						t = ids["bedrock"]
+					elif y < h - soil_d:
+						t = ids["stone"]
+					elif y == h - 1:
+						t = top
+					data.set_cell(x, y, z, t)
 			heights[k] = h
 			biomes[k] = bi if bi >= 0 else 255
 			water[k] = float(col["water"]) * cell * area
@@ -460,14 +475,20 @@ static func column_cells(pl: Dictionary, cdims: Vector3i, ncy: int, cx: int, cz:
 	var soil: int = ids["soil"]
 	var x0 := cx * cdims.x
 	var z0 := cz * cdims.z
+	var geo_on: bool = not (pl["geo"] as Dictionary).is_empty()
+	var gids: PackedInt32Array = pl["gids"]
 	for z in range(z0, mini(z0 + cdims.z, size.z)):
 		for x in range(x0, mini(x0 + cdims.x, size.x)):
-			var lay := column_layers(pl, column(pl, x, z))
+			var col := column(pl, x, z)
+			var lay := column_layers(pl, col)
 			var h := lay.x
 			var base := (x - x0) + cdxy * (z - z0)
+			var gw := GeologyModel.column_word(pl, x, z, col, lay.y) if geo_on else 0
 			for y in h:
 				var t := soil   # gleiche Reihenfolge der Fälle wie generate_chunk
-				if y == 0:
+				if gw != 0:
+					t = GeologyModel.cell_type(gw, y, h, lay.y, lay.z, gids)
+				elif y == 0:
 					t = bedrock
 				elif y < h - lay.z:
 					t = stone
@@ -551,6 +572,8 @@ static func generate(cfg: Dictionary, palette: VoxelPalette, seed: int, chunk_or
 	var pl := plan(cfg, palette, seed)
 	var size: Vector3i = pl["size"]
 	var data := VoxelData.new(size, pl["cell"])
+	if not (pl["geo"] as Dictionary).is_empty():
+		data.init_geology(pl["gids"])
 	if streamed:
 		var ids: Dictionary = pl["ids"]
 		data.init_profile(Vector3i(ids["bedrock"], ids["stone"], ids["soil"]))

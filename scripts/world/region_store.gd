@@ -262,12 +262,17 @@ static func load_into(life, r: Dictionary) -> Dictionary:
 	if int(r.get("v", 0)) != SECTION_VERSION:
 		return {"ok": false, "code": "newer_format" if int(r.get("v", 0)) > SECTION_VERSION else "invalid", "message": "Regionsabschnitt hat Version %d, erwartet %d." % [int(r.get("v", 0)), SECTION_VERSION]}
 	var map_id := str(r.get("map_id", MapTemplate.DEFAULT_ID))
-	if not life.build_world(int(r["seed"]), map_id):
+	var gen := str(r.get("generator", "lichtung_v0"))
+	var gv := int(r.get("generator_version", 1))
+	# Alpha 1.4: eine Region aus einer älteren, noch vorhandenen Version desselben Generators wird mit IHRER
+	# Version erzeugt (landschaft_v1 Version 1 = ohne Geologie) – so bleibt ihr Grundgelände genau das gespeicherte.
+	var tpl := MapTemplate.load_id(map_id)
+	if tpl.errors.is_empty() and gen == tpl.generator and gv != tpl.generator_version and gv in MapTemplate.GENERATOR_VERSIONS.get(gen, []):
+		tpl.use_generator_version(gv)
+	if not life.build_world(int(r["seed"]), map_id, tpl if tpl.errors.is_empty() else null):
 		return {"ok": false, "code": "world_mismatch", "message": "Kartenvorlage nicht ladbar: " + "; ".join(life.errors)}
 	var w: VoxelWorld = life.world
 	# Alpha 1.2: Generator und Version der Region müssen zur Vorlage passen (alte Regionen nie unbemerkt neu)
-	var gen := str(r.get("generator", "lichtung_v0"))
-	var gv := int(r.get("generator_version", 1))
 	if gen != life.map.generator or gv != life.map.generator_version:
 		return {"ok": false, "code": "world_mismatch", "message": "Die Region wurde mit Generator %s Version %d erzeugt, die Vorlage benutzt %s Version %d. Sie wird nicht mit einem anderen Generator neu erzeugt." % [gen, gv, life.map.generator, life.map.generator_version]}
 	var sz: Array = r.get("size", [])

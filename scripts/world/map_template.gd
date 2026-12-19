@@ -11,7 +11,7 @@ const SUPPORTED_SCHEMA := 1
 const GENERATORS := ["lichtung_v0", "landschaft_v1"]   # landschaft_v1 (Alpha 1.2): Höhe → Biome → Gewässer → Vegetation je Chunk
 ## Vorhandene Versionen je Generator. Eine Vorlage oder Region mit einer anderen Version wird abgewiesen,
 ## nie stillschweigend mit einem anderen Generator neu erzeugt (Weltarchitektur §15).
-const GENERATOR_VERSIONS := {"lichtung_v0": [1], "landschaft_v1": [1]}
+const GENERATOR_VERSIONS := {"lichtung_v0": [1], "landschaft_v1": [1, 2]}   # landschaft_v1 Version 2 (Alpha 1.4): mit Geologie
 
 var id: String = ""
 var name: String = ""
@@ -28,6 +28,9 @@ var latitude_deg: float = 50.0
 var sea: bool = false
 var climate_profile: String = ""     # Alpha 1.3: Klimaprofil (data/config/climate.json); "" = Vorgabeprofil
 var climate: Dictionary = {}         # Alpha 1.3: Angabe "climate" der Vorlage (Profil, Überschreibungen)
+var geology_profile: String = "keins"   # Alpha 1.4: Geologieprofil (data/config/geology.json)
+var geology: Dictionary = {}         # Alpha 1.4: Überschreibungen einzelner Werte des Profils
+var terrain_work: bool = true        # Alpha 1.4 (E1): graben Wesen dieser Karte von sich aus? „Lichtung“: nein
 var raw: Dictionary = {}
 var sha256: String = ""
 var errors: Array = []
@@ -120,6 +123,16 @@ func _read() -> void:
 		errors.append("Kartenvorlage '%s': Generator '%s' hat keine Version %d (vorhanden: %s)." % [id, generator, generator_version, str(GENERATOR_VERSIONS[generator])])
 	if absf(latitude_deg) > 90.0:
 		errors.append("Kartenvorlage '%s': latitude_deg außerhalb −90…90." % id)
+	# Alpha 1.4: Geologieprofil und Überschreibungen; Geologie gibt es nur im Generator landschaft_v1 ab Version 2
+	geology_profile = str(raw.get("geology_profile", GeologyModel.NONE))
+	var go = raw.get("geology", {})
+	for e in GeologyModel.check(geology_profile, go):
+		errors.append("Kartenvorlage '%s': %s" % [id, e])
+	if typeof(go) == TYPE_DICTIONARY:
+		geology = go
+	if geology_profile != GeologyModel.NONE and (generator != "landschaft_v1" or generator_version < 2):
+		errors.append("Kartenvorlage '%s': Geologieprofil '%s' braucht den Generator landschaft_v1 ab Version 2." % [id, geology_profile])
+	terrain_work = bool(raw.get("terrain_work", true))
 	if typeof(raw.get("generator_params", {})) != TYPE_DICTIONARY:
 		errors.append("Kartenvorlage '%s': generator_params muss ein Objekt sein." % id)
 
@@ -139,6 +152,8 @@ func world_cfg(base: Dictionary) -> Dictionary:
 	if generator != "lichtung_v0":   # lichtung_v0 bleibt bitgleich und liest diese Felder nicht
 		cfg["template_biomes"] = raw.get("biomes", {}).duplicate(true)
 		cfg["template_start_area"] = raw.get("start_area", {}).duplicate(true)
+		# Alpha 1.4: Geologie nur ab Generator-Version 2 – eine Region aus Version 1 bleibt ohne (RegionStore)
+		cfg["geology"] = GeologyModel.resolve(geology_profile, geology) if generator_version >= 2 else {}
 	return cfg
 
 
@@ -201,6 +216,18 @@ func with_cell_size(cell_m: float, side_m: float = -1.0) -> MapTemplate:
 	t.sha256 = sha256
 	t._read()
 	return t
+
+
+## Alpha 1.4: stellt die Vorlage auf eine ältere, noch vorhandene Version ihres Generators um (Laden einer
+## Region aus dieser Version). Version 1 von landschaft_v1 kennt keine Geologie.
+func use_generator_version(v: int) -> void:
+	if not v in GENERATOR_VERSIONS.get(generator, []):
+		errors.append("Kartenvorlage '%s': Generator '%s' hat keine Version %d." % [id, generator, v])
+		return
+	generator_version = v
+	if generator == "landschaft_v1" and v < 2:
+		geology_profile = GeologyModel.NONE
+		geology = {}
 
 
 func summary() -> String:

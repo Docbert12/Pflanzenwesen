@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "_note": "Geologieprofile der Kartenvorlagen (Alpha 1.4, docs/terrain.md Abschnitt 2). Eine Vorlage wählt ein Profil mit `geology_profile` und darf einzelne Werte unter `geology` überschreiben. Alle Werte sind Spielparameter des Generators – sie beschreiben, WO ein Material liegt, nicht seine Eigenschaften (die stehen in data/materials/). Schwellen beziehen sich auf Rauschwerte zwischen −1 und 1.",
+  "profiles": {
+    "keins": {
+      "enabled": false,
+      "name": "ohne Geologie",
+      "description": "Schichtaufbau wie bis Alpha 1.3: Grundgestein, Stein, Erde, Oberfläche des Bioms."
+    },
+    "schichten": {
+      "enabled": true,
+      "name": "Schichten mit Kalk, Ton, Sand und Erz",
+      "description": "Fels oder Kalkstein je Gebiet, Sand an Teilen der Ufer und des Gewässergrunds (der Rest bleibt Erde mit Tonlinsen), Kies im Bachbett, Tonlinsen an Ufern und in feuchten Senken, Erzadern in höher gelegenem Fels.",
+      "limestone": {"freq": 0.007, "threshold": 0.1},
+      "shore": {"sand_above_m": 0.5, "sand_extra_cells": 2, "sand_noise_max": 0.05},
+      "clay": {"freq": 0.03, "threshold_shore": 0.2, "threshold_moist": 0.35, "shore_above_m": 1.5, "shore_below_m": 1.5, "moist_min": 0.6, "max_thickness_cells": 3},
+      "ore": {"freq": 0.01, "vein_width": 0.045, "min_above_water_m": 2.0, "depth_freq": 0.03, "max_depth_cells": 5, "max_thickness_cells": 3},
+      "finds": {
+        "limestone": [{"id": "flint", "p": 0.06}, {"id": "fossil", "p": 0.012}],
+        "ore_rock": [{"id": "malachite", "p": 0.5}, {"id": "native_copper", "p": 0.05}],
+        "clay": [{"id": "ochre", "p": 0.05}],
+        "placer": [{"id": "tin_ore", "p": 0.012}, {"id": "gold", "p": 0.003}]
+      }
+    }
+  },
+  "find_kinds": {
+    "_note": "Funde sind Einschlüsse (E3): kein eigener Block, sondern ein Stück, das beim Abbau der Zelle anfällt – genau einmal. model_material ist das Physikmaterial des Stücks, solange der Stoff kein eigenes Material hat (Erze und Gold: Verhüttung ab Alpha 1.15). mass_kg: kleinste und größte Masse eines Fundes (Spielwerte).",
+    "flint": {"name": "Feuersteinknolle", "host": "Kalkstein und Kreide", "model_material": "stone", "mass_kg": [0.3, 1.2], "note": "Harter, scharfkantig brechender Stein; Modellmaterial Stein."},
+    "fossil": {"name": "Fossil", "host": "Kalkstein und Kreide", "model_material": "limestone", "mass_kg": [0.1, 0.8], "note": "Versteinerter Rest eines Lebewesens; Fundobjekt ohne Nutzen als Werkstoff."},
+    "malachite": {"name": "Malachit (Kupfererz)", "host": "Erzgestein", "model_material": "ore_rock", "mass_kg": [0.2, 1.5], "note": "Grünes Kupfererz; Verhütten folgt in Alpha 1.15."},
+    "native_copper": {"name": "Gediegenes Kupfer", "host": "Erzgestein", "model_material": "copper", "mass_kg": [0.05, 0.4], "note": "Metallisches Kupfer, ohne Verhüttung verwendbar."},
+    "ochre": {"name": "Ocker", "host": "Lehm und Ton", "model_material": "clay", "mass_kg": [0.1, 0.6], "note": "Erdfarbe aus eisenhaltigem Ton."},
+    "tin_ore": {"name": "Zinnerz (Zinnstein)", "host": "Flusssand und Flusskies", "model_material": "ore_rock", "mass_kg": [0.05, 0.3], "note": "Schwere Körner im Bachbett; Verhütten folgt in Alpha 1.15."},
+    "gold": {"name": "Gediegenes Gold", "host": "Flusssand und Flusskies", "model_material": "ore_rock", "mass_kg": [0.005, 0.05], "note": "Körner im Bachbett. Gold hat noch kein eigenes Material – Masse und Volumen des Stücks folgen dem Modellmaterial."}
+  }
+}

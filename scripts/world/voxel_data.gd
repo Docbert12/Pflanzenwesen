@@ -45,6 +45,8 @@ var _prof_h := PackedInt32Array()          # je Spalte: erste Luftzelle (nur mit
 var _prof_top := PackedByteArray()         # je Spalte: Typ der obersten Zelle
 var _prof_soil := PackedByteArray()        # je Spalte: Bodentiefe in Zellen (Oberfläche eingeschlossen)
 var _prof_ids := Vector3i(0, 0, 0)         # Grundgestein, Stein, Erde
+var geo := PackedInt32Array()              # Alpha 1.4: Geologiewort je Spalte (leer = ohne Geologie)
+var geo_ids := PackedInt32Array()          # Blocktypen zu den Geologiewörtern (GeologyModel.GID_KEYS)
 var _unloaded_cols: int = 0
 
 ## Verträglichkeitszugang (dichte Kopie). Nicht für Zugriffe je Zelle.
@@ -481,6 +483,23 @@ func init_profile(ids: Vector3i) -> void:
 	_prof_soil.fill(1)
 
 
+## Alpha 1.4: Geologiewort je Spalte (GeologyModel) und die Blocktypen dazu. Leer = Welt ohne Geologie.
+## Das Feld gehört zum Grundgelände: es beschreibt den Untergrund der erzeugten Welt und ändert sich nie.
+func init_geology(gids: PackedInt32Array) -> void:
+	geo_ids = gids
+	geo.resize(size.x * size.z)
+	geo.fill(0)
+
+
+func has_geology() -> bool:
+	return geo.size() == size.x * size.z and size.x * size.z > 0
+
+
+## Geologiewort einer Spalte (0 ohne Geologie).
+func geo_word(x: int, z: int) -> int:
+	return geo[x + size.x * z] if has_geology() and x >= 0 and z >= 0 and x < size.x and z < size.z else 0
+
+
 func has_profile() -> bool:
 	return _prof_h.size() == size.x * size.z and size.x * size.z > 0
 
@@ -504,6 +523,8 @@ func _profile_cell(k: int, y: int) -> int:
 	var h := _prof_h[k]
 	if y >= h:
 		return 0
+	if geo.size() > k and geo[k] != 0:
+		return GeologyModel.cell_type(geo[k], y, h, _prof_top[k], _prof_soil[k], geo_ids)
 	if y == 0:
 		return _prof_ids.x
 	if y < h - _prof_soil[k]:
@@ -607,6 +628,9 @@ func profile_hash() -> String:
 	ctx.update(_prof_h.to_byte_array())
 	ctx.update(_prof_top)
 	ctx.update(_prof_soil)
+	if has_geology():   # Alpha 1.4: mit Geologie gehört das Feld der Geologiewörter zum Grundgelände
+		ctx.update(geo_ids.to_byte_array())
+		ctx.update(geo.to_byte_array())
 	return ctx.finish().hex_encode()
 
 
