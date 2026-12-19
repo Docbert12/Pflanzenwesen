@@ -335,6 +335,10 @@ func dispose() -> void:
 	if ctx.ai != null:
 		ctx.ai.shutdown("Welt beendet (Neustart, Laden oder Verlassen)")
 	ctx.ai = null
+	# Navigation und ihre Cluster verweisen aufeinander (seit Alpha 1.2, große Karten): ohne das Lösen blieben beide
+	# beim Beenden übrig („resources still in use at exit“).
+	if ctx.nav != null:
+		ctx.nav.hier.clear()
 	ctx.creatures.clear()
 	ctx.foods.clear()
 	ctx.items.clear()

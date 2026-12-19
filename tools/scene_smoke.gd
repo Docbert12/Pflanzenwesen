@@ -7,7 +7,7 @@ const SCENES := ["res://scenes/main.tscn", "res://scenes/tests/physics_lab.tscn"
 	"res://scenes/tools/creature_preview.tscn", "res://scenes/living_world.tscn", "res://scenes/tests/mind_lab.tscn"]
 ## Zusätzlich: Lebenssimulation im Modus Testwerkstatt (Prompt 6) und Testszene Werkzeugkette (Prompt 6B)
 const WORKSHOP := "res://scenes/living_world.tscn"
-const MODE_NAMES := {"workshop": " [Testwerkstatt]", "werkzeugkette": " [Testszene Werkzeugkette]", "jahreslauf": " [Lichtung im Jahreslauf, Zeitraffer 10×]"}
+const MODE_NAMES := {"workshop": " [Testwerkstatt]", "werkzeugkette": " [Testszene Werkzeugkette]", "jahreslauf": " [Lichtung im Jahreslauf, Zeitraffer 10×]", "insel": " [Insel mit Meer und Gezeiten]"}
 
 
 func _initialize() -> void:
@@ -21,11 +21,13 @@ func _run() -> void:
 		runs.append([path, "new"])
 	runs.append([WORKSHOP, "workshop"])
 	runs.append([WORKSHOP, "werkzeugkette"])
+	runs.append([WORKSHOP, "insel"])           # Alpha 1.3: Karte mit Meer (Meeresfläche, Gezeiten); gestreamte Welt, deshalb nicht als letzte
 	runs.append([WORKSHOP, "jahreslauf"])      # Alpha 1.3: Karte mit Jahreszeiten (Himmel, Wetter), mit Zeitraffer 10×
 	for run in runs:
 		var path: String = run[0]
 		var seasons: bool = run[1] == "jahreslauf"
-		LivingWorld.pending = {"mode": "new", "map": "lichtung_jahreslauf"} if seasons else {"mode": run[1]}
+		var island: bool = run[1] == "insel"
+		LivingWorld.pending = {"mode": "new", "map": "lichtung_jahreslauf"} if seasons else ({"mode": "new", "map": "insel"} if island else {"mode": run[1]})
 		var n: Node = load(path).instantiate()
 		root.add_child(n)
 		var ticks_before := 0
@@ -43,6 +45,14 @@ func _run() -> void:
 				printerr("ERROR: Zeitraffer 10× hat nicht mehr Schritte gerechnet (Stufe %d, %d Schritte in 120 Bildern)" % [lw2.time_lapse, ticks])
 			else:
 				print("ZEITRAFFER OK: Stufe 10×, %d Simulationsschritte in 120 Bildern, erreicht %.1f×" % [ticks, lw2.time_lapse_reached])
+		if island:
+			var lw3 := n as LivingWorld
+			var cm: ClimateModule = lw3.life.modules.get_module("world.climate")
+			var sea: Node = lw3.life.world.get_node_or_null("Meer")
+			if cm == null or not cm.tide.enabled or sea == null or absf((sea as Node3D).position.y - (cm.tide.level_m - 0.01)) > 0.05:
+				printerr("ERROR: Insel – Meeresfläche fehlt oder liegt nicht auf Pegelhöhe")
+			else:
+				print("MEER OK: Meeresfläche auf Pegelhöhe (%.2f m über Mittelwasser), %s" % [cm.tide_offset_m(), cm.tide_text()])
 		print("SZENE OK: %s%s (240 Bilder)" % [path, str(MODE_NAMES.get(run[1], ""))])
 		n.queue_free()
 		await process_frame

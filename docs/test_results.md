@@ -1,4 +1,4 @@
-# Testergebnisse (Alpha 1.2; darunter Alpha 1.1 und 0.6.1-prototype – Prompt 6B und älter)
+# Testergebnisse (Alpha 1.3; darunter Alpha 1.2, Alpha 1.1 und 0.6.1-prototype – Prompt 6B und älter)
 
 Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.2026; Prompt 6: 22.11.2026; die Abschnitte zu Prompt 5 und Prompt 4 weiter unten sind vom 21.11. bzw. 19.11.2026. Protokolle liegen in `docs/test_reports/`.
 
@@ -19,6 +19,47 @@ Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.20
 - echte Grafikkarte;
 - Bedienung mit Maus und Tastatur von Hand. Die Szenentests rufen dieselben Funktionen auf, die auch die Knöpfe auslösen.
 - **echtes Ollama** (nicht erreichbar, kein Modell, keine GPU).
+
+## Gesamtergebnis (Alpha 1.3 – Zeit, Himmel und Klima, 19.12.2026)
+Der Arbeitsrechner war an diesem Tag deutlich langsamer als bei der Lieferung von Alpha 1.2 (gleicher Stand: 1.642 s statt 972 s); einzelne Messungen schwanken um ±15 %.
+
+| Lauf | Godot 4.7.2 | Godot 4.5 |
+|---|---|---|
+| Ausgangsbasis Alpha 1.2 vor jeder Änderung | **792/792** (1.641,8 s) | nicht gelaufen (der Lauf wurde verworfen, weil er im Arbeitsordner lief, während dort schon geändert wurde – `docs/plan_alpha_1_3.md`) |
+| Projektimport, `tools/check_scripts.gd` | ohne Fehler | – |
+| `tests/run_tests.gd` vollständig auf einer Kopie des Lieferstands (inkl. 10-Minuten-Dauerlauf Lichtung, 10-Minuten-Lauf Standardkarte, Beobachtungsläufe, Szenentests); beide Versionen liefen gleichzeitig auf den zwei Kernen | **@R472@** | **@R45@** |
+| davon Alpha 1.3 (`tests/test_climate.gd`, `[Zeit, Himmel, Klima]`) | **142/142** | **@K45@** |
+| Start aller 6 Szenen + Testwerkstatt + Testszene Werkzeugkette + „Lichtung im Jahreslauf“ mit Zeitraffer 10× + „Insel“ mit Meeresfläche auf Pegelhöhe, je 240 Bilder (`tools/scene_smoke.gd`) | **@S472@** | **@S45@** |
+| Python-Tests (`tools/tests`) | **39/39** | – |
+| Leitlinie (`tools/build_leitlinie.py`) | A 95 → 100 (+5 Jahreslauf, wie im Alpha-Plan) | – |
+| Prüfsummen „Lichtung“ nach 120 s (`tools/state_hash.gd`: Spiel, Testwerkstatt, Werkzeugkette) | identisch mit Alpha 1.2 (`8a47aa15…`, `dfcaaad4…`, `590346b6…`) | – |
+| Versionsvergleich gegen `version/alpha-1.2` | keine Datei entfernt; zwei geänderte Prüftexte, im CHANGELOG begründet | – |
+
+Zwischenläufe auf Kopien während der Arbeit (4.7.2): Stand AP2 843/844, AP6 889/890, AP7 896/897, AP10 914/915, AP9 934/934. Die Fehlschläge waren: die Reihenfolge der neuen Karte im Dialog (behoben), die Prüfung der Wassermenge ohne Wasserkreislauf (Prüfung angepasst, CHANGELOG) und ab AP7 „A11 Takt unter 16,7 ms“ (18,1–18,7 ms) – ein echter Leistungsverlust durch den Wasserkreislauf, gefunden und behoben (siehe unten).
+
+**Gezielt geprüft, nicht entdeckt:** Wetterlagen, Jahreszeiten und Gezeiten werden in den Tests gezielt eingestellt (Starttag, erzwungene Wetterlage, Uhrzeit). Das beweist die Regeln. Ob die Wesen über ein ganzes Jahr zurechtkommen, ist **nicht geprüft** – sie verhungern vorher (Beobachtungsläufe unten).
+
+### Leistung Alpha 1.3 (Arbeitsrechner, headless, 2 Kerne, keine Grafikkarte)
+| Messung | Ergebnis |
+|---|---|
+| `tools/benchmark_world.gd --map=weite_landschaft --secs=120`, 50 Wesen, vor der Korrektur | Takt Ø 20,6 ms (Wasser 12,2 ms, 9.827 aktive Wasserspalten) |
+| dasselbe nach der Korrektur | Takt Ø **8,7 ms**, Median 5,5 ms, 99 % 37 ms (Wasser 2,5 ms, 7.345 aktive Spalten, Klima 0,06 ms) |
+| `--map=insel` | Takt Ø **8,2 ms**, Median 5,7 ms, 99 % 47 ms (Wasser 0,9 ms, Klima mit Gezeiten 0,2 ms); neues Spiel 11,4 s |
+| 10-Minuten-Lauf Standardkarte im vollständigen Testlauf (`TestWorldLarge._t20`) | Stand Alpha 1.2 am selben Tag 13,5 ms → vor der Korrektur 18,1 ms → **11,6 ms** je Takt |
+| Gezeiten allein (`TestClimate._t19`) | 0,13 ms je Simulationsschritt (Uferband 18.067 Spalten, reihum) |
+
+Ziel der Roadmap bleibt ≤ 8 ms je Takt. **Bildzeiten auf einer Grafikkarte, Takt auf dem PC des Nutzers: nicht verifiziert – Test beim Nutzer.**
+
+### Beobachtungsläufe Alpha 1.3 (Messwerte, `tools/observe_year.gd`, Startwert 12345, Karte „Lichtung“)
+| Lauf | lebende Wesen nach jedem Spieltag |
+|---|---|
+| ohne Jahreszeiten (Stand Alpha 1.2) | 50, 50, 23, 0 |
+| Winter, Achsneigung 23,44° | 50, 50, 50, 50, 41, 16, 4, 1 |
+| Winter, Achsneigung 12° | 50, 50, 50, 49, 21, 2, 0 |
+
+Todesursache überall „Verhungert (Energie leer)“. Die Bevölkerung verhungert also **unabhängig von den Jahreszeiten**, weil keine Nahrung nachwächst (Berichte `docs/test_reports/beobachtung_*.txt`). Ein Lauf über ein ganzes Jahr (32 Spieltage) ist deshalb nicht aussagekräftig und wurde nicht gemacht.
+
+**Nicht geprüft in Alpha 1.3:** Aussehen von Himmel, Wetter und Meer auf einer Grafikkarte (alle Bilder stammen aus Software-Rendering); Windows; Bedienung von Hand (Taste T, Kartenwahl „Insel“); Verhalten der Wesen am Strand über viele Gezeiten; ein ganzes Spieljahr.
 
 ## Leistungsprobe Alpha 1.2 (AP11, 04.12.2026)
 - **Arbeitsumgebung (headless, 2 Kerne, keine Grafikkarte)** – `tools/measure_block_size.gd`, 50 Wesen, je 30 s: Standardkarte 144 m bei 0,50 m Takt Ø 5,9 ms (99 % 23 ms), neues Spiel 5,9 s; dieselbe Karte bei 0,25 m Takt Ø 8,5 ms, neues Spiel 28,5 s, 2.940 statt 336 Darstellungs-Chunks im Sichtbereich; Tal 256 m Takt Ø 15,2 ms; experimentell 512 m Takt Ø 58 ms. Tabelle und Entscheidung: `docs/world_expansion.md` Abschnitt 20, Plan E19.

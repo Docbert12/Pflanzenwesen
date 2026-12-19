@@ -1,0 +1,94 @@
+# Versionsvergleich `git:FETCH_HEAD` → `.`
+
+Dateien: **42 neu**, **0 entfernt**, **41 geändert** · Testprüfungen (Texte): 753 → 896
+
+## Entfernt (bitte jede Zeile begründen)
+- Testprüfung: „A11 Wasser auf der Standardkarte bleibt erhalten (keine Quellen, kein Regen in 1.2: Gesamtmenge gleich)“
+- Testprüfung: „Abschnitte gehören den Modulen mit Zustand; Module ohne Zustand (Zeit, Werkzeuggebrauch, Wahrnehmung, Entscheidung) schreiben keinen“
+
+## Neu
+- `AUTOLAUF_STOPP`
+- `data/config/climate.json`
+- `data/maps/insel.json`
+- `data/maps/lichtung_jahreslauf.json`
+- `docs/bilder/alpha13_insel_ebbe_und_flut.png`
+- `docs/bilder/alpha13_jahreslauf_und_beobachtung.png`
+- `docs/bilder/alpha13_lichtung_im_jahreslauf_fruehling.png`
+- `docs/bilder/alpha13_nacht_mond_sternbild.png`
+- `docs/bilder/alpha13_nachthimmel_vollmond.png`
+- `docs/bilder/alpha13_regen.png`
+- `docs/bilder/alpha13_sternkarte.png`
+- `docs/bilder/alpha13_zeitraffer.png`
+- `docs/bilder/blockgroesse_vergleich.png`
+- `docs/climate.md`
+- `docs/plan_alpha_1_3.md`
+- `docs/test_reports/beobachtung_lichtung_gleichmaessig_8_tage.txt`
+- `docs/test_reports/beobachtung_winter_achsneigung_12.txt`
+- `docs/test_reports/beobachtung_winter_achsneigung_23.txt`
+- `scripts/modules/climate_module.gd`
+- `scripts/modules/sky_awareness_module.gd`
+- `scripts/rendering/sky_view.gd`
+- `scripts/world/climate_model.gd`
+- `scripts/world/game_calendar.gd`
+- `scripts/world/hydrology_system.gd`
+- `scripts/world/sky_model.gd`
+- `scripts/world/star_field.gd`
+- `scripts/world/tide_system.gd`
+- `scripts/world/weather_system.gd`
+- `tests/fixtures/save_v6_alpha12.json`
+- `tests/fixtures/save_v6_alpha12_waldtal.json`
+- `tests/fixtures/save_v6_alpha12_werkstatt.json`
+- `tests/fixtures/save_v6_alpha12_werkzeugkette.json`
+- `tests/test_climate.gd`
+- `tools/bild_blockgroesse.py`
+- `tools/bild_insel.py`
+- `tools/bilder_alpha13.py`
+- `tools/capture_sky.gd`
+- `tools/export_sky_data.gd`
+- `tools/observe_tide.gd`
+- `tools/observe_year.gd`
+- `tools/run_climate_tests.gd`
+- `tools/volllauf_schnappschuss.sh`
+
+## Geändert
+- `CHANGELOG.md`
+- `README.md`
+- `data/maps/experimentell_512.json`
+- `data/maps/huegelland.json`
+- `data/maps/lichtung.json`
+- `data/maps/seenland.json`
+- `data/maps/tal_256.json`
+- `data/maps/waldtal.json`
+- `data/maps/weite_landschaft.json`
+- `design/Leitlinie_Steinzeit_bis_Zukunft.xlsx`
+- `docs/HANDOVER.md`
+- `docs/ROADMAP_ALPHA.md`
+- `docs/architecture.md`
+- `docs/autolauf_protokoll.md`
+- `docs/implementation_status.md`
+- `docs/leitlinie.md`
+- `docs/life_simulation.md`
+- `docs/save_format.md`
+- `docs/test_results.md`
+- `project.godot`
+- `scripts/biology/metabolism.gd`
+- `scripts/mind/belief_store.gd`
+- `scripts/modules/life_module.gd`
+- `scripts/modules/time_module.gd`
+- `scripts/modules/water_module.gd`
+- `scripts/persistence/save_schema.gd`
+- `scripts/ui/population_panel.gd`
+- `scripts/world/day_night_system.gd`
+- `scripts/world/landscape_generator.gd`
+- `scripts/world/life_context.gd`
+- `scripts/world/life_simulation.gd`
+- `scripts/world/living_world.gd`
+- `scripts/world/map_template.gd`
+- `scripts/world/voxel_world.gd`
+- `scripts/world/water_system.gd`
+- `tests/run_tests.gd`
+- `tests/test_modules.gd`
+- `tests/test_world_large.gd`
+- `tools/leitlinie/vokabular.py`
+- `tools/make_save_fixture.gd`
+- `tools/scene_smoke.gd`
