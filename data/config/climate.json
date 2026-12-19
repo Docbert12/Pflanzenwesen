@@ -28,6 +28,9 @@
   "sky": {
     "axial_tilt_deg": 23.44,
     "full_light_elevation_deg": 40.0,
-    "_note": "Sonnenstand (nur Profile mit Jahreszeiten): Deklination = axial_tilt_deg × sin(2π × Jahresanteil); die Breite kommt aus der Kartenvorlage (latitude_deg). Licht = sin(Sonnenhöhe) / sin(full_light_elevation_deg), begrenzt auf 0…1 – ab dieser Sonnenhöhe ist das Licht gesättigt. Mit 40° ist die Tagundnachtgleiche auf 50° Breite genau der Tag bis Alpha 1.2 (12 Stunden hell, Mittag 1,0). Eine Vorlage darf beide Werte unter climate.sky überschreiben."
+    "moon_period_days": 8.0,
+    "moon_light_max": 0.12,
+    "star_background_count": 320,
+    "_note": "Sonnenstand (nur Profile mit Jahreszeiten): Deklination = axial_tilt_deg × sin(2π × Jahresanteil); die Breite kommt aus der Kartenvorlage (latitude_deg). Licht = sin(Sonnenhöhe) / sin(full_light_elevation_deg), begrenzt auf 0…1 – ab dieser Sonnenhöhe ist das Licht gesättigt. Mit 40° ist die Tagundnachtgleiche auf 50° Breite genau der Tag bis Alpha 1.2 (12 Stunden hell, Mittag 1,0). Eine Vorlage darf beide Werte unter climate.sky überschreiben. Mond: Umlauf moon_period_days Spieltage von Neumond zu Neumond (Vorgabe 8 = vier Umläufe je Jahr, jede Jahreszeit beginnt mit Neumond); moon_light_max = Licht des Vollmonds im Zenit relativ zum vollen Sonnenlicht. Sterne: fester Sternenhimmel je Welt aus dem Weltstartwert – 12 Sternbilder entlang der Sonnenbahn, eines am Himmelspol, dazu star_background_count Hintergrundsterne."
   }
 }

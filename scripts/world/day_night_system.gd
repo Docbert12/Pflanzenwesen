@@ -18,6 +18,8 @@ var day_length_s: float = 600.0
 var start_time_of_day: float = 0.3
 var calendar := GameCalendar.new()
 var sky := SkyModel.new()
+var stars := StarField.new()          # Sternenhimmel dieser Welt (nur Profile mit Jahreszeiten)
+var world_seed: int = 0
 var climate: Dictionary = {}          # data/config/climate.json
 var profile: String = LEGACY_PROFILE
 var seasons: bool = false
@@ -92,7 +94,22 @@ func apply_profile(p_profile: String, overrides: Dictionary) -> Array:
 	if not sk.has("latitude_deg"):
 		sk["latitude_deg"] = 50.0
 	sky.setup(sk)
+	_rebuild_stars()
 	return errs
+
+
+## Startwert der Welt: daraus entsteht ihr fester Sternenhimmel.
+func set_world_seed(p_seed: int) -> void:
+	world_seed = p_seed
+	_rebuild_stars()
+
+
+func _rebuild_stars() -> void:
+	if seasons:
+		stars.generate(world_seed, sky.axial_tilt_deg, sky.star_background_count)
+	else:
+		stars.stars.clear()
+		stars.constellations.clear()
 
 
 ## Zustand dieser Welt für den Spielstand (Abschnitt des Moduls „time.sky“).
@@ -144,6 +161,58 @@ func light(sim_time: float) -> float:
 ## Tageslicht dieses Tages in Stunden eines 24-Stunden-Tages (ohne Jahreszeiten immer 12).
 func day_length_h(sim_time: float) -> float:
 	return sky.day_length_h(calendar.year_fraction(sim_time)) if seasons else 12.0
+
+
+# ── Mond und Sterne (nur Profile mit Jahreszeiten; sonst gibt es keinen Mond und keine Sterne) ──
+
+## Mondphase 0…1 (0 = Neumond, 0,5 = Vollmond); −1 ohne Jahreszeiten.
+func moon_phase(sim_time: float) -> float:
+	return sky.moon_phase(calendar.days_since_epoch(sim_time)) if seasons else -1.0
+
+
+func moon_phase_name(sim_time: float) -> String:
+	return sky.moon_phase_name(moon_phase(sim_time)) if seasons else ""
+
+
+func moon_illumination(sim_time: float) -> float:
+	return sky.moon_illumination(moon_phase(sim_time)) if seasons else 0.0
+
+
+func moon_elevation_deg(sim_time: float) -> float:
+	return sky.moon_elevation_deg(calendar.year_fraction(sim_time), time_of_day(sim_time), moon_phase(sim_time)) if seasons else -90.0
+
+
+## Mondlicht 0…moon_light_max (für Wahrnehmung und Darstellung; die Photosynthese nutzt nur light()).
+func moon_light(sim_time: float) -> float:
+	return sky.moon_light(calendar.year_fraction(sim_time), time_of_day(sim_time), moon_phase(sim_time)) if seasons else 0.0
+
+
+## Helligkeit der Umgebung 0…1: Sonnenlicht, nachts Mondlicht.
+func ambient_light(sim_time: float) -> float:
+	return maxf(light(sim_time), moon_light(sim_time))
+
+
+## Sichtbarkeit der Sterne 0…1 (0 = Tag).
+func star_visibility(sim_time: float) -> float:
+	return sky.night_factor(calendar.year_fraction(sim_time), time_of_day(sim_time)) if seasons else 0.0
+
+
+## Sichtbare Sternbilder (Mitte mindestens 10° hoch), höchstes zuerst; leer am Tag.
+func visible_constellations(sim_time: float) -> Array:
+	if not seasons:
+		return []
+	return stars.visible_constellations(sky, calendar.year_fraction(sim_time), time_of_day(sim_time))
+
+
+## Himmel in Worten für den Spieler, z. B. „Vollmond · am Himmel: Die Ranke“ ("" ohne Jahreszeiten).
+func sky_text(sim_time: float) -> String:
+	if not seasons:
+		return ""
+	var s := moon_phase_name(sim_time)
+	var vis := visible_constellations(sim_time)
+	if not vis.is_empty():
+		s += " · am Himmel: %s" % str(vis[0]["name"])
+	return s
 
 
 ## Tagesabschnitt. Mit Jahreszeiten richten sich die Grenzen nach Sonnenauf- und -untergang; zur

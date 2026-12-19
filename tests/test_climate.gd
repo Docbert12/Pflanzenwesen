@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game]:
+	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Klima-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -519,3 +519,181 @@ func _t07_sun_in_game() -> void:
 				stats_ok = false
 	_check("X1 Sonnenlicht ist ein Energieeintrag: Energiebilanz jedes Wesens geht auf (Sommer und Winter), aufgenommenes Licht = gebuchte Lichtenergie; Konsistenzprüfung ohne Befund",
 		worst < 1e-6 and stats_ok and su.audit().is_empty() and wi.audit().is_empty(), "größter Bilanzfehler %s J" % str(worst))
+
+
+# ── AP3 / A3, M4: Mond ────────────────────────────
+
+func _dn_year() -> DayNightSystem:
+	var dn := DayNightSystem.new()
+	dn.setup(db.config("life"))
+	dn.setup_climate(db.config("climate"))
+	dn.world_seed = 12345
+	dn.apply_profile("jahreslauf", {"sky": {"latitude_deg": 50.0}})
+	return dn
+
+
+func _t08_moon() -> void:
+	var sk := _sky(50.0)
+	var dn := _dn_year()
+	var cal := dn.calendar
+	# Periodisch: nach 8 Spieltagen dieselbe Phase; über einen Umlauf Neumond → Vollmond → Neumond
+	var per_ok := true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1305
+	for i in 200:
+		var t := rng.randf() * 3.0 * cal.year_length_s()
+		if absf(wrapf(dn.moon_phase(t + 8.0 * cal.day_length_s) - dn.moon_phase(t), -0.5, 0.5)) > 1e-9:
+			per_ok = false
+	var names: Array = []
+	for d in 8:
+		names.append(dn.moon_phase_name(cal.time_at(d, 0.0)))
+	_check("A3 Mondphasen periodisch: Umlauf 8 Spieltage (200 Zeiten über 3 Jahre); an acht Mitternächten die acht Phasen von Neumond über Vollmond zurück",
+		per_ok and names == SkyModel.MOON_PHASE_NAMES and names[0] == "Neumond" and names[4] == "Vollmond", str(names))
+	var season_start := true
+	for s_i in 8:
+		if dn.moon_phase_name(cal.time_at(s_i * 8, 0.0)) != "Neumond" or dn.moon_phase_name(cal.time_at(s_i * 8 + 4, 0.0)) != "Vollmond":
+			season_start = false
+	_check("M4 Vier Mondumläufe je Jahr: jede Jahreszeit beginnt mit Neumond und hat in ihrer Mitte Vollmond (2 Jahre)", season_start)
+	var illum_ok := absf(sk.moon_illumination(0.0)) < 1e-12 and absf(sk.moon_illumination(0.5) - 1.0) < 1e-12 and absf(sk.moon_illumination(0.25) - 0.5) < 1e-12 \
+		and absf(sk.moon_illumination(0.75) - 0.5) < 1e-12 and sk.moon_illumination(0.1) < sk.moon_illumination(0.2) and sk.moon_illumination(0.9) < sk.moon_illumination(0.8)
+	_check("M4 Beleuchteter Anteil: Neumond 0, Halbmond ½, Vollmond 1; zunehmend bis zum Vollmond, danach abnehmend", illum_ok)
+	# Stellung: Neumond bei der Sonne, Vollmond gegenüber; der Vollmond steht um Mitternacht am höchsten – im Winter hoch, im Sommer tief
+	var near_sun := true
+	var opposite := true
+	for yf in [0.0, 0.2, 0.25, 0.6, 0.75]:
+		for tod in [0.1, 0.4, 0.5, 0.8]:
+			if sk.moon_vector(yf, tod, 0.0).distance_to(sk.sun_vector(yf, tod)) > 1e-6 or absf(sk.moon_sin_elevation(yf, tod, 0.0) - sk.sin_elevation(yf, tod)) > 1e-12:
+				near_sun = false
+			# Vollmond: Stundenwinkel der Sonne + 180°, Deklination entgegengesetzt
+			var want := sin(deg_to_rad(sk.latitude_deg)) * sin(-sk.declination_rad(yf)) + cos(deg_to_rad(sk.latitude_deg)) * cos(sk.declination_rad(yf)) * cos(TAU * tod)
+			if absf(sk.moon_sin_elevation(yf, tod, 0.5) - want) > 1e-12 or absf(sk.moon_vector(yf, tod, 0.5).y - want) > 1e-6:
+				opposite = false
+	var full_winter := sk.moon_elevation_deg(0.75, 0.0, 0.5)
+	var full_summer := sk.moon_elevation_deg(0.25, 0.0, 0.5)
+	_check("M4 Stellung des Mondes: Neumond steht bei der Sonne, Vollmond ihr gegenüber; Vollmond um Mitternacht im Winter hoch (63,4°), im Sommer tief (16,6°)",
+		near_sun and opposite and absf(full_winter - 63.44) < 1e-6 and absf(full_summer - 16.56) < 1e-6 and sk.moon_elevation_deg(0.0, 0.5, 0.5) < 0.0,
+		"Winter %.2f°, Sommer %.2f°" % [full_winter, full_summer])
+	# Mondlicht: nie über dem Höchstwert, bei Neumond 0, Vollmond um Mitternacht hell, am Mittag (unter dem Horizont) 0
+	var max_l := 0.0
+	for i in 2000:
+		var t := float(i) * 0.016 * cal.year_length_s() / 32.0
+		max_l = maxf(max_l, dn.moon_light(t))
+	var t_full := cal.time_at(28, 0.0)      # Mitte des Winters, Mitternacht: Vollmond
+	var t_new := cal.time_at(24, 0.0)       # Winteranfang, Mitternacht: Neumond
+	_check("M4 Mondlicht in der Nacht: Vollmond um Mitternacht hell, Neumond dunkel, Vollmond am Mittag unter dem Horizont; nie über dem Höchstwert (0,12); Photosynthese-Licht bleibt nachts 0",
+		dn.moon_phase_name(t_full) == "Vollmond" and dn.moon_light(t_full) > 0.09 and dn.moon_light(t_new) < 1e-9 and dn.moon_light(cal.time_at(28, 0.5)) == 0.0
+		and max_l <= sk.moon_light_max + 1e-12 and max_l > 0.1 and dn.light(t_full) == 0.0 and dn.ambient_light(t_full) == dn.moon_light(t_full) and dn.ambient_light(cal.time_at(28, 0.5)) == dn.light(cal.time_at(28, 0.5)),
+		"Vollmond Mitternacht %.3f, Neumond %.3f, Höchstwert im Jahr %.3f" % [dn.moon_light(t_full), dn.moon_light(t_new), max_l])
+	var leg := DayNightSystem.new()
+	leg.setup(db.config("life"))
+	leg.setup_climate(db.config("climate"))
+	leg.world_seed = 12345
+	leg.apply_profile("gleichmaessig", {})
+	_check("E1 Profil „gleichmaessig“: kein Mond, keine Sterne (Mondlicht 0, keine Sternbilder, Himmelstext leer)",
+		leg.moon_light(t_full) == 0.0 and leg.moon_phase_name(t_full) == "" and leg.stars.stars.is_empty() and leg.visible_constellations(t_full).is_empty() and leg.sky_text(t_full) == ""
+		and leg.star_visibility(t_full) == 0.0)
+	var e := SkyModel.check({"moon_period_days": 0.0}) + SkyModel.check({"moon_light_max": 1.5}) + SkyModel.check({"star_background_count": -1})
+	_check("M4 Ungültige Werte (Umlauf 0 Tage, Mondlicht 1,5, −1 Sterne) werden abgewiesen", e.size() == 3, str(e))
+
+
+# ── AP3 / M5: Sterne ──────────────────────────────
+
+func _t09_stars() -> void:
+	var sk := _sky(50.0)
+	var a := StarField.new()
+	a.generate(12345, sk.axial_tilt_deg, sk.star_background_count)
+	var b := StarField.new()
+	b.generate(12345, sk.axial_tilt_deg, sk.star_background_count)
+	var c := StarField.new()
+	c.generate(2026, sk.axial_tilt_deg, sk.star_background_count)
+	_check("M5 Fester Sternenhimmel je Welt: gleicher Startwert → gleiche Sterne; anderer Startwert → andere Sterne",
+		a.fingerprint() == b.fingerprint() and a.fingerprint() != c.fingerprint() and a.stars.size() == b.stars.size(), "%s / %s" % [a.fingerprint(), c.fingerprint()])
+	var names := {}
+	var struct_ok := a.constellations.size() == 13
+	var in_const := 0
+	for ci in a.constellations.size():
+		var con: Dictionary = a.constellations[ci]
+		names[con["name"]] = true
+		var n: int = (con["stars"] as Array).size()
+		in_const += n
+		if n < 4 or n > 7 or (con["lines"] as Array).size() != n - 1:
+			struct_ok = false
+		for li in con["lines"]:
+			if not (con["stars"] as Array).has(li[0]) or not (con["stars"] as Array).has(li[1]) or li[0] == li[1]:
+				struct_ok = false
+		for si in con["stars"]:
+			if int(a.stars[si]["c"]) != ci or float(a.stars[si]["mag"]) < 0.6:
+				struct_ok = false
+	var range_ok := true
+	for st in a.stars:
+		if float(st["ra"]) < 0.0 or float(st["ra"]) >= TAU or absf(float(st["dec"])) > PI * 0.5 or float(st["mag"]) <= 0.0 or float(st["mag"]) > 1.0:
+			range_ok = false
+	_check("M5 Sternbilder: 12 entlang der Sonnenbahn und eines am Himmelspol, eindeutige Namen, je 4–7 helle Sterne mit Linien nur zwischen eigenen Sternen; dazu 320 Hintergrundsterne",
+		struct_ok and range_ok and names.size() == 13 and a.stars.size() == in_const + 320, "%d Sterne, %d in Sternbildern" % [a.stars.size(), in_const])
+	# Polstern: immer im Norden, Höhe ≈ Breite; Drehung: ein Stern der Sonnenbahn geht auf und unter
+	var ps: Dictionary = a.stars[a.pole_star]
+	var pole_ok := true
+	for tod in [0.0, 0.25, 0.5, 0.75]:
+		for yf in [0.0, 0.3, 0.7]:
+			var v := sk.star_vector(yf, tod, float(ps["ra"]), float(ps["dec"]))
+			if absf(rad_to_deg(asin(v.y)) - 50.0) > 1.6 or v.z > 0.0:
+				pole_ok = false
+	var z0: Dictionary = a.constellations[6]      # Mitte bei λ = 195°: steht der Sonne im Frühling fast gegenüber
+	var el_night := rad_to_deg(asin(sk.star_vector(0.0, 0.0, float(z0["ra"]), float(z0["dec"])).y))
+	var el_evening := rad_to_deg(asin(sk.star_vector(0.0, 0.75, float(z0["ra"]), float(z0["dec"])).y))
+	var el_noon := rad_to_deg(asin(sk.star_vector(0.0, 0.5, float(z0["ra"]), float(z0["dec"])).y))
+	_check("M5 Drehung des Himmels: Polstern „Wipfelstern“ steht immer im Norden auf der Höhe der Breite (50° ± 1,6°); ein Sternbild der Sonnenbahn steigt über die Nacht und steht mittags unter dem Horizont",
+		pole_ok and el_night > el_evening and el_night > 25.0 and el_noon < 0.0, "„%s“: 18 Uhr %.1f°, Mitternacht %.1f°, Mittag %.1f°" % [str(z0["name"]), el_evening, el_night, el_noon])
+	# Sichtbarkeit nach Jahreszeit: das Sternbild, in dem die Sonne steht, ist in dieser Nacht nie sichtbar; ein halbes Jahr später steht es um Mitternacht am Himmel
+	var season_ok := true
+	var detail := ""
+	for k in 12:
+		var con: Dictionary = a.constellations[k]
+		var yf_sun := float(con["ra"]) / TAU
+		var yf_opp := fposmod(yf_sun + 0.5, 1.0)
+		var seen_with_sun := false
+		for i in 48:
+			for vc in a.visible_constellations(sk, yf_sun, float(i) / 48.0):
+				if vc["index"] == k:
+					seen_with_sun = true
+		var seen_opp := false
+		for vc in a.visible_constellations(sk, yf_opp, 0.0):
+			if vc["index"] == k:
+				seen_opp = true
+		if seen_with_sun or not seen_opp:
+			season_ok = false
+			detail = "%s: bei der Sonne sichtbar %s, gegenüber sichtbar %s" % [str(con["name"]), str(seen_with_sun), str(seen_opp)]
+	_check("M5 Sichtbarkeit nach Jahreszeit: jedes der 12 Sternbilder der Sonnenbahn ist unsichtbar, solange die Sonne in ihm steht, und steht ein halbes Jahr später um Mitternacht am Himmel", season_ok, detail)
+	var dn := _dn_year()
+	var cal := dn.calendar
+	var t_noon := cal.time_at(2, 0.5)
+	var t_mid := cal.time_at(2, 0.0)
+	var vis := dn.visible_constellations(t_mid)
+	var sorted_ok := vis.size() >= 3
+	for i in vis.size() - 1:
+		if float(vis[i]["elevation_deg"]) < float(vis[i + 1]["elevation_deg"]):
+			sorted_ok = false
+	_check("M5 Sterne nur bei Nacht: mittags keine Sterne und keine Sternbilder; um Mitternacht volle Sichtbarkeit, sichtbare Sternbilder nach Höhe geordnet; Himmelstext nennt Mondphase und höchstes Sternbild",
+		dn.star_visibility(t_noon) == 0.0 and dn.visible_constellations(t_noon).is_empty() and dn.star_visibility(t_mid) == 1.0 and sorted_ok
+		and dn.sky_text(t_mid) == "%s · am Himmel: %s" % [dn.moon_phase_name(t_mid), str(vis[0]["name"]) if not vis.is_empty() else "?"] and dn.sky_text(t_noon) == dn.moon_phase_name(t_noon),
+		"%s | sichtbar: %d" % [dn.sky_text(t_mid), vis.size()])
+	# Im Spiel: der Sternenhimmel gehört zur Welt (Startwert) und ist nach dem Laden derselbe
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_klima_sterne.json"
+	_remove_with_backups(path)
+	var g := _env()
+	var rg := g.new_game(777, "lichtung_jahreslauf")
+	var g2 := _env()
+	var rg2 := g2.new_game(778, "lichtung_jahreslauf")
+	if not (rg.get("ok", false) and rg2.get("ok", false)):
+		_check("M5 Sternenhimmel im Spiel", false, str(rg) + str(rg2))
+		return
+	_run(g, 1.0)
+	var sv := SaveManager.save(g, path)
+	var h := _env()
+	var rh := SaveManager.load_into(h, path)
+	_check("M5 Sternenhimmel im Spiel: Welten mit verschiedenem Startwert haben verschiedene Sterne; nach dem Laden derselbe Himmel, dieselbe Mondphase",
+		sv["ok"] and rh["ok"] and g.ctx.day_night.stars.fingerprint() != g2.ctx.day_night.stars.fingerprint() and h.ctx.day_night.stars.fingerprint() == g.ctx.day_night.stars.fingerprint()
+		and h.ctx.day_night.stars.constellations.size() == 13 and h.ctx.day_night.moon_phase(h.ctx.now()) == g.ctx.day_night.moon_phase(g.ctx.now()),
+		"%s / %s / geladen %s" % [g.ctx.day_night.stars.fingerprint(), g2.ctx.day_night.stars.fingerprint(), h.ctx.day_night.stars.fingerprint() if rh["ok"] else str(rh.get("message", ""))])
+	_remove_with_backups(path)

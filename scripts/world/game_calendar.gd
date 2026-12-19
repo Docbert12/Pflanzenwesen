@@ -98,6 +98,11 @@ func year_fraction(sim_time: float) -> float:
 	return fposmod(days, float(days_per_year())) / float(days_per_year())
 
 
+## Tage seit dem Frühlingsanfang des Jahres 1, stetig (für Mond und Sterne).
+func days_since_epoch(sim_time: float) -> float:
+	return float(start_day_of_year) + start_time_of_day + sim_time / day_length_s
+
+
 ## Simulationszeit, zu der der Tag `day_idx` (Tage seit Spielbeginn) um die Tageszeit `tod` (0…1) erreicht ist.
 func time_at(day_idx: int, tod: float) -> float:
 	return (float(day_idx) + tod - start_time_of_day) * day_length_s
