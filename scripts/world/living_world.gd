@@ -1101,7 +1101,7 @@ func _refresh_ui() -> void:
 	var t := ctx.now()
 	var sky_txt := ctx.day_night.sky_text(t)
 	if ctx.climate != null and ctx.climate.enabled:
-		sky_txt = "%.0f °C · %s" % [ctx.climate.base_air_c(), sky_txt]
+		sky_txt = "%.0f °C · %s · %s" % [ctx.climate.base_air_c(), ctx.climate.weather_text(), sky_txt]
 	_top_label.text = "  %s · %s · %s · Licht %.0f %%%s%s%s" % [ctx.day_night.date_text(t), ctx.day_night.clock_text(t), ctx.day_night.phase_name(t),
 		ctx.day_night.light(t) * 100, (" · " + sky_txt) if sky_txt != "" else "", "  · PAUSE" if get_tree().paused else "", "  · ENTWICKLERMODUS" if ctx.dev_mode else ""]
 	_population.refresh(life, selected_id)

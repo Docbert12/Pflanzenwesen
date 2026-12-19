@@ -40,7 +40,7 @@ const SHIPPED_DEFINITIONS := {
 	# Alpha 1.2 ausgeliefert 04.12.2026 (Plan E10, Q6): endgültiger Fingerabdruck.
 	"alpha-1.2": "0d52dc9ae14c16458f53fe17e72c7ed196a26a05b99b90b9115c179fb5ec61a0",
 	# Alpha 1.3 in Arbeit (docs/plan_alpha_1_3.md E5): Stand des letzten Arbeitspakets, endgültig bei der Lieferung.
-	"alpha-1.3": "f98be3aa78b6ed20fe0ded33c6690835ea763f74c018744230ee5b0d9113a143",
+	"alpha-1.3": "34532f0ef937ca7b8aba923a61c7df392b1c97ccbf607bbe6e9de770dd3119f1",
 }
 
 

@@ -129,6 +129,8 @@ func build_world(world_seed: int, map_id: String = "", template: MapTemplate = n
 	if terr.is_empty():
 		var ct = t.climate.get("temperature", {})
 		terr.append_array(ClimateModel.check(ct) if typeof(ct) == TYPE_DICTIONARY else ["Kartenvorlage '%s': climate.temperature muss ein Objekt sein." % t.id])
+		var cw = t.climate.get("weather", {})
+		terr.append_array(WeatherSystem.check(cw) if typeof(cw) == TYPE_DICTIONARY else ["Kartenvorlage '%s': climate.weather muss ein Objekt sein." % t.id])
 	if not terr.is_empty():
 		errors.append_array(terr)
 		return false

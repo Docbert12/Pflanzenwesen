@@ -4,7 +4,7 @@
   "name": "Lichtung im Jahreslauf (klein)",
   "description": "Die kleine Lichtung mit Lebensbaum, Hügel und See – dasselbe Gelände wie „Lichtung (klein, wie v0.6)“, aber mit Kalender und Jahreszeiten (Alpha 1.3).",
   "listed": true,
-  "order": 15,
+  "order": 55,
   "cell_size_m": 0.5,
   "size_m": [32, 16, 32],
   "seed": 12345,

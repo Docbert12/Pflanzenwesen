@@ -53,5 +53,77 @@
     "ground_day_lag": 0.1,
     "legacy_c": 20.0,
     "_note": "Temperatur (nur Profile mit Jahreszeiten), Formeln in scripts/world/climate_model.gd und docs/climate.md. Jahresmittel = mean_equator_c − mean_gradient_c_per_deg × |Breite| (50°: 10 °C). Halbe Jahresschwankung auf 50° Breite year_amplitude_c_at_50 (Sommermittel 20 °C, Wintermittel 0 °C), wärmste Zeit year_lag (Anteil des Jahres) nach dem Sommeranfang. Halbe Tagesschwankung day_amplitude_c bei vollem Mittagslicht und klarem Himmel, wärmste Stunde day_lag (Anteil des Tages) nach Mittag. lapse_c_per_m: kühler je Meter über dem Wasserspiegel (Spielwert; in der Natur 0,0065). Gewässer im Umkreis water_radius_m ziehen die Luft um water_damping zur Wassertemperatur. legacy_c: feste Temperatur der Profile ohne Jahreszeiten. Eine Vorlage darf Werte unter climate.temperature überschreiben."
+  },
+  "weather": {
+    "spell_min_s": 150.0,
+    "spell_max_s": 600.0,
+    "relax_s": 40.0,
+    "kinds": {
+      "klar": {
+        "cloud": 0.05,
+        "rain_mm_h": 0.0,
+        "wind_m_s": 2.0
+      },
+      "heiter": {
+        "cloud": 0.3,
+        "rain_mm_h": 0.0,
+        "wind_m_s": 3.0
+      },
+      "bewoelkt": {
+        "cloud": 0.8,
+        "rain_mm_h": 0.0,
+        "wind_m_s": 4.0
+      },
+      "regen": {
+        "cloud": 0.95,
+        "rain_mm_h": 4.0,
+        "wind_m_s": 6.0
+      },
+      "gewitter": {
+        "cloud": 1.0,
+        "rain_mm_h": 15.0,
+        "wind_m_s": 11.0
+      }
+    },
+    "season_weights": [
+      [
+        3.0,
+        4.0,
+        3.0,
+        3.0,
+        0.5
+      ],
+      [
+        4.0,
+        4.0,
+        2.0,
+        1.5,
+        1.5
+      ],
+      [
+        2.0,
+        3.0,
+        4.0,
+        4.0,
+        0.5
+      ],
+      [
+        2.0,
+        3.0,
+        4.0,
+        3.0,
+        0.0
+      ]
+    ],
+    "storm_min_c": 12.0,
+    "storm_spell_factor": 0.4,
+    "flash_min_s": 8.0,
+    "flash_max_s": 30.0,
+    "snow_below_c": 0.5,
+    "cloud_light_loss": 0.5,
+    "rain_cooling_c": 1.5,
+    "rain_cooling_full_mm_h": 5.0,
+    "start_kind": "heiter",
+    "_note": "Wetter (nur Profile mit Jahreszeiten), scripts/world/weather_system.gd. Eine Wetterlage dauert spell_min_s…spell_max_s Sekunden Simulationszeit (Gewitter × storm_spell_factor); die nächste wird nach season_weights gezogen (Zeilen = Jahreszeiten, Spalten = klar, heiter, bewoelkt, regen, gewitter). Bewölkung, Regen (mm je Spielstunde; ein Spieltag = 24 Spielstunden) und Wind (m/s) nähern sich den Werten der Wetterlage mit der Zeitkonstante relax_s. Gewitter nur ab storm_min_c; Blitze alle flash_min_s…flash_max_s. Unter snow_below_c fällt Niederschlag als Schnee. Wolken nehmen dem Sonnenlicht bis zu cloud_light_loss, Regen kühlt die Luft um bis zu rain_cooling_c. Eine Vorlage darf Werte unter climate.weather überschreiben."
   }
 }

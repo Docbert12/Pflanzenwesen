@@ -1,18 +1,21 @@
 class_name ClimateModule
 extends SimModule
-## Welt: Klima (Alpha 1.3, AP4) – Temperatur der Luft, der Gewässer und des Bodens an jedem Ort der Karte.
+## Welt: Klima (Alpha 1.3, AP4/AP5) – Temperatur der Luft, der Gewässer und des Bodens an jedem Ort der Karte
+## und das Wetter der Karte (WeatherSystem: Bewölkung, Regen, Wind, Gewitter, Schnee).
 ## Erreichbar als `ctx.climate`. Nur in Welten mit Jahreszeiten aktiv (Klimaprofil „jahreslauf“); im Profil
 ## „gleichmaessig“ liefert das Modul überall die feste Temperatur bis Alpha 1.2 (20 °C) und tut sonst nichts.
-## Die Temperatur ist eine reine Funktion von Zeit und Ort (ClimateModel); der Speicherabschnitt (optional)
-## trägt nur die Werte des Modells dieser Welt. Gewässernähe: aus der Ausgangslage der Karte beim Weltaufbau
+## Die Temperatur ist eine Funktion von Zeit, Ort und Wetter (ClimateModel). Das Wetter hat Zustand und zieht
+## Zufall nur aus dem eigenen Strom `ctx.rng_streams.stream("world.climate")`. Der Speicherabschnitt (optional)
+## trägt die Werte des Temperaturmodells und den Wetterzustand dieser Welt. Gewässernähe: aus der Ausgangslage der Karte beim Weltaufbau
 ## (Raster 4 m), für Neu und Laden gleich – spätere Wasserbewegung ändert sie nicht (dokumentierte Grenze).
 
 const GRID_M := 4.0
 const WET_DEPTH_M := 0.05
 
 var model := ClimateModel.new()
+var weather := WeatherSystem.new()
 var enabled: bool = false
-var cloud: float = 0.0            # Bewölkung 0…1 (ab AP5 vom Wetter gesetzt)
+var cloud: float = 0.0            # Bewölkung 0…1 (vom Wetter)
 var _yf: float = 0.0
 var _tod: float = 0.0
 var _base_c: float = 20.0
@@ -24,11 +27,12 @@ var _gw: int = 0
 var _gh: int = 0
 var _level_m: float = 0.0
 var _overrides: Dictionary = {}
+var _weather_overrides: Dictionary = {}
 
 
 func _init() -> void:
 	id = "world.climate"
-	title = "Welt: Klima (Temperatur)"
+	title = "Welt: Klima (Temperatur, Wetter)"
 	depends_on = ["time.sky"]
 	has_section = true
 	section_optional = true
@@ -59,7 +63,15 @@ func on_world_built() -> void:
 	if t != null and typeof(t.climate.get("temperature", {})) == TYPE_DICTIONARY:
 		_overrides = (t.climate.get("temperature", {}) as Dictionary).duplicate(true)
 	model.setup(_cfg())
-	cloud = 0.0
+	_weather_overrides = {}
+	if t != null and typeof(t.climate.get("weather", {})) == TYPE_DICTIONARY:
+		_weather_overrides = (t.climate.get("weather", {}) as Dictionary).duplicate(true)
+	var wc: Dictionary = (life.db.config("climate").get("weather", {}) as Dictionary).duplicate(true)
+	for k in _weather_overrides:
+		wc[k] = _weather_overrides[k]
+	weather.setup(wc)
+	weather.reset()
+	cloud = weather.cloud if ctx.day_night.seasons else 0.0
 	_scan_wet()
 	_compute_near()
 	_refresh()
@@ -117,8 +129,30 @@ func _compute_near() -> void:
 			_near[gx + gz * _gw] = best
 
 
-func tick(_dt: float, _zone: int) -> void:
+func tick(dt: float, _zone: int) -> void:
+	enabled = ctx.day_night.seasons
+	if not enabled:
+		return
+	var now := ctx.now()
+	var dn: DayNightSystem = ctx.day_night
+	var yf := dn.calendar.year_fraction(now)
+	# Wetter: Temperatur ohne Regenkühlung entscheidet über Gewitter und Schnee
+	var dry_c := model.air_base_c(dn.sky, yf, dn.time_of_day(now), weather.cloud)
+	weather.tick(ctx.rng_streams.stream(id), now, dt, dn.day_length_s / 24.0, dn.calendar.season_index(now), dry_c, ctx.terrain.size_m())
+	for ev in weather.events:
+		if ev["type"] == "lightning":
+			var lp: Vector3 = ev["pos"]
+			var cell := ctx.terrain.world_to_cell(lp)
+			lp.y = ctx.terrain.surface_y_m(cell.x, cell.z)
+			last_flash = {"t": float(ev["t"]), "pos": lp}
+			ctx.log_event("lightning", [], {"pos": [snappedf(lp.x, 0.01), snappedf(lp.y, 0.01), snappedf(lp.z, 0.01)], "t": float(ev["t"])})
+		else:
+			ctx.log_event("weather_changed", [], {"from": ev["from"], "to": ev["to"], "t": float(ev["t"])})
 	_refresh()
+
+
+## Letzter Blitz {"t", "pos"} (leer = noch keiner). Ereignis mit Licht und Schall; zündet erst ab Alpha 1.10.
+var last_flash: Dictionary = {}
 
 
 func _refresh() -> void:
@@ -129,7 +163,9 @@ func _refresh() -> void:
 	_yf = ctx.day_night.calendar.year_fraction(t)
 	_tod = ctx.day_night.time_of_day(t)
 	var sky: SkyModel = ctx.day_night.sky
-	_base_c = model.air_base_c(sky, _yf, _tod, cloud)
+	cloud = weather.cloud
+	ctx.day_night.cloud_dim = weather.light_factor()
+	_base_c = model.air_base_c(sky, _yf, _tod, cloud) - weather.rain_cooling_c()
 	_water_c = model.water_c(sky, _yf)
 	_ground_c = model.ground_base_c(sky, _yf, _tod, cloud)
 
@@ -173,8 +209,15 @@ func base_air_c() -> float:
 	return _base_c if enabled else float(model.p["legacy_c"])
 
 
+## Wetter in Worten für den Spieler, z. B. „Regen · Wind 6 m/s aus W“ ("" ohne Wetter).
+func weather_text() -> String:
+	if not enabled:
+		return ""
+	return "%s · Wind %.0f m/s aus %s" % [weather.title(), weather.wind_m_s, WeatherSystem.compass(weather.wind_dir_deg)]
+
+
 func save_section() -> Dictionary:
-	return {"temperature": model.to_dict()}
+	return {"temperature": model.to_dict(), "weather": weather.to_dict()}
 
 
 func load_section(d: Dictionary) -> Dictionary:
@@ -185,6 +228,12 @@ func load_section(d: Dictionary) -> Dictionary:
 	if not errs.is_empty():
 		return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: " + "; ".join(errs)}
 	model.setup(td)
+	if d.has("weather"):
+		if typeof(d["weather"]) != TYPE_DICTIONARY:
+			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: weather muss ein Objekt sein."}
+		var werr := weather.from_dict(d["weather"])
+		if not werr.is_empty():
+			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: " + "; ".join(werr)}
 	_compute_near()
 	_refresh()
 	return {"ok": true}
@@ -198,11 +247,15 @@ func after_load() -> Array:
 func metrics() -> Dictionary:
 	if not enabled:
 		return {"aktiv": false}
-	return {"aktiv": true, "luft_c": _base_c, "wasser_c": _water_c, "boden_c": _ground_c, "bewoelkung": cloud, "raster": _gw * _gh}
+	return {"aktiv": true, "luft_c": _base_c, "wasser_c": _water_c, "boden_c": _ground_c, "bewoelkung": cloud, "raster": _gw * _gh,
+		"wetter": weather.title(), "regen_mm_h": weather.rain_mm_h, "wind_m_s": weather.wind_m_s, "wind_aus": WeatherSystem.compass(weather.wind_dir_deg),
+		"wetterlagen": weather.spells, "blitze": weather.flashes, "regen_mm": float(weather.totals["rain_mm"]), "schnee_mm": float(weather.totals["snow_mm"])}
 
 
 func audit() -> Array:
 	var problems: Array = []
 	if enabled and (is_nan(_base_c) or absf(_base_c) > 120.0):
 		problems.append("Klima: Lufttemperatur ungültig (%s °C)" % str(_base_c))
+	if enabled and (weather.cloud < 0.0 or weather.cloud > 1.0 or weather.rain_mm_h < 0.0 or is_nan(weather.rain_mm_h) or weather.wind_m_s < 0.0):
+		problems.append("Klima: Wetterwerte ungültig (Bewölkung %s, Regen %s, Wind %s)" % [str(weather.cloud), str(weather.rain_mm_h), str(weather.wind_m_s)])
 	return problems

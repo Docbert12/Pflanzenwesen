@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game]:
+	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game, _t12_weather, _t13_weather_in_game]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Klima-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -179,9 +179,10 @@ func _t02_profiles() -> void:
 		listed.append((t as MapTemplate).id)
 	_check("E1 Kartenvorlagen: jede nennt ein definiertes Klimaprofil; „Lichtung (klein, wie v0.6)“ = gleichmaessig; alle Landschaftskarten = jahreslauf",
 		undefined.is_empty() and land_ok and li != null and li.climate_profile == "gleichmaessig", "ohne Profil: %s" % str(undefined))
-	_check("E1 Neue Vorlage „Lichtung im Jahreslauf“: gelistet nach der Lichtung, gleiche Größe und gleicher Generator, Profil jahreslauf",
+	_check("E1 Neue Vorlage „Lichtung im Jahreslauf“: gelistet nach den Spielkarten und vor den Messvorlagen (Standardkarte bleibt an zweiter Stelle), gleiche Größe und gleicher Generator wie die Lichtung, Profil jahreslauf",
 		lj != null and lj.errors.is_empty() and lj.climate_profile == "jahreslauf" and li != null and lj.size_cells == li.size_cells and lj.generator == li.generator
-		and lj.default_seed == li.default_seed and listed.size() >= 2 and listed[0] == "lichtung" and listed[1] == "lichtung_jahreslauf", str(listed))
+		and lj.default_seed == li.default_seed and listed.size() >= 3 and listed[0] == "lichtung" and listed[1] == "weite_landschaft"
+		and listed.find("lichtung_jahreslauf") > listed.find("huegelland") and listed.find("lichtung_jahreslauf") < listed.find("tal_256"), str(listed))
 	var bad := MapTemplate.new()
 	bad.id = "klima_falsch"
 	bad.raw = (li.raw as Dictionary).duplicate(true) if li != null else {}
@@ -868,3 +869,188 @@ func _t11_temperature_in_game() -> void:
 	var b := _env()
 	var rb := b.new_game(seed_v, "", bad)
 	_check("M7a Vorlage mit ungültigem Temperaturwert: neues Spiel wird abgewiesen", not rb.get("ok", false) and str(rb.get("message", "")).contains("Temperatur"), str(rb.get("message", "")).substr(0, 160))
+
+
+# ── AP5 / M8, A7 (Wetter), A8: Wetter ─────────────
+
+## Lässt ein Wetter `secs` Sekunden laufen (Schritt dt) und zeichnet die Wetterlagen auf.
+## season_fn: Jahreszeit und Lufttemperatur aus dem Kalender auf 50° Breite (ohne Spiel).
+func _weather_run(seed_v: int, secs: float, dt: float, log: Array, stats: Dictionary) -> WeatherSystem:
+	var w := WeatherSystem.new()
+	w.setup(db.config("climate").get("weather", {}))
+	w.reset()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_v
+	var cal := _calendar()
+	var sk := _sky(50.0)
+	var m := _climate_model()
+	var hour_s := cal.day_length_s / 24.0
+	var size := Vector3(144.0, 48.0, 144.0)
+	var steps := int(round(secs / dt))
+	for i in steps:
+		var now := float(i + 1) * dt
+		var yf := cal.year_fraction(now)
+		var tod := fposmod(cal.start_time_of_day + now / cal.day_length_s, 1.0)
+		var air := m.air_base_c(sk, yf, tod, w.cloud)
+		var season := cal.season_index(now)
+		var prev_cloud := w.cloud
+		w.tick(rng, now, dt, hour_s, season, air, size)
+		for ev in w.events:
+			if ev["type"] == "weather_changed":
+				log.append("%.3f:%s" % [float(ev["t"]), str(ev["to"])])
+			elif ev["type"] == "lightning":
+				stats["flash"] = int(stats.get("flash", 0)) + 1
+				if w.kind != "gewitter" or (ev["pos"] as Vector3).x < 0.0 or (ev["pos"] as Vector3).x > size.x or (ev["pos"] as Vector3).z < 0.0 or (ev["pos"] as Vector3).z > size.z:
+					stats["flash_bad"] = true
+				if air < float(w.p["storm_min_c"]) - 6.0:
+					stats["flash_cold"] = int(stats.get("flash_cold", 0)) + 1
+		stats["t_" + w.kind] = float(stats.get("t_" + w.kind, 0.0)) + dt
+		if w.kind == "gewitter":
+			stats["storm_s%d" % season] = float(stats.get("storm_s%d" % season, 0.0)) + dt
+		if w.rain_mm_h > 0.5:
+			stats["rain_s"] = float(stats.get("rain_s", 0.0)) + dt
+		if w.snowing and w.rain_mm_h > 0.5:
+			stats["snow_s%d" % season] = float(stats.get("snow_s%d" % season, 0.0)) + dt
+		stats["max_dcloud"] = maxf(float(stats.get("max_dcloud", 0.0)), absf(w.cloud - prev_cloud) / dt)
+		if w.cloud < 0.0 or w.cloud > 1.0 or w.rain_mm_h < 0.0 or w.wind_m_s < 0.0 or absf(w.wind_dir_deg) > 180.0:
+			stats["range_bad"] = true
+	return w
+
+
+func _t12_weather() -> void:
+	var year_s := _calendar().year_length_s()
+	var log_a: Array = []
+	var log_b: Array = []
+	var log_c: Array = []
+	var st_a := {}
+	var st_b := {}
+	var st_c := {}
+	var a := _weather_run(4711, 3.0 * year_s, 1.0, log_a, st_a)
+	var b := _weather_run(4711, 3.0 * year_s, 1.0, log_b, st_b)
+	var c := _weather_run(4712, 3.0 * year_s, 1.0, log_c, st_c)
+	_check("A8 Wetter reproduzierbar: gleicher Zufallsstrom → gleiche Folge der Wetterlagen und gleicher Endzustand (3 Jahre); anderer Strom → anderes Wetter",
+		log_a == log_b and JSON.stringify(a.to_dict()) == JSON.stringify(b.to_dict()) and log_a != log_c and log_a.size() > 60, "%d Wetterlagen in 3 Jahren" % log_a.size())
+	var total := 3.0 * year_s
+	var kinds_ok := true
+	var shares: Array = []
+	for k in WeatherSystem.KINDS:
+		var sh := float(st_a.get("t_" + k, 0.0)) / total
+		shares.append("%s %.0f %%" % [k, sh * 100.0])
+		if sh <= 0.0:
+			kinds_ok = false
+	var rain_share := float(st_a.get("rain_s", 0.0)) / total
+	var rain_year := float(a.totals["rain_mm"]) / 3.0
+	var snow_year := float(a.totals["snow_mm"]) / 3.0
+	_check("M8a Wetterlagen über 3 Jahre: jede kommt vor; es regnet 10–40 % der Zeit; Niederschlag 300–1.500 mm je Jahr; Werte immer gültig (Bewölkung 0…1, Regen und Wind ≥ 0)",
+		kinds_ok and rain_share > 0.10 and rain_share < 0.40 and rain_year + snow_year > 300.0 and rain_year + snow_year < 1500.0 and not st_a.has("range_bad"),
+		"%s; Regenzeit %.0f %%; Regen %.0f mm/Jahr, Schnee %.0f mm/Jahr" % [", ".join(shares), rain_share * 100.0, rain_year, snow_year])
+	notes.append("AP5 Wetter (Strom 4711, 3 Jahre): %s; Regenzeit %.0f %%; Regen %.0f mm/Jahr, Schnee %.0f mm/Jahr; %d Blitze" % [", ".join(shares), rain_share * 100.0, rain_year, snow_year, int(st_a.get("flash", 0))])
+	_check("M8a Stetig: Bewölkung ändert sich je Sekunde um höchstens 1/40 (Zeitkonstante 40 s), kein Sprung beim Wechsel der Wetterlage",
+		float(st_a.get("max_dcloud", 1.0)) <= 1.0 / 40.0 + 1e-9, "größte Änderung %.4f je s" % float(st_a.get("max_dcloud", 0.0)))
+	var storm_summer := float(st_a.get("storm_s1", 0.0))
+	var storm_winter := float(st_a.get("storm_s3", 0.0))
+	_check("M8b Gewitter und Blitz: Gewitter im Sommer, keines im Winter; Blitze nur während eines Gewitters, auf der Karte, nie bei Kälte",
+		storm_summer > 0.0 and storm_winter == 0.0 and int(st_a.get("flash", 0)) > 10 and not st_a.has("flash_bad") and int(st_a.get("flash_cold", 0)) == 0 and a.flashes == int(st_a.get("flash", 0)),
+		"Gewitter Sommer %.0f s, Winter %.0f s, Blitze %d" % [storm_summer, storm_winter, int(st_a.get("flash", 0))])
+	_check("M8c Schnee: Niederschlag fällt im Winter zeitweise als Schnee, im Sommer nie",
+		float(st_a.get("snow_s3", 0.0)) > 0.0 and float(st_a.get("snow_s1", 0.0)) == 0.0 and snow_year > 0.0,
+		"Schneefall Winter %.0f s, Sommer %.0f s, %.0f mm/Jahr" % [float(st_a.get("snow_s3", 0.0)), float(st_a.get("snow_s1", 0.0)), snow_year])
+	# Schrittweite: dieselbe Folge der Wetterlagen bei 1 s und bei 1/10 s (Zeitraffer-Vorstufe)
+	var log_f: Array = []
+	var st_f := {}
+	var log_s: Array = []
+	var st_s := {}
+	var f := _weather_run(99, 6000.0, 0.1, log_f, st_f)
+	var sl := _weather_run(99, 6000.0, 1.0, log_s, st_s)
+	_check("A8 Unabhängig von der Schrittweite: bei Schritten von 0,1 s und 1 s dieselbe Folge und dieselben Zeitpunkte der Wetterlagen; Bewölkung am Ende gleich (± 0,02)",
+		log_f == log_s and log_f.size() >= 8 and absf(f.cloud - sl.cloud) < 0.02 and absf(float(f.totals["rain_mm"]) - float(sl.totals["rain_mm"])) < 0.02 * maxf(1.0, float(sl.totals["rain_mm"])),
+		"%d Wetterlagen; Bewölkung %.4f / %.4f; Regen %.2f / %.2f mm" % [log_f.size(), f.cloud, sl.cloud, float(f.totals["rain_mm"]), float(sl.totals["rain_mm"])])
+	# Zustand als Daten: speichern → laden → weiterlaufen = ununterbrochen
+	var w2 := WeatherSystem.new()
+	var err := w2.from_dict(JSON.parse_string(JSON.stringify(sl.to_dict(), "", true, true)))
+	_check("A7 Wetterzustand als Daten: nach Speichern und Laden derselbe Zustand (Wetterlage, Ende, Bewölkung, Regen, Wind, Summen, Werte)",
+		err.is_empty() and JSON.stringify(TestWorldLarge._n(w2.to_dict())) == JSON.stringify(TestWorldLarge._n(sl.to_dict())), str(err))
+	var e := WeatherSystem.check({"gibt_es_nicht": 1}) + WeatherSystem.check({"spell_min_s": 100.0, "spell_max_s": 50.0}) + WeatherSystem.check({"season_weights": [[1.0, 1.0]]}) + WeatherSystem.check({"start_kind": "hagel"}) + WeatherSystem.check({"cloud_light_loss": 2.0})
+	_check("M8a Ungültige Wetterwerte (unbekannter Name, Höchstdauer unter Mindestdauer, zu wenige Gewichte, unbekannte Wetterlage, Lichtverlust 2) werden abgewiesen", e.size() == 5, str(e))
+	_check("M8a Windrichtung in Worten: 0° = S, 90° = W, 180° = N, −90° = O, −45° = SO", WeatherSystem.compass(0.0) == "S" and WeatherSystem.compass(90.0) == "W" and WeatherSystem.compass(180.0) == "N"
+		and WeatherSystem.compass(-90.0) == "O" and WeatherSystem.compass(-45.0) == "SO" and WeatherSystem.compass(-180.0) == "N")
+
+
+func _t13_weather_in_game() -> void:
+	var seed_v := int(db.config("world").get("seed", 12345))
+	var li := _env()
+	var rl := li.new_game(seed_v)
+	var g := _env()
+	# Sommer, kurze Wetterlagen, damit in 60 s mehrere Wechsel liegen
+	var tpl := _season_template("pruef_wetter", 9)
+	tpl.raw["climate"]["weather"] = {"spell_min_s": 6.0, "spell_max_s": 14.0, "relax_s": 3.0}
+	tpl._read()
+	var rg := g.new_game(seed_v, "", tpl)
+	if not (rl.get("ok", false) and rg.get("ok", false)):
+		_check("M8 Wetter im Spiel", false, str(rl) + str(rg))
+		return
+	_run(li, 5.0)
+	var lc: ClimateModule = li.modules.get_module("world.climate")
+	_check("E1 „Lichtung“ (gleichmaessig): kein Wetter – kein Zufallsstrom „world.climate“, Bewölkung 0, Licht ungedämpft, Wettertext leer",
+		not li.ctx.rng_streams.streams.has("world.climate") and lc.cloud == 0.0 and li.ctx.day_night.cloud_dim == 1.0 and lc.weather_text() == "" and lc.weather.spells == 0)
+	var gc: ClimateModule = g.modules.get_module("world.climate")
+	_run(g, 30.0)
+	var dn := g.ctx.day_night
+	var now := g.ctx.now()
+	_check("M8a Wetter im Spiel (Lichtung im Jahreslauf): Wetterlagen wechseln, eigener Zufallsstrom, Wolken dämpfen das Licht (Licht = Licht bei klarem Himmel × (1 − 0,5 × Bewölkung)), Wettertext für die Kopfzeile",
+		gc.enabled and g.ctx.rng_streams.streams.has("world.climate") and gc.weather.spells >= 2 and absf(dn.light(now) - dn.clear_sky_light(now) * (1.0 - 0.5 * gc.weather.cloud)) < 1e-9
+		and gc.weather_text().contains("Wind") and g.audit().is_empty(), "%s | %d Wetterlagen | Bewölkung %.2f" % [gc.weather_text(), gc.weather.spells, gc.weather.cloud])
+	# Spielstand mitten im Wetter: laden und weiterlaufen ergibt dasselbe Wetter wie der ununterbrochene Lauf
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_klima_wetter.json"
+	_remove_with_backups(path)
+	var sv := SaveManager.save(g, path)
+	var text := FileAccess.get_file_as_string(path)
+	var doc: Dictionary = JSON.parse_string(text.substr(text.find("\n") + 1))
+	var sec: Dictionary = doc.get("modules", {}).get("world.climate", {}).get("weather", {})
+	# Die Vorlage liegt nur im Speicher: der Spielstand lässt sich nicht über SaveManager laden (Laden baut die Welt aus data/maps).
+	# Geprüft wird deshalb der Abschnitt selbst und das Weiterlaufen über den Abschnitt und den gespeicherten Zufallsstrom.
+	var h := _env()
+	var rh := h.new_game(seed_v, "", tpl)
+	var hc: ClimateModule = h.modules.get_module("world.climate")
+	var lr := hc.load_section(JSON.parse_string(JSON.stringify(gc.save_section(), "", true, true)))
+	h.ctx.rng_streams.from_dict(JSON.parse_string(JSON.stringify(g.ctx.rng_streams.to_dict(), "", true, true)))
+	h.sim.clock.sim_time_s = g.sim.clock.sim_time_s
+	h.sim.clock.tick_count = g.sim.clock.tick_count
+	_check("A7 Wetter im Spielstand: Abschnitt „world.climate“ trägt Wetterlage, Ende der Wetterlage, Bewölkung, Regen, Wind, Summen und die Werte dieser Welt",
+		sv["ok"] and str(sec.get("kind", "")) == gc.weather.kind and float(sec.get("until_t", -9.0)) == gc.weather.until_t and sec.has("cloud") and sec.has("rain_mm_h") and sec.has("wind_dir_deg")
+		and sec.has("totals") and float(sec.get("params", {}).get("spell_min_s", 0.0)) == 6.0, str(sec.keys()))
+	var same: bool = rh.get("ok", false) and lr.get("ok", false)
+	var seq_g: Array = []
+	var seq_h: Array = []
+	if same:
+		for i in int(round(40.0 / DT)):
+			g.step(DT)
+			h.step(DT)
+			if i % 60 == 59:
+				seq_g.append("%s %.6f %.6f %.3f" % [gc.weather.kind, gc.weather.cloud, gc.weather.rain_mm_h, gc.weather.until_t])
+				seq_h.append("%s %.6f %.6f %.3f" % [hc.weather.kind, hc.weather.cloud, hc.weather.rain_mm_h, hc.weather.until_t])
+	_check("A7/A8 Wetter nach dem Laden: aus Abschnitt und gespeichertem Zufallsstrom läuft das Wetter 40 s lang genau wie im ununterbrochenen Lauf weiter (Wetterlage, Bewölkung, Regen je Sekunde)",
+		same and seq_g == seq_h and seq_g.size() == 40 and gc.weather.spells == hc.weather.spells and gc.weather.spells >= 4, "%d Wetterlagen" % gc.weather.spells)
+	_remove_with_backups(path)
+	# Gewitter im Spiel: Blitz als Ereignis im Protokoll, Ort auf dem Gelände
+	var st := _env()
+	var tpl2 := _season_template("pruef_gewitter", 9)
+	tpl2.raw["climate"]["weather"] = {"spell_min_s": 40.0, "spell_max_s": 40.0, "storm_spell_factor": 1.0, "flash_min_s": 2.0, "flash_max_s": 4.0, "start_kind": "gewitter",
+		"season_weights": [[0.0, 0.0, 0.0, 0.0, 1.0]], "storm_min_c": -50.0}
+	tpl2._read()
+	var rst := st.new_game(seed_v, "", tpl2)
+	if rst.get("ok", false):
+		_run(st, 20.0)
+		var sc2: ClimateModule = st.modules.get_module("world.climate")
+		var logged := 0
+		for en in st.sim.event_log.all_entries():
+			if str(en.get("type", "")) == "lightning":
+				logged += 1
+		var fp: Vector3 = sc2.last_flash.get("pos", Vector3(-1, -1, -1))
+		var size := st.ctx.terrain.size_m()
+		_check("M8b Gewitter im Spiel: Blitze stehen als Ereignis „lightning“ mit Ort im Ereignisprotokoll (Licht und Schall; zündet nichts), Ort auf dem Gelände der Karte; Regen kühlt die Luft",
+			sc2.weather.kind == "gewitter" and sc2.weather.flashes >= 3 and logged == sc2.weather.flashes and fp.x >= 0.0 and fp.x <= size.x and fp.z >= 0.0 and fp.z <= size.z and fp.y > 0.0
+			and sc2.weather.rain_cooling_c() > 1.0 and sc2.weather_text().begins_with("Gewitter"), "%d Blitze, letzter bei %s; %s" % [sc2.weather.flashes, str(fp), sc2.weather_text()])
+	else:
+		_check("M8b Gewitter im Spiel", false, str(rst))

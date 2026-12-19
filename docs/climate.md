@@ -121,5 +121,19 @@ Boden            = Jahresmittel + 0,8 · Jahresgang (0,03 Jahr später) + 0,3 ·
 
 Im Profil `gleichmaessig` ist das Modul nicht aktiv und liefert überall 20 °C (die feste Umgebungstemperatur bis Alpha 1.2). Die Kopfzeile zeigt im Jahreslauf die Lufttemperatur. **Eine Wirkung auf die Wesen hat die Temperatur noch nicht** (AP7).
 
-## 7. Noch nicht gebaut
- Wetter, Wasserkreislauf, Wirkung von Kälte und Hitze auf Wesen, Wahrnehmung von Himmel und Wetter, Gezeiten, Zeitraffer, sichtbarer Himmel (Mond, Sterne, Wolken, Regen). Reihenfolge: Plan Abschnitt 4 (AP5–AP12).
+## 7. Wetter
+`scripts/world/weather_system.gd` (`WeatherSystem`), geführt vom Modul `world.climate` (`ctx.climate.weather`, `weather_text()`). Ein Wetter je Karte (keine örtlichen Unterschiede).
+
+- **Wetterlagen:** klar, heiter, bewölkt, Regen, Gewitter. Jede dauert 150–600 s Simulationszeit (¼ bis 1 Spieltag; Gewitter 40 % davon). Die nächste wird nach Gewichten je Jahreszeit gezogen (`weather.season_weights`): mehr Regen im Herbst, Gewitter vor allem im Sommer.
+- **Werte:** Bewölkung 0…1, Regen in mm je Spielstunde (ein Spieltag = 24 Spielstunden), Wind in m/s und Windrichtung (woher er weht; Azimut wie die Sonne). Sie nähern sich den Werten der Wetterlage stetig an (Zeitkonstante 40 s) – kein Sprung beim Wechsel.
+- **Gewitter** nur ab 12 °C. **Blitze** alle 8–30 s an einem zufälligen Ort der Karte. Ein Blitz ist ein **Ereignis mit Ort** im Ereignisprotokoll (`lightning`) und `ctx.climate.last_flash`; er zündet nichts (Feuer kommt mit Alpha 1.10) und wird von den Wesen noch nicht wahrgenommen (AP8).
+- **Schnee:** Unter 0,5 °C fällt der Niederschlag als Schnee (Anzeige „Schnee“, eigene Summe). Eine Schneedecke gibt es noch nicht (AP6/AP7).
+- **Wirkung:** Wolken nehmen dem Sonnenlicht bis zur Hälfte (`cloud_light_loss` 0,5 → Photosynthese unter geschlossener Decke 50 %), dämpfen den Tagesgang der Temperatur und Regen kühlt die Luft um bis zu 1,5 K. **Der Regen füllt noch kein Gewässer** (Wasserkreislauf: AP6).
+- **Zufall:** nur aus dem eigenen Strom `ctx.rng_streams.stream("world.climate")`, gezogen nur beim Wechsel der Wetterlage und je Blitz. Gleicher Startwert → gleiches Wetter; die Folge der Wetterlagen hängt nicht von der Schrittweite ab (geprüft mit 0,1 s und 1 s).
+- **Spielstand:** Wetterlage, ihr Ende, Bewölkung, Regen, Wind, Summen und die Werte dieser Welt stehen im Abschnitt `world.climate` (`weather`); der Zufallsstrom im Abschnitt `core`. Nach dem Laden läuft das Wetter genau so weiter wie ohne Unterbrechung (geprüft über 40 s).
+- **Messwerte** (Zufallsstrom 4711, 3 Jahre, 50° Breite): klar 24 %, heiter 33 %, bewölkt 24 %, Regen 17 %, Gewitter 3 % der Zeit; es regnet 24 % der Zeit; 804 mm Regen und 59 mm Schnee je Jahr; 85 Blitze.
+- Im Profil `gleichmaessig` gibt es kein Wetter (kein Zufallsstrom, Licht ungedämpft).
+- Anzeige: Kopfzeile „12 °C · Regen · Wind 6 m/s aus W · …“. Gezeichnet werden Wolken und Regen noch nicht (AP11).
+
+## 8. Noch nicht gebaut
+ Wasserkreislauf (Regen füllt Gewässer, Verdunstung, Quellen), Schneedecke, Wirkung von Kälte und Hitze auf Wesen, Wahrnehmung von Himmel und Wetter, Gezeiten, Zeitraffer, sichtbarer Himmel (Mond, Sterne, Wolken, Regen). Reihenfolge: Plan Abschnitt 4 (AP6–AP12).

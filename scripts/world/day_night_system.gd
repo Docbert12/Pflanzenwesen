@@ -20,6 +20,7 @@ var calendar := GameCalendar.new()
 var sky := SkyModel.new()
 var stars := StarField.new()          # Sternenhimmel dieser Welt (nur Profile mit Jahreszeiten)
 var world_seed: int = 0
+var cloud_dim: float = 1.0            # Anteil des Sonnenlichts unter den Wolken (setzt das Modul world.climate je Takt; 1 = klar)
 var climate: Dictionary = {}          # data/config/climate.json
 var profile: String = LEGACY_PROFILE
 var seasons: bool = false
@@ -94,6 +95,7 @@ func apply_profile(p_profile: String, overrides: Dictionary) -> Array:
 	if not sk.has("latitude_deg"):
 		sk["latitude_deg"] = 50.0
 	sky.setup(sk)
+	cloud_dim = 1.0
 	_rebuild_stars()
 	return errs
 
@@ -153,6 +155,13 @@ func season_name(sim_time: float) -> String:
 
 ## Licht 0…1 (Photosynthese, Darstellung). Ohne Jahreszeiten die Formel bis Alpha 1.2, sonst der Sonnenstand.
 func light(sim_time: float) -> float:
+	if not seasons:
+		return maxf(0.0, sin(TAU * (time_of_day(sim_time) - 0.25)))
+	return sky.light(calendar.year_fraction(sim_time), time_of_day(sim_time)) * cloud_dim
+
+
+## Licht bei klarem Himmel (ohne Wolken) – für Vergleiche und Anzeigen.
+func clear_sky_light(sim_time: float) -> float:
 	if not seasons:
 		return maxf(0.0, sin(TAU * (time_of_day(sim_time) - 0.25)))
 	return sky.light(calendar.year_fraction(sim_time), time_of_day(sim_time))

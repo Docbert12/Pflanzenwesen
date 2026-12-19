@@ -65,9 +65,9 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 | M7a | Temperatur: Tages- und Jahresgang, Höhe, Gewässer, Bodentemperatur | **erledigt** | `TestClimate._t10_temperature` (7 Prüfungen), `_t11_temperature_in_game` (4 Prüfungen); `ClimateModel`, Modul `world.climate` | AP4; Gewässernähe aus der Ausgangslage der Karte (Grenze in `docs/climate.md` Abschnitt 6) |
 | M7b | Wirkung auf Wesen: Kälte senkt Stoffwechsel und Wachstum, Hitze erhöht den Wasserbedarf | offen | – | AP7 (E8) |
 | M7c | Eis auf Gewässern im Winter, wenn das Phasenmodell es trägt – sonst als offen kennzeichnen | offen | – | AP7 |
-| M8a | Wetter: Wolken, Regen, Wind (Richtung, Stärke) | offen | – | AP5 |
-| M8b | Gewitter mit Blitz als Ereignis mit Licht und Schall (zündet erst ab 1.10) | offen | – | AP5 |
-| M8c | Schnee (optional) | offen | – | AP5/AP7 |
+| M8a | Wetter: Wolken, Regen, Wind (Richtung, Stärke) | **erledigt** | `TestClimate._t12_weather` (Wetterlagen, Anteile, Stetigkeit, Schrittweite), `_t13_weather_in_game` (Licht unter Wolken, Wettertext); `WeatherSystem` | AP5; 3 Jahre: Regen 804 mm/Jahr, es regnet 24 % der Zeit |
+| M8b | Gewitter mit Blitz als Ereignis mit Licht und Schall (zündet erst ab 1.10) | **erledigt** | `TestClimate._t12_weather` (Gewitter nur bei Wärme, Blitze nur im Gewitter), `_t13_weather_in_game` (Ereignis `lightning` mit Ort im Protokoll) | AP5; Blitz zündet nichts (1.10); Wahrnehmung durch Wesen: AP8 |
+| M8c | Schnee (optional) | teilweise | `TestClimate._t12_weather`: Niederschlag fällt unter 0,5 °C als Schnee (59 mm/Jahr), im Sommer nie | AP5: Schneefall erledigt; Schneedecke und Schmelze folgen mit dem Wasserkreislauf (AP6) |
 | M9 | Wasserkreislauf: Regen → Bodenfeuchte und Gewässer, Verdunstung; Atmosphäre als dokumentierter externer Fluss (Bilanz) | offen | – | AP6 |
 | M10a | Wesen nehmen Tageszeit, Jahreszeitmerkmale, Mondphase und Wetter wahr | offen | – | AP8 |
 | M10b | Regelmäßigkeiten können als Vermutung entstehen (Überzeugungsmodell); kein vorgegebenes Kalenderwissen | offen | – | AP8 |
@@ -81,8 +81,8 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 | A4 | Gezeiten nur mit Meer | offen | – | AP9 |
 | A5 | Temperaturkurve plausibel | **erledigt** | `TestClimate._t10_temperature`: Jahresmittel 10,0 °C, Tagesmittel 0…20 °C, wärmste Stunde 15 Uhr, Frost in Winternächten, kein Sprung | AP4 |
 | A6 | Regenmenge = Wasserzuwachs (Bilanz) | offen | – | AP6 |
-| A7 | Datum und Wetter im Spielstand | teilweise | `TestClimate._t04_save_date` (Profil, Kalender, Himmelswerte im Abschnitt `time.sky`; Laden; abweichender Kalender; unbekanntes Profil abgewiesen) | Datum erledigt (AP1); Wetter folgt in AP5 |
-| A8 | Determinismus | teilweise | `TestClimate._t03_new_game` (zwei Spiele, gleicher Startwert, gleicher Zustand nach 8 s), `_t09_stars` (gleicher Startwert → gleiche Sterne) | für Kalender, Sonne, Mond, Sterne erledigt; Wetter folgt in AP5 |
+| A7 | Datum und Wetter im Spielstand | **erledigt** | `TestClimate._t04_save_date` (Profil, Kalender, Himmelswerte), `_t11_temperature_in_game` (Temperaturwerte), `_t12_weather` und `_t13_weather_in_game` (Wetterzustand im Abschnitt; nach dem Laden 40 s wie ununterbrochen) | AP1, AP4, AP5 |
+| A8 | Determinismus | teilweise | `TestClimate._t03_new_game`, `_t09_stars`, `_t12_weather` (gleicher Strom → gleiches Wetter über 3 Jahre; unabhängig von der Schrittweite), `_t13_weather_in_game` | erledigt für Kalender, Sonne, Mond, Sterne, Temperatur, Wetter; Wasserkreislauf folgt in AP6 |
 | A9 | Zeitraffer ändert keine Bilanz | offen | – | AP10 |
 | A10 | Leistung (Takt je Modul; Bildzeiten beim Nutzer) | offen | – | AP12 |
 | A11 | „Lichtung“ verhaltensgleich zu Alpha 1.2 (E1) | teilweise | Abschnitt 5: Prüfsummen spiel/werkstatt/kette nach AP1, AP2, AP3 identisch mit Alpha 1.2; `_t06_sun` („gleichmaessig“ bitgleich nach der alten Formel) | wird nach jedem AP wiederholt |
@@ -134,7 +134,7 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Ein
 | AP2 | **Sonne:** `SkyModel` – Deklination, Sonnenhöhe, Azimut, Tageslänge aus Breite und Datum; Licht mit Sättigung (E3) für die Photosynthese; Sonnenrichtung der Darstellung; Prüfungen A2, X1 | AP1 | **erledigt** (19.12.2026) | Chat; 14 neue Prüfungen (52); `SkyModel`; Prüfsummen identisch; vollständiger Lauf: siehe Protokoll |
 | AP3 | **Mond und Sterne:** Umlauf, Phase, Mondlicht; Sternenhimmel je Welt aus dem Startwert (Sternbilder, Drehung, Jahreszeit); Prüfung A3 | AP2 | **erledigt** (19.12.2026) | Chat; 13 neue Prüfungen (65); Mond in `SkyModel`, `StarField`; Prüfsummen identisch; vollständiger Lauf: siehe Protokoll |
 | AP4 | **Temperatur:** Modul `world.climate` – Tages- und Jahresgang, Höhe, Gewässernähe, Bodentemperatur; Prüfung A5 | AP2 | **erledigt** (19.12.2026) | Chat; 11 neue Prüfungen (76); `ClimateModel`, `ClimateModule` (`ctx.climate`); Modul- und Abschnittslisten in `test_modules` ergänzt; Modultests 71/71; Prüfsummen identisch |
-| AP5 | **Wetter:** Wolken, Regen, Wind, Gewitter und Blitz als Ereignis, Schnee; eigener Zufallsstrom, Abschnitt im Spielstand; Prüfungen A7 (Wetter), A8 | AP4 | offen | – |
+| AP5 | **Wetter:** Wolken, Regen, Wind, Gewitter und Blitz als Ereignis, Schnee; eigener Zufallsstrom, Abschnitt im Spielstand; Prüfungen A7 (Wetter), A8 | AP4 | **erledigt** (19.12.2026) | Chat; 14 neue Prüfungen (90); `WeatherSystem` im Modul `world.climate`; Klimatests 90/90, Modultests 71/71; Prüfsummen identisch |
 | AP6 | **Wasserkreislauf:** Regen → Gewässer und Bodenfeuchte, Verdunstung, Quellen für Bäche (Ü6), Atmosphäre als gebuchter externer Fluss; Prüfungen A6, X2, X3 | AP5 | offen | – |
 | AP7 | **Wirkung auf Wesen:** Kälte, Hitze, Wasserbedarf (E8), Eis oder Kennzeichnung; kleiner Jahreslauf-Beobachtungslauf („Lichtung im Jahreslauf“), Vorgabe der Achsneigung festlegen (E3) | AP4, AP6 | offen | – |
 | AP8 | **Wahrnehmung und Gedächtnis:** Tageszeit, Jahreszeitmerkmale, Mondphase, Wetter; Vermutungen über Regelmäßigkeiten | AP3, AP5 | offen | – |
@@ -148,6 +148,9 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Ein
 - **`Vector3` rechnet mit einfacher Genauigkeit.** Höhen und Licht von Gestirnen deshalb über `SkyModel.sin_elevation`, `sphere_sin_elevation`, `moon_sin_elevation` (doppelt genau); `sun_vector`, `moon_vector`, `star_vector` nur für die Darstellung.
 - **Jahreszeit im Test wählen:** Vorlage im Speicher mit `"climate": {"profile": "jahreslauf", "calendar": {"start_day_of_year": N}}` (`TestClimate._season_template`): 0 Frühling, 8 Sommer, 16 Herbst, 24 Winter. So muss kein Test ein Jahr lang laufen.
 - **Neue Werte unter `sky`** gehören in `SkyModel.setup`, `to_dict` und `check`, sonst stehen sie nicht im Spielstand. Jede Änderung an `climate.json` oder `data/maps` ändert den Fingerabdruck → `SaveSchema.SHIPPED_DEFINITIONS["alpha-1.3"]` nachziehen (E5).
+- **Parse-Fehler in `tests/test_climate.gd` lassen `run_climate_tests.gd` hängen** (HANDOVER 9). Einzelstart immer mit `timeout` und Ausgabe in eine Datei, dann nach `SCRIPT ERROR` suchen. Häufige Ursache: `var x := d.get(…) and …` (Typ nicht ableitbar) → `var x: bool = …`.
+- **Vergleiche über JSON** nur mit voller Genauigkeit: `JSON.stringify(v, "", true, true)` (wie `SaveManager`), sonst gehen Nachkommastellen verloren und „gleich nach dem Laden“ schlägt fehl.
+- **Vollständiger Lauf nach AP2 (4.7.2): 843 von 844** – einzig „M10a Neues-Spiel-Auswahl“ (1.2) schlug fehl, weil die neue Vorlage an zweiter Stelle stand. Behoben in AP5 durch `order` 55 (Prüfung unverändert).
 - **Tests auf Landschaftskarten** (`weite_landschaft` usw.) laufen jetzt im Jahreslauf. Vorlagen im Speicher ohne `climate` bleiben `gleichmaessig`.
 
 ## 5. Vergleichsläufe „Lichtung“ (E1)
@@ -155,11 +158,11 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Ein
 
 | Lauf | Alpha 1.2 (04.12.2026) | AP0 (vor 1.3-Code) | nach letztem AP |
 |---|---|---|---|
-| normales Spiel (50 Wesen), Modus `spiel` | `8a47aa1594d43d4b77048e00` | `8a47aa1594d43d4b77048e00` – identisch | `8a47aa1594d43d4b77048e00` (AP4) – identisch |
-| Testwerkstatt, Modus `werkstatt` | `dfcaaad48d16ffd95d1ff9b5` | `dfcaaad48d16ffd95d1ff9b5` – identisch | `dfcaaad48d16ffd95d1ff9b5` (AP4) – identisch |
-| Testszene Werkzeugkette, Modus `kette` | `590346b6a35bfeae34110cce` | `590346b6a35bfeae34110cce` – identisch | `590346b6a35bfeae34110cce` (AP4) – identisch |
+| normales Spiel (50 Wesen), Modus `spiel` | `8a47aa1594d43d4b77048e00` | `8a47aa1594d43d4b77048e00` – identisch | `8a47aa1594d43d4b77048e00` (AP5) – identisch |
+| Testwerkstatt, Modus `werkstatt` | `dfcaaad48d16ffd95d1ff9b5` | `dfcaaad48d16ffd95d1ff9b5` – identisch | `dfcaaad48d16ffd95d1ff9b5` (AP5) – identisch |
+| Testszene Werkzeugkette, Modus `kette` | `590346b6a35bfeae34110cce` | `590346b6a35bfeae34110cce` – identisch | `590346b6a35bfeae34110cce` (AP5) – identisch |
 
-Bestätigt nach AP1, AP2, AP3 und AP4 (19.12.2026): Die Lichtung hat das Profil `gleichmaessig`; Kalender, Sonne, Mond, Sterne und Temperatur wirken dort nicht.
+Bestätigt nach AP1 bis AP5 (19.12.2026): Die Lichtung hat das Profil `gleichmaessig`; Kalender, Sonne, Mond, Sterne, Temperatur und Wetter wirken dort nicht.
 
 ## 6. Offene Punkte nach Alpha 1.3
 Wird bei der Lieferung gefüllt. Nichts fällt stillschweigend weg.
