@@ -37,8 +37,8 @@ func refresh(life: LifeSimulation, selected_id: int) -> void:
 	var states: Array = []
 	for k in s["states"]:
 		states.append("%s %d" % [k, s["states"][k]])
-	summary.text = "[b]Population[/b]  lebend [color=#8f8]%d[/color] · gestorben [color=#f88]%d[/color]\nZeit %.0f s · %s, %s (%s) · Licht %.0f %%\nNahrung %.2f kg (frei %.2f kg) in %d/%d Quellen · Portionen am Boden %d\nØ Hunger %.0f %% · Handlungen %d · Reservierungen %d\n%s%s" % [
-		s["alive"], s["dead"], s["time_s"], life.ctx.day_night.date_text(s["time_s"]), s["clock"], s["phase"], s["light"] * 100,
+	summary.text = "[b]Population[/b]  lebend [color=#8f8]%d[/color] · gestorben [color=#f88]%d[/color]\nZeit %.0f s · %s, %s (%s) · Licht %.0f %%%s\nNahrung %.2f kg (frei %.2f kg) in %d/%d Quellen · Portionen am Boden %d\nØ Hunger %.0f %% · Handlungen %d · Reservierungen %d\n%s%s" % [
+		s["alive"], s["dead"], s["time_s"], life.ctx.day_night.date_text(s["time_s"]), s["clock"], s["phase"], s["light"] * 100, ("\n" + str(s["sky"])) if str(s.get("sky", "")) != "" else "",
 		s["food_kg"], s["food_free_kg"], s["food_sources_nonempty"], s["food_sources"], s["ground_items"],
 		s["avg_hunger"] * 100, s["running_actions"], s["reservations"], ", ".join(states),
 		"\n[color=#fc6]TESTOPTION Nachfüllen AKTIV[/color]" if life.ctx.refill_enabled else ""]

@@ -172,6 +172,18 @@ func build_world(world_seed: int, map_id: String = "", template: MapTemplate = n
 	return true
 
 
+## Alpha 1.3: Temperatur, Wetter, Mond und Sternbild in einer Zeile für die Übersicht ("" ohne Jahreszeiten).
+func sky_summary() -> String:
+	if not ctx.day_night.seasons:
+		return ""
+	var parts: Array = []
+	if ctx.climate != null and ctx.climate.enabled:
+		parts.append("%.0f °C" % ctx.climate.base_air_c())
+		parts.append(str(ctx.climate.weather_text()))
+	parts.append(ctx.day_night.sky_text(ctx.now()))
+	return " · ".join(parts)
+
+
 ## Interessenpunkte der Akteure für das Chunk-Streaming (AP3a): lebende Wesen, aufsteigend nach ID.
 func _stream_points() -> Array:
 	var pts: Array = []
@@ -408,7 +420,7 @@ func population_summary() -> Dictionary:
 	return {"alive": alive, "dead": dead, "avg_hunger": hunger / maxf(alive, 1), "states": states, "food_kg": food, "food_free_kg": food_free,
 		"food_sources": ctx.foods.size(), "food_sources_nonempty": nonempty, "items": ctx.items.size(), "ground_items": ground_items,
 		"time_s": ctx.now(), "clock": ctx.day_night.clock_text(ctx.now()), "phase": ctx.day_night.phase_name(ctx.now()),
-		"light": ctx.day_night.light(ctx.now()), "date": ctx.day_night.date_text(ctx.now()), "running_actions": ctx.executor.running.size(), "reservations": ctx.executor.reservations.size()}
+		"light": ctx.day_night.light(ctx.now()), "date": ctx.day_night.date_text(ctx.now()), "sky": sky_summary(), "running_actions": ctx.executor.running.size(), "reservations": ctx.executor.reservations.size()}
 
 
 ## Vollständige Konsistenzprüfung. Leere Liste = in Ordnung.
