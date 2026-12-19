@@ -2,11 +2,29 @@
 
 Dieses Dokument ist das **Gedächtnis des Projekts**. Es hängt nicht am Chatverlauf. Wer an Pflanzenwesen weiterarbeitet, liest es **vor** jeder Änderung und aktualisiert es **am Ende** jedes Prompts bzw. jeder Alpha-Version.
 
-**Stand 04.12.2026: Alpha 1.2 – Große Welt I ist geliefert. Der Dauerlauf ist danach angehalten (D10).** Die nächste Version legt der Nutzer fest (laut Roadmap Alpha 1.3 – Zeit, Himmel und Klima). Offene Punkte: Abschnitt 10 und `docs/plan_alpha_1_2.md` Abschnitt 6.
+**Stand 19.12.2026: Alpha 1.3 – Zeit, Himmel und Klima ist in Arbeit** (Entscheidung D11: alle Versionen nacheinander, im Chat, nichts Automatisches). Arbeitszweig **`wip/alpha-1.3`**, Plan mit Arbeitspaketen und Nachweisen **`docs/plan_alpha_1_3.md`**, Modell `docs/climate.md`. `main` ist weiter der Lieferstand Alpha 1.2. Wer weiterbaut oder prüft, liest zuerst **Abschnitt 0**.
+
+**Stand 04.12.2026: Alpha 1.2 – Große Welt I ist geliefert. Der Dauerlauf ist danach angehalten (D10).** Offene Punkte: Abschnitt 10 und `docs/plan_alpha_1_2.md` Abschnitt 6.
 
 **Seit 03.12.2026 Dauerlauf (Entscheidung D8):** Eine geplante Aufgabe startet stündlich einen Lauf ohne Chat; immer nur einer arbeitet (Sperre `autolauf/sperre`). Jeder Lauf erledigt ein Arbeitspaket aus `docs/plan_alpha_1_N.md` und liefert eine fertige Version selbst aus. **Regeln: `docs/AUTOLAUF.md`.** Alpha 1.2 wurde so gebaut und am 04.12.2026 geliefert (Plan `docs/plan_alpha_1_2.md`, Verlauf auf `wip/alpha-1.2`). Fragen an den Nutzer: `docs/autolauf_fragen.md`; Verlauf: `docs/autolauf_protokoll.md`. **Zielversion des Dauerlaufs war Alpha 1.2 (D10):** Er ist angehalten – Stoppschalter `AUTOLAUF_STOPP` liegt auf `main`, die geplante Aufgabe „Pflanzenwesen Dauerlauf“ ist pausiert. Fortsetzen nur auf Entscheidung des Nutzers (neue Zielversion in `docs/AUTOLAUF.md` Abschnitt 1, Datei löschen, Aufgabe wieder einschalten).
 
 **Ab 25.11.2026 gilt die Roadmap `docs/ROADMAP_ALPHA.md`:** Versionen heißen **Alpha 1.1, 1.2, …**; dort stehen die Entscheidungen des Nutzers (D1–D6), die Reihenfolge Alpha 1.1–1.21, der Zuschnitt jeder Version, die Zielarchitektur (Modularisierung, große Welten, Weltkarte) und das Versionsschema. Nach diesem Dokument **immer** die Roadmap lesen.
+
+## 0. Übergabe vom 19.12.2026: Bau-Chat und Prüf-Chat (D11)
+Der Nutzer führt die Arbeit in zwei neuen Chats weiter. Beide binden `Docbert12/Pflanzenwesen` an und holen den Arbeitszweig: `git fetch --depth=50 origin wip/alpha-1.3` und `git checkout -B wip/alpha-1.3 FETCH_HEAD`.
+
+**Bau-Chat (baut weiter):**
+1. Diese Datei, `docs/ROADMAP_ALPHA.md` (Abschnitt 1 mit D11, Abschnitt 6 „Alpha 1.3“), `docs/plan_alpha_1_3.md` und `docs/climate.md` lesen.
+2. `bash tools/autolauf_einrichten.sh`, `godot --headless --path . --import`, `godot --headless --path . -s res://tools/check_scripts.gd`.
+3. Das erste Arbeitspaket in Plan Abschnitt 4 mit Status „offen“ oder „teilweise“ nehmen. Je Paket: neue Prüfungen in `tests/test_climate.gd` (Einzelstart `godot --headless --path . -s res://tools/run_climate_tests.gd -- --only=_tNN`), Modultests, Prüfsummen „Lichtung“ (Plan Abschnitt 5), vollständiger Lauf auf einem Schnappschuss (`tools/volllauf_schnappschuss.sh`, Abschnitt 9), Status und Nachweis im Plan, Zeile im Protokoll, Commit „Alpha 1.3 (Arbeit): APx – kurz“, Push auf `wip/alpha-1.3`.
+4. Sind alle Pakete erledigt und die Lieferbedingungen erfüllt (`docs/AUTOLAUF.md` Abschnitt 5): liefern nach Abschnitt 5 „Ende“ (`main` und `version/alpha-1.3`), dann Alpha 1.4 mit `docs/plan_alpha_1_4.md` beginnen (D11).
+5. Nichts Automatisches einrichten (keine geplante Aufgabe); `AUTOLAUF_STOPP` bleibt auf `main`.
+
+**Prüf-Chat (prüft, baut nichts Neues):**
+1. Dieselben Dokumente lesen. Geprüft wird der Stand von `wip/alpha-1.3` gegen den Plan: Stimmt jeder Status „erledigt“ mit Code und Prüfung überein? Fehlt eine Prüfung für eine Behauptung?
+2. Selbst laufen lassen, nicht dem Protokoll glauben: vollständiger Lauf auf 4.7.2 **und** 4.5 (nacheinander), `tools/scene_smoke.gd`, Python-Tests, Prüfsummen „Lichtung“ (`tools/state_hash.gd`, Sollwerte Plan Abschnitt 5), Versionsvergleich gegen `version/alpha-1.2` (`python3 tools/compare_versions.py git:FETCH_HEAD .` nach `git fetch --depth=1 origin version/alpha-1.2`).
+3. Besonders ansehen: die Entscheidungen E1–E8 im Plan (vor allem E1: Lichtung bleibt gleichmäßig; E3: Licht mit Sättigung, Winter = 30 % Lichtenergie, Risiko für die Bevölkerung), die geänderten Prüfungen in `tests/test_modules.gd` (CHANGELOG „Geänderte Prüfungen“), Rechenmodell in `docs/climate.md` gegen `scripts/world/sky_model.gd`, `game_calendar.gd`, `star_field.gd`.
+4. Befunde als Liste mit Datei und Zeile an den Nutzer; Korrekturen macht der Bau-Chat (nicht beide Chats gleichzeitig auf `wip/alpha-1.3` pushen – vor jedem Push `git fetch` und prüfen, ob der Zweig weitergelaufen ist).
 
 ## 1. Projekt in einem Satz
 Godot-4-Spiel „Pflanzenwesen“: 3D-Voxelwelt mit 50 individuellen Pflanzenwesen (Körper aus Teilen und Materialien, Stoffwechsel, Wahrnehmung, Gedächtnis, Lernen, Beziehungen, Gespräche), Lebensbaum, Göttermenü, optionale lokale KI über Ollama. Aufgebaut in **13 Prompts**, die der Nutzer nacheinander liefert. Datenbasis: Excel `design/Pflanzenwesen_Voxel_Datenbasis.xlsx` (wird nie verändert, nur importiert).
@@ -30,6 +48,7 @@ Godot-4-Spiel „Pflanzenwesen“: 3D-Voxelwelt mit 50 individuellen Pflanzenwes
 | v0.6.1 | 3a968e9 (+ Nachtrag Commit-Hash) – Prompt 6B |
 | alpha-1.1 | 33c0765 – Zweig `version/alpha-1.1`, Fundament, 28.11.2026 |
 | alpha-1.2 | 582a47a – Zweig `version/alpha-1.2`, Große Welt I, 04.12.2026 (im Dauerlauf) |
+| alpha-1.3 | **in Arbeit** – Arbeitszweig `wip/alpha-1.3` (seit 19.12.2026), noch kein Versionszweig |
 
 **Arbeitszweige:** `wip/alpha-1.2` = Arbeitsverlauf von Alpha 1.2 (ein Commit oder mehrere je Arbeitspaket, Dauerlauf); abgeschlossen auf `main`. `autolauf/sperre` = Sperre des Dauerlaufs (Zustands-Commits, bleibt bestehen). `wip/alpha-1.1` = Arbeitsverlauf von Alpha 1.1 (erster Commit: die Prüflinge Format 5 aus unverändertem v0.6.1-Code); abgeschlossen auf `main`. `wip/prompt-06b` = Arbeitsverlauf von Prompt 6B (Zwischenstände vom 24./25.11.2026); abgeschlossen und als v0.6.1 ausgeliefert. Der Zweig bleibt als Verlauf erhalten, weitergearbeitet wird auf `main`. Entscheidungen und Begründungen von 6B: `docs/plan_prompt_06b.md`.
 
@@ -149,6 +168,9 @@ godot --headless --path . -s res://tests/run_tests.gd -- --nur-grosse-welt-szene
 godot --headless --path . -s res://tools/measure_navigation.gd -- [--map=ID] [--pairs=6] [--ohne-optimum]   # Alpha 1.2: Wegsuche fein/hierarchisch quer über eine Karte → user://navigation_report.txt
 godot --headless --path . -s res://tools/measure_block_size.gd -- [--size=144] [--secs=30] [--cells=0.5,0.25] [--map=ID]   # Alpha 1.2: Blockgrößenvergleich / Messvorlagen ohne Grafik → user://block_size_report.txt
 godot --headless --path . -s res://tests/run_tests.gd -- --nur-messszene               # Alpha 1.2: nur Szenentest Messszene „Leistungsprobe“ (verkürzt, ≈ 30 s)
+godot --headless --path . -s res://tools/run_climate_tests.gd -- [--only=_t06]         # nur Alpha 1.3 (Zeit, Himmel, Klima; tests/test_climate.gd), ca. 3 min
+godot --headless --path . -s res://tools/make_save_fixture.gd -- user://saves/fx.json 60 --map=waldtal   # Prüfling auf einer anderen Kartenvorlage (Alpha 1.3)
+nohup bash tools/volllauf_schnappschuss.sh ap4 godot godot45 > /tmp/voll_ap4.txt 2>&1 &   # vollständiger Lauf auf einem Schnappschuss, 4.7.2 dann 4.5 (Abschnitt 9)
 bash tools/autolauf_einrichten.sh                                  # Dauerlauf: Godot 4.7.2 (godot) und 4.5 (godot45) laden und verlinken
 bash tools/autolauf_sperre.sh pruefen|erwerben|erneuern|freigeben # Dauerlauf: Sperre (docs/AUTOLAUF.md Abschnitt 3)
 ```
@@ -213,6 +235,10 @@ Benutzerdaten von Godot (Linux): `~/.local/share/godot/app_userdata/Pflanzenwese
 - **Fernsicht (Alpha 1.2, AP10):** `FarTerrain` entsteht nur mit Szenenbaum automatisch (`VoxelWorld.generate` → `ensure_far`); im Simulationspfad und in Tests ist `world.far` null, bis `ensure_far()` gerufen wird. Wer Gelände ohne `_mark_dirty_around` ändert, lässt die Fernsicht veralten. `VoxelWorld.finish_render(points)` tut nichts, wenn nichts offen ist – nach einem Kamerawechsel erst `render_tick(points)` (Sichtbereich nachführen), dann `finish_render`.
 - **Übersichtskarte im Szenenbaum:** Die Größe des Panels hängt vom Kartenformat und der Entwickleransicht ab; zentriert wird nach jedem Aufbau mit `set_anchors_and_offsets_preset(PRESET_CENTER, PRESET_MODE_MINSIZE)` (`LivingWorld._center_map`). Labels mit Zeilenumbruch in Containern brauchen eine Mindestbreite, sonst wächst das Panel falsch.
 - **Einbahn-Fallen (Alpha 1.2, AP12a):** Wesen dürfen auf der Lichtung 2 Zellen hinab, aber nur 1 hinauf. Gelände mit senkrechten 1-m-Stufen (Bachbetten, Gruben ab 1.4) wird so zur Falle, aus der ein Wesen nie wieder herauskommt (Fehlschlag-Schleife „unreachable“). Große Karten planen deshalb Abstieg ≤ Aufstieg (`navigation.hierarchical.symmetric_drop`, E22), und `landschaft_v1` hat Bachböschungen (E21). Wer Gelände erzeugt oder verändert (Generatoren, Abbau in 1.4), prüft mit `tools/probe_traps.gd -- --maps=ID --secs=40` (Fallen = vom Start erreichbar, aber kein Weg zurück; nach dem Abfließen von Wasser messen).
+- **Vollständiger Lauf auf einem Schnappschuss (seit Alpha 1.3):** `nohup bash tools/volllauf_schnappschuss.sh <name> godot [godot45] > /tmp/voll_<name>.txt 2>&1 &` kopiert den Arbeitsordner nach `../pw_run_<name>`, gibt dem Lauf einen eigenen `user://`-Ordner (`XDG_DATA_HOME`) und lässt die Versionen nacheinander laufen. Im Arbeitsordner darf währenddessen weitergearbeitet und einzeln getestet werden. **Nie** einen vollständigen Lauf im Arbeitsordner starten und dort Skripte ändern. In der Arbeitsumgebung fehlt `rsync` – ein Befehl wie `rsync … && cd kopie && …; godot …` läuft nach dem Fehler im **Arbeitsordner** weiter (so wurde am 19.12.2026 ein 4.5-Lauf ungültig). Zwei Läufe gleichzeitig belegen beide Kerne; Einzeltests werden dann langsam.
+- **Rechenzeit schwankt je Sitzung:** Am 19.12.2026 brauchte der vollständige Lauf 1.642 s (4.7.2) statt 972 s bei der Lieferung von 1.2. Zeitlimits danach wählen.
+- **`Vector3` ist einfach genau** (float32). Astronomische Größen (Sonnenhöhe, Mondhöhe, Licht) in `SkyModel` deshalb als `float` rechnen (`sin_elevation`, `sphere_sin_elevation`); Vektoren nur für die Darstellung. Prüfungen auf Vektorkomponenten mit Toleranz ≥ 1e-6.
+- **Klimaprofil (Alpha 1.3):** `ctx.day_night` ist die einzige Stelle für Tageszeit, Datum, Licht, Mond und Sterne. Die Karte „Lichtung“ hat das Profil `gleichmaessig` (bitgleich wie bis 1.2), Landschaftskarten `jahreslauf`. Wer etwas baut, das vom Himmel oder Klima abhängt, fragt `ctx.day_night.seasons` bzw. das Modul ab und lässt das Profil `gleichmaessig` unverändert – sonst ändern sich die Prüfsummen (Plan 1.3, E1). Tests brauchen die Jahreszeit nicht abzuwarten: Vorlage im Speicher mit `calendar.start_day_of_year` (`TestClimate._season_template`).
 - **Git in der Arbeitsumgebung:** Zweige löschen und Force-Push werden vom Proxy abgewiesen (HTTP 403). Darum ist die Sperre des Dauerlaufs ein dauerhafter Zweig mit Zustands-Commits (`tools/autolauf_sperre.sh`). Ein Befehl im Vordergrund darf höchstens 10 Minuten laufen: Testläufe im Hintergrund starten und abwarten.
 
 ## 10. Offene Punkte (Stand Alpha 1.2, 2026-12-04)

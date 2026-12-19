@@ -12,8 +12,8 @@ Ausgangsstand ist **Alpha 1.2** (Commit `582a47a`, Zweig `version/alpha-1.2`; `m
 | Punkt | Befund | Quelle |
 |---|---|---|
 | Ausgangstests 4.7.2 | **792/792** (1.641,8 s), 19.12.2026, Arbeitsumgebung mit 2 Kernen – diese Maschine ist rund 1,7-mal langsamer als die der Lieferung von 1.2 (dort 971,7 s) | Lauf vor jeder Änderung |
-| Ausgangstests 4.5 | AUSGANG_45 | dto. |
-| Szenenstarts, Python | AUSGANG_SZENEN | dto. |
+| Ausgangstests 4.5 | **kein eigener Ausgangslauf.** Der Versuch am 19.12.2026 war ungültig (Schnappschuss nicht angelegt, der Lauf lief dadurch im Arbeitsordner, während dort schon geändert wurde) und wurde abgebrochen und verworfen. Stand vor 1.3 auf 4.5 ist der Lieferlauf von Alpha 1.2: 792/792 (04.12.2026). Der erste Lauf auf 4.5 in 1.3 prüft den Stand nach AP2 (Protokoll). | `docs/test_results.md` (Alpha 1.2), Protokoll |
+| Szenenstarts, Python | Szenentests im vollständigen Lauf enthalten (bestanden); `tools/scene_smoke.gd` und Python-Tests: Stand Lieferung 1.2 (8/8, 39/39), erneut bei der Lieferung (Q3) | – |
 | Prüfsummen „Lichtung“ | spiel/werkstatt/kette identisch mit Alpha 1.2 (19.12.2026) | `tools/state_hash.gd`, Abschnitt 5 |
 | Prüflinge Format 6 aus Alpha 1.2 | fehlten → in AP0 aus unverändertem Spielcode erzeugt: `tests/fixtures/save_v6_alpha12.json` (90 s, 50 Wesen, Göttermenü-Material), `…_werkstatt.json` (laufender Heizversuch, 21,4 s), `…_werkzeugkette.json` (Kette „bauen“ nach 40 s), `…_waldtal.json` (Landschaftskarte „Waldtal“, 60 s, gestreamte Welt). Dafür hat `tools/make_save_fixture.gd` die Angabe `--map=ID` bekommen (nur das Werkzeug, kein Spielcode). | AP0 |
 
@@ -54,13 +54,13 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 ### 3.1 Muss-Punkte (Roadmap Alpha 1.3)
 | Nr | Aufgabe | Status | Nachweis | Bemerkung |
 |---|---|---|---|---|
-| M1a | Kalender aus der Simulationszeit: Spieltag → Jahreszeit → Jahr, Werte konfigurierbar (4 × 8 Tage) | offen | – | AP1 |
-| M1b | Kalenderanzeige für den Spieler | offen | – | AP1 (Kopfzeile, Bevölkerungsübersicht), AP11 (Himmel) |
+| M1a | Kalender aus der Simulationszeit: Spieltag → Jahreszeit → Jahr, Werte konfigurierbar (4 × 8 Tage) | **erledigt** | `TestClimate._t01_calendar` (7 Prüfungen), `GameCalendar`, `data/config/climate.json` | AP1 |
+| M1b | Kalenderanzeige für den Spieler | teilweise | `TestClimate._t03_new_game` (Datum in Übersicht und Messwerten); Kopfzeile der Spielszene und Bevölkerungsübersicht zeigen „Jahr 1 · Frühling, Tag 3“ | AP1 erledigt; sichtbarer Himmel folgt in AP11; Anzeige von Hand: Test beim Nutzer |
 | M2 | Zeitraffer 2×, 5×, 10× – nur für Module mit geprüfter Bilanz; Prüftest je Modul | offen | – | AP10 |
-| M3a | Sonnenstand aus geografischer Breite (Kartenvorlage) und Datum: Tageslänge, Lichtstärke | offen | – | AP2 |
-| M3b | Photosynthese nutzt das neue Licht; Schattenrichtung | offen | – | AP2 |
-| M4 | Mond: Umlauf (8 Spieltage), Phasen, Mondlicht in der Nacht (Wahrnehmung) | offen | – | AP3, AP8 |
-| M5 | Sterne: fester Sternenhimmel je Welt mit Sternbildern, Drehung in der Nacht, Sichtbarkeit nach Jahreszeit | offen | – | AP3, AP11 |
+| M3a | Sonnenstand aus geografischer Breite (Kartenvorlage) und Datum: Tageslänge, Lichtstärke | **erledigt** | `TestClimate._t06_sun` (Tageslänge, Breite, Mittagshöhe, Auf-/Untergang, Lichtkurve), `SkyModel` | AP2 |
+| M3b | Photosynthese nutzt das neue Licht; Schattenrichtung | **erledigt** | `TestClimate._t06_sun` (Sonnenrichtung, Darstellung), `_t07_sun_in_game` (Lichtenergie Sommer/Winter: Winter 30 %) | AP2; Schatten auf einer Grafikkarte: Test beim Nutzer |
+| M4 | Mond: Umlauf (8 Spieltage), Phasen, Mondlicht in der Nacht (Wahrnehmung) | teilweise | `TestClimate._t08_moon` (7 Prüfungen): Umlauf, Phasen, Stellung, Mondlicht | AP3 erledigt; Wahrnehmung der Wesen nutzt das Mondlicht erst mit AP8 |
+| M5 | Sterne: fester Sternenhimmel je Welt mit Sternbildern, Drehung in der Nacht, Sichtbarkeit nach Jahreszeit | teilweise | `TestClimate._t09_stars` (6 Prüfungen): fester Himmel je Welt, 13 Sternbilder, Drehung, Sichtbarkeit nach Jahreszeit, Spielstand | AP3 erledigt; gezeichnet werden die Sterne erst mit AP11 |
 | M6 | Gezeiten nur auf Karten mit Meer (Vorlage „Küste“): Meeresspiegel schwankt mit dem Mond, Modell dokumentiert | offen | – | AP9 |
 | M7a | Temperatur: Tages- und Jahresgang, Höhe, Gewässer, Bodentemperatur | offen | – | AP4 |
 | M7b | Wirkung auf Wesen: Kälte senkt Stoffwechsel und Wachstum, Hitze erhöht den Wasserbedarf | offen | – | AP7 (E8) |
@@ -75,22 +75,22 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 ### 3.2 Abnahme (Roadmap Alpha 1.3)
 | Nr | Aufgabe | Status | Nachweis | Bemerkung |
 |---|---|---|---|---|
-| A1 | Kalenderrechnung | offen | – | AP1 |
-| A2 | Tageslänge im Winter kürzer als im Sommer (Breite 50°) | offen | – | AP2 |
-| A3 | Mondphasen periodisch | offen | – | AP3 |
+| A1 | Kalenderrechnung | **erledigt** | `TestClimate._t01_calendar` | AP1 |
+| A2 | Tageslänge im Winter kürzer als im Sommer (Breite 50°) | **erledigt** | `TestClimate._t06_sun`: Sommer 16,15 h, Winter 7,85 h, Tagundnachtgleiche 12,00 h | AP2 |
+| A3 | Mondphasen periodisch | **erledigt** | `TestClimate._t08_moon`: Periode 8 Spieltage an 200 Zeiten, acht Phasen in Folge | AP3 |
 | A4 | Gezeiten nur mit Meer | offen | – | AP9 |
 | A5 | Temperaturkurve plausibel | offen | – | AP4 |
 | A6 | Regenmenge = Wasserzuwachs (Bilanz) | offen | – | AP6 |
-| A7 | Datum und Wetter im Spielstand | offen | – | AP1 (Datum), AP5 (Wetter) |
-| A8 | Determinismus | offen | – | jedes AP |
+| A7 | Datum und Wetter im Spielstand | teilweise | `TestClimate._t04_save_date` (Profil, Kalender, Himmelswerte im Abschnitt `time.sky`; Laden; abweichender Kalender; unbekanntes Profil abgewiesen) | Datum erledigt (AP1); Wetter folgt in AP5 |
+| A8 | Determinismus | teilweise | `TestClimate._t03_new_game` (zwei Spiele, gleicher Startwert, gleicher Zustand nach 8 s), `_t09_stars` (gleicher Startwert → gleiche Sterne) | für Kalender, Sonne, Mond, Sterne erledigt; Wetter folgt in AP5 |
 | A9 | Zeitraffer ändert keine Bilanz | offen | – | AP10 |
 | A10 | Leistung (Takt je Modul; Bildzeiten beim Nutzer) | offen | – | AP12 |
-| A11 | „Lichtung“ verhaltensgleich zu Alpha 1.2 (E1) | offen | – | jedes AP, Abschnitt 5 |
+| A11 | „Lichtung“ verhaltensgleich zu Alpha 1.2 (E1) | teilweise | Abschnitt 5: Prüfsummen spiel/werkstatt/kette nach AP1, AP2, AP3 identisch mit Alpha 1.2; `_t06_sun` („gleichmaessig“ bitgleich nach der alten Formel) | wird nach jedem AP wiederholt |
 
 ### 3.3 Prompt-Abschnitte
 | Nr | Aufgabe | Status | Nachweis | Bemerkung |
 |---|---|---|---|---|
-| X1 | Prompt 8 §5: Sonnenlicht ist ein Energieeintrag, keine direkte Erzeugung beliebiger Materie | offen | – | AP2: Licht wirkt nur über die vorhandene Photosynthese und deren Energiebilanz |
+| X1 | Prompt 8 §5: Sonnenlicht ist ein Energieeintrag, keine direkte Erzeugung beliebiger Materie | **erledigt** | `TestClimate._t07_sun_in_game`: Energiebilanz jedes Wesens geht auf (Sommer und Winter), aufgenommenes Licht = gebuchte Lichtenergie | AP2 |
 | X2 | Prompt 8 §5: atmosphärischer Austausch als externer Stofffluss dokumentiert | offen | – | AP6: Regen und Verdunstung als gebuchte Flüsse |
 | X3 | Weltarchitektur §11: keine stille Wasservernichtung, keine unendliche Wassererzeugung | offen | – | AP6: Bilanzprüfung im Modul (`audit`) |
 | X4 | Prompt 13 §9: Zeitbeschleunigung nur, wenn Physik, Stoffwechsel und Aktionen dafür geprüft sind; simulierte Zeit, reale Laufzeit und Beschleunigung getrennt ausweisen | offen | – | AP10 |
@@ -114,8 +114,8 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 ### 3.5 Querschnitt und Lieferung
 | Nr | Aufgabe | Status | Nachweis | Bemerkung |
 |---|---|---|---|---|
-| Q1 | Prüflinge Format 6 aus **unverändertem** Alpha-1.2-Code (Lichtung, Werkstatt, Werkzeugkette, eine Landschaftskarte) mit Ladeprüfung | offen | – | AP0 |
-| Q2 | Prüfsummen „Lichtung“ vor jeder Änderung | offen | – | AP0, Abschnitt 5 |
+| Q1 | Prüflinge Format 6 aus **unverändertem** Alpha-1.2-Code (Lichtung, Werkstatt, Werkzeugkette, eine Landschaftskarte) mit Ladeprüfung | **erledigt** | `tests/fixtures/save_v6_alpha12*.json` (4 Prüflinge), `TestClimate._t05_fixtures_alpha12` (16 Prüfungen) | AP0 |
+| Q2 | Prüfsummen „Lichtung“ vor jeder Änderung | **erledigt** | Abschnitt 5 | AP0 |
 | Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | offen | – | AP12 |
 | Q4 | Versionsvergleich gegen `version/alpha-1.2`, jede Entfernung begründet | offen | – | AP12 |
 | Q5 | Definitionsfingerabdruck `alpha-1.3` endgültig | offen | – | AP12 (E5) |
@@ -129,10 +129,10 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Ein
 
 | AP | Inhalt | Voraussetzung | Status | Lauf / Commit |
 |---|---|---|---|---|
-| AP0 | **Ausgangsbasis:** Bestandsprüfung (Abschnitt 1), Ausgangstests, Prüflinge Format 6 aus Alpha 1.2 mit Ladeprüfung (Q1), Prüfsummen (Q2) | – | offen | – |
-| AP1 | **Kalender und Klimaprofil:** `data/config/climate.json`, `GameCalendar` (Tag, Jahreszeit, Jahr, Jahresanteil), Klimaprofil je Kartenvorlage und im Spielstand (E1), Vorlage „Lichtung im Jahreslauf“, Kalender in Kopfzeile und Übersicht, Version `alpha-1.3` (E5); Prüfungen A1, A7 (Datum), A8, A11 | AP0 | offen | – |
-| AP2 | **Sonne:** `SkyModel` – Deklination, Sonnenhöhe, Azimut, Tageslänge aus Breite und Datum; Licht mit Sättigung (E3) für die Photosynthese; Sonnenrichtung der Darstellung; Prüfungen A2, X1 | AP1 | offen | – |
-| AP3 | **Mond und Sterne:** Umlauf, Phase, Mondlicht; Sternenhimmel je Welt aus dem Startwert (Sternbilder, Drehung, Jahreszeit); Prüfung A3 | AP2 | offen | – |
+| AP0 | **Ausgangsbasis:** Bestandsprüfung (Abschnitt 1), Ausgangstests, Prüflinge Format 6 aus Alpha 1.2 mit Ladeprüfung (Q1), Prüfsummen (Q2) | – | **erledigt** (19.12.2026) | Chat; Ausgangstests 4.7.2 792/792, Prüflinge, Prüfsummen |
+| AP1 | **Kalender und Klimaprofil:** `data/config/climate.json`, `GameCalendar` (Tag, Jahreszeit, Jahr, Jahresanteil), Klimaprofil je Kartenvorlage und im Spielstand (E1), Vorlage „Lichtung im Jahreslauf“, Kalender in Kopfzeile und Übersicht, Version `alpha-1.3` (E5); Prüfungen A1, A7 (Datum), A8, A11 | AP0 | **erledigt** (19.12.2026) | Chat; 38 neue Prüfungen; `GameCalendar`, `DayNightSystem` (Profil, Datum), `time.sky` mit optionalem Abschnitt, Vorlage `lichtung_jahreslauf`; Modultests 71/71; Prüfsummen identisch |
+| AP2 | **Sonne:** `SkyModel` – Deklination, Sonnenhöhe, Azimut, Tageslänge aus Breite und Datum; Licht mit Sättigung (E3) für die Photosynthese; Sonnenrichtung der Darstellung; Prüfungen A2, X1 | AP1 | **erledigt** (19.12.2026) | Chat; 14 neue Prüfungen (52); `SkyModel`; Prüfsummen identisch; vollständiger Lauf: siehe Protokoll |
+| AP3 | **Mond und Sterne:** Umlauf, Phase, Mondlicht; Sternenhimmel je Welt aus dem Startwert (Sternbilder, Drehung, Jahreszeit); Prüfung A3 | AP2 | **erledigt** (19.12.2026) | Chat; 13 neue Prüfungen (65); Mond in `SkyModel`, `StarField`; Prüfsummen identisch; vollständiger Lauf: siehe Protokoll |
 | AP4 | **Temperatur:** Modul `world.climate` – Tages- und Jahresgang, Höhe, Gewässernähe, Bodentemperatur; Prüfung A5 | AP2 | offen | – |
 | AP5 | **Wetter:** Wolken, Regen, Wind, Gewitter und Blitz als Ereignis, Schnee; eigener Zufallsstrom, Abschnitt im Spielstand; Prüfungen A7 (Wetter), A8 | AP4 | offen | – |
 | AP6 | **Wasserkreislauf:** Regen → Gewässer und Bodenfeuchte, Verdunstung, Quellen für Bäche (Ü6), Atmosphäre als gebuchter externer Fluss; Prüfungen A6, X2, X3 | AP5 | offen | – |
@@ -143,14 +143,23 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Ein
 | AP11 | **Himmel und Oberfläche:** Sonnenbahn, Mond, Sterne, Wolken, Regen, Kalenderanzeige; Bildschirmfotos | AP3, AP5 | offen | – |
 | AP12 | **Abnahme und Lieferung:** Jahreslauf auf der Standardkarte (Q6), Leistung (A10), 4.5, Szenen, Python, Versionsvergleich, Doku, Leitlinie, Lieferung nach `docs/AUTOLAUF.md` Abschnitt 5 | alle | offen | – |
 
+### Hinweise für die nächsten Pakete (Stand AP3)
+- **Vollständige Läufe auf einem Schnappschuss:** Ein vollständiger Lauf dauert auf dieser Maschine rund 27 Minuten je Godot-Version. Damit währenddessen weitergearbeitet werden kann, läuft er auf einer Kopie des Arbeitsordners mit eigenem `user://`-Ordner (`XDG_DATA_HOME`), siehe HANDOVER Abschnitt 9. Nie im Arbeitsordner testen und gleichzeitig dort Skripte ändern.
+- **`Vector3` rechnet mit einfacher Genauigkeit.** Höhen und Licht von Gestirnen deshalb über `SkyModel.sin_elevation`, `sphere_sin_elevation`, `moon_sin_elevation` (doppelt genau); `sun_vector`, `moon_vector`, `star_vector` nur für die Darstellung.
+- **Jahreszeit im Test wählen:** Vorlage im Speicher mit `"climate": {"profile": "jahreslauf", "calendar": {"start_day_of_year": N}}` (`TestClimate._season_template`): 0 Frühling, 8 Sommer, 16 Herbst, 24 Winter. So muss kein Test ein Jahr lang laufen.
+- **Neue Werte unter `sky`** gehören in `SkyModel.setup`, `to_dict` und `check`, sonst stehen sie nicht im Spielstand. Jede Änderung an `climate.json` oder `data/maps` ändert den Fingerabdruck → `SaveSchema.SHIPPED_DEFINITIONS["alpha-1.3"]` nachziehen (E5).
+- **Tests auf Landschaftskarten** (`weite_landschaft` usw.) laufen jetzt im Jahreslauf. Vorlagen im Speicher ohne `climate` bleiben `gleichmaessig`.
+
 ## 5. Vergleichsläufe „Lichtung“ (E1)
 `tools/state_hash.gd`, je 120 s, Startwert 12345, Godot 4.7.2. Werte von Alpha 1.2 aus `docs/plan_alpha_1_2.md` Abschnitt 5.
 
 | Lauf | Alpha 1.2 (04.12.2026) | AP0 (vor 1.3-Code) | nach letztem AP |
 |---|---|---|---|
-| normales Spiel (50 Wesen), Modus `spiel` | `8a47aa1594d43d4b77048e00` | `8a47aa1594d43d4b77048e00` – identisch | – |
-| Testwerkstatt, Modus `werkstatt` | `dfcaaad48d16ffd95d1ff9b5` | `dfcaaad48d16ffd95d1ff9b5` – identisch | – |
-| Testszene Werkzeugkette, Modus `kette` | `590346b6a35bfeae34110cce` | `590346b6a35bfeae34110cce` – identisch | – |
+| normales Spiel (50 Wesen), Modus `spiel` | `8a47aa1594d43d4b77048e00` | `8a47aa1594d43d4b77048e00` – identisch | `8a47aa1594d43d4b77048e00` (AP3) – identisch |
+| Testwerkstatt, Modus `werkstatt` | `dfcaaad48d16ffd95d1ff9b5` | `dfcaaad48d16ffd95d1ff9b5` – identisch | `dfcaaad48d16ffd95d1ff9b5` (AP3) – identisch |
+| Testszene Werkzeugkette, Modus `kette` | `590346b6a35bfeae34110cce` | `590346b6a35bfeae34110cce` – identisch | `590346b6a35bfeae34110cce` (AP3) – identisch |
+
+Bestätigt nach AP1, AP2 und AP3 (19.12.2026): Die Lichtung hat das Profil `gleichmaessig`; Kalender, Sonne, Mond und Sterne wirken dort nicht.
 
 ## 6. Offene Punkte nach Alpha 1.3
 Wird bei der Lieferung gefüllt. Nichts fällt stillschweigend weg.
