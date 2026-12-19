@@ -858,9 +858,11 @@ func _t11_temperature_in_game() -> void:
 	var h := _env()
 	var rh := SaveManager.load_into(h, path)
 	var hc: ClimateModule = h.modules.get_module("world.climate")
-	_check("A7 Spielstand: Abschnitt „world.climate“ trägt die Werte des Temperaturmodells; nach dem Laden dieselbe Luft-, Boden- und Wassertemperatur und dieselbe Gewässernähe",
+	# Zahlen im JSON können beim Lesen um 1 ulp abweichen (Godot 4.5, HANDOVER 9) → Temperaturen mit Toleranz 1e-9 K
+	_check("A7 Spielstand: Abschnitt „world.climate“ trägt die Werte des Temperaturmodells; nach dem Laden dieselbe Luft-, Boden- und Wassertemperatur (1e-9 K) und dieselbe Gewässernähe",
 		rg.get("ok", false) and sv["ok"] and rh["ok"] and float(sec.get("temperature", {}).get("year_amplitude_c_at_50", 0.0)) == 10.0 and hc.enabled
-		and hc.air_c(p_wet) == gc.air_c(p_wet) and hc.air_c(p_dry) == gc.air_c(p_dry) and hc.ground_c(p_dry) == gc.ground_c(p_dry) and hc.water_c() == gc.water_c() and hc.water_near(p_wet) == gc.water_near(p_wet),
+		and absf(hc.air_c(p_wet) - gc.air_c(p_wet)) < 1e-9 and absf(hc.air_c(p_dry) - gc.air_c(p_dry)) < 1e-9 and absf(hc.ground_c(p_dry) - gc.ground_c(p_dry)) < 1e-9
+		and absf(hc.water_c() - gc.water_c()) < 1e-9 and hc.water_near(p_wet) == gc.water_near(p_wet),
 		"%.3f °C / %.3f °C" % [gc.air_c(p_wet), hc.air_c(p_wet) if rh["ok"] else -999.0])
 	_remove_with_backups(path)
 	var bad := _season_template("pruef_temp_falsch", 0)
