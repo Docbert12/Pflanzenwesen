@@ -71,7 +71,7 @@ Gemessen im Spiel (50 Wesen, 180 s ab Spielbeginn 07:12): Winter 30 % der Lichte
 
 **Himmelsrichtungen der Welt:** Süden = +Z, Norden = −Z, Osten = −X, Westen = +X. So ging die Sonne schon bis Alpha 1.2 auf (−X) und unter (+X). Die Sonnenrichtung der Darstellung folgt im Jahreslauf der echten Sonnenhöhe: flache Wintersonne mit langen Schatten, steile Sommersonne.
 
-**Offen (Risiko, Plan E3):** Im Winter bekommen die Wesen 30 % der bisherigen Lichtenergie. Vor Alpha 1.6 gibt es keinen Nachwuchs. Ob die Bevölkerung einen Winter übersteht, misst der Jahreslauf-Beobachtungslauf (AP7, AP12); danach wird die Vorgabe der Achsneigung festgelegt.
+**Gemessen (Plan E9, Abschnitt 9):** Der Winter ist nicht das, woran die Bevölkerung stirbt – sie verhungert auch ohne Jahreszeiten nach vier Spieltagen, weil keine Nahrung nachwächst. Die Achsneigung bleibt bei 23,44°.
 
 ## 4. Mond
 `SkyModel` (Mondfunktionen), erreichbar über `ctx.day_night` (`moon_phase`, `moon_phase_name`, `moon_illumination`, `moon_elevation_deg`, `moon_light`, `ambient_light`).
@@ -119,7 +119,7 @@ Boden            = Jahresmittel + 0,8 · Jahresgang (0,03 Jahr später) + 0,3 ·
 - **Gewässernähe** kommt aus der **Ausgangslage der Karte** beim Weltaufbau (Raster 4 m, Umkreis 8 m, linear abfallend), für neues Spiel und Laden gleich. Trocknet später ein Bach aus oder entsteht ein neuer See, ändert sich die Gewässernähe nicht (Grenze; bei Bedarf mit dem Wasserkreislauf oder dem Abbau in 1.4 nachziehen).
 - Bewölkung dämpft den Tagesgang; gesetzt wird sie erst vom Wetter (AP5).
 
-Im Profil `gleichmaessig` ist das Modul nicht aktiv und liefert überall 20 °C (die feste Umgebungstemperatur bis Alpha 1.2). Die Kopfzeile zeigt im Jahreslauf die Lufttemperatur. **Eine Wirkung auf die Wesen hat die Temperatur noch nicht** (AP7).
+Im Profil `gleichmaessig` ist das Modul nicht aktiv und liefert überall 20 °C (die feste Umgebungstemperatur bis Alpha 1.2). Die Kopfzeile zeigt im Jahreslauf die Lufttemperatur. Wie die Temperatur auf die Wesen wirkt, steht in Abschnitt 9.
 
 ## 7. Wetter
 `scripts/world/weather_system.gd` (`WeatherSystem`), geführt vom Modul `world.climate` (`ctx.climate.weather`, `weather_text()`). Ein Wetter je Karte (keine örtlichen Unterschiede).
@@ -154,5 +154,36 @@ Im Profil `gleichmaessig` ist das Modul nicht aktiv und liefert überall 20 °C 
 - **Noch nicht:** Wirkung der Bodenfeuchte auf Pflanzen (1.5), Eis auf Gewässern (AP7), örtlicher Regen, Schnee als sichtbare Decke (AP11). Dass die Bäche über Wochen Wasser führen, ist noch **nicht in einem langen Lauf gemessen** (AP12).
 - Im Profil `gleichmaessig` gibt es keinen Wasserkreislauf (Wassermenge der Lichtung unverändert).
 
-## 9. Noch nicht gebaut
- Wirkung von Kälte und Hitze auf Wesen, Eis auf Gewässern, Wahrnehmung von Himmel und Wetter, Gezeiten, Zeitraffer, sichtbarer Himmel (Mond, Sterne, Wolken, Regen). Reihenfolge: Plan Abschnitt 4 (AP7–AP12).
+## 9. Wirkung der Temperatur auf die Wesen
+`ClimateModule` (`metabolic_factor_c`, `photosynthesis_factor_c`), angewendet in `LifeModule.actor_tick` – nur in Welten mit Jahreszeiten, mit der Lufttemperatur am Ort des Wesens. Werte in `climate.json` → `organisms`, im Spielstand im Abschnitt `world.climate`.
+
+| Wirkung | Regel | Zahlen |
+|---|---|---|
+| **Kälte senkt den Stoffwechsel** | Grundumsatz, Blattunterhalt und Nährstoffverbrauch × 2^((T − 20 °C)/10), begrenzt auf 0,15 … 3 (Q10-Regel) | 20 °C: wie bis 1.2 · 10 °C: Hälfte · 0 °C: ein Viertel (Winterruhe) |
+| **Hitze treibt den Verbrauch** | dieselbe Regel über 20 °C | 30 °C: das Doppelte |
+| **Photosynthese** | × 0 bei Frost, steigend bis voll ab 12 °C; über 32 °C fallend bis 0 bei 45 °C | 6 °C: die Hälfte |
+
+Die Energiebilanz jedes Wesens geht weiter auf (kein neuer Posten: die vorhandenen Posten werden skaliert). Gemessen (klarer Himmel, 150 s ab 07:12): Sommer 24 °C → Faktor 1,31; Winter 3 °C → Faktor 0,31; Lichtenergie im Winter 5 % des Sommers.
+
+**Nicht umgesetzt, ausdrücklich offen:**
+- **Wasserbedarf der Wesen.** Die Roadmap verlangt „Hitze erhöht den Wasserbedarf“. Der Stoffwechsel hat keinen Wasserhaushalt (kein Trinken, kein Wasservorrat). Hitze wirkt deshalb nur als höherer Energie- und Nährstoffverbrauch. Ein Wasserhaushalt braucht eine Trinkhandlung und einen Platz im Entscheider – offen, sinnvoll zusammen mit dem Bodenwasser der Pflanzen (1.5).
+- **Eis auf Gewässern.** Das Wassermodell kennt je Spalte nur eine flüssige Schicht; die Wassertemperatur des Modells fällt auf 50° Breite nicht unter 5 °C. Eis ist nicht umgesetzt (Roadmap: „wenn das Phasenmodell es trägt, sonst als offen kennzeichnen“).
+- **Wachstum.** Wesen wachsen noch nicht (Nachwuchs: 1.6); „Kälte senkt das Wachstum“ hat noch keinen Träger.
+
+### Beobachtungsläufe: Überleben über mehrere Spieltage
+`tools/observe_year.gd` (Berichte in `docs/test_reports/beobachtung_*.txt`), Karte Lichtung, Startwert 12345, 50 Wesen, lebende Wesen nach jedem Spieltag:
+
+| Lauf | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| **„Lichtung“ ohne Jahreszeiten (Stand Alpha 1.2, unverändert)** | 50 | 50 | 23 | **0** | 0 | 0 | 0 | 0 |
+| Winter, Achsneigung 23,44° (Vorgabe) | 50 | 50 | 50 | 50 | 41 | 16 | 4 | 1 |
+| Winter, Achsneigung 12° | 50 | 50 | 50 | 49 | 21 | 2 | 0 | 0 |
+
+Todesursache in allen Läufen: „Verhungert (Energie leer)“.
+
+**Befund:** Die Bevölkerung verhungert **auch ohne Jahreszeiten** – auf der unveränderten Karte von Alpha 1.2 sind nach vier Spieltagen (40 Minuten Spielzeit) alle 50 Wesen tot. Die Nahrungsquellen sind dann leer, und es wächst nichts nach (Nachwachsen gibt es nur als Testoption). Bisher lief kein Test länger als 30 Minuten Spielzeit, deshalb fiel das nie auf. Der Winter ist nicht die Ursache: Mit Winterruhe leben die Wesen sogar länger als auf der alten Karte, und ein milderer Winter (12°) hilft nicht, weil der Stoffwechsel dann schneller läuft.
+
+**Folge:** Die Achsneigung bleibt bei 23,44° (Plan E9). Ein Lauf über ein ganzes Spieljahr ist erst aussagekräftig, wenn Nahrung nachwächst – das bringt laut Roadmap Alpha 1.5 (Pflanzen und Pilze). Bis dahin ist ein Spiel nach etwa vier bis acht Spieltagen ausgestorben. Das ist eine Entscheidung für den Nutzer (Plan Abschnitt 6, offene Punkte).
+
+## 10. Noch nicht gebaut
+ Wasserhaushalt der Wesen, Eis auf Gewässern, Wahrnehmung von Himmel und Wetter, Gezeiten, Zeitraffer, sichtbarer Himmel (Mond, Sterne, Wolken, Regen). Reihenfolge: Plan Abschnitt 4 (AP8–AP12).

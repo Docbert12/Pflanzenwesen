@@ -1,0 +1,17 @@
+Pflanzenwesen – Beobachtungslauf Jahreslauf
+Karte lichtung, Startwert 12345, Beginn am Tag 0 des Jahres, 8 Spieltage, Profil gleichmaessig, Breite 50°, Achsneigung 23.44°
+Überschrieben: nichts
+Tag | Datum | lebend | tot | Energie Ø % | Energie min % | hungrig (<15 %) | Luft min…max °C | Regenzeit % | Bodenfeuchte mm | Schnee mm | Wasser m³
+1 | Tag 2 | 50 | 0 | 55 | 40 | 0 | 999.0…-999.0 | 0 | 30.0 | 0.0 | 90.5
+2 | Tag 3 | 50 | 0 | 44 | 25 | 0 | 999.0…-999.0 | 0 | 30.0 | 0.0 | 90.5
+3 | Tag 4 | 23 | 27 | 6 | 0 | 19 | 999.0…-999.0 | 0 | 30.0 | 0.0 | 90.5
+4 | Tag 5 | 0 | 50 | 0 | 100 | 0 | 999.0…-999.0 | 0 | 30.0 | 0.0 | 90.5
+5 | Tag 6 | 0 | 50 | 0 | 100 | 0 | 999.0…-999.0 | 0 | 30.0 | 0.0 | 90.5
+6 | Tag 7 | 0 | 50 | 0 | 100 | 0 | 999.0…-999.0 | 0 | 30.0 | 0.0 | 90.5
+7 | Tag 8 | 0 | 50 | 0 | 100 | 0 | 999.0…-999.0 | 0 | 30.0 | 0.0 | 90.5
+8 | Tag 9 | 0 | 50 | 0 | 100 | 0 | 999.0…-999.0 | 0 | 30.0 | 0.0 | 90.5
+Todesursachen: { "Verhungert (Energie leer)": 50 }
+Wetter: 0 Wetterlagen, 0 Blitze, Regen 0 mm, Schnee 0 mm
+Wasserkreislauf: Niederschlag 0.0 m³ (0 mm), Verdunstung Gewässer 0.0 m³, Boden 0.0 m³, Grundwasser +0.0 / −0.0 m³, Gewässer netto +0.0 m³ (Wasser 90.5 → 90.5 m³), Buchungsfehler 0.0 m³
+Konsistenzprüfung: ohne Befund
+Rechenzeit 780 s für 4800 s Simulationszeit

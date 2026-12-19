@@ -46,7 +46,11 @@ Ausgangsstand ist **Alpha 1.2** (Commit `582a47a`, Zweig `version/alpha-1.2`; `m
 | E7 | **Umsetzung:** im Chat begonnen (D11, 19.12.2026), in Arbeitspaketen wie im Dauerlauf (Abschnitt 4): jedes AP mit neuen Prüfungen, vollständigem Lauf auf 4.7.2, Prüfsummen „Lichtung“, Push auf `wip/alpha-1.3`. Ob der stündliche Dauerlauf wieder eingerichtet wird, entscheidet der Nutzer (Frage vom 19.12.2026); die geplante Aufgabe „Pflanzenwesen Dauerlauf“ gibt es im Konto nicht mehr. | D11; `docs/AUTOLAUF.md` Abschnitt 9. |
 | E8 | **Wasserbedarf der Wesen:** Der Stoffwechsel hat heute keinen Wasserhaushalt. „Hitze erhöht den Wasserbedarf“ (Muss 7) wird in AP7 am Code entschieden: entweder kleiner Wasserhaushalt je Wesen mit Bilanz (Trinken an Gewässern als Handlung) oder – falls das den Zuschnitt sprengt – Hitze als Mehrverbrauch von Energie, mit Kennzeichnung „Wasserhaushalt offen → 1.5“. | Bestandsprüfung; Roadmap verlangt Bilanzen (Leitprinzip 3). Entscheidung mit Messung, nicht vorab. |
 
-Weitere Entscheidungen werden hier eingetragen (E9 …), jeweils mit Grund.
+| E9 | **Achsneigung bleibt 23,44°** (Entscheidung aus E3 nach Messung). | Beobachtungsläufe AP7 (`docs/climate.md` Abschnitt 9): Die Bevölkerung verhungert auf der unveränderten „Lichtung“ ohne Jahreszeiten nach vier Spieltagen (alle 50), im Winter mit 23,44° nach acht (49 von 50), mit 12° nach sieben (50). Ursache ist die Nahrung, die nicht nachwächst – nicht der Winter. Ein milderer Winter verlängert das Leben nicht (wärmer = schnellerer Stoffwechsel). Nichts wird abgemildert; der Befund steht in Abschnitt 6 und geht an den Nutzer. |
+| E10 | **Hitze wirkt als höherer Verbrauch, nicht als Wasserbedarf** (löst E8 auf). Stoffwechselrate nach der Q10-Regel über die ganze Temperaturspanne; kein neuer Bilanzposten. Der Wasserhaushalt der Wesen bleibt offen. | Der Stoffwechsel hat keinen Wasserhaushalt; ein echter braucht Trinkhandlung, Entscheider-Option, Speicherfelder und Prüfungen – und würde die Prüfsummen der „Lichtung“ ändern, wenn er dort gälte. Sinnvoll zusammen mit dem Bodenwasser in 1.5. Als „teilweise“ in der Aufgabenliste (M7b). |
+| E11 | **Kein Eis in 1.3.** | Wassermodell: eine flüssige Schicht je Spalte, kein Phasenmodell; Wassertemperatur ≥ 5 °C auf 50° Breite. Roadmap Muss 7 erlaubt die Kennzeichnung als offen. |
+
+Weitere Entscheidungen werden hier eingetragen (E12 …), jeweils mit Grund.
 
 ## 3. Aufgabenliste mit Nachweis
 Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname, Datei, Messwert).
@@ -63,8 +67,8 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 | M5 | Sterne: fester Sternenhimmel je Welt mit Sternbildern, Drehung in der Nacht, Sichtbarkeit nach Jahreszeit | teilweise | `TestClimate._t09_stars` (6 Prüfungen): fester Himmel je Welt, 13 Sternbilder, Drehung, Sichtbarkeit nach Jahreszeit, Spielstand | AP3 erledigt; gezeichnet werden die Sterne erst mit AP11 |
 | M6 | Gezeiten nur auf Karten mit Meer (Vorlage „Küste“): Meeresspiegel schwankt mit dem Mond, Modell dokumentiert | offen | – | AP9 |
 | M7a | Temperatur: Tages- und Jahresgang, Höhe, Gewässer, Bodentemperatur | **erledigt** | `TestClimate._t10_temperature` (7 Prüfungen), `_t11_temperature_in_game` (4 Prüfungen); `ClimateModel`, Modul `world.climate` | AP4; Gewässernähe aus der Ausgangslage der Karte (Grenze in `docs/climate.md` Abschnitt 6) |
-| M7b | Wirkung auf Wesen: Kälte senkt Stoffwechsel und Wachstum, Hitze erhöht den Wasserbedarf | offen | – | AP7 (E8) |
-| M7c | Eis auf Gewässern im Winter, wenn das Phasenmodell es trägt – sonst als offen kennzeichnen | offen | – | AP7 |
+| M7b | Wirkung auf Wesen: Kälte senkt Stoffwechsel und Wachstum, Hitze erhöht den Wasserbedarf | teilweise | `TestClimate._t15_organisms` (7 Prüfungen): Kälte senkt den Stoffwechsel (Q10), Photosynthese nach Temperatur, im Spiel je Wesen, Energiebilanz geht auf | AP7. **Offen: „Hitze erhöht den Wasserbedarf“** – die Wesen haben keinen Wasserhaushalt; Hitze wirkt nur als höherer Energie- und Nährstoffverbrauch (E10). „Wachstum“ hat noch keinen Träger (1.6). |
+| M7c | Eis auf Gewässern im Winter, wenn das Phasenmodell es trägt – sonst als offen kennzeichnen | offen (begründet) | – | AP7: nicht umgesetzt – das Wassermodell kennt nur eine flüssige Schicht je Spalte, die Wassertemperatur fällt nicht unter 5 °C (E11). Roadmap erlaubt „sonst als offen kennzeichnen“. |
 | M8a | Wetter: Wolken, Regen, Wind (Richtung, Stärke) | **erledigt** | `TestClimate._t12_weather` (Wetterlagen, Anteile, Stetigkeit, Schrittweite), `_t13_weather_in_game` (Licht unter Wolken, Wettertext); `WeatherSystem` | AP5; 3 Jahre: Regen 804 mm/Jahr, es regnet 24 % der Zeit |
 | M8b | Gewitter mit Blitz als Ereignis mit Licht und Schall (zündet erst ab 1.10) | **erledigt** | `TestClimate._t12_weather` (Gewitter nur bei Wärme, Blitze nur im Gewitter), `_t13_weather_in_game` (Ereignis `lightning` mit Ort im Protokoll) | AP5; Blitz zündet nichts (1.10); Wahrnehmung durch Wesen: AP8 |
 | M8c | Schnee (optional) | **erledigt** | `TestClimate._t12_weather` (Schneefall bei Frost), `TestClimate._t14_water_cycle` (Schneedecke wächst um den Niederschlag, schmilzt bei Tauwetter in den Boden) | AP5, AP6; sichtbare Schneedecke: AP11 |
@@ -119,7 +123,7 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 | Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | offen | – | AP12 |
 | Q4 | Versionsvergleich gegen `version/alpha-1.2`, jede Entfernung begründet | offen | – | AP12 |
 | Q5 | Definitionsfingerabdruck `alpha-1.3` endgültig | offen | – | AP12 (E5) |
-| Q6 | Beobachtungslauf über ein Spieljahr (32 Tage) mit festem Startwert: Bevölkerung, Energie, Wetter, Wasserbilanz als Messwerte | offen | – | AP7 (klein), AP12 (Standardkarte) |
+| Q6 | Beobachtungslauf über ein Spieljahr (32 Tage) mit festem Startwert: Bevölkerung, Energie, Wetter, Wasserbilanz als Messwerte | teilweise | `tools/observe_year.gd`; Berichte `docs/test_reports/beobachtung_*.txt` (Winter 8 Tage mit 23,44° und 12°, Kontrolle Lichtung ohne Jahreszeiten 8 Tage) | AP7. Ein Lauf über ein ganzes Jahr ist nicht aussagekräftig, solange die Bevölkerung nach 4–8 Spieltagen verhungert (E9, Abschnitt 6). |
 | Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap (Status), `docs/test_results.md`, `docs/architecture.md`, neues Fachdokument `docs/climate.md`, `docs/save_format.md` | offen | – | laufend, AP12 |
 | Q8 | Leitlinie nachziehen (+5 Jahreslauf), `python3 tools/build_leitlinie.py` | offen | – | AP12 |
 | Q9 | ZIP, Windows-Build, Bildschirmfotos des Himmels | offen | – | AP11, AP12 |
@@ -136,7 +140,7 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Ein
 | AP4 | **Temperatur:** Modul `world.climate` – Tages- und Jahresgang, Höhe, Gewässernähe, Bodentemperatur; Prüfung A5 | AP2 | **erledigt** (19.12.2026) | Chat; 11 neue Prüfungen (76); `ClimateModel`, `ClimateModule` (`ctx.climate`); Modul- und Abschnittslisten in `test_modules` ergänzt; Modultests 71/71; Prüfsummen identisch |
 | AP5 | **Wetter:** Wolken, Regen, Wind, Gewitter und Blitz als Ereignis, Schnee; eigener Zufallsstrom, Abschnitt im Spielstand; Prüfungen A7 (Wetter), A8 | AP4 | **erledigt** (19.12.2026) | Chat; 14 neue Prüfungen (90); `WeatherSystem` im Modul `world.climate`; Klimatests 90/90, Modultests 71/71; Prüfsummen identisch |
 | AP6 | **Wasserkreislauf:** Regen → Gewässer und Bodenfeuchte, Verdunstung, Quellen für Bäche (Ü6), Atmosphäre als gebuchter externer Fluss; Prüfungen A6, X2, X3 | AP5 | **erledigt** (19.12.2026) | Chat; 8 neue Prüfungen (98); `HydrologySystem` im Modul `world.climate`; Klimatests 98/98, Modultests 71/71; Prüfsummen identisch; Messung Standardkarte siehe Protokoll |
-| AP7 | **Wirkung auf Wesen:** Kälte, Hitze, Wasserbedarf (E8), Eis oder Kennzeichnung; kleiner Jahreslauf-Beobachtungslauf („Lichtung im Jahreslauf“), Vorgabe der Achsneigung festlegen (E3) | AP4, AP6 | offen | – |
+| AP7 | **Wirkung auf Wesen:** Kälte, Hitze, Wasserbedarf (E8), Eis oder Kennzeichnung; kleiner Jahreslauf-Beobachtungslauf („Lichtung im Jahreslauf“), Vorgabe der Achsneigung festlegen (E3) | AP4, AP6 | **erledigt mit offenen Punkten** (19.12.2026) | Chat; 7 neue Prüfungen (105); Stoffwechsel und Photosynthese nach Temperatur; `tools/observe_year.gd`, drei Beobachtungsläufe; E9–E11; offen: Wasserhaushalt der Wesen, Eis; Klimatests 105/105, Modultests 71/71; Prüfsummen identisch |
 | AP8 | **Wahrnehmung und Gedächtnis:** Tageszeit, Jahreszeitmerkmale, Mondphase, Wetter; Vermutungen über Regelmäßigkeiten | AP3, AP5 | offen | – |
 | AP9 | **Gezeiten:** Vorlage „Küste“ (Meer), Meeresspiegel mit dem Mond; Prüfung A4 | AP3, AP6 | offen | – |
 | AP10 | **Zeitraffer:** 2×/5×/10× in der Uhr, Freigabe je Modul mit Bilanzprüfung; Prüfungen A9, X4 | AP6, AP7 | offen | – |
@@ -161,11 +165,19 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Ein
 
 | Lauf | Alpha 1.2 (04.12.2026) | AP0 (vor 1.3-Code) | nach letztem AP |
 |---|---|---|---|
-| normales Spiel (50 Wesen), Modus `spiel` | `8a47aa1594d43d4b77048e00` | `8a47aa1594d43d4b77048e00` – identisch | `8a47aa1594d43d4b77048e00` (AP6) – identisch |
-| Testwerkstatt, Modus `werkstatt` | `dfcaaad48d16ffd95d1ff9b5` | `dfcaaad48d16ffd95d1ff9b5` – identisch | `dfcaaad48d16ffd95d1ff9b5` (AP6) – identisch |
-| Testszene Werkzeugkette, Modus `kette` | `590346b6a35bfeae34110cce` | `590346b6a35bfeae34110cce` – identisch | `590346b6a35bfeae34110cce` (AP6) – identisch |
+| normales Spiel (50 Wesen), Modus `spiel` | `8a47aa1594d43d4b77048e00` | `8a47aa1594d43d4b77048e00` – identisch | `8a47aa1594d43d4b77048e00` (AP7) – identisch |
+| Testwerkstatt, Modus `werkstatt` | `dfcaaad48d16ffd95d1ff9b5` | `dfcaaad48d16ffd95d1ff9b5` – identisch | `dfcaaad48d16ffd95d1ff9b5` (AP7) – identisch |
+| Testszene Werkzeugkette, Modus `kette` | `590346b6a35bfeae34110cce` | `590346b6a35bfeae34110cce` – identisch | `590346b6a35bfeae34110cce` (AP7) – identisch |
 
-Bestätigt nach AP1 bis AP6 (19.12.2026): Die Lichtung hat das Profil `gleichmaessig`; Kalender, Sonne, Mond, Sterne, Temperatur, Wetter und Wasserkreislauf wirken dort nicht.
+Bestätigt nach AP1 bis AP7 (19.12.2026): Die Lichtung hat das Profil `gleichmaessig`; Kalender, Sonne, Mond, Sterne, Temperatur (auch ihre Wirkung auf die Wesen), Wetter und Wasserkreislauf wirken dort nicht.
 
 ## 6. Offene Punkte nach Alpha 1.3
-Wird bei der Lieferung gefüllt. Nichts fällt stillschweigend weg.
+Wird bei der Lieferung vervollständigt. Nichts fällt stillschweigend weg. Stand 19.12.2026 (nach AP7):
+
+| Nr | Punkt | Wohin |
+|---|---|---|
+| P1 | **Die Bevölkerung verhungert nach wenigen Spieltagen** – auf der unveränderten „Lichtung“ (Stand Alpha 1.2) sind nach vier Spieltagen alle 50 Wesen tot, weil keine Nahrung nachwächst (`docs/climate.md` Abschnitt 9, Berichte `docs/test_reports/beobachtung_*.txt`). Kein Fehler von 1.3, aber seit 1.3 messbar. Abhilfe laut Roadmap: Alpha 1.5 (Pflanzen wachsen nach). **Entscheidung des Nutzers:** Reihenfolge lassen (1.4 vor 1.5) oder 1.5 vorziehen oder bis dahin die vorhandene Testoption „Nahrung nachfüllen“ im normalen Spiel sichtbar einschalten. | Nutzer; 1.5 |
+| P2 | Wasserhaushalt der Wesen („Hitze erhöht den Wasserbedarf“, M7b, E10) | 1.5 |
+| P3 | Eis auf Gewässern (M7c, E11) | offen, braucht Phasenmodell im Wasser |
+| P4 | Gewässernähe und Gewässerspalten des Wasserkreislaufs aus der Ausgangslage der Karte (neue Seen verdunsten nicht) | 1.4 (Abbau ändert Gewässer) |
+| P5 | Jahreslauf-Beobachtungslauf über 32 Tage (Q6) | nach P1 |
