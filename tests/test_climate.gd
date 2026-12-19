@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12]:
+	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Klima-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -257,7 +257,8 @@ func _t04_save_date() -> void:
 	var sec: Dictionary = doc.get("modules", {}).get("time.sky", {})
 	_check("A7 Spielstand: Abschnitt „time.sky“ trägt Klimaprofil und Kalenderwerte dieser Welt",
 		sv["ok"] and int(sec.get("v", 0)) == 1 and str(sec.get("climate_profile", "")) == "jahreslauf" and int(sec.get("calendar", {}).get("days_per_season", 0)) == 8
-		and (sec.get("calendar", {}).get("seasons", []) as Array).size() == 4, str(sec))
+		and (sec.get("calendar", {}).get("seasons", []) as Array).size() == 4 and float(sec.get("sky", {}).get("latitude_deg", 0.0)) == 50.0
+		and float(sec.get("sky", {}).get("axial_tilt_deg", 0.0)) == 23.44, str(sec))
 	var b := _env()
 	var rb := SaveManager.load_into(b, path)
 	_check("A7 Laden: Datum, Uhrzeit, Profil und Kalender wie beim Speichern",
@@ -350,3 +351,171 @@ func _t05_fixtures_alpha12() -> void:
 				alive2 += 1
 		_check("Q1 Spielstand Alpha 1.2 (%s): läuft 5 s weiter ohne Befund der Konsistenzprüfung" % label, problems.is_empty() and alive2 <= alive and alive2 >= alive - 1, "; ".join(problems).substr(0, 200))
 		_remove_with_backups(path)
+
+
+# ── AP2 / A2, M3a, E3: Sonnenstand ────────────────
+
+func _sky(lat: float = 50.0) -> SkyModel:
+	var sk := SkyModel.new()
+	var d: Dictionary = (db.config("climate").get("sky", {}) as Dictionary).duplicate(true)
+	d["latitude_deg"] = lat
+	sk.setup(d)
+	return sk
+
+
+static func _legacy_light(tod: float) -> float:
+	return maxf(0.0, sin(TAU * (tod - 0.25)))
+
+
+func _t06_sun() -> void:
+	var sk := _sky(50.0)
+	var summer := sk.day_length_h(0.25)
+	var winter := sk.day_length_h(0.75)
+	var spring := sk.day_length_h(0.0)
+	var autumn := sk.day_length_h(0.5)
+	_check("A2 Tageslänge auf 50° Breite: Winter (7,9 h) kürzer als Tagundnachtgleiche (12 h) kürzer als Sommer (16,1 h)",
+		absf(summer - 16.15) < 0.05 and absf(winter - 7.85) < 0.05 and absf(spring - 12.0) < 1e-6 and absf(autumn - 12.0) < 1e-6 and winter < spring and spring < summer,
+		"Sommer %.2f h, Winter %.2f h, Frühling %.2f h, Herbst %.2f h" % [summer, winter, spring, autumn])
+	var eq := _sky(0.0)
+	var pol := _sky(70.0)
+	var south := _sky(-50.0)
+	var eq_ok := true
+	for i in 32:
+		if absf(eq.day_length_h(float(i) / 32.0) - 12.0) > 1e-6:
+			eq_ok = false
+	_check("M3a Breite wirkt: am Äquator immer 12 h; auf 70° Polartag im Sommer und Polarnacht im Winter; auf −50° sind die Jahreszeiten vertauscht",
+		eq_ok and pol.day_fraction(0.25) == 1.0 and pol.day_fraction(0.75) == 0.0 and absf(south.day_length_h(0.25) - winter) < 1e-6 and absf(south.day_length_h(0.75) - summer) < 1e-6,
+		"70°: Sommer %.1f h, Winter %.1f h" % [pol.day_length_h(0.25), pol.day_length_h(0.75)])
+	_check("M3a Mittagshöhe = 90° − Breite + Deklination: Sommer 63,44°, Tagundnachtgleiche 40°, Winter 16,56°; Mitternacht unter dem Horizont",
+		absf(sk.elevation_deg(0.25, 0.5) - 63.44) < 1e-6 and absf(sk.elevation_deg(0.0, 0.5) - 40.0) < 1e-6 and absf(sk.elevation_deg(0.75, 0.5) - 16.56) < 1e-6
+		and sk.elevation_deg(0.25, 0.0) < 0.0 and sk.elevation_deg(0.75, 0.0) < 0.0,
+		"%.3f° / %.3f° / %.3f°" % [sk.elevation_deg(0.25, 0.5), sk.elevation_deg(0.0, 0.5), sk.elevation_deg(0.75, 0.5)])
+	# Auf- und Untergang liegen symmetrisch um den Mittag; dort steht die Sonne am Horizont
+	var rise_ok := true
+	for yf in [0.0, 0.1, 0.25, 0.4, 0.6, 0.75, 0.9]:
+		var r := sk.sunrise_tod(yf)
+		var u := sk.sunset_tod(yf)
+		if absf((r + u) * 0.5 - 0.5) > 1e-9 or absf(sk.sin_elevation(yf, r)) > 1e-9 or absf(sk.sin_elevation(yf, u)) > 1e-9 or sk.sin_elevation(yf, 0.5) <= 0.0:
+			rise_ok = false
+	_check("M3a Sonnenaufgang und -untergang symmetrisch um den Mittag, Sonnenhöhe dort 0° (7 Tage des Jahres)", rise_ok,
+		"Winter: Aufgang %.4f, Untergang %.4f" % [sk.sunrise_tod(0.75), sk.sunset_tod(0.75)])
+	# E3: Tagundnachtgleiche auf 50° = der Tag bis Alpha 1.2 (gleiche Lichtkurve)
+	var worst := 0.0
+	var in_range := true
+	for i in 400:
+		var tod := (float(i) + 0.5) / 400.0
+		worst = maxf(worst, absf(sk.light(0.0, tod) - _legacy_light(tod)))
+		worst = maxf(worst, absf(sk.light(0.5, tod) - _legacy_light(tod)))
+		for yf in [0.125, 0.25, 0.75]:
+			var l := sk.light(yf, tod)
+			if l < 0.0 or l > 1.0:
+				in_range = false
+	_check("E3 Tagundnachtgleiche auf 50° Breite = Lichtkurve bis Alpha 1.2 (400 Tageszeiten, Abweichung < 1e-12); Licht immer in 0…1",
+		worst < 1e-12 and in_range, "größte Abweichung %s" % str(worst))
+	var d_spring := sk.daily_light(0.0)
+	var d_summer := sk.daily_light(0.25)
+	var d_winter := sk.daily_light(0.75)
+	_check("E3 Lichtsumme des Tages: Tagundnachtgleiche = bisheriger Tag (1/π); Sommer mehr, Winter etwa 30 % davon; Sommermittag gesättigt (1,0), Wintermittag 0,44",
+		absf(d_spring - 1.0 / PI) < 1e-4 and d_summer > d_spring * 1.3 and d_winter > d_spring * 0.27 and d_winter < d_spring * 0.33
+		and sk.light(0.25, 0.5) == 1.0 and absf(sk.light(0.75, 0.5) - 0.4434) < 1e-3,
+		"Frühling %.4f, Sommer %.4f (%.0f %%), Winter %.4f (%.0f %%)" % [d_spring, d_summer, d_summer / d_spring * 100.0, d_winter, d_winter / d_spring * 100.0])
+	notes.append("AP2 Sonne auf 50° Breite: Tageslicht Sommer %.2f h, Winter %.2f h; Lichtsumme je Tag relativ zum bisherigen Tag: Sommer %.0f %%, Winter %.0f %%" % [summer, winter, d_summer / d_spring * 100.0, d_winter / d_spring * 100.0])
+	# Himmelsrichtung: Aufgang im Osten (−X), Mittag im Süden (+Z), Untergang im Westen (+X); im Sommer geht die Sonne nördlich von Osten auf
+	var v_noon := sk.sun_vector(0.0, 0.5)
+	var v_rise := sk.sun_vector(0.0, 0.25)
+	var v_set := sk.sun_vector(0.0, 0.75)
+	_check("M3b Sonnenrichtung: Aufgang im Osten (−X), Mittag im Süden (+Z), Untergang im Westen (+X); im Sommer Aufgang nördlich von Osten, im Winter südlich",
+		absf(sk.azimuth_deg(0.0, 0.25) + 90.0) < 1e-6 and absf(sk.azimuth_deg(0.0, 0.5)) < 1e-6 and absf(sk.azimuth_deg(0.0, 0.75) - 90.0) < 1e-6
+		and v_noon.z > 0.0 and absf(v_noon.x) < 1e-9 and v_rise.x < -0.99 and v_set.x > 0.99 and absf(v_noon.length() - 1.0) < 1e-9
+		and sk.azimuth_deg(0.25, sk.sunrise_tod(0.25)) < -90.0 and sk.azimuth_deg(0.75, sk.sunrise_tod(0.75)) > -90.0,
+		"Aufgang Sommer %.1f°, Winter %.1f°" % [sk.azimuth_deg(0.25, sk.sunrise_tod(0.25)), sk.azimuth_deg(0.75, sk.sunrise_tod(0.75))])
+	var e := SkyModel.check({"latitude_deg": 91.0}) + SkyModel.check({"axial_tilt_deg": -1.0}) + SkyModel.check({"full_light_elevation_deg": 0.0})
+	_check("M3a Ungültige Himmelswerte (Breite 91°, Achsneigung −1°, Sättigungshöhe 0°) werden abgewiesen", e.size() == 3, str(e))
+	# DayNightSystem: gleichmäßig = alte Formel bitgleich; Jahreslauf = Sonnenstand; Tagesabschnitte folgen Auf- und Untergang
+	var dn := DayNightSystem.new()
+	dn.setup(db.config("life"))
+	dn.setup_climate(db.config("climate"))
+	var cal := dn.calendar
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1304
+	var legacy_same := true
+	for i in 500:
+		var t := rng.randf() * 3.0 * cal.year_length_s()
+		if dn.light(t) != _legacy_light(dn.time_of_day(t)) or dn.day_length_h(t) != 12.0:
+			legacy_same = false
+	var leg_phase := [dn.phase_name(cal.time_at(24, 0.3)), dn.phase_name(cal.time_at(24, 0.5)), dn.phase_name(cal.time_at(24, 0.7)), dn.phase_name(cal.time_at(24, 0.9))]
+	_check("E1 Profil „gleichmaessig“: Licht bitgleich nach der Formel bis Alpha 1.2 (500 Zeiten über 3 Jahre), immer 12 h, Tagesabschnitte wie bisher",
+		legacy_same and leg_phase == ["Morgen", "Tag", "Abend", "Nacht"], str(leg_phase))
+	dn.apply_profile("jahreslauf", {"sky": {"latitude_deg": 50.0}})
+	var noon_spring := dn.light(cal.time_at(0, 0.5))
+	var noon_summer := dn.light(cal.time_at(8, 0.5))
+	var noon_winter := dn.light(cal.time_at(24, 0.5))
+	var win_phase := [dn.phase_name(cal.time_at(24, 0.3)), dn.phase_name(cal.time_at(24, 0.36)), dn.phase_name(cal.time_at(24, 0.5)), dn.phase_name(cal.time_at(24, 0.62)), dn.phase_name(cal.time_at(24, 0.72))]
+	var sum_phase := [dn.phase_name(cal.time_at(8, 0.1)), dn.phase_name(cal.time_at(8, 0.2)), dn.phase_name(cal.time_at(8, 0.3)), dn.phase_name(cal.time_at(8, 0.8)), dn.phase_name(cal.time_at(8, 0.9))]
+	_check("M3a Profil „jahreslauf“ (50°): Mittagslicht Frühling ≈ 1, Sommer 1, Winter 0,45 (Mittag des ersten Wintertags); Wintertag 07:12 noch Nacht, Sommertag 02:24 Nacht, 04:48 schon Morgen, 19:12 noch Abend",
+		absf(noon_spring - 1.0) < 2e-3 and noon_summer == 1.0 and absf(noon_winter - 0.4463) < 2e-3
+		and win_phase == ["Nacht", "Morgen", "Tag", "Abend", "Nacht"] and sum_phase == ["Nacht", "Morgen", "Tag", "Abend", "Nacht"]
+		and absf(dn.day_length_h(cal.time_at(8, 0.5)) - 16.15) < 0.06 and absf(dn.day_length_h(cal.time_at(24, 0.5)) - 7.85) < 0.06,
+		"Winter %s | Sommer %s | Licht %.3f / %.3f / %.3f" % [str(win_phase), str(sum_phase), noon_spring, noon_summer, noon_winter])
+	var r_noon := dn.sun_rotation_deg(cal.time_at(24, 0.5))
+	var r_sum := dn.sun_rotation_deg(cal.time_at(8, 0.5))
+	var r_night := dn.sun_rotation_deg(cal.time_at(24, 0.0))
+	_check("M3b Darstellung: Wintersonne mittags flach (≈ 17° → lange Schatten), Sommersonne steil (≈ 63°), Mittag aus Süden; nachts bleibt die Lichtrichtung knapp über dem Horizont",
+		absf(r_noon.x + 16.56) < 0.3 and absf(r_sum.x + 63.44) < 0.3 and absf(r_noon.y) < 1.0 and r_night.x == -4.0,
+		"Winter %s, Sommer %s, Nacht %s" % [str(r_noon), str(r_sum), str(r_night)])
+
+
+# ── AP2 / X1, M3b: Sonne im Spiel ─────────────────
+
+## Vorlage im Speicher: Gelände der Lichtung, Profil „jahreslauf“, Spielbeginn am Tag `start_day` des Jahres.
+func _season_template(tid: String, start_day: int) -> MapTemplate:
+	var li := MapTemplate.load_id("lichtung_jahreslauf")
+	var t := MapTemplate.new()
+	t.id = tid
+	t.raw = li.raw.duplicate(true)
+	t.raw["id"] = tid
+	t.raw["listed"] = false
+	t.raw["climate"] = {"profile": "jahreslauf", "calendar": {"start_day_of_year": start_day}}
+	t._read()
+	return t
+
+
+func _light_energy(life: LifeSimulation) -> float:
+	var sum := 0.0
+	for cid in life.ctx.creatures:
+		sum += float((life.ctx.creatures[cid] as Creature).metabolism.totals["light_energy_j"])
+	return sum
+
+
+func _t07_sun_in_game() -> void:
+	var seed_v := int(db.config("world").get("seed", 12345))
+	var secs := 180.0     # 07:12 bis 14:24 Uhr Spielzeit
+	var su := _env()
+	var wi := _env()
+	var r1 := su.new_game(seed_v, "", _season_template("pruef_sommer", 8))
+	var r2 := wi.new_game(seed_v, "", _season_template("pruef_winter", 24))
+	if not (r1.get("ok", false) and r2.get("ok", false)):
+		_check("X1 Sonne im Spiel", false, str(r1) + str(r2))
+		return
+	var start_ok := su.ctx.day_night.date_text(0.0) == "Jahr 1 · Sommer, Tag 1" and wi.ctx.day_night.date_text(0.0) == "Jahr 1 · Winter, Tag 1" \
+		and su.ctx.day_night.light(0.0) > 0.5 and wi.ctx.day_night.light(0.0) == 0.0
+	_run(su, secs)
+	_run(wi, secs)
+	var e_su := _light_energy(su)
+	var e_wi := _light_energy(wi)
+	_check("M3b Spielbeginn im Sommer bzw. Winter (Vorlage mit start_day_of_year): um 07:12 scheint im Sommer die Sonne, im Winter ist es dunkel", start_ok,
+		"%s Licht %.2f | %s Licht %.2f" % [su.ctx.day_night.date_text(0.0), su.ctx.day_night.light(0.0), wi.ctx.day_night.date_text(0.0), wi.ctx.day_night.light(0.0)])
+	_check("M3b Photosynthese nutzt das neue Licht: 50 Wesen nehmen am Sommervormittag (07:12–14:24) deutlich mehr Lichtenergie auf als am Wintervormittag",
+		e_su > 0.0 and e_wi > 0.0 and e_wi < e_su * 0.5, "Sommer %.0f J, Winter %.0f J (%.0f %%)" % [e_su, e_wi, e_wi / maxf(e_su, 1.0) * 100.0])
+	notes.append("AP2 Lichtenergie von 50 Wesen in %.0f s ab Spielbeginn (07:12): Sommer %.0f J, Winter %.0f J (%.0f %%)" % [secs, e_su, e_wi, e_wi / maxf(e_su, 1.0) * 100.0])
+	# X1: Licht ist nur ein Energieeintrag – die Energiebilanz jedes Wesens geht auf, die Masse ändert sich durch Licht nicht
+	var worst := 0.0
+	var stats_ok := true
+	for life in [su, wi]:
+		for cid in life.ctx.creatures:
+			var cr: Creature = life.ctx.creatures[cid]
+			worst = maxf(worst, absf(cr.metabolism.energy_balance_error()))
+			if absf(float(cr.stats.get("light_j", 0.0)) - float(cr.metabolism.totals["light_energy_j"])) > 1e-6 * maxf(1.0, float(cr.stats.get("light_j", 0.0))):
+				stats_ok = false
+	_check("X1 Sonnenlicht ist ein Energieeintrag: Energiebilanz jedes Wesens geht auf (Sommer und Winter), aufgenommenes Licht = gebuchte Lichtenergie; Konsistenzprüfung ohne Befund",
+		worst < 1e-6 and stats_ok and su.audit().is_empty() and wi.audit().is_empty(), "größter Bilanzfehler %s J" % str(worst))

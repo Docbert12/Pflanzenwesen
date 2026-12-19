@@ -10,14 +10,24 @@
     },
     "jahreslauf": {
       "title": "Jahreslauf",
-      "description": "Kalender mit Jahreszeiten (Alpha 1.3).",
+      "description": "Kalender mit Jahreszeiten; Tageslänge und Licht aus Sonnenstand, Breite und Datum (Alpha 1.3).",
       "seasons": true
     }
   },
   "calendar": {
     "days_per_season": 8,
-    "seasons": ["Frühling", "Sommer", "Herbst", "Winter"],
+    "seasons": [
+      "Frühling",
+      "Sommer",
+      "Herbst",
+      "Winter"
+    ],
     "start_day_of_year": 0,
     "_note": "Jahr = Anzahl Jahreszeiten × days_per_season Spieltage (Vorgabe 4 × 8 = 32). Das Jahr beginnt mit dem Frühlingsanfang (Tagundnachtgleiche). start_day_of_year: Tag des Jahres (0 = erster Frühlingstag), an dem ein neues Spiel beginnt."
+  },
+  "sky": {
+    "axial_tilt_deg": 23.44,
+    "full_light_elevation_deg": 40.0,
+    "_note": "Sonnenstand (nur Profile mit Jahreszeiten): Deklination = axial_tilt_deg × sin(2π × Jahresanteil); die Breite kommt aus der Kartenvorlage (latitude_deg). Licht = sin(Sonnenhöhe) / sin(full_light_elevation_deg), begrenzt auf 0…1 – ab dieser Sonnenhöhe ist das Licht gesättigt. Mit 40° ist die Tagundnachtgleiche auf 50° Breite genau der Tag bis Alpha 1.2 (12 Stunden hell, Mittag 1,0). Eine Vorlage darf beide Werte unter climate.sky überschreiben."
   }
 }

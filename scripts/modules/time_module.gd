@@ -27,7 +27,7 @@ func on_world_built() -> void:
 	_section_loaded = false
 	var t: MapTemplate = life.map
 	if t != null:
-		ctx.day_night.apply_profile(t.climate_profile, t.climate)
+		ctx.day_night.apply_profile(t.climate_profile, DayNightSystem.template_overrides(t.climate, t.latitude_deg))
 
 
 func save_section() -> Dictionary:
@@ -52,4 +52,5 @@ func after_load() -> Array:
 func metrics() -> Dictionary:
 	var t := ctx.now()
 	return {"uhrzeit": ctx.day_night.clock_text(t), "phase": ctx.day_night.phase_name(t), "licht": light,
-		"datum": ctx.day_night.date_text(t), "jahreszeit": ctx.day_night.season_name(t), "profil": ctx.day_night.profile}
+		"datum": ctx.day_night.date_text(t), "jahreszeit": ctx.day_night.season_name(t), "profil": ctx.day_night.profile,
+		"tageslicht_h": ctx.day_night.day_length_h(t)}

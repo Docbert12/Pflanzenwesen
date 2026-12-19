@@ -125,7 +125,7 @@ func build_world(world_seed: int, map_id: String = "", template: MapTemplate = n
 	if terr.is_empty():
 		terr.append_array(t.check_cfg(mcfg))
 	if terr.is_empty():
-		terr.append_array(ctx.day_night.check_profile(t.climate_profile, t.climate))   # Alpha 1.3 (E1)
+		terr.append_array(ctx.day_night.check_profile(t.climate_profile, DayNightSystem.template_overrides(t.climate, t.latitude_deg)))   # Alpha 1.3 (E1)
 	if not terr.is_empty():
 		errors.append_array(terr)
 		return false

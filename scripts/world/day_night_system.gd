@@ -6,8 +6,9 @@ extends RefCounted
 ##
 ## Alpha 1.3 (docs/plan_alpha_1_3.md E1, E2, E4): einzige Stelle für Tageszeit, Datum und Licht.
 ## Jede Welt hat ein Klimaprofil (data/config/climate.json): „gleichmaessig“ = Stand bis Alpha 1.2
-## (jeder Tag gleich, Anzeige „Tag N“), „jahreslauf“ = Kalender mit Jahreszeiten. Das Profil kommt aus
-## der Kartenvorlage (neues Spiel) oder aus dem Spielstand (Modul „time.sky“).
+## (jeder Tag gleich, Anzeige „Tag N“, Licht nach der Formel oben), „jahreslauf“ = Kalender mit
+## Jahreszeiten und Sonnenstand aus Breite und Datum (SkyModel: Tageslänge, Lichtstärke, Sonnenrichtung).
+## Das Profil kommt aus der Kartenvorlage (neues Spiel) oder aus dem Spielstand (Modul „time.sky“).
 
 const LEGACY_PROFILE := "gleichmaessig"
 ## Gilt, wenn data/config/climate.json fehlt (Tests ohne Definitionen): nur das bisherige Verhalten.
@@ -16,6 +17,7 @@ const BUILTIN_PROFILES := {"gleichmaessig": {"title": "Gleichmäßig", "seasons"
 var day_length_s: float = 600.0
 var start_time_of_day: float = 0.3
 var calendar := GameCalendar.new()
+var sky := SkyModel.new()
 var climate: Dictionary = {}          # data/config/climate.json
 var profile: String = LEGACY_PROFILE
 var seasons: bool = false
@@ -63,6 +65,11 @@ func check_profile(p_profile: String, overrides: Dictionary) -> Array:
 		errs.append("Klimaprofil: calendar muss ein Objekt sein.")
 	else:
 		errs.append_array(GameCalendar.check(cal))
+	var sk = overrides.get("sky", {})
+	if typeof(sk) != TYPE_DICTIONARY:
+		errs.append("Klimaprofil: sky muss ein Objekt sein.")
+	else:
+		errs.append_array(SkyModel.check(sk))
 	return errs
 
 
@@ -78,17 +85,34 @@ func apply_profile(p_profile: String, overrides: Dictionary) -> Array:
 	for k in o:
 		cal[k] = o[k]
 	calendar.setup(_day_cfg, cal)
+	var sk: Dictionary = (climate.get("sky", {}) as Dictionary).duplicate(true)
+	var so: Dictionary = overrides.get("sky", {})
+	for k in so:
+		sk[k] = so[k]
+	if not sk.has("latitude_deg"):
+		sk["latitude_deg"] = 50.0
+	sky.setup(sk)
 	return errs
 
 
 ## Zustand dieser Welt für den Spielstand (Abschnitt des Moduls „time.sky“).
 func to_section() -> Dictionary:
-	return {"climate_profile": profile, "calendar": calendar.to_dict()}
+	return {"climate_profile": profile, "calendar": calendar.to_dict(), "sky": sky.to_dict()}
 
 
 func from_section(d: Dictionary) -> Array:
-	var cal = d.get("calendar", {})
-	return apply_profile(str(d.get("climate_profile", LEGACY_PROFILE)), {"calendar": cal})
+	return apply_profile(str(d.get("climate_profile", LEGACY_PROFILE)), {"calendar": d.get("calendar", {}), "sky": d.get("sky", {})})
+
+
+## Überschreibungen aus einer Kartenvorlage: Angabe „climate“ der Vorlage plus ihre geografische Breite.
+static func template_overrides(climate_raw: Dictionary, latitude_deg: float) -> Dictionary:
+	var o := {"calendar": climate_raw.get("calendar", {}), "sky": climate_raw.get("sky", {})}
+	if typeof(o["sky"]) == TYPE_DICTIONARY:
+		var sk: Dictionary = (o["sky"] as Dictionary).duplicate(true)
+		if not sk.has("latitude_deg"):
+			sk["latitude_deg"] = latitude_deg
+		o["sky"] = sk
+	return o
 
 
 func time_of_day(sim_time: float) -> float:
@@ -110,17 +134,38 @@ func season_name(sim_time: float) -> String:
 	return calendar.season_name(sim_time) if seasons else ""
 
 
+## Licht 0…1 (Photosynthese, Darstellung). Ohne Jahreszeiten die Formel bis Alpha 1.2, sonst der Sonnenstand.
 func light(sim_time: float) -> float:
-	return maxf(0.0, sin(TAU * (time_of_day(sim_time) - 0.25)))
+	if not seasons:
+		return maxf(0.0, sin(TAU * (time_of_day(sim_time) - 0.25)))
+	return sky.light(calendar.year_fraction(sim_time), time_of_day(sim_time))
 
 
+## Tageslicht dieses Tages in Stunden eines 24-Stunden-Tages (ohne Jahreszeiten immer 12).
+func day_length_h(sim_time: float) -> float:
+	return sky.day_length_h(calendar.year_fraction(sim_time)) if seasons else 12.0
+
+
+## Tagesabschnitt. Mit Jahreszeiten richten sich die Grenzen nach Sonnenauf- und -untergang; zur
+## Tagundnachtgleiche (Aufgang 06:00, Untergang 18:00) sind es genau die Grenzen bis Alpha 1.2.
 func phase_name(sim_time: float) -> String:
 	var t := time_of_day(sim_time)
-	if t < 0.22 or t >= 0.80:
+	var rise := 0.25
+	var sset := 0.75
+	if seasons:
+		var yf := calendar.year_fraction(sim_time)
+		var df := sky.day_fraction(yf)
+		if df <= 0.0:
+			return "Nacht"
+		if df >= 1.0:
+			return "Tag"
+		rise = sky.sunrise_tod(yf)
+		sset = sky.sunset_tod(yf)
+	if t < rise - 0.03 or t >= sset + 0.05:
 		return "Nacht"
-	if t < 0.32:
+	if t < rise + 0.07:
 		return "Morgen"
-	if t < 0.68:
+	if t < sset - 0.07:
 		return "Tag"
 	return "Abend"
 
@@ -130,7 +175,12 @@ func clock_text(sim_time: float) -> String:
 	return "%02d:%02d" % [minutes / 60, minutes % 60]
 
 
-## Richtung des Sonnenlichts (für die Darstellung).
+## Richtung des Sonnenlichts (für die Darstellung). Mit Jahreszeiten: echte Sonnenhöhe und Himmelsrichtung
+## (flache Wintersonne, lange Schatten); unter 4° Höhe bleibt die Lichtrichtung knapp über dem Horizont.
 func sun_rotation_deg(sim_time: float) -> Vector3:
+	if seasons:
+		var yf := calendar.year_fraction(sim_time)
+		var tod := time_of_day(sim_time)
+		return Vector3(-clampf(sky.elevation_deg(yf, tod), 4.0, 89.0), sky.azimuth_deg(yf, tod), 0.0)
 	var a := (time_of_day(sim_time) - 0.25) * 360.0
 	return Vector3(-clampf(sin(deg_to_rad(a)) * 75.0, -10.0, 80.0) - 5.0, a - 90.0, 0.0)
