@@ -2,7 +2,8 @@ extends SceneTree
 ## Erzeugt einen ECHTEN Spielstand mit dem aktuellen Code (Neues Spiel, 50 Wesen, kurze Laufzeit)
 ## als Prüfling für spätere Migrationstests. Wird VOR einer Formatänderung ausgeführt, damit der
 ## Prüfling wirklich vom alten Programmstand stammt.
-## godot --headless --path . -s res://tools/make_save_fixture.gd -- <ziel.json> [sekunden] [--mit-material]
+## godot --headless --path . -s res://tools/make_save_fixture.gd -- <ziel.json> [sekunden] [--mit-material] [--map=ID]
+## --map=ID: Kartenvorlage aus data/maps (Vorgabe: Standardvorlage „lichtung“), mit deren Startwert.
 ## --mit-material: legt nach 10 s über das vorhandene Göttermenü je ein Stein-, Holz- und Kupferstück ab
 ## (normaler Spielweg), damit der Prüfling auch Materialstücke enthält.
 
@@ -31,7 +32,16 @@ func _run() -> void:
 		printerr(life.errors)
 		quit(1)
 		return
-	var r := life.new_game(int(db.config("world").get("seed", 12345)))
+	var map_id := ""
+	for a in args:
+		if str(a).begins_with("--map="):
+			map_id = str(a).substr(6)
+	var r: Dictionary
+	if map_id == "":
+		r = life.new_game(int(db.config("world").get("seed", 12345)))
+	else:
+		var mt := MapTemplate.load_id(map_id)
+		r = life.new_game(mt.default_seed, map_id)
 	if not r.get("ok", false):
 		printerr(r)
 		quit(1)
