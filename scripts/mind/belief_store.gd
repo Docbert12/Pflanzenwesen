@@ -119,6 +119,9 @@ static func statement(h: Dictionary) -> String:
 			return "Nach „%s“ eines anderen Wesens folgte ein auffälliges Ereignis" % ActionDefinition.label(str(h["subject"]))
 		"gift_base":
 			return "Auffällige Ereignisse in meiner Nähe allgemein (Vergleichswert)"
+		"sky_pattern":
+			# Alpha 1.3 (AP8): Regelmäßigkeit von Himmel und Wetter aus eigener Wahrnehmung
+			return str(SkyAwarenessModule.STATEMENTS.get(str(h["subject"]), str(h["key"])))
 	return str(h["key"])
 
 

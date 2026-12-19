@@ -198,5 +198,32 @@ Todesursache in allen Läufen: „Verhungert (Energie leer)“.
 - Bilder: `docs/bilder/alpha13_nachthimmel_vollmond.png`, `alpha13_regen.png`, `alpha13_lichtung_im_jahreslauf_fruehling.png` (Software-Rendering in der Arbeitsumgebung; Werkzeug `tools/capture_sky.gd`). Sternkarte und Jahreslauf-Diagramm: `alpha13_sternkarte.png`, `alpha13_jahreslauf_und_beobachtung.png` (`tools/export_sky_data.gd`, `tools/bilder_alpha13.py`).
 - **Nicht verifiziert – Test beim Nutzer:** Aussehen und Bildrate auf einer Grafikkarte. In der Arbeitsumgebung sind bei bedecktem Himmel die einzelnen Wolkenflecken kaum vom grauen Himmel zu unterscheiden; eine sichtbare Schneedecke am Boden gibt es nicht.
 
-## 11. Noch nicht gebaut
- Wasserhaushalt der Wesen, Eis auf Gewässern, Wahrnehmung von Himmel und Wetter durch die Wesen (AP8), Gezeiten mit Küstenkarte (AP9), Zeitraffer (AP10), Abnahme und Lieferung (AP12). Reihenfolge: Plan Abschnitt 4.
+## 11. Wesen nehmen Himmel und Wetter wahr
+Modul **`mind.sky`** (`scripts/modules/sky_awareness_module.gd`, `SkyAwarenessModule`), nur in Welten mit Jahreszeiten, ohne Zufall. Einmal je Spielstunde (25 s) nimmt jedes lebende Wesen wahr, was es von seinem Ort aus sehen und spüren kann:
+
+| Wahrnehmung | Regel |
+|---|---|
+| hell / dämmerig / dunkel | Helligkeit der Umgebung (`ambient_light`: Sonne, nachts Mond): ab 0,25 hell, unter 0,02 dunkel |
+| Regen, Schnee | Niederschlag über 0,5 mm je Spielstunde |
+| dunkle Wolken | Bewölkung ab 0,7 |
+| starker Wind | ab 8 m/s |
+| kalt | Luft am Ort des Wesens unter 5 °C |
+| Blitz | ein Blitz in der letzten Spielstunde |
+| Mond | nur wenn es nicht hell ist, der Mond mehr als 5° hoch steht und keine dichten Wolken ihn verdecken: seine Helligkeit (beleuchteter Anteil) |
+
+Aus der **Folge** dieser Wahrnehmungen entstehen **Vermutungen** im vorhandenen Überzeugungsmodell (`BeliefStore`, Art `sky_pattern`, Beta-Schätzung mit Belegen und Gegenbelegen wie bei allen anderen Vermutungen):
+
+| Vermutung | Beleg / Gegenbeleg |
+|---|---|
+| „Auf dunkle Wolken folgt bald Regen oder Schnee“ | nach dunklen Wolken ohne Niederschlag: fällt in der nächsten Spielstunde Niederschlag? |
+| „Nach der Dunkelheit wird es wieder hell“ | ein Beleg je erlebtem Übergang von dunkel zu hell |
+| „Auf einen kalten Tag folgt wieder ein kalter Tag“ | beim Tageswechsel: war der Tag nach einem kalten Tag wieder überwiegend kalt? |
+| „Wird der Mond heller, ist er in der nächsten Nacht noch heller“ | nach zwei Nächten mit wachsendem Mond: ist er in der dritten noch heller? |
+
+- **Kein vorgegebenes Kalenderwissen:** Die Wesen kennen kein Datum, keine Jahreszeit, keine Namen von Mondphasen oder Sternbildern. Sie haben nur ihre eigenen Belege; eine Vermutung nach einem einzigen Erlebnis hat höchstens die Konfidenz 0,2.
+- Die Vermutungen erscheinen überall dort, wo Vermutungen eines Wesens angezeigt werden (`BeliefStore.statement`). `SkyAwarenessModule.sense_text(id)` gibt die aktuelle Wahrnehmung in Worten („dunkel, Regen, kalt, Mond halb“).
+- Zustand je Wesen (letzte Wahrnehmung, Zähler) im optionalen Abschnitt `mind.sky`.
+- **Grenzen:** Die Wahrnehmung ändert noch **keine Entscheidung** – kein Wesen sucht wegen Regen oder Kälte Schutz (Bedarfe kommen mit Kleidung 1.9, Feuer 1.10, Bauten 1.12). Sterne nehmen die Wesen nicht wahr. Wetter ist überall auf der Karte gleich, deshalb sehen alle dasselbe; nur die Kälte hängt vom Ort ab. Die Anzeige der Wahrnehmung im Wesen-Fenster fehlt.
+
+## 12. Noch nicht gebaut
+ Wasserhaushalt der Wesen, Eis auf Gewässern, Gezeiten mit Küstenkarte (AP9), Zeitraffer (AP10), Abnahme und Lieferung (AP12). Reihenfolge: Plan Abschnitt 4.

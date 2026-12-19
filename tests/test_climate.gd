@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game, _t12_weather, _t13_weather_in_game, _t14_water_cycle, _t15_organisms, _t16_sky_view]:
+	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game, _t12_weather, _t13_weather_in_game, _t14_water_cycle, _t15_organisms, _t16_sky_view, _t17_sky_awareness]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Klima-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1334,3 +1334,97 @@ func _t16_sky_view() -> void:
 	_check("M8 Darstellung des Wetters: Wolkenzahl folgt der Bewölkung (halb bedeckt = 24 von 48, bedeckt = 48, klar = 0); Regen und Schnee nur bei Niederschlag; Blitz hellt 0,25 s lang auf; geschlossene Wolken verdecken die Sterne",
 		half and rain_ok and snow_ok and clear_ok, "halb %s, Regen %s, Schnee %s, klar %s" % [str(half), str(rain_ok), str(snow_ok), str(clear_ok)])
 	view.free()
+
+
+# ── AP8 / M10: Wesen nehmen Himmel und Wetter wahr ─
+
+static func _percept(day: int, light: int, clouds: bool, precip: bool, cold: bool, moon: float) -> Dictionary:
+	return {"t": 0.0, "tag": day, "licht": light, "niederschlag": precip, "schnee": false, "wolken": clouds, "wind": false, "kalt": cold, "blitz": false, "mond": moon}
+
+
+func _t17_sky_awareness() -> void:
+	var mc: Dictionary = db.config("mind")
+	# 1. Vermutung „Auf dunkle Wolken folgt Regen“ aus der Folge der Wahrnehmungen
+	var bs := BeliefStore.new()
+	var rec := SkyAwarenessModule.new_record()
+	SkyAwarenessModule.observe(rec, _percept(0, 2, true, false, false, -1.0), bs, 25.0, mc)
+	var none_yet := not bs.has_belief("sky:wolken_regen")
+	SkyAwarenessModule.observe(rec, _percept(0, 2, true, true, false, -1.0), bs, 50.0, mc)
+	var after_rain: Dictionary = bs.items.get("sky:wolken_regen", {})
+	var s1 := int(after_rain.get("n_support", 0))
+	var conf1 := bs.confidence("sky:wolken_regen", mc)
+	SkyAwarenessModule.observe(rec, _percept(0, 2, true, false, false, -1.0), bs, 75.0, mc)      # es regnete gerade: keine neue Aussage
+	SkyAwarenessModule.observe(rec, _percept(0, 2, true, false, false, -1.0), bs, 100.0, mc)     # Wolken ohne Regen, danach wieder kein Regen
+	var h: Dictionary = bs.items.get("sky:wolken_regen", {})
+	_check("M10b Vermutung aus eigener Wahrnehmung: dunkle Wolken, dann Regen → „Auf dunkle Wolken folgt bald Regen oder Schnee“ (1 Beleg, Konfidenz höchstens 0,2); Wolken ohne Regen → 1 Gegenbeleg; vorher gibt es die Vermutung nicht",
+		none_yet and s1 == 1 and conf1 > 0.0 and conf1 <= 0.2 + 1e-9 and int(h.get("n_support", 0)) == 1 and int(h.get("n_contra", 0)) == 1 and str(h.get("kind", "")) == "sky_pattern"
+		and BeliefStore.statement(h) == "Auf dunkle Wolken folgt bald Regen oder Schnee", "%s | Konfidenz nach 1 Beleg %.3f" % [BeliefStore.statement(h) if not h.is_empty() else "–", conf1])
+	# 2. „Nach der Dunkelheit wird es wieder hell“: nur beim Übergang, nicht in jeder hellen Stunde
+	var b2 := BeliefStore.new()
+	var r2 := SkyAwarenessModule.new_record()
+	for l in [0, 0, 1, 2, 2, 2, 1, 0, 2]:
+		SkyAwarenessModule.observe(r2, _percept(0, l, false, false, false, -1.0), b2, 0.0, mc)
+	var hd: Dictionary = b2.items.get("sky:dunkel_hell", {})
+	_check("M10b „Nach der Dunkelheit wird es wieder hell“: zwei Nächte erlebt → 2 Belege (nicht einer je heller Stunde)", int(hd.get("n_support", 0)) == 2 and int(hd.get("n_contra", 0)) == 0, str(hd.get("n_support", 0)))
+	# 3. Kalte Tage und 4. Mond über mehrere Tage (Tageswechsel)
+	var b3 := BeliefStore.new()
+	var r3 := SkyAwarenessModule.new_record()
+	var cold_days := [true, true, false, false, true]
+	var moons := [0.1, 0.3, 0.6, 0.9, 0.7, 0.4]
+	for d in 6:
+		for i in 3:
+			SkyAwarenessModule.observe(r3, _percept(d, 0, false, false, bool(cold_days[mini(d, 4)]), float(moons[d])), b3, 0.0, mc)
+	var hk: Dictionary = b3.items.get("sky:kalt_bleibt", {})
+	var hm: Dictionary = b3.items.get("sky:mond_waechst", {})
+	_check("M10b Über mehrere Tage: „Auf einen kalten Tag folgt wieder ein kalter Tag“ (kalt, kalt, warm, warm, kalt → 1 Beleg, 1 Gegenbeleg); „Wird der Mond heller, ist er in der nächsten Nacht noch heller“ (0,1 → 0,3 → 0,6 → 0,9 → 0,7 → 2 Belege, 1 Gegenbeleg)",
+		int(hk.get("n_support", 0)) == 1 and int(hk.get("n_contra", 0)) == 1 and int(hm.get("n_support", 0)) == 2 and int(hm.get("n_contra", 0)) == 1,
+		"kalt %s/%s, Mond %s/%s" % [str(hk.get("n_support", 0)), str(hk.get("n_contra", 0)), str(hm.get("n_support", 0)), str(hm.get("n_contra", 0))])
+	var keys_ok := true
+	for k in r3:
+		if str(k).contains("jahr") or str(k).contains("season") or str(k).contains("name"):
+			keys_ok = false
+	_check("M10b Kein vorgegebenes Kalenderwissen: die Aufzeichnung eines Wesens enthält nur Wahrgenommenes (hell/dunkel, Niederschlag, Wolken, Wind, Kälte, Blitz, Mondhelligkeit) und Zähler – keine Jahreszeit, kein Datum, keine Namen",
+		keys_ok and not r3.has("jahreszeit") and not r3.has("datum") and SkyAwarenessModule.STATEMENTS.size() == 4)
+	# 5. Im Spiel: Winter, bewölkt, dann Regen
+	var g := _cycle_game("pruef_wahrnehmung", 26, "bewoelkt", {})
+	var li := _env()
+	var rl := li.new_game(int(db.config("world").get("seed", 12345)))
+	if g == null or not rl.get("ok", false):
+		_check("M10a Wahrnehmung im Spiel", false, "Spiel nicht gestartet")
+		return
+	var sm: SkyAwarenessModule = g.modules.get_module("mind.sky")
+	_run(g, 50.0)
+	var alive: Array = []
+	for cid in g.ctx.creatures:
+		if (g.ctx.creatures[cid] as Creature).alive:
+			alive.append(cid)
+	var first := int(alive[0])
+	var txt := sm.sense_text(first)
+	var sensed := sm.sense.size() == alive.size() and bool(sm.sense[first]["wolken"]) and bool(sm.sense[first]["kalt"]) and not bool(sm.sense[first]["niederschlag"])
+	var ws: WeatherSystem = (g.modules.get_module("world.climate") as ClimateModule).weather
+	ws.kind = "regen"
+	ws.rain_mm_h = 4.0
+	_run(g, 25.0)
+	var with_belief := 0
+	for cid in alive:
+		var cr: Creature = g.ctx.creatures[cid]
+		if cr.alive and cr.beliefs.has_belief("sky:wolken_regen") and int(cr.beliefs.items["sky:wolken_regen"]["n_support"]) == 1:
+			with_belief += 1
+	_check("M10a Im Spiel (Winter, bedeckt): jedes lebende Wesen nimmt je Spielstunde wahr – dunkle Wolken, Kälte, hell oder dunkel; Wahrnehmung in Worten für den Spieler",
+		sensed and txt.contains("dunkle Wolken") and txt.contains("kalt") and int(sm.stats["proben"]) >= alive.size() * 3 - 3, "%s | Proben %d" % [txt, int(sm.stats["proben"])])
+	_check("M10b Im Spiel: als es nach den dunklen Wolken regnet, bekommt jedes lebende Wesen die Vermutung „Auf dunkle Wolken folgt bald Regen oder Schnee“ mit einem Beleg",
+		with_belief == alive.size() and with_belief > 40 and sm.sense_text(first).contains("Regen") and g.audit().is_empty(), "%d von %d Wesen" % [with_belief, alive.size()])
+	# 6. Spielstand und Lichtung
+	var sec := sm.save_section()
+	var copy := SkyAwarenessModule.new()
+	var lr := copy.load_section(JSON.parse_string(JSON.stringify(sec, "", true, true)))
+	var same: bool = lr.get("ok", false) and JSON.stringify(TestWorldLarge._n(copy.save_section())) == JSON.stringify(TestWorldLarge._n(sec))
+	_run(li, 30.0)
+	var lsm: SkyAwarenessModule = li.modules.get_module("mind.sky")
+	var legacy_ok := lsm != null and lsm.sense.is_empty() and int(lsm.stats["proben"]) == 0
+	for cid in li.ctx.creatures:
+		for key in (li.ctx.creatures[cid] as Creature).beliefs.items:
+			if str(key).begins_with("sky:"):
+				legacy_ok = false
+	_check("A7 Spielstand: die Aufzeichnungen der Himmelswahrnehmung stehen im Abschnitt „mind.sky“ und sind nach dem Laden gleich", same and (sec["sky_sense"] as Dictionary).size() == sm.sense.size())
+	_check("E1 „Lichtung“ (gleichmaessig): keine Himmelswahrnehmung, keine Vermutungen über Himmel und Wetter", legacy_ok)

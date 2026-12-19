@@ -63,7 +63,7 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 | M2 | Zeitraffer 2×, 5×, 10× – nur für Module mit geprüfter Bilanz; Prüftest je Modul | offen | – | AP10 |
 | M3a | Sonnenstand aus geografischer Breite (Kartenvorlage) und Datum: Tageslänge, Lichtstärke | **erledigt** | `TestClimate._t06_sun` (Tageslänge, Breite, Mittagshöhe, Auf-/Untergang, Lichtkurve), `SkyModel` | AP2 |
 | M3b | Photosynthese nutzt das neue Licht; Schattenrichtung | **erledigt** | `TestClimate._t06_sun` (Sonnenrichtung, Darstellung), `_t07_sun_in_game` (Lichtenergie Sommer/Winter: Winter 30 %) | AP2; Schatten auf einer Grafikkarte: Test beim Nutzer |
-| M4 | Mond: Umlauf (8 Spieltage), Phasen, Mondlicht in der Nacht (Wahrnehmung) | teilweise | `TestClimate._t08_moon` (Modell), `_t16_sky_view` (Mondscheibe an der Stelle des Modells); Bild Nachthimmel | AP3, AP11 erledigt; Wahrnehmung der Wesen nutzt das Mondlicht erst mit AP8 |
+| M4 | Mond: Umlauf (8 Spieltage), Phasen, Mondlicht in der Nacht (Wahrnehmung) | **erledigt** | `TestClimate._t08_moon` (Modell), `_t16_sky_view` (Mondscheibe), `TestClimate._t17_sky_awareness` (Wesen nehmen die Mondhelligkeit wahr, Helligkeit der Nacht aus Mondlicht) | AP3, AP11, AP8 |
 | M5 | Sterne: fester Sternenhimmel je Welt mit Sternbildern, Drehung in der Nacht, Sichtbarkeit nach Jahreszeit | **erledigt** | `TestClimate._t09_stars` (Modell), `_t16_sky_view` (Darstellung: Drehung = Modell, alle Sterne, Linien); Bild `docs/bilder/alpha13_nachthimmel_vollmond.png` | AP3, AP11; Aussehen auf einer Grafikkarte: Test beim Nutzer |
 | M6 | Gezeiten nur auf Karten mit Meer (Vorlage „Küste“): Meeresspiegel schwankt mit dem Mond, Modell dokumentiert | offen | – | AP9 |
 | M7a | Temperatur: Tages- und Jahresgang, Höhe, Gewässer, Bodentemperatur | **erledigt** | `TestClimate._t10_temperature` (7 Prüfungen), `_t11_temperature_in_game` (4 Prüfungen); `ClimateModel`, Modul `world.climate` | AP4; Gewässernähe aus der Ausgangslage der Karte (Grenze in `docs/climate.md` Abschnitt 6) |
@@ -73,8 +73,8 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 | M8b | Gewitter mit Blitz als Ereignis mit Licht und Schall (zündet erst ab 1.10) | **erledigt** | `TestClimate._t12_weather` (Gewitter nur bei Wärme, Blitze nur im Gewitter), `_t13_weather_in_game` (Ereignis `lightning` mit Ort im Protokoll) | AP5; Blitz zündet nichts (1.10); Wahrnehmung durch Wesen: AP8 |
 | M8c | Schnee (optional) | **erledigt** | `TestClimate._t12_weather` (Schneefall bei Frost), `TestClimate._t14_water_cycle` (Schneedecke wächst um den Niederschlag, schmilzt bei Tauwetter in den Boden) | AP5, AP6; sichtbare Schneedecke: AP11 |
 | M9 | Wasserkreislauf: Regen → Bodenfeuchte und Gewässer, Verdunstung; Atmosphäre als dokumentierter externer Fluss (Bilanz) | **erledigt** | `TestClimate._t14_water_cycle` (8 Prüfungen): Regen → Boden und Gewässer, Verdunstung, Grundwasser, Schnee und Schmelze, Spielstand; `HydrologySystem` | AP6; Bodenfeuchte wirkt noch auf nichts (Pflanzen: 1.5) |
-| M10a | Wesen nehmen Tageszeit, Jahreszeitmerkmale, Mondphase und Wetter wahr | offen | – | AP8 |
-| M10b | Regelmäßigkeiten können als Vermutung entstehen (Überzeugungsmodell); kein vorgegebenes Kalenderwissen | offen | – | AP8 |
+| M10a | Wesen nehmen Tageszeit, Jahreszeitmerkmale, Mondphase und Wetter wahr | **erledigt** | `TestClimate._t17_sky_awareness` (im Spiel: jedes lebende Wesen nimmt je Spielstunde wahr; Wahrnehmung in Worten); Modul `mind.sky` | AP8. Tageszeit als hell/dämmerig/dunkel, Wetter, Kälte (als Merkmal der Jahreszeit), Mondhelligkeit. Ohne Wirkung auf Entscheidungen; Anzeige im Wesen-Fenster fehlt. |
+| M10b | Regelmäßigkeiten können als Vermutung entstehen (Überzeugungsmodell); kein vorgegebenes Kalenderwissen | **erledigt** | `TestClimate._t17_sky_awareness` (4 Vermutungen aus Wahrnehmungsfolgen, Belege und Gegenbelege, Konfidenz ≤ 0,2 nach einem Erlebnis; keine Kalenderdaten in der Aufzeichnung) | AP8 |
 
 ### 3.2 Abnahme (Roadmap Alpha 1.3)
 | Nr | Aufgabe | Status | Nachweis | Bemerkung |
@@ -141,7 +141,7 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Ein
 | AP5 | **Wetter:** Wolken, Regen, Wind, Gewitter und Blitz als Ereignis, Schnee; eigener Zufallsstrom, Abschnitt im Spielstand; Prüfungen A7 (Wetter), A8 | AP4 | **erledigt** (19.12.2026) | Chat; 14 neue Prüfungen (90); `WeatherSystem` im Modul `world.climate`; Klimatests 90/90, Modultests 71/71; Prüfsummen identisch |
 | AP6 | **Wasserkreislauf:** Regen → Gewässer und Bodenfeuchte, Verdunstung, Quellen für Bäche (Ü6), Atmosphäre als gebuchter externer Fluss; Prüfungen A6, X2, X3 | AP5 | **erledigt** (19.12.2026) | Chat; 8 neue Prüfungen (98); `HydrologySystem` im Modul `world.climate`; Klimatests 98/98, Modultests 71/71; Prüfsummen identisch; Messung Standardkarte siehe Protokoll |
 | AP7 | **Wirkung auf Wesen:** Kälte, Hitze, Wasserbedarf (E8), Eis oder Kennzeichnung; kleiner Jahreslauf-Beobachtungslauf („Lichtung im Jahreslauf“), Vorgabe der Achsneigung festlegen (E3) | AP4, AP6 | **erledigt mit offenen Punkten** (19.12.2026) | Chat; 7 neue Prüfungen (105); Stoffwechsel und Photosynthese nach Temperatur; `tools/observe_year.gd`, drei Beobachtungsläufe; E9–E11; offen: Wasserhaushalt der Wesen, Eis; Klimatests 105/105, Modultests 71/71; Prüfsummen identisch |
-| AP8 | **Wahrnehmung und Gedächtnis:** Tageszeit, Jahreszeitmerkmale, Mondphase, Wetter; Vermutungen über Regelmäßigkeiten | AP3, AP5 | offen | – |
+| AP8 | **Wahrnehmung und Gedächtnis:** Tageszeit, Jahreszeitmerkmale, Mondphase, Wetter; Vermutungen über Regelmäßigkeiten | AP3, AP5 | **erledigt** (19.12.2026) | Chat; 8 neue Prüfungen (118); Modul `mind.sky` (`SkyAwarenessModule`), `BeliefStore` Art `sky_pattern`; Modul- und Abschnittslisten in `test_modules` ergänzt; Klimatests `_t17` 8/8, Modultests 71/71; Prüfsummen identisch |
 | AP9 | **Gezeiten:** Vorlage „Küste“ (Meer), Meeresspiegel mit dem Mond; Prüfung A4 | AP3, AP6 | offen | – |
 | AP10 | **Zeitraffer:** 2×/5×/10× in der Uhr, Freigabe je Modul mit Bilanzprüfung; Prüfungen A9, X4 | AP6, AP7 | offen | – |
 | AP11 | **Himmel und Oberfläche:** Sonnenbahn, Mond, Sterne, Wolken, Regen, Kalenderanzeige; Bildschirmfotos | AP3, AP5 | **erledigt** (19.12.2026, vor AP8–AP10 gezogen: Voraussetzungen AP3 und AP5 erfüllt, sichtbares Ergebnis für den Nutzer) | Chat; 5 neue Prüfungen (110); `SkyView`; Bildschirmfotos; Klimatests 110/110. Nicht verifiziert: Aussehen auf einer Grafikkarte |
@@ -165,11 +165,11 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Ein
 
 | Lauf | Alpha 1.2 (04.12.2026) | AP0 (vor 1.3-Code) | nach letztem AP |
 |---|---|---|---|
-| normales Spiel (50 Wesen), Modus `spiel` | `8a47aa1594d43d4b77048e00` | `8a47aa1594d43d4b77048e00` – identisch | `8a47aa1594d43d4b77048e00` (AP7) – identisch |
-| Testwerkstatt, Modus `werkstatt` | `dfcaaad48d16ffd95d1ff9b5` | `dfcaaad48d16ffd95d1ff9b5` – identisch | `dfcaaad48d16ffd95d1ff9b5` (AP7) – identisch |
-| Testszene Werkzeugkette, Modus `kette` | `590346b6a35bfeae34110cce` | `590346b6a35bfeae34110cce` – identisch | `590346b6a35bfeae34110cce` (AP7) – identisch |
+| normales Spiel (50 Wesen), Modus `spiel` | `8a47aa1594d43d4b77048e00` | `8a47aa1594d43d4b77048e00` – identisch | `8a47aa1594d43d4b77048e00` (AP8) – identisch |
+| Testwerkstatt, Modus `werkstatt` | `dfcaaad48d16ffd95d1ff9b5` | `dfcaaad48d16ffd95d1ff9b5` – identisch | `dfcaaad48d16ffd95d1ff9b5` (AP8) – identisch |
+| Testszene Werkzeugkette, Modus `kette` | `590346b6a35bfeae34110cce` | `590346b6a35bfeae34110cce` – identisch | `590346b6a35bfeae34110cce` (AP8) – identisch |
 
-Bestätigt nach AP1 bis AP7 (19.12.2026): Die Lichtung hat das Profil `gleichmaessig`; Kalender, Sonne, Mond, Sterne, Temperatur (auch ihre Wirkung auf die Wesen), Wetter und Wasserkreislauf wirken dort nicht.
+Bestätigt nach AP1 bis AP8 und AP11 (19.12.2026): Die Lichtung hat das Profil `gleichmaessig`; Kalender, Sonne, Mond, Sterne, Temperatur (auch ihre Wirkung auf die Wesen), Wetter und Wasserkreislauf wirken dort nicht.
 
 ## 6. Offene Punkte nach Alpha 1.3
 Wird bei der Lieferung vervollständigt. Nichts fällt stillschweigend weg. Stand 19.12.2026 (nach AP7):
