@@ -26,9 +26,47 @@
     "decomposition_onset_k": {"value": null, "kind": "not_applicable"},
     "simulated": false
   },
+  "ground": {
+    "_note": "Boden-Kennwerte für Abbau, Schüttgut und Stabilität (Alpha 1.4). Wertebereiche der Quellen stehen in den Anmerkungen; verwendet wird ein Wert aus dem Bereich.",
+    "porosity": {
+      "value": 0.01,
+      "kind": "reference",
+      "source": "S4",
+      "note": "Granit 0,5–1,5 %; verwendet 1 %."
+    },
+    "bulking_factor": {
+      "value": 0.775,
+      "kind": "reference",
+      "source": "S3",
+      "note": "„Granite“ 75–80 %; verwendet 77,5 %."
+    },
+    "friction_angle_deg": {
+      "value": 45.0,
+      "unit": "°",
+      "kind": "reference",
+      "source": "S4",
+      "note": "Granit 40–55°; verwendet 45°."
+    },
+    "repose_angle_deg": {
+      "value": null,
+      "kind": "not_applicable",
+      "note": "Festes Gestein rutscht nicht."
+    },
+    "cohesion_kpa": {
+      "value": 10000.0,
+      "unit": "kPa",
+      "kind": "reference",
+      "source": "S5",
+      "note": "Kohäsive Festigkeit von Gestein 10.000 kPa (Größenordnung)."
+    },
+    "loose": false
+  },
   "render": {"color": "#8A8A85", "liquid_color": "#8A8A85", "kind": "game"},
   "sources": [
     {"id": "S1", "title": "Engineering Porcelain vs. Granite (MakeItFrom)", "url": "https://www.makeitfrom.com/compare/Engineering-Porcelain/Granite"},
-    {"id": "S2", "title": "Sensible Heat Storage – Granit-Beispiel (Engineering ToolBox)", "url": "https://www.engineeringtoolbox.com/sensible-heat-storage-d_1217.html"}
+    {"id": "S2", "title": "Sensible Heat Storage – Granit-Beispiel (Engineering ToolBox)", "url": "https://www.engineeringtoolbox.com/sensible-heat-storage-d_1217.html"},
+    {"id": "S3", "title": "Soil and Rock – Bulk Factors (Engineering ToolBox)", "url": "https://www.engineeringtoolbox.com/soil-rock-bulking-factor-d_1557.html"},
+    {"id": "S4", "title": "Useful Numbers for Geotechnical Engineers (TU Bergakademie Freiberg, Lehrstuhl Gebirgs- und Felsmechanik, Stand 16.08.2022)", "url": "https://tu-freiberg.de/sites/default/files/2023-11/56%20Useful%20Numbers%20for%20Geotechnical%20Engineers%206.pdf"},
+    {"id": "S5", "title": "Some Useful Numbers (Pennsylvania State University, T. Zhu)", "url": "https://sites.psu.edu/tzhu/files/2016/10/Some-Useful-Numbers-1g1rkuu.pdf"}
   ]
 }

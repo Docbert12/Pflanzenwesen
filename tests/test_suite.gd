@@ -65,7 +65,7 @@ static func _rel(a: float, b: float) -> float:
 # 1 ──────────────────────────────────────────────
 func _test_materials_valid() -> void:
 	var s := _sim()
-	_check("1 Materialdefinitionen laden und validieren", s.is_ready() and s.materials.ids() == ["ceramic", "copper", "plant_fiber", "plant_tissue", "soil", "stone", "water", "wood"],
+	_check("1 Materialdefinitionen laden und validieren", s.is_ready() and s.materials.ids() == ["ceramic", "clay", "copper", "gravel", "limestone", "ore_rock", "plant_fiber", "plant_tissue", "sand", "soil", "stone", "water", "wood"],
 		"IDs: %s Fehler: %s" % [s.materials.ids(), s.init_errors])
 	var cu := s.materials.get_material("copper")
 	_check("1 Kupfer: Schmelzmodell vorhanden", cu != null and cu.has_melting() and is_equal_approx(cu.melting_point, 1357.77))

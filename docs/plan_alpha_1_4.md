@@ -48,9 +48,9 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 ### 3.1 Muss-Punkte (Roadmap Alpha 1.4)
 | Nr | Aufgabe | Status | Nachweis | Bemerkung |
 |---|---|---|---|---|
-| M1a | Blockmaterialien in `data/materials/` mit Quellen oder Annahmen: Erde, Lehm/Ton, Sand, Kies, Kalkstein/Kreide, Fels, Erzgestein | offen | – | AP1 |
-| M1b | je Material: Dichte, Porosität, Festigkeit, Bindigkeit, Böschungswinkel | offen | – | AP1 |
-| M1c | 1 m³ Erde ≠ 1 m³ Stein (Masse je Zelle aus dem Material) | offen | – | AP1 |
+| M1a | Blockmaterialien in `data/materials/` mit Quellen oder Annahmen: Erde, Lehm/Ton, Sand, Kies, Kalkstein/Kreide, Fels, Erzgestein | **erledigt** | `data/materials/sand.json`, `gravel.json`, `clay.json`, `limestone.json`, `ore_rock.json`; `soil.json` und `stone.json` um den Abschnitt `ground` ergänzt; `TestTerrain._t02_block_materials` (Prüfungen „M1a“) | AP1; jede Quelle am 19.12.2026 nachgeschlagen |
+| M1b | je Material: Dichte, Porosität, Festigkeit, Bindigkeit, Böschungswinkel | **erledigt** | Abschnitt `ground` je Materialdatei, `TerrainMaterials`; Prüfungen „M1b“ (Kennwerte, Auflockerung, Böschungswinkel, Härte, Gegenprobe) | AP1; Böschungswinkel von Erde und Ton sind Spielwerte, Festigkeit = Bearbeitungshärte (Spielwert) |
+| M1c | 1 m³ Erde ≠ 1 m³ Stein (Masse je Zelle aus dem Material) | **erledigt** | Prüfung „M1c“: Zelle Erde 175 kg, Stein 337,5 kg, Sand 194,4 kg | AP1 |
 | M2a | Geologie im Generator: Schichtenfolge nach Biom und Höhe | offen | – | AP2 |
 | M2b | Feuersteinknollen in Kreide, Tonlinsen an Seeufern, Sand an Ufern, Ocker | offen | – | AP2 |
 | M2c | Kupfererz (Malachit) und gediegenes Kupfer in Felsgebieten, Zinnerz selten (Flusssand), gediegenes Gold selten (Flusssand) | offen | – | AP2 |
@@ -103,7 +103,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | Ü7 | P5: Beobachtungslauf über ein ganzes Spieljahr | offen | – | → 1.5 |
 | Ü8 | P8: Inselwelt (D13 b) | offen | – | → 1.17 |
 | Ü9 | 1.2 O13, O14: Einbahn-Spalten im Hügelland, Klettern und Graben | offen | – | AP7, AP8 |
-| Ü10 | 1.2 O12: eigene Bodentypen Schlamm und Pilzboden | offen | – | AP1 prüfen, sonst → 1.5 |
+| Ü10 | 1.2 O12: eigene Bodentypen Schlamm und Pilzboden | offen | – | in AP1 geprüft: beide hängen an Feuchte und Bewuchs → 1.5 |
 | Ü11 | 1.2 O7, O8: Spitzen beim Bau der Navigationscluster, neues Spiel großer Karten im Hauptthread | offen | – | Kandidaten, nicht Teil von 1.4 |
 | Ü12 | Nicht verifiziert – Test beim Nutzer: Grafikkarte, Windows-Build, Bedienung von Hand, Ollama | offen | – | bleibt beim Nutzer |
 
@@ -115,7 +115,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | offen | – | AP12 |
 | Q4 | Versionsvergleich gegen `version/alpha-1.3`, jede Entfernung begründet | offen | – | AP12 |
 | Q5 | Definitionsfingerabdruck `alpha-1.4` | offen | – | AP12 |
-| Q6 | Neues Fachdokument `docs/terrain.md` (Materialien, Geologie, Abbau, Stabilität, Wasser, Grenzen) | offen | – | ab AP1 laufend |
+| Q6 | Neues Fachdokument `docs/terrain.md` (Materialien, Geologie, Abbau, Stabilität, Wasser, Grenzen) | teilweise | Abschnitt 1 (Bodenmaterialien) | ab AP1 laufend |
 | Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap, `docs/test_results.md`, `docs/architecture.md`, `docs/save_format.md`, `docs/implementation_status.md` | offen | – | laufend, AP12 |
 | Q8 | Leitlinie nachziehen (+42 laut Alpha-Plan) | offen | – | AP12 |
 | Q9 | ZIP, Windows-Build, Bilder; am Ende jedes Abschnitts ein Bild für den Nutzer (D11) | offen | – | laufend |
@@ -126,7 +126,7 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_terrain.gd`, Ein
 | AP | Inhalt | Voraussetzung | Status | Lauf / Commit |
 |---|---|---|---|---|
 | AP0 | **Ausgangsbasis:** Bestandsprüfung (Abschnitt 1), Prüflinge Format 6 aus Alpha 1.3 mit Ladeprüfung (Q1), dieser Plan | – | **erledigt** (19.12.2026) | Chat; Ausgangstests = Lieferläufe 1.3 (934/934 auf beiden Versionen), Prüflinge 16/16 |
-| AP1 | **Blockmaterialien** (M1): Materialdateien mit Quellen, neue Blocktypen (E2), Masse je Zelle aus dem Material | AP0 | offen | – |
+| AP1 | **Blockmaterialien** (M1): Materialdateien mit Quellen, neue Blocktypen (E2), Masse je Zelle aus dem Material | AP0 | **erledigt** (19.12.2026) | Chat; Gelände-Tests 25/25, Modultests 71/71, Prüfsummen gleich; Volllauf siehe Protokoll |
 | AP2 | **Geologie im Generator** (M2, A11, Ü3): Geologieprofile je Vorlage, Schichten, Tonlinsen, Sand an Ufern, Einschlüsse (E3); „Lichtung“ unverändert | AP1 | offen | – |
 | AP3 | **Abbau** (M3a, M3c, M3d, M4a, A1, A2, A12–A14): Handlung `dig`, Arbeitsfortschritt je Block (E4), Werkzeugeinfluss, Schüttgut mit gleicher Masse, Funde | AP2 | offen | – |
 | AP4 | **Tragen, Aufschütten, Platzieren, Verdichten** (M3b, M4b, M4c, A3–A6): Haufen (E5), Teilmengen nach Tragfähigkeit, Zelle füllen, `compact` | AP3 | offen | – |
@@ -148,7 +148,7 @@ Sollwerte wie in `docs/plan_alpha_1_3.md` Abschnitt 5 (unverändert seit Alpha 1
 | `tools/state_hash.gd -- 120 werkstatt` | `dfcaaad48d16ffd95d1ff9b5` |
 | `tools/state_hash.gd -- 120 kette` | `590346b6a35bfeae34110cce` |
 
-Bestätigt auf dem Lieferstand von Alpha 1.3 (19.12.2026) und nach AP0.
+Bestätigt auf dem Lieferstand von Alpha 1.3 (19.12.2026), nach AP0 und nach AP1.
 
 ## 6. Offene Punkte
 Wird mit den Arbeitspaketen gefüllt.

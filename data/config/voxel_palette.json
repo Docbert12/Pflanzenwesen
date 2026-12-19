@@ -10,6 +10,11 @@
     {"id": 5, "key": "plant_fiber", "name": "Pflanzenfaser", "material_id": "plant_tissue", "visual": "plant", "solid": true, "editable": true, "excel_ref": "V006"},
     {"id": 6, "key": "copper", "name": "Kupfer", "material_id": "copper", "visual": "copper", "solid": true, "editable": true, "excel_ref": "V007"},
     {"id": 7, "key": "root_bed", "name": "Wurzelbeet", "material_id": "soil", "visual": "root_bed", "solid": true, "editable": true, "excel_ref": null, "note": "Sichtbares Wurzelbeet des Lebensbaums; Material wie Erde."},
-    {"id": 8, "key": "bedrock", "name": "Grundgestein (verankert)", "material_id": "stone", "visual": "bedrock", "solid": true, "editable": false, "anchored": true, "excel_ref": null}
+    {"id": 8, "key": "bedrock", "name": "Grundgestein (verankert)", "material_id": "stone", "visual": "bedrock", "solid": true, "editable": false, "anchored": true, "excel_ref": null},
+    {"id": 9, "key": "sand", "name": "Sand", "material_id": "sand", "visual": "", "solid": true, "editable": true, "excel_ref": null},
+    {"id": 10, "key": "gravel", "name": "Kies", "material_id": "gravel", "visual": "", "solid": true, "editable": true, "excel_ref": null},
+    {"id": 11, "key": "clay", "name": "Lehm und Ton", "material_id": "clay", "visual": "", "solid": true, "editable": true, "excel_ref": null},
+    {"id": 12, "key": "limestone", "name": "Kalkstein und Kreide", "material_id": "limestone", "visual": "", "solid": true, "editable": true, "excel_ref": null},
+    {"id": 13, "key": "ore_rock", "name": "Erzgestein", "material_id": "ore_rock", "visual": "", "solid": true, "editable": true, "excel_ref": null}
   ]
 }

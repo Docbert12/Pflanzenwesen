@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "id": "clay",
+  "display_name": "Lehm und Ton (Modell: trockener Ton)",
+  "description": "Feinkörniger, bindiger Boden. Liegt als Linse an Seeufern; hält steile Wände und lässt sich formen (Formen und Brennen erst ab Alpha 1.13).",
+  "model_material": "Trockener bis erdfeuchter Ton, Korngröße unter 0,002 mm; Lehm als sandiger Ton wird gleich behandelt.",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 1600.0,
+      "unit": "kg/m³",
+      "kind": "reference",
+      "source": "S1",
+      "note": "„Clay, dry“ 1.600 kg/m³."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 880.0,
+      "unit": "J/(kg·K)",
+      "kind": "reference",
+      "source": "S2",
+      "note": "„Clay, dry“ 880 J/(kg·K)."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 0.5,
+      "unit": "W/(m·K)",
+      "kind": "reference",
+      "source": "S3",
+      "note": "„Clay, dry to moist“ 0,15–1,8 W/(m·K); verwendet 0,5 (trockenes Ende des Bereichs)."
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable",
+      "note": "Schmelzen ist nicht modelliert."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 1000.0,
+      "unit": "K",
+      "kind": "game",
+      "note": "Spielgrenze; Brennen, Sintern und Zerfall sind nicht modelliert."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "soft",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 12.0,
+      "unit": "J/kg",
+      "kind": "game",
+      "note": "Spielparameter."
+    },
+    "max_fragments": {
+      "value": 3,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Spielparameter (Prompt 6).",
+    "hardness": {
+      "value": 1.0,
+      "kind": "game",
+      "note": "Relative Härte 0–10 (fester als Erde, mit Grabstock zu lösen)."
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "ground": {
+    "_note": "Boden-Kennwerte für Abbau, Schüttgut und Stabilität (Alpha 1.4). Wertebereiche der Quellen stehen in den Anmerkungen; verwendet wird ein Wert aus dem Bereich.",
+    "porosity": {
+      "value": 0.45,
+      "kind": "reference",
+      "source": "S4",
+      "note": "Ton 30–60 %; verwendet 45 %."
+    },
+    "bulking_factor": {
+      "value": 0.3,
+      "kind": "reference",
+      "source": "S5",
+      "note": "„Clay“ 20–40 %; verwendet 30 %."
+    },
+    "friction_angle_deg": {
+      "value": 20.0,
+      "unit": "°",
+      "kind": "reference",
+      "source": "S4",
+      "note": "Ton 20°."
+    },
+    "repose_angle_deg": {
+      "value": 60.0,
+      "unit": "°",
+      "kind": "game",
+      "note": "Spielwert: bindiger Boden steht dank seines Zusammenhalts steiler als sein Reibungswinkel."
+    },
+    "cohesion_kpa": {
+      "value": 15.0,
+      "unit": "kPa",
+      "kind": "reference",
+      "source": "S6",
+      "note": "Ton 10–20 kPa; verwendet 15 kPa."
+    },
+    "loose": false
+  },
+  "render": {
+    "color": "#A77B5B",
+    "liquid_color": "#A77B5B",
+    "kind": "game"
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Dirt and Mud – Densities (Engineering ToolBox)",
+      "url": "https://www.engineeringtoolbox.com/dirt-mud-densities-d_1727.html"
+    },
+    {
+      "id": "S2",
+      "title": "Specific Heat of Common Materials (Engineering ToolBox)",
+      "url": "https://www.engineeringtoolbox.com/specific-heat-capacity-d_391.html"
+    },
+    {
+      "id": "S3",
+      "title": "Thermal Conductivity of Common Materials (Engineering ToolBox)",
+      "url": "https://www.engineeringtoolbox.com/thermal-conductivity-d_429.html"
+    },
+    {
+      "id": "S4",
+      "title": "Useful Numbers for Geotechnical Engineers (TU Bergakademie Freiberg, Lehrstuhl Gebirgs- und Felsmechanik, Stand 16.08.2022)",
+      "url": "https://tu-freiberg.de/sites/default/files/2023-11/56%20Useful%20Numbers%20for%20Geotechnical%20Engineers%206.pdf"
+    },
+    {
+      "id": "S5",
+      "title": "Soil and Rock – Bulk Factors (Engineering ToolBox)",
+      "url": "https://www.engineeringtoolbox.com/soil-rock-bulking-factor-d_1557.html"
+    },
+    {
+      "id": "S6",
+      "title": "Some Useful Numbers (Pennsylvania State University, T. Zhu)",
+      "url": "https://sites.psu.edu/tzhu/files/2016/10/Some-Useful-Numbers-1g1rkuu.pdf"
+    }
+  ]
+}

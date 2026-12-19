@@ -26,8 +26,46 @@
     "decomposition_onset_k": {"value": null, "kind": "not_applicable"},
     "simulated": false
   },
+  "ground": {
+    "_note": "Boden-Kennwerte für Abbau, Schüttgut und Stabilität (Alpha 1.4). Wertebereiche der Quellen stehen in den Anmerkungen; verwendet wird ein Wert aus dem Bereich.",
+    "porosity": {
+      "value": 0.47,
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Annahme wie bei der Dichte dieser Datei (47 % Porenraum)."
+    },
+    "bulking_factor": {
+      "value": 0.25,
+      "kind": "reference",
+      "source": "S2",
+      "note": "„Earth“ und „Soil“ 20–30 %; verwendet 25 %."
+    },
+    "friction_angle_deg": {
+      "value": 30.0,
+      "unit": "°",
+      "kind": "reference",
+      "source": "S3",
+      "note": "Schluff 26–35°; verwendet 30° für gemischten Mineralboden."
+    },
+    "repose_angle_deg": {
+      "value": 45.0,
+      "unit": "°",
+      "kind": "game",
+      "note": "Spielwert: gewachsene Erde hält dank Zusammenhalt und Wurzeln steiler als ihr Reibungswinkel."
+    },
+    "cohesion_kpa": {
+      "value": 10.0,
+      "unit": "kPa",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Ungeprüfte Annahme für erdfeuchten, leicht bindigen Boden."
+    },
+    "loose": false
+  },
   "render": {"color": "#6D4C33", "liquid_color": "#6D4C33", "kind": "game"},
   "sources": [
-    {"id": "S1", "title": "METER Group: Thermal properties of soil materials (Tabelle 1, nach Campbell & Norman 1998)", "url": "https://publications.metergroup.com/Sales%20and%20Support/METER%20Environment/Website%20Articles/understanding-rho-changes-changing-density-temperature-composition-water-content-backfill.pdf"}
+    {"id": "S1", "title": "METER Group: Thermal properties of soil materials (Tabelle 1, nach Campbell & Norman 1998)", "url": "https://publications.metergroup.com/Sales%20and%20Support/METER%20Environment/Website%20Articles/understanding-rho-changes-changing-density-temperature-composition-water-content-backfill.pdf"},
+    {"id": "S2", "title": "Soil and Rock – Bulk Factors (Engineering ToolBox)", "url": "https://www.engineeringtoolbox.com/soil-rock-bulking-factor-d_1557.html"},
+    {"id": "S3", "title": "Useful Numbers for Geotechnical Engineers (TU Bergakademie Freiberg, Lehrstuhl Gebirgs- und Felsmechanik, Stand 16.08.2022)", "url": "https://tu-freiberg.de/sites/default/files/2023-11/56%20Useful%20Numbers%20for%20Geotechnical%20Engineers%206.pdf"}
   ]
 }
