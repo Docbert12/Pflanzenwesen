@@ -90,7 +90,7 @@ func setup(p_sim: Simulation, p_db: DefinitionDB, p_world: VoxelWorld, p_objects
 ## Zusätzliche Module (Tests, spätere Versionen) über `extra`; sie werden mit angemeldet und geordnet.
 func _register_modules(extra: Array = []) -> bool:
 	modules = ModuleRegistry.new()
-	for m in [CoreModule.new(), ZonesModule.new(), TimeModule.new(), ActorsModule.new(), ActionsModule.new(), ToolUseModule.new(), LifeModule.new(),
+	for m in [CoreModule.new(), ZonesModule.new(), TimeModule.new(), ClimateModule.new(), ActorsModule.new(), ActionsModule.new(), ToolUseModule.new(), LifeModule.new(),
 			PerceptionModule.new(), TechPerceptionModule.new(), SettlementModule.new(), DecisionModule.new(), SocialModule.new(),
 			GodModule.new(), TechnologyModule.new(), WorkModule.new(), CommunicationModule.new(), FoodModule.new(),
 			ExplorationModule.new(), WaterModule.new()] + extra:
@@ -126,6 +126,9 @@ func build_world(world_seed: int, map_id: String = "", template: MapTemplate = n
 		terr.append_array(t.check_cfg(mcfg))
 	if terr.is_empty():
 		terr.append_array(ctx.day_night.check_profile(t.climate_profile, DayNightSystem.template_overrides(t.climate, t.latitude_deg)))   # Alpha 1.3 (E1)
+	if terr.is_empty():
+		var ct = t.climate.get("temperature", {})
+		terr.append_array(ClimateModel.check(ct) if typeof(ct) == TYPE_DICTIONARY else ["Kartenvorlage '%s': climate.temperature muss ein Objekt sein." % t.id])
 	if not terr.is_empty():
 		errors.append_array(terr)
 		return false

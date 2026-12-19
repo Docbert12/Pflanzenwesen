@@ -96,5 +96,30 @@ Gemessen im Spiel (50 Wesen, 180 s ab Spielbeginn 07:12): Winter 30 % der Lichte
 - Die Namen sind **Spielerwissen**. Die Wesen kennen keine Namen und kein Kalenderwissen; was sie vom Himmel wahrnehmen, kommt mit AP8.
 - Anzeige: Die Kopfzeile nennt im Jahreslauf die Mondphase und nachts das höchste Sternbild („Vollmond · am Himmel: Die Ranke“). Gezeichnet werden Mond und Sterne noch nicht (AP11).
 
-## 6. Noch nicht gebaut
-Temperatur, Wetter, Wasserkreislauf, Wirkung von Kälte und Hitze auf Wesen, Wahrnehmung von Himmel und Wetter, Gezeiten, Zeitraffer, sichtbarer Himmel (Mond, Sterne, Wolken, Regen). Reihenfolge: Plan Abschnitt 4 (AP4–AP12).
+## 6. Temperatur
+`scripts/world/climate_model.gd` (`ClimateModel`, Formeln) und Modul **`world.climate`** (`scripts/modules/climate_module.gd`, `ClimateModule`), erreichbar als `ctx.climate`: `air_c(pos)`, `ground_c(pos)`, `water_c()`, `base_air_c()`, `water_near(pos)`. Das Modul läuft direkt nach `time.sky`, vor den Akteuren.
+
+Die Temperatur ist eine **geschlossene Formel aus Zeit und Ort** – kein Zustand, kein Zufall. Dieselbe Zeit und derselbe Ort ergeben immer dieselbe Temperatur, auch nach dem Laden und fern der Kamera. Alle Zahlen stehen in `climate.json` → `temperature` (je Vorlage überschreibbar, im Spielstand im Abschnitt `world.climate`).
+
+```
+Jahresmittel     = 28 °C − 0,36 K · |Breite|                                   (50°: 10 °C)
+Jahresgang       = Jahresamplitude · sin(2π · (Jahresanteil − 0,06))           (auf der Südhalbkugel umgekehrt)
+Jahresamplitude  = 10 K · sin|Breite| / sin 50° · Achsneigung / 23,44°
+Tagesgang        = 5 K · (0,4 + 0,6 · Mittagslicht) · (1 − 0,6 · Bewölkung) · cos(2π · (Tageszeit − 0,5 − 0,125))
+Höhe             − 0,03 K je Meter über dem Wasserspiegel
+Gewässernähe     zieht die Luft um 0,4 · Nähe (0…1) zur Wassertemperatur
+Wasser           = Jahresmittel + ½ Jahresamplitude, 0,08 Jahr später, ohne Tagesgang
+Boden            = Jahresmittel + 0,8 · Jahresgang (0,03 Jahr später) + 0,3 · Tagesgang (0,1 Tag später)
+```
+
+**Zahlen für 50° Breite** (Prüfung `TestClimate._t10_temperature`): Jahresmittel 10,0 °C; Tagesmittel 0,0 … 20,0 °C; wärmster Tag kurz nach dem Sommeranfang, kältester kurz nach dem Winteranfang; wärmste Stunde 15 Uhr, kälteste 3 Uhr; halbe Tagesschwankung 5,0 K im Sommer, 3,3 K im Winter; Frost in Winternächten (−3,5 °C), Sommernachmittag 25 °C; Wasser 5 … 15 °C.
+
+**Spielwerte, kein Wettermodell:**
+- Die Abkühlung mit der Höhe ist mit 0,03 K/m rund fünfmal stärker als in der Natur (0,0065 K/m), damit Hügel einer 48 m hohen Karte spürbar sind.
+- **Gewässernähe** kommt aus der **Ausgangslage der Karte** beim Weltaufbau (Raster 4 m, Umkreis 8 m, linear abfallend), für neues Spiel und Laden gleich. Trocknet später ein Bach aus oder entsteht ein neuer See, ändert sich die Gewässernähe nicht (Grenze; bei Bedarf mit dem Wasserkreislauf oder dem Abbau in 1.4 nachziehen).
+- Bewölkung dämpft den Tagesgang; gesetzt wird sie erst vom Wetter (AP5).
+
+Im Profil `gleichmaessig` ist das Modul nicht aktiv und liefert überall 20 °C (die feste Umgebungstemperatur bis Alpha 1.2). Die Kopfzeile zeigt im Jahreslauf die Lufttemperatur. **Eine Wirkung auf die Wesen hat die Temperatur noch nicht** (AP7).
+
+## 7. Noch nicht gebaut
+ Wetter, Wasserkreislauf, Wirkung von Kälte und Hitze auf Wesen, Wahrnehmung von Himmel und Wetter, Gezeiten, Zeitraffer, sichtbarer Himmel (Mond, Sterne, Wolken, Regen). Reihenfolge: Plan Abschnitt 4 (AP5–AP12).

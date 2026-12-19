@@ -32,5 +32,26 @@
     "moon_light_max": 0.12,
     "star_background_count": 320,
     "_note": "Sonnenstand (nur Profile mit Jahreszeiten): Deklination = axial_tilt_deg × sin(2π × Jahresanteil); die Breite kommt aus der Kartenvorlage (latitude_deg). Licht = sin(Sonnenhöhe) / sin(full_light_elevation_deg), begrenzt auf 0…1 – ab dieser Sonnenhöhe ist das Licht gesättigt. Mit 40° ist die Tagundnachtgleiche auf 50° Breite genau der Tag bis Alpha 1.2 (12 Stunden hell, Mittag 1,0). Eine Vorlage darf beide Werte unter climate.sky überschreiben. Mond: Umlauf moon_period_days Spieltage von Neumond zu Neumond (Vorgabe 8 = vier Umläufe je Jahr, jede Jahreszeit beginnt mit Neumond); moon_light_max = Licht des Vollmonds im Zenit relativ zum vollen Sonnenlicht. Sterne: fester Sternenhimmel je Welt aus dem Weltstartwert – 12 Sternbilder entlang der Sonnenbahn, eines am Himmelspol, dazu star_background_count Hintergrundsterne."
+  },
+  "temperature": {
+    "mean_equator_c": 28.0,
+    "mean_gradient_c_per_deg": 0.36,
+    "year_amplitude_c_at_50": 10.0,
+    "year_lag": 0.06,
+    "day_amplitude_c": 5.0,
+    "day_lag": 0.125,
+    "day_min_factor": 0.4,
+    "cloud_damping": 0.6,
+    "lapse_c_per_m": 0.03,
+    "water_radius_m": 8.0,
+    "water_damping": 0.4,
+    "water_year_factor": 0.5,
+    "water_year_lag": 0.08,
+    "ground_year_factor": 0.8,
+    "ground_year_lag": 0.03,
+    "ground_day_factor": 0.3,
+    "ground_day_lag": 0.1,
+    "legacy_c": 20.0,
+    "_note": "Temperatur (nur Profile mit Jahreszeiten), Formeln in scripts/world/climate_model.gd und docs/climate.md. Jahresmittel = mean_equator_c − mean_gradient_c_per_deg × |Breite| (50°: 10 °C). Halbe Jahresschwankung auf 50° Breite year_amplitude_c_at_50 (Sommermittel 20 °C, Wintermittel 0 °C), wärmste Zeit year_lag (Anteil des Jahres) nach dem Sommeranfang. Halbe Tagesschwankung day_amplitude_c bei vollem Mittagslicht und klarem Himmel, wärmste Stunde day_lag (Anteil des Tages) nach Mittag. lapse_c_per_m: kühler je Meter über dem Wasserspiegel (Spielwert; in der Natur 0,0065). Gewässer im Umkreis water_radius_m ziehen die Luft um water_damping zur Wassertemperatur. legacy_c: feste Temperatur der Profile ohne Jahreszeiten. Eine Vorlage darf Werte unter climate.temperature überschreiben."
   }
 }

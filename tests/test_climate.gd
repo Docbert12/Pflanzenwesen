@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars]:
+	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Klima-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -697,3 +697,174 @@ func _t09_stars() -> void:
 		and h.ctx.day_night.stars.constellations.size() == 13 and h.ctx.day_night.moon_phase(h.ctx.now()) == g.ctx.day_night.moon_phase(g.ctx.now()),
 		"%s / %s / geladen %s" % [g.ctx.day_night.stars.fingerprint(), g2.ctx.day_night.stars.fingerprint(), h.ctx.day_night.stars.fingerprint() if rh["ok"] else str(rh.get("message", ""))])
 	_remove_with_backups(path)
+
+
+# ── AP4 / A5, M7a: Temperatur ─────────────────────
+
+func _climate_model() -> ClimateModel:
+	var m := ClimateModel.new()
+	m.setup(db.config("climate").get("temperature", {}))
+	return m
+
+
+func _t10_temperature() -> void:
+	var m := _climate_model()
+	var sk := _sky(50.0)
+	# Tagesmittel über das Jahr (32 Tage): Jahresmittel, wärmster und kältester Tag
+	var means: Array = []
+	var sum := 0.0
+	for d in 32:
+		var dm := m.day_mean_c(sk, (float(d) + 0.5) / 32.0)
+		means.append(dm)
+		sum += dm
+	var warm := means.find(means.max())
+	var cold := means.find(means.min())
+	_check("A5 Jahresgang auf 50° Breite: Jahresmittel 10 °C, Sommermittel um 20 °C, Wintermittel um 0 °C; wärmster Tag kurz nach dem Sommeranfang (Tag 9–11), kältester kurz nach dem Winteranfang (Tag 25–27)",
+		absf(sum / 32.0 - 10.0) < 0.05 and absf(float(means.max()) - 20.0) < 0.3 and absf(float(means.min())) < 0.3 and warm >= 9 and warm <= 11 and cold >= 25 and cold <= 27,
+		"Mittel %.2f °C, wärmster Tag %d (%.1f °C), kältester Tag %d (%.1f °C)" % [sum / 32.0, warm + 1, means.max(), cold + 1, means.min()])
+	# Tagesgang: wärmste Stunde am Nachmittag, kälteste vor Sonnenaufgang; im Sommer größere Schwankung als im Winter
+	var best_tod := 0.0
+	var worst_tod := 0.0
+	var hi := -999.0
+	var lo := 999.0
+	for i in 96:
+		var tod := float(i) / 96.0
+		var v := m.air_base_c(sk, 0.3, tod)
+		if v > hi:
+			hi = v
+			best_tod = tod
+		if v < lo:
+			lo = v
+			worst_tod = tod
+	var swing_su := m.day_swing_c(sk, 0.25)
+	var swing_wi := m.day_swing_c(sk, 0.75)
+	_check("A5 Tagesgang: wärmste Stunde 15 Uhr, kälteste 3 Uhr; halbe Tagesschwankung im Sommer 5,0 K, im Winter kleiner (3,3 K); unter geschlossener Wolkendecke 40 % davon",
+		absf(best_tod - 0.625) < 0.011 and absf(worst_tod - 0.125) < 0.011 and absf(swing_su - 5.0) < 1e-9 and swing_wi < swing_su and absf(swing_wi - 3.33) < 0.05
+		and absf(m.day_swing_c(sk, 0.25, 1.0) - 2.0) < 1e-9, "Sommer ±%.2f K, Winter ±%.2f K; %.1f … %.1f °C" % [swing_su, swing_wi, lo, hi])
+	var frost := m.air_base_c(sk, 0.81, 0.125) < 0.0 and m.air_base_c(sk, 0.31, 0.625) > 22.0 and m.air_base_c(sk, 0.31, 0.625) < 30.0
+	_check("A5 Plausible Grenzen auf 50° Breite: Frost in Winternächten, Sommernachmittag 22–30 °C; über ein ganzes Jahr ändert sie sich von Sekunde zu Sekunde nie um mehr als 0,1 K (kein Sprung an Tages- oder Jahresgrenzen)",
+		frost and _max_step(m, sk) < 0.1, "Winternacht %.1f °C, Sommernachmittag %.1f °C, größter Schritt %.3f K" % [m.air_base_c(sk, 0.81, 0.125), m.air_base_c(sk, 0.31, 0.625), _max_step(m, sk)])
+	# Breite
+	var eq := _sky(0.0)
+	var so := _sky(-50.0)
+	var po := _sky(70.0)
+	_check("M7a Breite: Äquator 28 °C ohne Jahresgang; 70° kälter als 50° mit größerem Jahresgang; auf −50° ist es warm, wenn es auf +50° kalt ist",
+		absf(m.day_mean_c(eq, 0.3) - 28.0) < 1e-9 and absf(m.day_mean_c(eq, 0.8) - 28.0) < 1e-9 and m.mean_c(po) < m.mean_c(sk) and m.year_amplitude_c(po) > m.year_amplitude_c(sk)
+		and absf(m.day_mean_c(so, 0.31) - m.day_mean_c(sk, 0.81)) < 1e-9 and m.day_mean_c(so, 0.81) > 19.0,
+		"70°: Mittel %.1f °C ± %.1f K" % [m.mean_c(po), m.year_amplitude_c(po)])
+	# Höhe und Gewässer
+	var base := m.air_base_c(sk, 0.31, 0.625)
+	var wat := m.water_c(sk, 0.31)
+	var night := m.air_base_c(sk, 0.81, 0.125)
+	var wat_w := m.water_c(sk, 0.81)
+	var wmax := -999.0
+	var wmin := 999.0
+	var wmax_day := 0
+	for d in 32:
+		var wv := m.water_c(sk, (float(d) + 0.5) / 32.0)
+		if wv > wmax:
+			wmax = wv
+			wmax_day = d
+		wmin = minf(wmin, wv)
+	_check("M7a Höhe: 20 m über dem Wasserspiegel 0,6 K kühler. Gewässer: Wasser schwankt halb so stark wie die Luft (5…15 °C) und ist später am wärmsten; am Ufer ist der Sommernachmittag kühler und die Winternacht milder",
+		absf(m.local_c(base, wat, 20.0, 0.0) - (base - 0.6)) < 1e-9 and absf(wmax - 15.0) < 0.2 and absf(wmin - 5.0) < 0.2 and wmax_day > warm
+		and m.local_c(base, wat, 0.0, 1.0) < base - 2.0 and m.local_c(night, wat_w, 0.0, 1.0) > night + 2.0 and m.local_c(base, wat, 0.0, 0.0) == base,
+		"Sommer: fern %.1f °C, am Ufer %.1f °C; Winternacht: fern %.1f °C, am Ufer %.1f °C; Wasser %.1f…%.1f °C" % [base, m.local_c(base, wat, 0.0, 1.0), night, m.local_c(night, wat_w, 0.0, 1.0), wmin, wmax])
+	# Boden: gedämpft und verspätet
+	var g_hi := -999.0
+	var g_lo := 999.0
+	var g_best := 0.0
+	for i in 96:
+		var tod := float(i) / 96.0
+		var gv := m.ground_base_c(sk, 0.3, tod)
+		if gv > g_hi:
+			g_hi = gv
+			g_best = tod
+		g_lo = minf(g_lo, gv)
+	_check("M7a Bodentemperatur: Tagesschwankung 30 % der Luft, wärmste Stunde später als die der Luft; im Hochwinter wärmer, im Hochsommer kühler als das Tagesmittel der Luft",
+		absf((g_hi - g_lo) - 0.3 * (hi - lo)) < 0.05 and g_best > best_tod + 0.05 and m.ground_base_c(sk, 0.81, 0.5) > m.day_mean_c(sk, 0.81) and m.ground_base_c(sk, 0.31, 0.2) < m.day_mean_c(sk, 0.31),
+		"Luft %.1f…%.1f °C (wärmste Stunde %.3f), Boden %.1f…%.1f °C (%.3f)" % [lo, hi, best_tod, g_lo, g_hi, g_best])
+	var e := ClimateModel.check({"gibt_es_nicht": 1.0}) + ClimateModel.check({"day_amplitude_c": -1.0}) + ClimateModel.check({"water_damping": 1.5}) + ClimateModel.check({"lapse_c_per_m": "viel"})
+	_check("M7a Ungültige Temperaturwerte (unbekannter Name, negative Schwankung, Dämpfung 1,5, Text statt Zahl) werden abgewiesen", e.size() == 4, str(e))
+	notes.append("AP4 Temperatur auf 50° Breite: Jahresmittel %.1f °C, Tagesmittel %.1f … %.1f °C, Wasser %.1f … %.1f °C" % [sum / 32.0, means.min(), means.max(), wmin, wmax])
+
+
+## Größter Sprung der Lufttemperatur von einer Sekunde zur nächsten über ein Jahr (32 Tage zu 600 s).
+func _max_step(m: ClimateModel, sk: SkyModel) -> float:
+	var worst := 0.0
+	var prev := m.air_base_c(sk, 0.0, 0.0)
+	for i in range(1, 19201):
+		var days := float(i) / 600.0
+		var v := m.air_base_c(sk, fposmod(days / 32.0, 1.0), fposmod(days, 1.0))
+		worst = maxf(worst, absf(v - prev))
+		prev = v
+	return worst
+
+
+func _t11_temperature_in_game() -> void:
+	var seed_v := int(db.config("world").get("seed", 12345))
+	var li := _env()
+	var rl := li.new_game(seed_v)
+	var su := _env()
+	var rs := su.new_game(seed_v, "", _season_template("pruef_sommer_t", 9))
+	if not (rl.get("ok", false) and rs.get("ok", false)):
+		_check("M7a Temperatur im Spiel", false, str(rl) + str(rs))
+		return
+	var cl: ClimateModule = li.modules.get_module("world.climate")
+	var cs: ClimateModule = su.modules.get_module("world.climate")
+	var tree: Vector3 = su.tree_node.position
+	_check("E1 „Lichtung“ (gleichmaessig): Klima nicht aktiv, überall 20 °C wie bisher", cl != null and li.ctx.climate == cl and not cl.enabled and cl.air_c(tree) == 20.0 and cl.ground_c(tree) == 20.0 and cl.water_c() == 20.0)
+	_run(su, 1.0)
+	# nassester und trockenster Ort der Karte nach der Gewässernähe
+	var near_best := 0.0
+	var p_wet := tree
+	var p_dry := tree
+	var near_min := 2.0
+	var size := su.ctx.terrain.size_m()
+	var x := 2.0
+	while x < size.x:
+		var z := 2.0
+		while z < size.z:
+			var pp := Vector3(x, tree.y, z)
+			var nv := cs.water_near(pp)
+			if nv > near_best:
+				near_best = nv
+				p_wet = pp
+			if nv < near_min:
+				near_min = nv
+				p_dry = pp
+			z += 2.0
+		x += 2.0
+	var t_wet := cs.air_c(p_wet)
+	var t_dry := cs.air_c(p_dry)
+	var high := cs.air_c(p_dry + Vector3(0.0, 10.0, 0.0))
+	_check("M7a Temperatur im Spiel (Lichtung im Jahreslauf, Sommer, 07:12): Klima aktiv; am See (Nähe 1) andere Lufttemperatur als fern vom Wasser (Nähe 0), zur Wassertemperatur hin; 10 m höher 0,3 K kühler; Boden und Wasser plausibel",
+		cs.enabled and near_best > 0.99 and near_min < 0.01 and absf(t_wet - cs.water_c()) < absf(t_dry - cs.water_c()) and absf(t_dry - cs.base_air_c() + 0.03 * (p_dry.y - float(su.ctx.terrain.water_level_cells()) * su.ctx.terrain.cell_size())) < 1e-6
+		and absf(high - (t_dry - 0.3)) < 1e-6 and cs.water_c() > 8.0 and cs.water_c() < 16.0 and cs.ground_c(p_dry) > 5.0 and cs.ground_c(p_dry) < 30.0 and su.audit().is_empty(),
+		"Luft fern %.2f °C, am See %.2f °C, Wasser %.2f °C, Boden %.2f °C" % [t_dry, t_wet, cs.water_c(), cs.ground_c(p_dry)])
+	# Spielstand: Werte des Modells im Abschnitt; nach dem Laden dieselbe Temperatur am selben Ort (auch die Gewässernähe)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_klima_temperatur.json"
+	_remove_with_backups(path)
+	var g := _env()
+	var rg := g.new_game(seed_v, "lichtung_jahreslauf")
+	_run(g, 2.0)
+	var gc: ClimateModule = g.modules.get_module("world.climate")
+	var sv := SaveManager.save(g, path)
+	var text := FileAccess.get_file_as_string(path)
+	var doc: Dictionary = JSON.parse_string(text.substr(text.find("\n") + 1))
+	var sec: Dictionary = doc.get("modules", {}).get("world.climate", {})
+	var h := _env()
+	var rh := SaveManager.load_into(h, path)
+	var hc: ClimateModule = h.modules.get_module("world.climate")
+	_check("A7 Spielstand: Abschnitt „world.climate“ trägt die Werte des Temperaturmodells; nach dem Laden dieselbe Luft-, Boden- und Wassertemperatur und dieselbe Gewässernähe",
+		rg.get("ok", false) and sv["ok"] and rh["ok"] and float(sec.get("temperature", {}).get("year_amplitude_c_at_50", 0.0)) == 10.0 and hc.enabled
+		and hc.air_c(p_wet) == gc.air_c(p_wet) and hc.air_c(p_dry) == gc.air_c(p_dry) and hc.ground_c(p_dry) == gc.ground_c(p_dry) and hc.water_c() == gc.water_c() and hc.water_near(p_wet) == gc.water_near(p_wet),
+		"%.3f °C / %.3f °C" % [gc.air_c(p_wet), hc.air_c(p_wet) if rh["ok"] else -999.0])
+	_remove_with_backups(path)
+	var bad := _season_template("pruef_temp_falsch", 0)
+	bad.raw["climate"]["temperature"] = {"day_amplitude_c": -3.0}
+	bad._read()
+	var b := _env()
+	var rb := b.new_game(seed_v, "", bad)
+	_check("M7a Vorlage mit ungültigem Temperaturwert: neues Spiel wird abgewiesen", not rb.get("ok", false) and str(rb.get("message", "")).contains("Temperatur"), str(rb.get("message", "")).substr(0, 160))
