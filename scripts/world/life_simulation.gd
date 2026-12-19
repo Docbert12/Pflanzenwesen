@@ -349,6 +349,25 @@ func dispose() -> void:
 
 # ── Takt ──────────────────────────────────────────
 
+## Zeitraffer (Alpha 1.3, AP10): rechnet bis zu `count` unveränderte Simulationsschritte von je `dt` nacheinander.
+## Jeder Schritt ist derselbe feste Schritt wie bei 1× – der Zeitraffer vergrößert nie den Zeitschritt, deshalb
+## bleiben alle Bilanzen und der ganze Ablauf genau wie ohne Zeitraffer (Prompt 13 §9). Ist das Rechenbudget
+## (Millisekunden, < 0 = ohne Grenze) aufgebraucht, hört die Schleife auf: das Spiel wird dann langsamer als
+## gewünscht, nie ungenauer. Rückgabe: Anzahl der gerechneten Schritte (mindestens 1, in der Pause 0).
+func step_many(dt: float, count: int, budget_ms: float = -1.0) -> int:
+	if not game_ready or sim.clock.paused:
+		step(dt)
+		return 0
+	var t0 := Time.get_ticks_usec()
+	var n := 0
+	for i in maxi(1, count):
+		step(dt)
+		n += 1
+		if budget_ms >= 0.0 and float(Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms:
+			break
+	return n
+
+
 func step(dt: float) -> void:
 	if not game_ready:
 		return

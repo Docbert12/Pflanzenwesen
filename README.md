@@ -94,6 +94,7 @@ Noch **nicht** enthalten: freie Sprache (nur strukturierte Mitteilungen), strate
 | Linksklick auf einen Gegenstand | Gegenstand auswählen (Versuchsansicht) |
 | **F** | Kamera zum ausgewählten Wesen |
 | **Leertaste** | Pause / Weiter (Kamera und Oberfläche bleiben bedienbar) |
+| **T** / „Zeitraffer“ | Zeitraffer 1× → 2× → 5× → 10× (gleiche Rechenschritte, nur mehr je Bild; `docs/climate.md` Abschnitt 12) |
 | **F5** / „Speichern“ | Spielstand speichern (vorheriger bleibt als `.bak`) |
 | **F9** / „Laden“ | gespeicherten Stand laden |
 | „Entwicklermodus“ | rot markiertes Testfeld: Unterarm entfernen, Holz-/Kupferprothese, Bein verletzen, Blatt entfernen, Wesen töten, Verhalten anhalten, TESTOPTION Nahrung nachfüllen, **KI: Plan/Gespräch für das ausgewählte Wesen anfragen (Test)** |

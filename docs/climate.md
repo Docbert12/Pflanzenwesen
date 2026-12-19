@@ -225,5 +225,15 @@ Aus der **Folge** dieser Wahrnehmungen entstehen **Vermutungen** im vorhandenen 
 - Zustand je Wesen (letzte Wahrnehmung, Zähler) im optionalen Abschnitt `mind.sky`.
 - **Grenzen:** Die Wahrnehmung ändert noch **keine Entscheidung** – kein Wesen sucht wegen Regen oder Kälte Schutz (Bedarfe kommen mit Kleidung 1.9, Feuer 1.10, Bauten 1.12). Sterne nehmen die Wesen nicht wahr. Wetter ist überall auf der Karte gleich, deshalb sehen alle dasselbe; nur die Kälte hängt vom Ort ab. Die Anzeige der Wahrnehmung im Wesen-Fenster fehlt.
 
-## 12. Noch nicht gebaut
- Wasserhaushalt der Wesen, Eis auf Gewässern, Gezeiten mit Küstenkarte (AP9), Zeitraffer (AP10), Abnahme und Lieferung (AP12). Reihenfolge: Plan Abschnitt 4.
+## 12. Zeitraffer
+Taste **T** oder Schaltfläche „Zeitraffer 1× (T)“ in der Kopfzeile schaltet 1× → 2× → 5× → 10× → 1×.
+
+- **Wie:** Der Zeitraffer rechnet je Bild mehrere **unveränderte** Simulationsschritte (`LifeSimulation.step_many`, je 1/60 s) hintereinander. Der Zeitschritt wird nie größer. Deshalb ist der Ablauf mit Zeitraffer **genau derselbe** wie ohne – jede Bilanz (Energie, Stoffe, Wasser), jedes Modul, jede Zufallsfolge. Eine Freigabe einzelner Module ist nicht nötig, weil kein Modul anders rechnet als bei 1×.
+- **Geprüft** (`TestClimate._t18_time_lapse`): 60 s Simulationszeit mit 10× und mit 5× ergeben denselben Zustand wie 3.600 einzelne Schritte (Wesen, Nahrung, Bilanzen, Wetter, Wasserkreislauf, Wassermenge, Wahrnehmung); danach meldet die Konsistenzprüfung **jedes Moduls** keinen Befund; gleiche Prüfung auf der „Lichtung“ (`gleichmaessig`).
+- **Kommt der Rechner nicht mit**, rechnet das Spiel weniger Schritte je Bild (Rechenbudget 40 ms je Bild): es läuft langsamer als gewünscht, nie ungenauer.
+- **Anzeige getrennt** (Prompt 13 §9): Kopfzeile zeigt die simulierte Zeit (Datum, Uhr) und „10× (erreicht 9,8×)“ – gewünschtes und gemessenes Tempo (simulierte Sekunden je echter Sekunde). Der Hinweis an der Schaltfläche nennt zusätzlich die reale Laufzeit der Sitzung (`LivingWorld.time_text`).
+- **Kopfzeile zweizeilig:** Die Zeitangabe steht seit AP10 in einer eigenen Zeile unter den Schaltflächen; neben ihnen war sie bei 1600 px Breite abgeschnitten. Die Fenster darunter beginnen 22 px tiefer (`LivingWorld.PANEL_TOP`).
+- **Grenzen:** Ein ganzes Jahr (32 Spieltage = 5 h 20 min bei 1×) dauert bei 10× immer noch 32 min. Höhere Stufen gibt es nicht. Die Darstellung (Wolken, Partikel) läuft in Echtzeit weiter.
+
+## 13. Noch nicht gebaut
+ Wasserhaushalt der Wesen, Eis auf Gewässern, Gezeiten mit Küstenkarte (AP9), Abnahme und Lieferung (AP12). Reihenfolge: Plan Abschnitt 4.

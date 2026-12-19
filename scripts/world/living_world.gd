@@ -33,6 +33,16 @@ var save_path: String = SaveManager.path_for()   # Tests verwenden einen eigenen
 var loaded_time_s: float = -1.0      # Simulationszeit direkt nach Start/Laden (Prüfung: keine Offline-Zeit)
 
 var _sun: DirectionalLight3D
+## Alpha 1.3 (AP10): Zeitraffer – so viele unveränderte Simulationsschritte je Bild (Taste T: 1× → 2× → 5× → 10×).
+const PANEL_TOP := 78                    # Oberkante der Fenster unter der zweizeiligen Kopfzeile
+const TIME_LAPSE_STEPS := [1, 2, 5, 10]
+const TIME_LAPSE_BUDGET_MS := 40.0
+var time_lapse: int = 1
+var _lapse_btn: Button
+var time_lapse_reached: float = 1.0      # tatsächlich erreichtes Tempo: simulierte Sekunden je echter Sekunde (gemessen)
+var real_run_s: float = 0.0              # echte Laufzeit dieser Sitzung ohne Pausen (nur Anzeige)
+var _speed_sim_prev: float = 0.0
+var _speed_real_acc: float = 0.0
 var _sky: SkyView                 # Alpha 1.3 (AP11): sichtbarer Himmel (nur Welten mit Jahreszeiten)
 var _env: Environment
 var _marker: MeshInstance3D
@@ -218,12 +228,50 @@ func _physics_process(delta: float) -> void:
 		if life.ctx.ai != null:
 			life.ctx.ai.update(true)     # Pause: Netzwerk weiter abfragen, aber nichts senden oder anwenden
 		return
-	life.step(delta)
+	if time_lapse <= 1:
+		life.step(delta)
+	else:
+		life.step_many(delta, time_lapse, TIME_LAPSE_BUDGET_MS)
+
+
+## Reale Laufzeit und tatsächlich erreichtes Tempo messen (je Sekunde echter Zeit; reine Anzeige, wirkt nicht auf die Simulation).
+func _measure_speed(delta: float) -> void:
+	if get_tree().paused:
+		_speed_sim_prev = life.ctx.now()
+		_speed_real_acc = 0.0
+		return
+	if real_run_s == 0.0:
+		_speed_sim_prev = life.ctx.now()      # erster Aufruf (auch nach dem Laden eines Spielstands)
+	real_run_s += delta
+	_speed_real_acc += delta
+	if _speed_real_acc >= 1.0:
+		time_lapse_reached = (life.ctx.now() - _speed_sim_prev) / _speed_real_acc
+		_speed_sim_prev = life.ctx.now()
+		_speed_real_acc = 0.0
+
+
+## Zeitangaben getrennt (Prompt 13 §9): simulierte Zeit, reale Laufzeit dieser Sitzung, gewünschtes und erreichtes Tempo.
+func time_text() -> String:
+	var t := life.ctx.now()
+	var sim_days := t / life.ctx.day_night.day_length_s
+	return "Simulierte Zeit: %s, %s (%s Spieltage seit Beginn)\nReale Laufzeit in dieser Sitzung: %d min %02d s\nTempo: gewünscht %d×, erreicht %s×" % [
+		life.ctx.day_night.date_text(t), life.ctx.day_night.clock_text(t), ("%.2f" % sim_days).replace(".", ","),
+		int(real_run_s) / 60, int(real_run_s) % 60, time_lapse, ("%.1f" % time_lapse_reached).replace(".", ",")]
+
+
+## Zeitraffer weiterschalten (1× → 2× → 5× → 10× → 1×).
+func cycle_time_lapse() -> void:
+	var i := TIME_LAPSE_STEPS.find(time_lapse)
+	time_lapse = TIME_LAPSE_STEPS[(i + 1) % TIME_LAPSE_STEPS.size()]
+	if _lapse_btn != null:
+		_lapse_btn.text = "Zeitraffer %d× (T)" % time_lapse
+	_msg.text = "Zeitraffer aus (1×)." if time_lapse == 1 else "Zeitraffer %d× – gleiche Schritte, nur mehr je Bild (Taste T)." % time_lapse
 
 
 func _process(delta: float) -> void:
 	if not start_ok:
 		return
+	_measure_speed(delta)
 	_sync_views(0.0 if get_tree().paused else delta)
 	_update_light()
 	_ui_accum += delta
@@ -805,6 +853,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	match k.keycode:
 		KEY_SPACE:
 			toggle_pause()
+		KEY_T:
+			cycle_time_lapse()
 		KEY_F5:
 			do_save()
 		KEY_F9:
@@ -923,10 +973,15 @@ func _build_ui() -> void:
 	var top := Nav.panel(root)
 	top.offset_left = 10
 	top.offset_top = 8
+	# Zwei Zeilen: Schaltflächen, darunter Datum/Uhr/Tempo – die Zeitangabe passte neben den Schaltflächen nicht mehr auf 1600 px
+	var top_rows := VBoxContainer.new()
+	top_rows.add_theme_constant_override("separation", 2)
+	top.add_child(top_rows)
 	var hb := HBoxContainer.new()
-	top.add_child(hb)
+	top_rows.add_child(hb)
 	Nav.back_button(hb, self).text = "◀ Menü"
 	_pause_btn = Nav.button(hb, "⏸ Pause (Leertaste)", toggle_pause)
+	_lapse_btn = Nav.button(hb, "Zeitraffer 1× (T)", cycle_time_lapse)
 	Nav.button(hb, "Speichern (F5)", do_save)
 	Nav.button(hb, "Laden (F9)", do_load)
 	_dev_btn = Nav.button(hb, "Entwicklermodus", func():
@@ -939,11 +994,11 @@ func _build_ui() -> void:
 	Nav.button(hb, "Versuche (E)", func(): _exp.visible = not _exp.visible; _refresh_ui())
 	Nav.button(hb, "Wissen (W)", func(): _know.visible = not _know.visible; _refresh_ui())
 	Nav.button(hb, "Karte (M)", toggle_map)
-	_top_label = Nav.label(hb, "", 14, false)
+	_top_label = Nav.label(top_rows, "", 14, false)
 	# Population links
 	_population = PopulationPanel.new()
 	root.add_child(_population)
-	_population.position = Vector2(10, 56)
+	_population.position = Vector2(10, PANEL_TOP)
 	_population.creature_selected.connect(select)
 	# Inspektor rechts
 	_inspector = CreatureInspector.new()
@@ -951,7 +1006,7 @@ func _build_ui() -> void:
 	_inspector.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_inspector.offset_left = -410
 	_inspector.offset_right = -10
-	_inspector.offset_top = 56
+	_inspector.offset_top = PANEL_TOP
 	_inspector.offset_bottom = 640
 	_inspector.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	# Ereignisse unten
@@ -993,7 +1048,7 @@ func _build_ui() -> void:
 	_dev_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_dev_panel.offset_left = -820
 	_dev_panel.offset_right = -420
-	_dev_panel.offset_top = 56
+	_dev_panel.offset_top = PANEL_TOP
 	_dev_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_dev_panel.visible = false
 	var dv := VBoxContainer.new()
@@ -1038,13 +1093,13 @@ func _build_ui() -> void:
 	_god = GodMenu.new()
 	_god.life = life
 	root.add_child(_god)
-	_god.position = Vector2(330, 56)
+	_god.position = Vector2(330, PANEL_TOP)
 	_god.visible = false
 	# KI-Panel und Gesprächsansicht (Prompt 5)
 	_ai_panel = AIStatusPanel.new()
 	_ai_panel.service = _ai_service()
 	root.add_child(_ai_panel)
-	_ai_panel.position = Vector2(330, 56)
+	_ai_panel.position = Vector2(330, PANEL_TOP)
 	_ai_panel.visible = false
 	_conv = ConversationViewer.new()
 	root.add_child(_conv)
@@ -1057,11 +1112,11 @@ func _build_ui() -> void:
 	# Versuche/Gegenstand und Wissen (Prompt 6)
 	_exp = ExperimentInspector.new()
 	root.add_child(_exp)
-	_exp.position = Vector2(330, 56)
+	_exp.position = Vector2(330, PANEL_TOP)
 	_exp.visible = false
 	_know = KnowledgeViewer.new()
 	root.add_child(_know)
-	_know.position = Vector2(650, 510)   # unten Mitte: neben der Ereignisliste (bis x ≈ 640), unter der Versuchsansicht
+	_know.position = Vector2(650, PANEL_TOP + 454)   # unten Mitte: neben der Ereignisliste (bis x ≈ 640), unter der Versuchsansicht
 	_know.visible = false
 	_build_workshop_panel(root)
 	_build_work_panel(root)
@@ -1111,8 +1166,12 @@ func _refresh_ui() -> void:
 		return
 	var ctx := life.ctx
 	var t := ctx.now()
-	_top_label.text = "  %s · %s · %s · Licht %.0f %%%s%s" % [ctx.day_night.date_text(t), ctx.day_night.clock_text(t), ctx.day_night.phase_name(t),
-		ctx.day_night.light(t) * 100, "  · PAUSE" if get_tree().paused else "", "  · ENTWICKLERMODUS" if ctx.dev_mode else ""]
+	# Prompt 13 §9: simulierte Zeit (Datum, Uhr), gewünschte und erreichte Beschleunigung und reale Laufzeit getrennt
+	var lapse := "" if time_lapse <= 1 else "  · %d× (erreicht %s×)" % [time_lapse, ("%.1f" % time_lapse_reached).replace(".", ",")]
+	_top_label.text = "  %s · %s · %s · Licht %.0f %%%s%s%s" % [ctx.day_night.date_text(t), ctx.day_night.clock_text(t), ctx.day_night.phase_name(t),
+		ctx.day_night.light(t) * 100, lapse, "  · PAUSE" if get_tree().paused else "", "  · ENTWICKLERMODUS" if ctx.dev_mode else ""]
+	if _lapse_btn != null:
+		_lapse_btn.tooltip_text = time_text()
 	_population.refresh(life, selected_id)
 	_inspector.show_creature(life, selected_id)
 	_events.refresh(sim, selected_id)
@@ -1159,9 +1218,9 @@ func _build_workshop_panel(root: Control) -> void:
 	sb.set_content_margin_all(6)
 	_ws_panel.add_theme_stylebox_override("panel", sb)
 	root.add_child(_ws_panel)
-	# links zwischen Populationsfeld (bis y ≈ 412) und Ereignisliste: überdeckt weder Wesenfenster (rechts),
+	# links zwischen Populationsfeld (bis y ≈ PANEL_TOP + 356) und Ereignisliste: überdeckt weder Wesenfenster (rechts),
 	# Versuchsansicht (Mitte oben) noch Wissensansicht (Mitte unten)
-	_ws_panel.position = Vector2(10, 416)
+	_ws_panel.position = Vector2(10, PANEL_TOP + 360)
 	_ws_panel.custom_minimum_size = Vector2(312, 0)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 1)
@@ -1197,7 +1256,7 @@ func _build_work_panel(root: Control) -> void:
 	sb.set_content_margin_all(6)
 	_work_panel.add_theme_stylebox_override("panel", sb)
 	root.add_child(_work_panel)
-	_work_panel.position = Vector2(10, 416)
+	_work_panel.position = Vector2(10, PANEL_TOP + 360)
 	_work_panel.custom_minimum_size = Vector2(610, 0)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 1)

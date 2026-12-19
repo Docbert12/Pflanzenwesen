@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game, _t12_weather, _t13_weather_in_game, _t14_water_cycle, _t15_organisms, _t16_sky_view, _t17_sky_awareness]:
+	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game, _t12_weather, _t13_weather_in_game, _t14_water_cycle, _t15_organisms, _t16_sky_view, _t17_sky_awareness, _t18_time_lapse]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Klima-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1428,3 +1428,84 @@ func _t17_sky_awareness() -> void:
 				legacy_ok = false
 	_check("A7 Spielstand: die Aufzeichnungen der Himmelswahrnehmung stehen im Abschnitt „mind.sky“ und sind nach dem Laden gleich", same and (sec["sky_sense"] as Dictionary).size() == sm.sense.size())
 	_check("E1 „Lichtung“ (gleichmaessig): keine Himmelswahrnehmung, keine Vermutungen über Himmel und Wetter", legacy_ok)
+
+
+# ── AP10 / M2, A9, X4: Zeitraffer ─────────────────
+
+## Vergleicht zwei Spiele bereichsweise (Wesen, Nahrung, Bilanz, Soziales, Wetter, Wasserkreislauf, Wasser). "" = gleich.
+func _same_state(a: LifeSimulation, b: LifeSimulation) -> String:
+	var sa := SaveManager.snapshot(a)
+	var sb := SaveManager.snapshot(b)
+	for k in ["creatures", "foods", "items", "ledger", "social", "material_pieces", "communication", "work", "experiments"]:
+		var d := TestTechnology.first_diff(TestWorldLarge._n(sa.get(k)), TestWorldLarge._n(sb.get(k)), k)
+		if d != "":
+			return d
+	if a.ctx.now() != b.ctx.now() or a.sim.clock.tick_count != b.sim.clock.tick_count:
+		return "Zeit %s ≠ %s" % [str(a.ctx.now()), str(b.ctx.now())]
+	var ca: ClimateModule = a.modules.get_module("world.climate")
+	var cb: ClimateModule = b.modules.get_module("world.climate")
+	if JSON.stringify(ca.save_section(), "", true, true) != JSON.stringify(cb.save_section(), "", true, true):
+		return "Klima, Wetter oder Wasserkreislauf weichen ab"
+	if a.world.water.total() != b.world.water.total():
+		return "Wassermenge %s ≠ %s" % [str(a.world.water.total()), str(b.world.water.total())]
+	var ma: SkyAwarenessModule = a.modules.get_module("mind.sky")
+	var mb: SkyAwarenessModule = b.modules.get_module("mind.sky")
+	if JSON.stringify(ma.save_section(), "", true, true) != JSON.stringify(mb.save_section(), "", true, true):
+		return "Himmelswahrnehmung weicht ab"
+	return ""
+
+
+func _t18_time_lapse() -> void:
+	var seed_v := int(db.config("world").get("seed", 12345))
+	# Jahreslauf mit Regen (Wetter, Wasserkreislauf, Temperatur, Wahrnehmung aktiv): 60 s einzeln gegen 60 s im Zeitraffer 10× und 5×
+	var one := _cycle_game("pruef_raffer_1", 9, "regen", {})
+	var ten := _cycle_game("pruef_raffer_10", 9, "regen", {})
+	var five := _cycle_game("pruef_raffer_5", 9, "regen", {})
+	if one == null or ten == null or five == null:
+		_check("A9 Zeitraffer", false, "Spiel nicht gestartet")
+		return
+	_run(one, 60.0)
+	var n10 := 0
+	for i in 360:
+		n10 += ten.step_many(DT, 10)
+	var n5 := 0
+	for i in 720:
+		n5 += five.step_many(DT, 5)
+	var d10 := _same_state(one, ten)
+	var d5 := _same_state(one, five)
+	_check("A9 Zeitraffer ändert nichts: 60 s Simulationszeit mit 10× (360 Bilder zu je 10 Schritten) und mit 5× ergeben genau denselben Zustand wie 3.600 einzelne Schritte – Wesen, Nahrung, Bilanzen, Wetter, Wasserkreislauf, Wassermenge, Wahrnehmung",
+		n10 == 3600 and n5 == 3600 and d10 == "" and d5 == "", (d10 + " " + d5).strip_edges().substr(0, 200))
+	# Prüfung je Modul nach dem Zeitraffer: Konsistenzprüfung aller Module, Energiebilanz je Wesen, Buchung des Wasserkreislaufs, Stoffbilanz der Nahrung
+	var worst := 0.0
+	for cid in ten.ctx.creatures:
+		worst = maxf(worst, absf((ten.ctx.creatures[cid] as Creature).metabolism.energy_balance_error()))
+	var cm: ClimateModule = ten.modules.get_module("world.climate")
+	var mod_problems: Array = []
+	for mid in ten.modules.ids():
+		var m: SimModule = ten.modules.get_module(mid)
+		for pr in m.audit():
+			mod_problems.append("%s: %s" % [mid, str(pr)])
+	_check("M2/X4 Zeitraffer, Prüfung je Modul: nach 60 s mit 10× melden alle %d Module keine Unstimmigkeit; Energiebilanz jedes Wesens geht auf; Wasserkreislauf ohne Buchungsfehler; Gesamtprüfung ohne Befund" % ten.modules.ids().size(),
+		mod_problems.is_empty() and worst < 1e-6 and absf(cm.hydro.balance_error_m3()) < 1e-9 and ten.audit().is_empty(), "; ".join(mod_problems).substr(0, 200))
+	# Rechenbudget: bei zu wenig Zeit weniger Schritte – langsamer, nie größere Schritte
+	var t_before := ten.ctx.now()
+	var ticks_before: int = ten.sim.clock.tick_count
+	var n := ten.step_many(DT, 10, 0.0)
+	_check("M2 Kommt der Rechner nicht mit (Rechenbudget 0 ms), rechnet der Zeitraffer weniger Schritte statt größerer: mindestens einer, die Zeit rückt um genau Schritte × 1/60 s vor",
+		n >= 1 and n < 10 and ten.sim.clock.tick_count - ticks_before == n and absf((ten.ctx.now() - t_before) - float(n) * DT) < 1e-9, "%d Schritt(e)" % n)
+	# Auch die alte Karte: Zeitraffer = dieselbe Folge
+	var la := _env()
+	var lb := _env()
+	var ra := la.new_game(seed_v)
+	var rb := lb.new_game(seed_v)
+	if ra.get("ok", false) and rb.get("ok", false):
+		_run(la, 20.0)
+		for i in 240:
+			lb.step_many(DT, 5)
+		var dl := TestTechnology.first_diff(TestWorldLarge._n(SaveManager.snapshot(la).get("creatures")), TestWorldLarge._n(SaveManager.snapshot(lb).get("creatures")), "creatures")
+		_check("A9 Zeitraffer auf der „Lichtung“ (gleichmaessig): 20 s mit 5× = 1.200 einzelne Schritte (Zustand der Wesen gleich)", dl == "" and la.ctx.now() == lb.ctx.now(), dl.substr(0, 160))
+	# Pause: kein Schritt
+	one.sim.set_paused(true)
+	var tp := one.ctx.now()
+	var np := one.step_many(DT, 10)
+	_check("M2 In der Pause rechnet der Zeitraffer nichts", np == 0 and one.ctx.now() == tp)

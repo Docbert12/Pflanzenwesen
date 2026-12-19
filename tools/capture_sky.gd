@@ -4,6 +4,7 @@ extends SceneTree
 ## xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-driver opengl3 --path . -s res://tools/capture_sky.gd -- [--map=lichtung_jahreslauf] [--secs=20] [--advance=0] [--name=himmel]
 ## --advance=SEKUNDEN: rechnet die Simulation vor der Aufnahme so viele Sekunden ohne Darstellung weiter (z. B. 345 → 21 Uhr).
 ## --day=N --tod=0…1: stellt die Uhr für die Aufnahme auf Spieltag N (0 = erster) und Tageszeit (nur für Bilder – die Welt wird dabei nicht weitergerechnet).
+## --lapse=2|5|10: schaltet vor den letzten Bildern den Zeitraffer ein (Kopfzeile zeigt gewünschtes und erreichtes Tempo).
 ## --weather=klar|heiter|bewoelkt|regen|gewitter: stellt für die Aufnahme diese Wetterlage ein. --pitch= --yaw= --distance=: Kamera.
 
 func _initialize() -> void:
@@ -54,7 +55,10 @@ func _run() -> void:
 		if _arg("distance", "") != "":
 			lw.camera.distance = float(_arg("distance", "20"))
 		lw.camera._apply()
-		for i in 90:
+		var lapse := int(_arg("lapse", "1"))
+		while lapse > 1 and lw.time_lapse != lapse and LivingWorld.TIME_LAPSE_STEPS.has(lapse):
+			lw.cycle_time_lapse()
+		for i in (240 if lapse > 1 else 90):
 			await physics_frame
 	for i in 4:
 		await process_frame

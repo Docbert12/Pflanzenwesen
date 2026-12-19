@@ -60,7 +60,7 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 |---|---|---|---|---|
 | M1a | Kalender aus der Simulationszeit: Spieltag → Jahreszeit → Jahr, Werte konfigurierbar (4 × 8 Tage) | **erledigt** | `TestClimate._t01_calendar` (7 Prüfungen), `GameCalendar`, `data/config/climate.json` | AP1 |
 | M1b | Kalenderanzeige für den Spieler | **erledigt** | `TestClimate._t03_new_game` (Datum in Übersicht und Messwerten); Bild `docs/bilder/alpha13_lichtung_im_jahreslauf_fruehling.png` | AP1, AP11; Bedienung von Hand: Test beim Nutzer |
-| M2 | Zeitraffer 2×, 5×, 10× – nur für Module mit geprüfter Bilanz; Prüftest je Modul | offen | – | AP10 |
+| M2 | Zeitraffer 2×, 5×, 10× – nur für Module mit geprüfter Bilanz; Prüftest je Modul | **erledigt** | `TestClimate._t18_time_lapse` (10× und 5× = gleiche Folge wie einzeln; Konsistenzprüfung jedes Moduls nach Zeitraffer; Rechenbudget; Pause); `tools/scene_smoke.gd` (Szene mit 10×) | AP10. Lösung anders als im Entwurf: keine Freigabe je Modul nötig, weil der Zeitraffer nur mehr unveränderte Schritte je Bild rechnet – kein Modul rechnet anders als bei 1×. |
 | M3a | Sonnenstand aus geografischer Breite (Kartenvorlage) und Datum: Tageslänge, Lichtstärke | **erledigt** | `TestClimate._t06_sun` (Tageslänge, Breite, Mittagshöhe, Auf-/Untergang, Lichtkurve), `SkyModel` | AP2 |
 | M3b | Photosynthese nutzt das neue Licht; Schattenrichtung | **erledigt** | `TestClimate._t06_sun` (Sonnenrichtung, Darstellung), `_t07_sun_in_game` (Lichtenergie Sommer/Winter: Winter 30 %) | AP2; Schatten auf einer Grafikkarte: Test beim Nutzer |
 | M4 | Mond: Umlauf (8 Spieltage), Phasen, Mondlicht in der Nacht (Wahrnehmung) | **erledigt** | `TestClimate._t08_moon` (Modell), `_t16_sky_view` (Mondscheibe), `TestClimate._t17_sky_awareness` (Wesen nehmen die Mondhelligkeit wahr, Helligkeit der Nacht aus Mondlicht) | AP3, AP11, AP8 |
@@ -87,7 +87,7 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 | A6 | Regenmenge = Wasserzuwachs (Bilanz) | **erledigt** | `TestClimate._t14_water_cycle`: 75 s Regen ohne Boden, Verdunstung, Grundwasser → Zuwachs der Gewässer = Regenmenge (12 mm × Kartenfläche, 1e-6 m³); Buchungsfehler < 1e-9 m³ in allen Fällen | AP6 |
 | A7 | Datum und Wetter im Spielstand | **erledigt** | `TestClimate._t04_save_date` (Profil, Kalender, Himmelswerte), `_t11_temperature_in_game` (Temperaturwerte), `_t12_weather` und `_t13_weather_in_game` (Wetterzustand im Abschnitt; nach dem Laden 40 s wie ununterbrochen) | AP1, AP4, AP5 |
 | A8 | Determinismus | teilweise | `TestClimate._t03_new_game`, `_t09_stars`, `_t12_weather`, `_t13_weather_in_game`, `_t14_water_cycle` (zwei gleiche Spiele → gleicher Zustand des Wasserkreislaufs) | erledigt für alles bis AP6; Wirkung auf Wesen folgt in AP7 |
-| A9 | Zeitraffer ändert keine Bilanz | offen | – | AP10 |
+| A9 | Zeitraffer ändert keine Bilanz | **erledigt** | `TestClimate._t18_time_lapse` (Zustand nach 60 s mit 10×/5× bitgleich mit 3.600 Einzelschritten: Wesen, Nahrung, Bilanzen, Wetter, Wasserkreislauf, Wassermenge) | AP10 |
 | A10 | Leistung (Takt je Modul; Bildzeiten beim Nutzer) | offen | – | AP12 |
 | A11 | „Lichtung“ verhaltensgleich zu Alpha 1.2 (E1) | teilweise | Abschnitt 5: Prüfsummen spiel/werkstatt/kette nach AP1, AP2, AP3 identisch mit Alpha 1.2; `_t06_sun` („gleichmaessig“ bitgleich nach der alten Formel) | wird nach jedem AP wiederholt |
 
@@ -97,7 +97,7 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 | X1 | Prompt 8 §5: Sonnenlicht ist ein Energieeintrag, keine direkte Erzeugung beliebiger Materie | **erledigt** | `TestClimate._t07_sun_in_game`: Energiebilanz jedes Wesens geht auf (Sommer und Winter), aufgenommenes Licht = gebuchte Lichtenergie | AP2 |
 | X2 | Prompt 8 §5: atmosphärischer Austausch als externer Stofffluss dokumentiert | **erledigt** | `TestClimate._t14_water_cycle`: Verdunstung und Niederschlag als gebuchte Flüsse; `docs/climate.md` Abschnitt 8 | AP6 |
 | X3 | Weltarchitektur §11: keine stille Wasservernichtung, keine unendliche Wassererzeugung | **erledigt** | `TestClimate._t14_water_cycle`: keine negative Wassermenge, Buchungsprüfung in `ClimateModule.audit` | AP6 |
-| X4 | Prompt 13 §9: Zeitbeschleunigung nur, wenn Physik, Stoffwechsel und Aktionen dafür geprüft sind; simulierte Zeit, reale Laufzeit und Beschleunigung getrennt ausweisen | offen | – | AP10 |
+| X4 | Prompt 13 §9: Zeitbeschleunigung nur, wenn Physik, Stoffwechsel und Aktionen dafür geprüft sind; simulierte Zeit, reale Laufzeit und Beschleunigung getrennt ausweisen | **erledigt** | `TestClimate._t18_time_lapse`; Anzeige: Kopfzeile (simulierte Zeit, gewünschtes und gemessenes Tempo), Hinweis an der Schaltfläche (zusätzlich reale Laufzeit), `LivingWorld.time_text`; Bild `docs/bilder/alpha13_zeitraffer.png` | AP10. Anzeige von Hand im Bild geprüft, nicht automatisch. |
 
 ### 3.4 Übernommen aus Alpha 1.2 (`docs/plan_alpha_1_2.md` Abschnitt 6)
 | Nr | Aufgabe | Status | Nachweis | Bemerkung |
@@ -143,7 +143,7 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Ein
 | AP7 | **Wirkung auf Wesen:** Kälte, Hitze, Wasserbedarf (E8), Eis oder Kennzeichnung; kleiner Jahreslauf-Beobachtungslauf („Lichtung im Jahreslauf“), Vorgabe der Achsneigung festlegen (E3) | AP4, AP6 | **erledigt mit offenen Punkten** (19.12.2026) | Chat; 7 neue Prüfungen (105); Stoffwechsel und Photosynthese nach Temperatur; `tools/observe_year.gd`, drei Beobachtungsläufe; E9–E11; offen: Wasserhaushalt der Wesen, Eis; Klimatests 105/105, Modultests 71/71; Prüfsummen identisch |
 | AP8 | **Wahrnehmung und Gedächtnis:** Tageszeit, Jahreszeitmerkmale, Mondphase, Wetter; Vermutungen über Regelmäßigkeiten | AP3, AP5 | **erledigt** (19.12.2026) | Chat; 8 neue Prüfungen (118); Modul `mind.sky` (`SkyAwarenessModule`), `BeliefStore` Art `sky_pattern`; Modul- und Abschnittslisten in `test_modules` ergänzt; Klimatests `_t17` 8/8, Modultests 71/71; Prüfsummen identisch |
 | AP9 | **Gezeiten:** Vorlage „Küste“ (Meer), Meeresspiegel mit dem Mond; Prüfung A4 | AP3, AP6 | offen | – |
-| AP10 | **Zeitraffer:** 2×/5×/10× in der Uhr, Freigabe je Modul mit Bilanzprüfung; Prüfungen A9, X4 | AP6, AP7 | offen | – |
+| AP10 | **Zeitraffer:** 2×/5×/10× in der Uhr, Freigabe je Modul mit Bilanzprüfung; Prüfungen A9, X4 | AP6, AP7 | **erledigt** (19.12.2026) | Chat; 5 neue Prüfungen (123); `LifeSimulation.step_many`, Taste T/Schaltfläche, Kopfzeile zweizeilig; Klimatests 123/123, Modultests 71/71, Szenenlauf 9 Szenen ohne Fehler (10× erreicht); Prüfsummen identisch |
 | AP11 | **Himmel und Oberfläche:** Sonnenbahn, Mond, Sterne, Wolken, Regen, Kalenderanzeige; Bildschirmfotos | AP3, AP5 | **erledigt** (19.12.2026, vor AP8–AP10 gezogen: Voraussetzungen AP3 und AP5 erfüllt, sichtbares Ergebnis für den Nutzer) | Chat; 5 neue Prüfungen (110); `SkyView`; Bildschirmfotos; Klimatests 110/110. Nicht verifiziert: Aussehen auf einer Grafikkarte |
 | AP12 | **Abnahme und Lieferung:** Jahreslauf auf der Standardkarte (Q6), Leistung (A10), 4.5, Szenen, Python, Versionsvergleich, Doku, Leitlinie, Lieferung nach `docs/AUTOLAUF.md` Abschnitt 5 | alle | offen | – |
 
@@ -165,11 +165,11 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Ein
 
 | Lauf | Alpha 1.2 (04.12.2026) | AP0 (vor 1.3-Code) | nach letztem AP |
 |---|---|---|---|
-| normales Spiel (50 Wesen), Modus `spiel` | `8a47aa1594d43d4b77048e00` | `8a47aa1594d43d4b77048e00` – identisch | `8a47aa1594d43d4b77048e00` (AP8) – identisch |
-| Testwerkstatt, Modus `werkstatt` | `dfcaaad48d16ffd95d1ff9b5` | `dfcaaad48d16ffd95d1ff9b5` – identisch | `dfcaaad48d16ffd95d1ff9b5` (AP8) – identisch |
-| Testszene Werkzeugkette, Modus `kette` | `590346b6a35bfeae34110cce` | `590346b6a35bfeae34110cce` – identisch | `590346b6a35bfeae34110cce` (AP8) – identisch |
+| normales Spiel (50 Wesen), Modus `spiel` | `8a47aa1594d43d4b77048e00` | `8a47aa1594d43d4b77048e00` – identisch | `8a47aa1594d43d4b77048e00` (AP10) – identisch |
+| Testwerkstatt, Modus `werkstatt` | `dfcaaad48d16ffd95d1ff9b5` | `dfcaaad48d16ffd95d1ff9b5` – identisch | `dfcaaad48d16ffd95d1ff9b5` (AP10) – identisch |
+| Testszene Werkzeugkette, Modus `kette` | `590346b6a35bfeae34110cce` | `590346b6a35bfeae34110cce` – identisch | `590346b6a35bfeae34110cce` (AP10) – identisch |
 
-Bestätigt nach AP1 bis AP8 und AP11 (19.12.2026): Die Lichtung hat das Profil `gleichmaessig`; Kalender, Sonne, Mond, Sterne, Temperatur (auch ihre Wirkung auf die Wesen), Wetter und Wasserkreislauf wirken dort nicht.
+Bestätigt nach AP1 bis AP8, AP10 und AP11 (19.12.2026): Die Lichtung hat das Profil `gleichmaessig`; Kalender, Sonne, Mond, Sterne, Temperatur (auch ihre Wirkung auf die Wesen), Wetter und Wasserkreislauf wirken dort nicht.
 
 ## 6. Offene Punkte nach Alpha 1.3
 Wird bei der Lieferung vervollständigt. Nichts fällt stillschweigend weg. Stand 19.12.2026 (nach AP7):

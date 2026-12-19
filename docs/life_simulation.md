@@ -236,6 +236,7 @@ Die Animation richtet sich nach der laufenden Handlung:
 | Linksklick auf ein Wesen / Eintrag links | Wesen untersuchen (rechts) |
 | **F** | Kamera auf ausgewähltes Wesen |
 | **Leertaste** / „Pause“ | Simulation anhalten; Kamera und Oberfläche bleiben bedienbar |
+| **T** / „Zeitraffer“ | 1× → 2× → 5× → 10× (seit Alpha 1.3; `docs/climate.md` Abschnitt 12) |
 | **F5** / „Speichern“ | Spielstand `user://saves/spielstand.json` (alte Datei → `.bak`) |
 | **F9** / „Laden“ | Spielstand neu laden (frische Szene) |
 | „Entwicklermodus“ | rotes Feld: Unterarm entfernen, Holz-/Kupferprothese, Bein verletzen, Blatt entfernen, Wesen töten, Verhalten anhalten, **TESTOPTION** Nachfüllen |
