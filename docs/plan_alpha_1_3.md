@@ -65,7 +65,7 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 | M3b | Photosynthese nutzt das neue Licht; Schattenrichtung | **erledigt** | `TestClimate._t06_sun` (Sonnenrichtung, Darstellung), `_t07_sun_in_game` (Lichtenergie Sommer/Winter: Winter 30 %) | AP2; Schatten auf einer Grafikkarte: Test beim Nutzer |
 | M4 | Mond: Umlauf (8 Spieltage), Phasen, Mondlicht in der Nacht (Wahrnehmung) | **erledigt** | `TestClimate._t08_moon` (Modell), `_t16_sky_view` (Mondscheibe), `TestClimate._t17_sky_awareness` (Wesen nehmen die Mondhelligkeit wahr, Helligkeit der Nacht aus Mondlicht) | AP3, AP11, AP8 |
 | M5 | Sterne: fester Sternenhimmel je Welt mit Sternbildern, Drehung in der Nacht, Sichtbarkeit nach Jahreszeit | **erledigt** | `TestClimate._t09_stars` (Modell), `_t16_sky_view` (Darstellung: Drehung = Modell, alle Sterne, Linien); Bild `docs/bilder/alpha13_nachthimmel_vollmond.png` | AP3, AP11; Aussehen auf einer Grafikkarte: Test beim Nutzer |
-| M6 | Gezeiten nur auf Karten mit Meer (Vorlage „Küste“): Meeresspiegel schwankt mit dem Mond, Modell dokumentiert | offen | – | AP9 |
+| M6 | Gezeiten nur auf Karten mit Meer (Vorlage „Küste“): Meeresspiegel schwankt mit dem Mond, Modell dokumentiert | **erledigt** (als Karte „Insel“, D13) | `TestClimate._t19_tides` (Modell: Hochwasser bei Neumond mittags und nachts, zwei Hoch- und Niedrigwasser je Mondtag, Spring- und Nipptide, das Hochwasser folgt dem Mond; Insel: Gezeitengebiet, Schwellen, Ebbe und Flut am Strand, Buchung, Navigation, Kosten, im Spiel, Spielstand, Regen); Modell in `docs/climate.md` Abschnitt 13; Bild `docs/bilder/alpha13_insel_ebbe_und_flut.png` | AP9. Abweichung: Karte „Insel“ (Meer ringsum, Wunsch des Nutzers D13) statt Vorlage „Küste“; eine einzelne Küste ist über `coast_side` möglich. Der Strand folgt dem Pegel ohne Verzögerung (Badewanne mit Schwellen). |
 | M7a | Temperatur: Tages- und Jahresgang, Höhe, Gewässer, Bodentemperatur | **erledigt** | `TestClimate._t10_temperature` (7 Prüfungen), `_t11_temperature_in_game` (4 Prüfungen); `ClimateModel`, Modul `world.climate` | AP4; Gewässernähe aus der Ausgangslage der Karte (Grenze in `docs/climate.md` Abschnitt 6) |
 | M7b | Wirkung auf Wesen: Kälte senkt Stoffwechsel und Wachstum, Hitze erhöht den Wasserbedarf | teilweise | `TestClimate._t15_organisms` (7 Prüfungen): Kälte senkt den Stoffwechsel (Q10), Photosynthese nach Temperatur, im Spiel je Wesen, Energiebilanz geht auf | AP7. **Offen: „Hitze erhöht den Wasserbedarf“** – die Wesen haben keinen Wasserhaushalt; Hitze wirkt nur als höherer Energie- und Nährstoffverbrauch (E10). „Wachstum“ hat noch keinen Träger (1.6). |
 | M7c | Eis auf Gewässern im Winter, wenn das Phasenmodell es trägt – sonst als offen kennzeichnen | offen (begründet) | – | AP7: nicht umgesetzt – das Wassermodell kennt nur eine flüssige Schicht je Spalte, die Wassertemperatur fällt nicht unter 5 °C (E11). Roadmap erlaubt „sonst als offen kennzeichnen“. |
@@ -82,7 +82,7 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 | A1 | Kalenderrechnung | **erledigt** | `TestClimate._t01_calendar` | AP1 |
 | A2 | Tageslänge im Winter kürzer als im Sommer (Breite 50°) | **erledigt** | `TestClimate._t06_sun`: Sommer 16,15 h, Winter 7,85 h, Tagundnachtgleiche 12,00 h | AP2 |
 | A3 | Mondphasen periodisch | **erledigt** | `TestClimate._t08_moon`: Periode 8 Spieltage an 200 Zeiten, acht Phasen in Folge | AP3 |
-| A4 | Gezeiten nur mit Meer | offen | – | AP9 |
+| A4 | Gezeiten nur mit Meer | **erledigt** | `TestClimate._t19_tides` (nur „insel“ hat ein Meer; Karte ohne Meer: kein Gezeitengebiet, nichts im Spielstand, keine Anzeige; Insel ohne Mond: keine Gezeiten) | AP9 |
 | A5 | Temperaturkurve plausibel | **erledigt** | `TestClimate._t10_temperature`: Jahresmittel 10,0 °C, Tagesmittel 0…20 °C, wärmste Stunde 15 Uhr, Frost in Winternächten, kein Sprung | AP4 |
 | A6 | Regenmenge = Wasserzuwachs (Bilanz) | **erledigt** | `TestClimate._t14_water_cycle`: 75 s Regen ohne Boden, Verdunstung, Grundwasser → Zuwachs der Gewässer = Regenmenge (12 mm × Kartenfläche, 1e-6 m³); Buchungsfehler < 1e-9 m³ in allen Fällen | AP6 |
 | A7 | Datum und Wetter im Spielstand | **erledigt** | `TestClimate._t04_save_date` (Profil, Kalender, Himmelswerte), `_t11_temperature_in_game` (Temperaturwerte), `_t12_weather` und `_t13_weather_in_game` (Wetterzustand im Abschnitt; nach dem Laden 40 s wie ununterbrochen) | AP1, AP4, AP5 |
@@ -142,7 +142,7 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Ein
 | AP6 | **Wasserkreislauf:** Regen → Gewässer und Bodenfeuchte, Verdunstung, Quellen für Bäche (Ü6), Atmosphäre als gebuchter externer Fluss; Prüfungen A6, X2, X3 | AP5 | **erledigt** (19.12.2026) | Chat; 8 neue Prüfungen (98); `HydrologySystem` im Modul `world.climate`; Klimatests 98/98, Modultests 71/71; Prüfsummen identisch; Messung Standardkarte siehe Protokoll |
 | AP7 | **Wirkung auf Wesen:** Kälte, Hitze, Wasserbedarf (E8), Eis oder Kennzeichnung; kleiner Jahreslauf-Beobachtungslauf („Lichtung im Jahreslauf“), Vorgabe der Achsneigung festlegen (E3) | AP4, AP6 | **erledigt mit offenen Punkten** (19.12.2026) | Chat; 7 neue Prüfungen (105); Stoffwechsel und Photosynthese nach Temperatur; `tools/observe_year.gd`, drei Beobachtungsläufe; E9–E11; offen: Wasserhaushalt der Wesen, Eis; Klimatests 105/105, Modultests 71/71; Prüfsummen identisch |
 | AP8 | **Wahrnehmung und Gedächtnis:** Tageszeit, Jahreszeitmerkmale, Mondphase, Wetter; Vermutungen über Regelmäßigkeiten | AP3, AP5 | **erledigt** (19.12.2026) | Chat; 8 neue Prüfungen (118); Modul `mind.sky` (`SkyAwarenessModule`), `BeliefStore` Art `sky_pattern`; Modul- und Abschnittslisten in `test_modules` ergänzt; Klimatests `_t17` 8/8, Modultests 71/71; Prüfsummen identisch |
-| AP9 | **Gezeiten:** Vorlage „Küste“ (Meer), Meeresspiegel mit dem Mond; Prüfung A4 | AP3, AP6 | offen | – |
+| AP9 | **Gezeiten:** Vorlage „Küste“ (Meer), Meeresspiegel mit dem Mond; Prüfung A4 | AP3, AP6 | **erledigt** (19.12.2026) | Chat; 19 neue Prüfungen (142); Karte „Insel“ (D13), `TideSystem`, `WaterSystem.frozen`/`rest_m`, Meer in der Darstellung; dazu Leistung des Wassers (Takt Standardkarte 20,6 → 8,7 ms) und Fehler „Wasser grau“ behoben; Klimatests 142/142, Modultests 71/71, `_t12` 10/10, `_t15` 9/9; Prüfsummen identisch |
 | AP10 | **Zeitraffer:** 2×/5×/10× in der Uhr, Freigabe je Modul mit Bilanzprüfung; Prüfungen A9, X4 | AP6, AP7 | **erledigt** (19.12.2026) | Chat; 5 neue Prüfungen (123); `LifeSimulation.step_many`, Taste T/Schaltfläche, Kopfzeile zweizeilig; Klimatests 123/123, Modultests 71/71, Szenenlauf 9 Szenen ohne Fehler (10× erreicht); Prüfsummen identisch |
 | AP11 | **Himmel und Oberfläche:** Sonnenbahn, Mond, Sterne, Wolken, Regen, Kalenderanzeige; Bildschirmfotos | AP3, AP5 | **erledigt** (19.12.2026, vor AP8–AP10 gezogen: Voraussetzungen AP3 und AP5 erfüllt, sichtbares Ergebnis für den Nutzer) | Chat; 5 neue Prüfungen (110); `SkyView`; Bildschirmfotos; Klimatests 110/110. Nicht verifiziert: Aussehen auf einer Grafikkarte |
 | AP12 | **Abnahme und Lieferung:** Jahreslauf auf der Standardkarte (Q6), Leistung (A10), 4.5, Szenen, Python, Versionsvergleich, Doku, Leitlinie, Lieferung nach `docs/AUTOLAUF.md` Abschnitt 5 | alle | offen | – |
@@ -165,14 +165,14 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Ein
 
 | Lauf | Alpha 1.2 (04.12.2026) | AP0 (vor 1.3-Code) | nach letztem AP |
 |---|---|---|---|
-| normales Spiel (50 Wesen), Modus `spiel` | `8a47aa1594d43d4b77048e00` | `8a47aa1594d43d4b77048e00` – identisch | `8a47aa1594d43d4b77048e00` (AP10) – identisch |
-| Testwerkstatt, Modus `werkstatt` | `dfcaaad48d16ffd95d1ff9b5` | `dfcaaad48d16ffd95d1ff9b5` – identisch | `dfcaaad48d16ffd95d1ff9b5` (AP10) – identisch |
-| Testszene Werkzeugkette, Modus `kette` | `590346b6a35bfeae34110cce` | `590346b6a35bfeae34110cce` – identisch | `590346b6a35bfeae34110cce` (AP10) – identisch |
+| normales Spiel (50 Wesen), Modus `spiel` | `8a47aa1594d43d4b77048e00` | `8a47aa1594d43d4b77048e00` – identisch | `8a47aa1594d43d4b77048e00` (AP9) – identisch |
+| Testwerkstatt, Modus `werkstatt` | `dfcaaad48d16ffd95d1ff9b5` | `dfcaaad48d16ffd95d1ff9b5` – identisch | `dfcaaad48d16ffd95d1ff9b5` (AP9) – identisch |
+| Testszene Werkzeugkette, Modus `kette` | `590346b6a35bfeae34110cce` | `590346b6a35bfeae34110cce` – identisch | `590346b6a35bfeae34110cce` (AP9) – identisch |
 
-Bestätigt nach AP1 bis AP8, AP10 und AP11 (19.12.2026): Die Lichtung hat das Profil `gleichmaessig`; Kalender, Sonne, Mond, Sterne, Temperatur (auch ihre Wirkung auf die Wesen), Wetter und Wasserkreislauf wirken dort nicht.
+Bestätigt nach AP1 bis AP11 (19.12.2026): Die Lichtung hat das Profil `gleichmaessig`; Kalender, Sonne, Mond, Sterne, Temperatur (auch ihre Wirkung auf die Wesen), Wetter und Wasserkreislauf wirken dort nicht.
 
 ## 6. Offene Punkte nach Alpha 1.3
-Wird bei der Lieferung vervollständigt. Nichts fällt stillschweigend weg. Stand 19.12.2026 (nach AP7):
+Wird bei der Lieferung vervollständigt. Nichts fällt stillschweigend weg. Stand 19.12.2026 (nach AP9):
 
 | Nr | Punkt | Wohin |
 |---|---|---|
@@ -181,3 +181,9 @@ Wird bei der Lieferung vervollständigt. Nichts fällt stillschweigend weg. Stan
 | P3 | Eis auf Gewässern (M7c, E11) | offen, braucht Phasenmodell im Wasser |
 | P4 | Gewässernähe und Gewässerspalten des Wasserkreislaufs aus der Ausgangslage der Karte (neue Seen verdunsten nicht) | 1.4 (Abbau ändert Gewässer) |
 | P5 | Jahreslauf-Beobachtungslauf über 32 Tage (Q6) | nach P1 |
+| P6 | Gezeitengebiet nach Geländeänderungen neu bestimmen (Graben und Bauen am Strand ändern die Schwellen); bis dahin gilt die Ausgangslage der Karte | 1.4 |
+| P7 | Wesen und Meer: kein Schwimmen, kein Salzwasser, keine Boote; **nicht verifiziert:** Verhalten der Wesen am Strand über viele Gezeiten (ob sie bei Flut ausweichen, ob jemand auf einer Sandbank festsitzt) | 1.5 (Beobachtung), 1.17 (Boote) |
+| P8 | **Inselwelt** (D13 b): mehrere Inseln mit eigenem Spielstand, Wechsel, Handel und Kampf, nur die bespielte Insel genau gerechnet; Frage des Nutzers zur Fairness bei verschiedenem Entwicklungsstand | 1.17 |
+| P9 | Bäche enden an der Hochwasserlinie (das Bachbett im Gezeitengebiet ist bei Ebbe trocken); Tümpel sind von Anfang an gefüllt; der Strand folgt dem Pegel ohne Verzögerung | offen, kleine Modellgrenzen |
+| P10 | Leistung: „außerhalb der Module“ rund 3 ms je Takt (Uhr, Wärme und Phasen der Weltmassen); fließende Bäche halten rund 7.000 Wasserspalten der Standardkarte aktiv (2,5 ms je Takt) – nächste Kandidaten für das Ziel ≤ 8 ms | 1.4 |
+| P11 | Darstellung aus der Ferne ist blass (Fernsicht als Höhenfeld seit 1.2); Insel von oben wirkt deshalb verwaschen. Strand hat kein eigenes Material (Sand) | 1.4 (Materialien der Geologie) |

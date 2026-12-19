@@ -6,6 +6,7 @@ extends SceneTree
 ## --day=N --tod=0…1: stellt die Uhr für die Aufnahme auf Spieltag N (0 = erster) und Tageszeit (nur für Bilder – die Welt wird dabei nicht weitergerechnet).
 ## --lapse=2|5|10: schaltet vor den letzten Bildern den Zeitraffer ein (Kopfzeile zeigt gewünschtes und erreichtes Tempo).
 ## --cell=0.25 [--side=48]: dieselbe Karte mit anderer Blockgröße (und Seitenlänge in Metern), nur im Speicher (nur Generator landschaft_v1).
+## --target=X,Z: Kamera auf diesen Ort der Karte richten (Meter), Standard ist der Lebensbaum.
 ## --weather=klar|heiter|bewoelkt|regen|gewitter: stellt für die Aufnahme diese Wetterlage ein. --pitch= --yaw= --distance=: Kamera.
 
 func _initialize() -> void:
@@ -56,6 +57,11 @@ func _run() -> void:
 			ws.cloud = float(ws.p["kinds"][wk]["cloud"])
 			ws.rain_mm_h = float(ws.p["kinds"][wk]["rain_mm_h"])
 			ws.wind_m_s = float(ws.p["kinds"][wk]["wind_m_s"])
+		if _arg("target", "") != "":
+			var tp := _arg("target", "").split(",")
+			if tp.size() == 2:
+				var tc := c.terrain.world_to_cell(Vector3(float(tp[0]), 0.0, float(tp[1])))
+				lw.camera.target = Vector3(float(tp[0]), c.terrain.surface_y_m(tc.x, tc.z) + 0.5, float(tp[1]))
 		if _arg("pitch", "") != "":
 			lw.camera.pitch = float(_arg("pitch", "-0.5"))
 		if _arg("yaw", "") != "":

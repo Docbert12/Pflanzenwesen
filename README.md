@@ -2,6 +2,8 @@
 
 **Stand: Alpha 1.2 – Große Welt I: Chunk-Streaming, große Karte, Biome** (04.12.2026). Enthält alles aus Alpha 1.1 und v0.6.1 (Prompts 1–6B) unverändert; neu ist eine große, gestreamte Welt mit wählbaren Landschaften. Plan aller Versionen: `docs/ROADMAP_ALPHA.md`. Der Dauerlauf ist nach Alpha 1.2 angehalten (Entscheidung D10); was als Nächstes kommt, entscheidest du.
 
+**In Arbeit auf dem Zweig `wip/alpha-1.3` (noch nicht geliefert): Alpha 1.3 – Zeit, Himmel und Klima.** Fertig gebaut und geprüft: Kalender mit vier Jahreszeiten, Sonne mit Tageslänge, Mond mit Phasen, Sternenhimmel mit Sternbildern, Temperatur, Wetter (Wolken, Regen, Schnee, Gewitter, Wind), Wasserkreislauf, Wirkung der Temperatur auf die Wesen, sichtbarer Himmel, Wesen nehmen Himmel und Wetter wahr, **Zeitraffer 2×/5×/10× (Taste T)**, neue Karte **„Insel“** (Meer ringsum, **Ebbe und Flut**). Offen: Abnahme und Lieferung. Stand je Arbeitspaket: `docs/plan_alpha_1_3.md`; Modell: `docs/climate.md`; Bilder: `docs/bilder/alpha13_*.png`.
+
 **Neu in Alpha 1.2:**
 - **Große Landschaften zur Wahl:** Im Neues-Spiel-Dialog stehen neben der „Lichtung“ (unverändert, 32 × 32 m) die Standardkarte **„Weite Landschaft“** (144 × 144 m, 48 m hoch = 20,25-fache Fläche), **„Waldtal“**, **„Seenland“** und **„Hügelland“** – mit Höhenzügen, Tälern, Seen, Bächen und den fünf Biomen der Datenbasis (Wald, Wiese, Berg, Seeufer, Pilzwald). Der Dialog zeigt Größe und eine farbige Vorschau für den eingegebenen Startwert. Dazu die Messvorlage „Tal 256 m“ (lange Ladezeit).
 - **Chunk-Streaming:** Nur die Umgebung von Kamera und Wesen ist geladen; Erzeugung und Netze entstehen im Hintergrund. Ungeladene Gegenden sind nie Luft (Säulenprofil), Änderungen gehen beim Entladen nicht verloren, der Spielstand enthält nur geänderte Bereiche.
@@ -58,7 +60,7 @@ Noch **nicht** enthalten: freie Sprache (nur strukturierte Mitteilungen), strate
 
 | Bereich (Startbildschirm) | Inhalt |
 |---|---|
-| **Neues Spiel** | Dialog: Karte (Lichtung, Weite Landschaft, Waldtal, Seenland, Hügelland, Tal 256 m) und Startwert wählen, mit Größe und Vorschau; dann Lebenssimulation mit 50 Wesen (siehe unten) |
+| **Neues Spiel** | Dialog: Karte (Lichtung, Weite Landschaft, Insel, Waldtal, Seenland, Hügelland, Lichtung im Jahreslauf, Tal 256 m) und Startwert wählen, mit Größe und Vorschau; dann Lebenssimulation mit 50 Wesen (siehe unten) |
 | **Leistungsprobe (Messszene)** | Alpha 1.2: feste Kamerafahrt über große Karten, Bericht mit Bildzeit und Simulationszeit getrennt (`benchmark_report.txt`) |
 | **Fortsetzen / Laden** | letzten Spielstand laden (`user://saves/spielstand.json`) |
 | **Physiklabor** | Fall, Wärme, Schmelzen/Erstarren von Kupfer, Bruch, Teilen/Zusammenführen, Massen- und Energieerhaltung |

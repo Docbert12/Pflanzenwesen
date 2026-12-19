@@ -324,7 +324,7 @@ func tide_offset_m() -> float:
 	return tide.level_m - tide.mean_level_m if tide.enabled else 0.0
 
 
-## Gezeiten in Worten, z. B. „Flut · Pegel +0,4 m“ ("" ohne Meer). Flut = das Wasser steigt, Ebbe = es fällt.
+## Gezeiten in Worten, z. B. „Flut (steigt) · Pegel +0,4 m“ ("" ohne Meer). Flut = das Wasser steigt, Ebbe = es fällt.
 func tide_text() -> String:
 	if not enabled or not tide.enabled:
 		return ""
@@ -332,7 +332,7 @@ func tide_text() -> String:
 	var now := ctx.now()
 	var rate := tide.rate_m_per_day(dn.time_of_day(now), dn.moon_phase(now), 1.0 / dn.sky.moon_period_days)
 	var off := tide_offset_m()
-	return "%s · Pegel %s%s m" % ["Flut" if rate > 0.0 else "Ebbe", "+" if off >= 0.0 else "−", ("%.1f" % absf(off)).replace(".", ",")]
+	return "%s · Pegel %s%s m" % ["Flut (steigt)" if rate > 0.0 else "Ebbe (fällt)", "+" if off >= 0.0 else "−", ("%.1f" % absf(off)).replace(".", ",")]
 
 
 ## Wetter in Worten für den Spieler, z. B. „Regen · Wind 6 m/s aus W“ ("" ohne Wetter).
