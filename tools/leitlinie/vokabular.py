@@ -459,9 +459,10 @@ MATERIALIEN = {
     "erbgut": ("Erbgut (DNA/RNA)", "Biologie", "", "L", "fehlt (Prompt 7: Vererbung nur im Spielmodell)", None),
     "wasserstoff": ("Wasserstoff", "Gas", "", "L", "fehlt", -259.0),
     "helium": ("Helium/Edelgase", "Gas", "", "L", "fehlt", None),
-    "jahreslauf": ("Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)", "Weltmodell", "", "L",
-                   "fehlt: v0.6.1 kennt Tag und Nacht, aber keine Jahreszeiten, keinen Mond, keine Sterne und "
-                   "keine Gezeiten", None),
+    "jahreslauf": ("Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)", "Weltmodell", "", "A",
+                   "vorhanden seit Alpha 1.3: Kalender mit vier Jahreszeiten, Sonnenlauf mit Tageslänge, Mond mit "
+                   "Phasen, Sternenhimmel mit Sternbildern, Gezeiten auf Karten mit Meer (Klimaprofil „jahreslauf“; "
+                   "die Karte „Lichtung“ bleibt ohne Jahreszeiten)", None),
     "geologie": ("Gesteinsschichten, Fossilien, Erdbeben (Weltmodell)", "Weltmodell", "", "L",
                  "fehlt: das Weltmodell kennt keine Schichtfolge, keine Fossilien, keine Eiszeitspuren und keine "
                  "Erdbeben", None),
@@ -516,10 +517,10 @@ LUECKEN_GRUPPEN = [
      ["nano", "quanten", "kernspaltung", "kernfusion", "raumfahrt", "rakete", "aerodynamik"],
      ["uran", "supraleiter", "nanomaterial"],
      "Nano- und Quantentechnik, Kernenergie, Fliegen und Raumfahrt."),
-    ("Jahreszeiten, Himmel und Erdgeschichte im Weltmodell", [], ["jahreslauf", "geologie"],
-     "Jahreszeiten (Sonnenstand, Tageslänge, Winter), Mond, Sterne und Gezeiten sowie Gesteinsschichten, Fossilien "
-     "und Erdbeben müssten im Weltmodell entstehen – erst dann können Wesen Kalender entwickeln und Erdgeschichte "
-     "deuten."),
+    ("Jahreszeiten, Himmel und Erdgeschichte im Weltmodell", [], ["geologie"],
+     "Jahreszeiten (Sonnenstand, Tageslänge, Winter), Mond, Sterne und Gezeiten gibt es seit Alpha 1.3 im "
+     "Weltmodell. Offen bleiben Gesteinsschichten, Fossilien und Erdbeben – erst dann können Wesen auch "
+     "Erdgeschichte deuten."),
     ("Sprengen (nicht vorgesehen)", ["sprengen"], [],
      "Projektregel: keine realen Explosivstoff-Rezepte; nur Name und Funktion."),
 ]
@@ -605,7 +606,6 @@ ALPHA_PLAN_VERFAHREN = {
 }
 ALPHA_PLAN_MATERIALIEN = {
     "sand": "1.4", "erz": "1.4", "ton": "1.4", "kalk": "1.4", "ocker": "1.4", "geologie": "1.4",
-    "jahreslauf": "1.3",
     "samen": "1.5", "pflanze": "1.5", "harz": "1.5",
     "seil": "1.8",
     "tier": "1.9", "knochen": "1.9", "geweih": "1.9", "leder": "1.9", "sehne": "1.9", "wolle": "1.9",

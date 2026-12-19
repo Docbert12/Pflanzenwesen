@@ -1,6 +1,29 @@
-# Implementierungsstand (Alpha 1.2; darunter Alpha 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
+# Implementierungsstand (Alpha 1.3; darunter Alpha 1.2, Alpha 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
 
 Statuswerte: **fertig + getestet** · **fertig, Sichtprüfung** · **teilweise** · **nicht implementiert (bewusst)**
+
+## Alpha 1.3 – Zeit, Himmel und Klima (19.12.2026)
+Aufgabenliste mit Nachweis: `docs/plan_alpha_1_3.md` Abschnitt 3 (Muss M1–M10, Abnahme A1–A11). Modelle: `docs/climate.md`. Alle Prüfungen in `tests/test_climate.gd` (`TestClimate`). Kurzfassung:
+
+| Bereich | Stand |
+|---|---|
+| Klimaprofil je Welt (`gleichmaessig` = wie bis 1.2, `jahreslauf`); „Lichtung“ unverändert | fertig + getestet (`_t02`, `_t03`, `_t05`; Prüfsummen „Lichtung“ identisch mit Alpha 1.2) |
+| Kalender: 4 Jahreszeiten × 8 Spieltage, Datum in Kopfzeile und Spielstand | fertig + getestet (`_t01`, `_t04`) |
+| Sonne: Stand aus Breite und Achsneigung, Tageslänge, Licht; wirkt auf die Photosynthese | fertig + getestet (`_t06`, `_t07`) |
+| Mond (8 Tage Umlauf, Phasen, Mondlicht) und Sternenhimmel (13 Sternbilder, je Startwert fest) | fertig + getestet (`_t08`, `_t09`) |
+| Temperatur von Luft, Boden und Gewässern (Jahreszeit, Tageszeit, Wolken, Höhe, Gewässernähe) | fertig + getestet (`_t10`, `_t11`) |
+| Wetter: Wolken, Regen, Schnee, Gewitter mit Blitz, Wind | fertig + getestet (`_t12`, `_t13`); Blitz zündet nichts (Feuer kommt mit 1.10) |
+| Wasserkreislauf: Regen, Bodenfeuchte, Quellwasser, Verdunstung, Grundwasser, Schneedecke, gebuchte Bilanz | fertig + getestet (`_t14`) |
+| Wirkung auf Wesen: Kälte bremst Stoffwechsel und Photosynthese | **teilweise** (`_t15`): kein Wasserhaushalt der Wesen („Hitze erhöht den Wasserbedarf“ fehlt), Wachstum hat noch keinen Träger |
+| Eis auf Gewässern | **nicht implementiert (bewusst)** – das Wassermodell kennt nur flüssiges Wasser (Plan E11) |
+| Sichtbarer Himmel: Sterne, Sternbildlinien, Mond mit Phase, Sonne, Wolken, Regen, Schnee, Blitz | fertig + getestet (`_t16`), Bilder `docs/bilder/alpha13_*.png`; Aussehen auf einer Grafikkarte **nicht verifiziert** |
+| Wesen nehmen Himmel und Wetter wahr, bilden Vermutungen; kein Kalenderwissen vorgegeben | fertig + getestet (`_t17`); ändert noch keine Entscheidung |
+| Zeitraffer 2×/5×/10× (Taste T), gleiche Rechenschritte, Bilanzen unverändert | fertig + getestet (`_t18`, Szenenlauf) |
+| Karte „Insel“ (Meer ringsum, D13), Gezeiten mit dem Mond, Strand fällt trocken | fertig + getestet (`_t19`); Wesen kennen das Meer nicht (kein Schwimmen, keine Boote – 1.17) |
+| Leistung: Takt Standardkarte Ø 8,7 ms, Insel Ø 8,2 ms (Arbeitsrechner, 50 Wesen, 120 s); 10-Minuten-Dauerlauf Standardkarte Ø 11,6 ms (Alpha 1.2 am selben Tag: 13,5 ms) | gemessen (`tools/benchmark_world.gd`, `TestWorldLarge._t20`); auf dem PC des Nutzers **nicht verifiziert** |
+| Die Bevölkerung verhungert nach wenigen Spieltagen (keine nachwachsende Nahrung) | **bekannt, nicht behoben** – bestand schon in Alpha 1.2, Thema von Alpha 1.5 (Plan Abschnitt 6, P1) |
+
+**Vom Nutzer zu testen (nicht verifiziert):** Windows-Build starten; Karte „Insel“ wählen, Taste T (Zeitraffer), Nachthimmel, Regen, Ebbe und Flut ansehen; Bildzeiten auf der Grafikkarte.
 
 ## Alpha 1.2 – Große Welt I: Chunk-Streaming, große Karte, Biome (04.12.2026)
 Aufgabenliste mit Nachweis: `docs/plan_alpha_1_2.md` Abschnitt 3 (Muss M1–M12, Abnahme A1–A13, Weltarchitektur W3–W18). Kurzfassung:

@@ -105,6 +105,8 @@ Seit den Entscheidungen des Nutzers vom 25.11.2026 sortiert die Leitlinie zusät
 | L – Lücke | 2.207 (82,4 %) |
 | heute im Testbereich vorführbar | 7 |
 
+**Stand Alpha 1.3 (19.12.2026, `python3 tools/build_leitlinie.py`):** A 100 (+5: der Jahreslauf – Jahreszeiten, Mond, Sterne, Gezeiten – ist im Weltmodell vorhanden), WA 24, P7 0, P8 86, P9 91, P10 94, P11 35, P12 61, L 2.189.
+
 Von den 2.207 Lücken-Erfindungen hängen 1.064 an **genau einem** Zwischenschritt, 1.143 an mehreren.
 
 | Zwischenschritt | hängen nur daran | betroffen | ab Zeitalter |

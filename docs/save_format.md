@@ -31,7 +31,13 @@ Die Datei besteht weiter aus Kopfzeile + Nutzdaten (siehe „Dateiaufbau“). Ne
 | `sim.zones` (Alpha 1.2, optional) | `zones`: `active`, je Wesen Zone, aufgelaufene Zeit, nächster Takt; angehobene Bereiche (`raises`) |
 | `mind.exploration` (Alpha 1.2, optional) | `exploration`: Raster (`area_m`, `nx`, `nz`), je Wesen Gebiete (Base64, 0 unbekannt / 1 mitgeteilt / 2 gesehen), Orte, Stand des Hörensagens |
 
-Module ohne Zustand (`time.sky`, `technology.tools`, `life`, `mind.perception`, `technology.perception`, `mind.decision`, ab Alpha 1.2 auch `world.water` – die Wassermengen stehen weiter in der Region, `water_b64`) schreiben keinen Abschnitt.
+| `time.sky` (Alpha 1.3, optional) | `climate_profile` (`gleichmaessig` oder `jahreslauf`), `calendar` (Tage je Jahreszeit, Namen der Jahreszeiten, Starttag), `sky` (Breite, Achsneigung, Mondumlauf, Werte für Licht und Sterne) – die Werte **dieser Welt** |
+| `world.climate` (Alpha 1.3, optional) | `temperature` (Werte des Temperaturmodells), `weather` (Wetterlage, Bewölkung, Regen, Wind, Zähler, nächster Wechsel), `hydro` (Werte, Bodenfeuchte je Rasterzelle als Base64, Schneedecke, Buchung), `organisms` (Wirkung der Temperatur auf Lebewesen); nur auf Karten mit Meer zusätzlich `tide` (Werte, Stelle im Durchgang, Buchung) |
+| `mind.sky` (Alpha 1.3, optional) | `sky_sense`: je Wesen letzte Wahrnehmung von Himmel und Wetter und Zähler für die Vermutungen |
+
+Module ohne Zustand (`technology.tools`, `life`, `mind.perception`, `technology.perception`, `mind.decision`, ab Alpha 1.2 auch `world.water` – die Wassermengen stehen weiter in der Region, `water_b64`) schreiben keinen Abschnitt. `time.sky` schreibt seit Alpha 1.3 einen (Zeile oben).
+
+**Alpha 1.3:** Die Formatversion bleibt **6**, es gibt **keine Migration**. Neu sind die drei optionalen Abschnitte oben. Ein Spielstand ohne `time.sky` (alles bis Alpha 1.2) lädt im Klimaprofil **`gleichmaessig`** – ohne Jahreszeiten, Wetter und Wasserkreislauf, also so, wie er gespeichert wurde, auch wenn seine Kartenvorlage inzwischen `jahreslauf` vorgibt. Geprüft mit echten Prüflingen aus Alpha 1.2 (`tests/fixtures/save_v6_alpha12*.json`: Lichtung, Testwerkstatt, Testszene Werkzeugkette, Waldtal; `TestClimate._t05_fixtures_alpha12`, Datum im Spielstand `_t04_save_date`). Das Gezeitengebiet einer Karte mit Meer entsteht beim Laden neu aus dem Gelände; gespeichert wird nur der Zustand der Gezeiten.
 
 **Alpha 1.2:** Die Formatversion bleibt **6**, es gibt **keine Migration**. Neu sind nur die zwei optionalen Abschnitte oben (ältere Spielstände laden mit dem Startzustand dieser Module) und bei gestreamten Welten die Felder `hash_mode` und `changed_store_chunks` in der Region (siehe Regeln). Spielstände aus Alpha 1.1 (echte Prüflinge `tests/fixtures/save_v6_alpha11*.json`) und Format 1–5 laden unverändert; `SHIPPED_DEFINITIONS` enthält jetzt v0.6.1, alpha-1.1 und alpha-1.2.
 

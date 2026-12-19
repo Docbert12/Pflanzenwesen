@@ -350,7 +350,7 @@ LifeSimulation.step(Δt)
 | Modul-ID | Datei (`scripts/modules/`) | ruft auf | Abschnitt |
 |---|---|---|---|
 | `core` | `core_module.gd` | – (Uhr läuft in `Simulation.step`) | Zeit, Takte, nächste ID, Zufall, Zufallsströme |
-| `time.sky` | `time_module.gd` | `DayNightSystem` (wird in 1.3 Kalender und Himmel) | – |
+| `time.sky` | `time_module.gd` | `DayNightSystem` (seit 1.3 mit Kalender und Himmel, siehe „Ergänzungen aus Alpha 1.3“) | – (seit 1.3: `time.sky`, optional) |
 | `actors` | `actors_module.gd` | Nachbarraster, Wegsuchbudget | Wesen |
 | `actions` | `actions_module.gd` | `ActionExecutor.step` (einzige Handlungsausführung) | Handlungen |
 | `technology.tools` | `tool_use_module.gd` | `ToolUseSystem.tick` | – |
@@ -431,3 +431,44 @@ social → god → technology → work → communication → ecology.food → mi
 
 ## Änderungen an bestehendem Code (mit Grund)
 Vollständig im CHANGELOG, Abschnitt „Alpha 1.2“, je Arbeitspaket („Neu“, „Geändert“, „Geänderte Prüfungen“). Die wichtigsten: `VoxelData.cells` ist nur noch ein Verträglichkeitszugang (kompakte Ablage); `RegionStore.load_into` weist fremde Generatoren/Versionen ab statt neu zu erzeugen; `NavigationService.find_path` hat den Parameter `size_class`; `WaterSystem.step` rechnet nur aktive Spalten (bitgleich); `VoxelWorld._physics_process` rechnet Wasser nur noch ohne Lebenssimulation (Weltvorschau). Die Karte „Lichtung“ ist bitgleich zu Alpha 1.1 (Plan Abschnitt 5).
+
+# Ergänzungen aus Alpha 1.3 – Zeit, Himmel und Klima
+
+Details: `docs/plan_alpha_1_3.md` (Entscheidungen E1–E11, Aufgabenliste mit Nachweis), `docs/climate.md` (alle Modelle mit Formeln und Grenzen), `docs/save_format.md` (Format 6, drei neue optionale Abschnitte).
+
+## Module (neu: 2, insgesamt 21)
+```
+core → sim.zones → time.sky → world.climate → actors → actions → technology.tools
+je lebendem Wesen:  life → mind.perception → technology.perception → settlement → mind.decision
+social → god → technology → work → communication → ecology.food → mind.exploration → mind.sky → world.water
+```
+| Modul-ID | Datei (`scripts/modules/`) | Aufgabe | Abschnitt |
+|---|---|---|---|
+| `time.sky` (erweitert) | `time_module.gd` | Klimaprofil der Welt, Kalender, Sonne, Mond, Sterne über `ctx.day_night` (`DayNightSystem`) | `time.sky` (optional) |
+| `world.climate` | `climate_module.gd` | `ctx.climate`: Temperatur an jedem Ort (`ClimateModel`), Wetter (`WeatherSystem`, eigener Zufallsstrom), Wasserkreislauf (`HydrologySystem`, je Spielstunde), Gezeiten (`TideSystem`, nur mit Meer), Wirkung der Temperatur auf Lebewesen | `world.climate` (optional) |
+| `mind.sky` | `sky_awareness_module.gd` | Wesen nehmen je Spielstunde Himmel und Wetter wahr und bilden Vermutungen über Regelmäßigkeiten (`BeliefStore`, Art `sky_pattern`) | `mind.sky` (optional) |
+
+**Klimaprofil je Welt (E1):** `gleichmaessig` = Verhalten bis Alpha 1.2, bitgleich (Karte „Lichtung“, alte Spielstände); `jahreslauf` = alles oben. Wer etwas baut, das von Himmel oder Klima abhängt, fragt `ctx.day_night.seasons` bzw. `ctx.climate.enabled`.
+
+## Welt-Schicht (Alpha 1.3)
+| Teil | Datei (`scripts/world/`) | Aufgabe |
+|---|---|---|
+| Kalender | `game_calendar.gd` `GameCalendar` | 4 Jahreszeiten × 8 Spieltage, reine Funktion der Simulationszeit |
+| Himmel | `sky_model.gd` `SkyModel`, `star_field.gd` `StarField` | Sonnenstand aus Breite und Achsneigung, Tageslänge, Licht; Mond (Umlauf 8 Tage, Phase, Licht); fester Sternenhimmel je Startwert mit 13 Sternbildern |
+| Tag und Nacht | `day_night_system.gd` `DayNightSystem` | einzige Stelle für Tageszeit, Datum, Licht, Mond, Sterne; im Profil `gleichmaessig` die alte Formel |
+| Temperatur | `climate_model.gd` `ClimateModel` | Luft, Boden, Gewässer aus Jahreszeit, Tageszeit, Bewölkung, Höhe, Gewässernähe (geschlossene Formel) |
+| Wetter | `weather_system.gd` `WeatherSystem` | Wetterlagen nach Jahreszeit, Bewölkung, Regen, Schnee, Gewitter, Wind |
+| Wasserkreislauf | `hydrology_system.gd` `HydrologySystem` | Bodenfeuchte (Raster 4 m), Quellwasser je Gewässer, Verdunstung, Grundwasser, Schneedecke; gebuchte Bilanz |
+| Gezeiten | `tide_system.gd` `TideSystem` | Pegel aus Mond und Sonne; Gezeitengebiet mit Schwellen, tiefes Meer ohne Kosten, Uferband reihum |
+| Wasser | `water_system.gd` `WaterSystem` | neu: `frozen` (festgehaltene Spalten), `rest_m` (Ruheschwelle); `step` mit Merkfeldern (bitgleich, schneller) |
+| Generator | `landscape_generator.gd` | neu: Meer am Kartenrand (`coast_side`, `coast_width_m`, `coast_depth_m`, `coast_wobble_m`) – nur wenn die Vorlage es setzt |
+| Vorlagen | `data/maps/*.json` | neu „Insel“ (192 m, Meer ringsum, D13) und „Lichtung im Jahreslauf“; Landschaftskarten mit `climate.profile: jahreslauf`, „Lichtung“ mit `gleichmaessig` |
+
+## Darstellung und Oberfläche (Alpha 1.3)
+- `scripts/rendering/sky_view.gd` `SkyView`: Sterne und Sternbildlinien auf einer Himmelskugel, Mond mit Phase, Sonnenscheibe, Wolken, Regen und Schnee, Blitz – nur in Welten mit Jahreszeiten.
+- `VoxelWorld`: Meeresfläche als ein Netz auf Pegelhöhe, über den Kartenrand hinaus weitergezeichnet; Wasserkacheln bekommen ihr Material (vorher grau).
+- `LivingWorld`: Kopfzeile zweizeilig (Datum · Uhr · Tagesabschnitt · Licht · Tempo), **Zeitraffer** 2×/5×/10× (Taste T; `LifeSimulation.step_many` rechnet mehrere unveränderte Schritte je Bild); Übersicht links mit Temperatur, Wetter, Mond, Sternbild, Gezeiten.
+
+## Änderungen an bestehendem Code (mit Grund)
+Vollständig im CHANGELOG, Abschnitt „Alpha 1.3“, je Arbeitspaket. Die wichtigsten: `LifeModule` rechnet Photosynthese und Stoffwechselrate in Welten mit Jahreszeiten nach der Lufttemperatur; `Metabolism.rate_factor`; `WaterModule` und `VoxelWorld.water_changed_cols` ohne Kopien und Aufrufe je Spalte (Leistung); `SaveSchema.DEFINITION_FILES` um `climate.json` ergänzt.
+
