@@ -127,13 +127,32 @@ Im Profil `gleichmaessig` ist das Modul nicht aktiv und liefert überall 20 °C 
 - **Wetterlagen:** klar, heiter, bewölkt, Regen, Gewitter. Jede dauert 150–600 s Simulationszeit (¼ bis 1 Spieltag; Gewitter 40 % davon). Die nächste wird nach Gewichten je Jahreszeit gezogen (`weather.season_weights`): mehr Regen im Herbst, Gewitter vor allem im Sommer.
 - **Werte:** Bewölkung 0…1, Regen in mm je Spielstunde (ein Spieltag = 24 Spielstunden), Wind in m/s und Windrichtung (woher er weht; Azimut wie die Sonne). Sie nähern sich den Werten der Wetterlage stetig an (Zeitkonstante 40 s) – kein Sprung beim Wechsel.
 - **Gewitter** nur ab 12 °C. **Blitze** alle 8–30 s an einem zufälligen Ort der Karte. Ein Blitz ist ein **Ereignis mit Ort** im Ereignisprotokoll (`lightning`) und `ctx.climate.last_flash`; er zündet nichts (Feuer kommt mit Alpha 1.10) und wird von den Wesen noch nicht wahrgenommen (AP8).
-- **Schnee:** Unter 0,5 °C fällt der Niederschlag als Schnee (Anzeige „Schnee“, eigene Summe). Eine Schneedecke gibt es noch nicht (AP6/AP7).
-- **Wirkung:** Wolken nehmen dem Sonnenlicht bis zur Hälfte (`cloud_light_loss` 0,5 → Photosynthese unter geschlossener Decke 50 %), dämpfen den Tagesgang der Temperatur und Regen kühlt die Luft um bis zu 1,5 K. **Der Regen füllt noch kein Gewässer** (Wasserkreislauf: AP6).
+- **Schnee:** Unter 0,5 °C fällt der Niederschlag als Schnee (Anzeige „Schnee“, eigene Summe). Die Schneedecke führt der Wasserkreislauf (Abschnitt 8).
+- **Wirkung:** Wolken nehmen dem Sonnenlicht bis zur Hälfte (`cloud_light_loss` 0,5 → Photosynthese unter geschlossener Decke 50 %), dämpfen den Tagesgang der Temperatur und Regen kühlt die Luft um bis zu 1,5 K. Was der Regen mit Boden und Gewässern macht, steht in Abschnitt 8.
 - **Zufall:** nur aus dem eigenen Strom `ctx.rng_streams.stream("world.climate")`, gezogen nur beim Wechsel der Wetterlage und je Blitz. Gleicher Startwert → gleiches Wetter; die Folge der Wetterlagen hängt nicht von der Schrittweite ab (geprüft mit 0,1 s und 1 s).
 - **Spielstand:** Wetterlage, ihr Ende, Bewölkung, Regen, Wind, Summen und die Werte dieser Welt stehen im Abschnitt `world.climate` (`weather`); der Zufallsstrom im Abschnitt `core`. Nach dem Laden läuft das Wetter genau so weiter wie ohne Unterbrechung (geprüft über 40 s).
 - **Messwerte** (Zufallsstrom 4711, 3 Jahre, 50° Breite): klar 24 %, heiter 33 %, bewölkt 24 %, Regen 17 %, Gewitter 3 % der Zeit; es regnet 24 % der Zeit; 804 mm Regen und 59 mm Schnee je Jahr; 85 Blitze.
 - Im Profil `gleichmaessig` gibt es kein Wetter (kein Zufallsstrom, Licht ungedämpft).
 - Anzeige: Kopfzeile „12 °C · Regen · Wind 6 m/s aus W · …“. Gezeichnet werden Wolken und Regen noch nicht (AP11).
 
-## 8. Noch nicht gebaut
- Wasserkreislauf (Regen füllt Gewässer, Verdunstung, Quellen), Schneedecke, Wirkung von Kälte und Hitze auf Wesen, Wahrnehmung von Himmel und Wetter, Gezeiten, Zeitraffer, sichtbarer Himmel (Mond, Sterne, Wolken, Regen). Reihenfolge: Plan Abschnitt 4 (AP6–AP12).
+## 8. Wasserkreislauf
+`scripts/world/hydrology_system.gd` (`HydrologySystem`), geführt vom Modul `world.climate` (`ctx.climate.hydro`), gerechnet **einmal je Spielstunde** (alle 25 s Simulationszeit, aus der Simulationszeit abgeleitet) – vor dem Wassermodul desselben Takts.
+
+| Vorgang | Regel | Buchung |
+|---|---|---|
+| Regen | fällt auf die ganze Karte: auf dem Land in die **Bodenfeuchte** (mm je Rasterzelle von 4 m, höchstens 60 mm; Überschuss fließt sofort ab), auf die Gewässer direkt | `precip_m3` (aus der Atmosphäre) |
+| Schnee | unter 0,5 °C bleibt der Niederschlag auf dem Land als **Schneedecke** (mm Wasser, ein Wert je Karte) liegen; über 0 °C schmilzt sie mit 0,5 mm je Spielstunde und Grad in den Boden | `precip_m3` |
+| Quellwasser | je Spielstunde fließt 1 % der Bodenfeuchte zum **nächsten Gewässer** (Bach oder See) – so werden die Bäche gespeist | intern (Boden → Gewässer) |
+| Verdunstung | offene Wasserflächen: 1,8 mm je Spielstunde bei 20 °C, proportional zur Temperatur über 0 °C, mehr bei Wind, halb so viel unter geschlossener Wolkendecke; aus dem Boden 60 % davon × Bodenfeuchte/Kapazität | `evap_m3`, `et_m3` (in die Atmosphäre) |
+| Grundwasser | Seebecken (Boden unter dem Wasserspiegel der Kartenvorlage) gleichen ihren Spiegel je Spielstunde um 10 % dem Grundwasserspiegel an: zu hohe Seen versickern, zu niedrige werden gespeist | `ground_out_m3`, `ground_in_m3` |
+
+- **Bilanz:** Niederschlag + Grundwasser hinein − Verdunstung − Grundwasser hinaus = Zuwachs von Bodenfeuchte + Schneedecke + Gewässern. Der Buchungsfehler (`balance_error_m3`) wird bei jeder Konsistenzprüfung geprüft (`ClimateModule.audit`); gemessen ≈ 1e-11 m³. **Atmosphäre und Grundwasser sind die einzigen äußeren Flüsse** (Prompt 8 §5); nichts entsteht oder verschwindet still (Weltarchitektur §11). Nachweis „Regenmenge = Wasserzuwachs“: 75 s Regen ohne Boden, Verdunstung und Grundwasser → Zuwachs der Gewässer = 12 mm × Kartenfläche (auf 1e-6 m³).
+- **Zeitmaß:** Das Spieljahr hat 32 Tage, die Jahresmengen sind die eines Erdjahres (Regen ≈ 800 mm, Verdunstung offener Flächen ≈ 700 mm). Je Spielstunde fällt und verdunstet deshalb rund elfmal so viel wie in der Natur. Ohne Grundwasseraustausch würden die Seen einer geschlossenen Karte steigen, bis sie überlaufen – der Grundwasserspiegel hält sie nahe am Spiegel der Vorlage.
+- **Gewässer = Ausgangslage:** Regen direkt, Verdunstung, Quellwasser und Grundwasser betreffen die Spalten, die beim Weltaufbau nass waren (Seen, Bäche). Wasser, das später woanders steht, fließt über das Wassermodell weiter, verdunstet aber nicht (Grenze).
+- **Leistung:** Regen, Verdunstung und Grundwasser ändern alle Gewässerspalten gleichmäßig; neu gerechnet werden vom Wassermodell nur Spalten, die Quellwasser bekommen. Messung Standardkarte, 120 s (`tools/benchmark_world.gd`): Modul `world.climate` Ø 0,09 ms je Takt (längster 19 ms im Schritt des Wasserkreislaufs); Wassermodul rechnet 13 % mehr Paare (21.164 statt 18.710).
+- **Spielstand:** Bodenfeuchte je Rasterzelle (Rohdaten, bitgleich), Schneedecke, vorgemerkter Niederschlag und Summen im Abschnitt `world.climate` (`hydro`).
+- **Noch nicht:** Wirkung der Bodenfeuchte auf Pflanzen (1.5), Eis auf Gewässern (AP7), örtlicher Regen, Schnee als sichtbare Decke (AP11). Dass die Bäche über Wochen Wasser führen, ist noch **nicht in einem langen Lauf gemessen** (AP12).
+- Im Profil `gleichmaessig` gibt es keinen Wasserkreislauf (Wassermenge der Lichtung unverändert).
+
+## 9. Noch nicht gebaut
+ Wirkung von Kälte und Hitze auf Wesen, Eis auf Gewässern, Wahrnehmung von Himmel und Wetter, Gezeiten, Zeitraffer, sichtbarer Himmel (Mond, Sterne, Wolken, Regen). Reihenfolge: Plan Abschnitt 4 (AP7–AP12).
