@@ -581,6 +581,7 @@ func _build_water_tile(k: Vector2i) -> void:
 	if mi == null:
 		mi = MeshInstance3D.new()
 		mi.name = "Wasser_%d_%d" % [k.x, k.y]
+		mi.material_override = _water_mesh.material_override   # Kacheln erben das Material des Elternknotens nicht (sonst grau und deckend)
 		_water_mesh.add_child(mi)
 		_water_tiles[k] = mi
 	var arrays := []
