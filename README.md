@@ -45,7 +45,7 @@ Spielbar ist eine **erste Lebenssimulation**: kleine Voxelwelt, Lebensbaum mit W
 - **Excel-Abgleich:** dokumentierte Importkonfiguration `design/import_config/datenbasis_korrekturen.json` (Kupfer-/Wasser-Verweis, MAT_Erde/Gras/Holz, Voxelgröße, Fortpflanzung, Setzling-Ernährung); Erfindungskatalog aus `Erfindungen_Echt_nach_Kategorien.xlsx` (5.862 Zeilen → 2.785 Einträge, Stufe nur Metadatum, Effekte nie angewendet, kein Startwissen); strukturierte Definitionen der tatsächlich umgesetzten Verfahren in `data/config/inventions_activated.json`. Berichte: `reports/import_report.md`, `reports/inventions_real_import_report.md`.
 - Speicherformat 5 (Lager, Bauwerke, Arbeitsketten, zweihändiges Halten) mit Migration aus v0.6.0 und älter.
 
-**Plan: Alpha 1.1, 1.2, … – `docs/ROADMAP_ALPHA.md`** (Entscheidungen des Nutzers vom 25.11.2026, Reihenfolge Alpha 1.1–1.21, Zielarchitektur für große Welten und Weltkarten, lebendige Welt). Alpha 1.1 – Fundament ist geliefert (28.11.2026), **Alpha 1.2 – Große Welt I** (04.12.2026). Danach ist der Dauerlauf angehalten (D10); die nächste Version legt der Nutzer fest (laut Plan Alpha 1.3 – Zeit, Himmel und Klima).
+**Plan: Alpha 1.1, 1.2, … – `docs/ROADMAP_ALPHA.md`** (Entscheidungen des Nutzers vom 25.11.2026, Reihenfolge Alpha 1.1–1.23, Zielarchitektur für große Welten und Weltkarten, lebendige Welt). Alpha 1.1 – Fundament ist geliefert (28.11.2026), **Alpha 1.2 – Große Welt I** (04.12.2026). Danach ist der Dauerlauf angehalten (D10); die nächste Version legt der Nutzer fest (laut Plan Alpha 1.3 – Zeit, Himmel und Klima).
 
 **Leitlinie „Steinzeit → Zukunft“ (Designdokument, kein Spielinhalt, 25.11.2026):** `design/Leitlinie_Steinzeit_bis_Zukunft.xlsx` – 24 Zeitalter, 2.680 Erfindungen mit physikalischer Kette (Material → Verfahren → Energie/Temperatur → Funktion), Vorläufern und Spielstand (heute / ab welchem Prompt / Lücke); kein Technologiebaum, keine Boni. Erzeugt aus `design/leitlinie/*.txt` mit `python3 tools/build_leitlinie.py`. Details und offene Entscheidungen: `docs/leitlinie.md`.
 
@@ -171,7 +171,7 @@ Ergebnisse und Messwerte: `docs/test_results.md`, Protokolle in `docs/test_repor
 
 ## Dokumentation
 - `docs/HANDOVER.md` – **zuerst lesen** bei Weiterentwicklung: Stand, feste Regeln, Ablauf je Prompt, Schutz vor Verlust (Git, `tools/compare_versions.py`)
-- `docs/ROADMAP_ALPHA.md` – Plan Alpha 1.1 – 1.21, Entscheidungen, Zielarchitektur, Status je Version
+- `docs/ROADMAP_ALPHA.md` – Plan Alpha 1.1 – 1.23, Entscheidungen, Zielarchitektur, Status je Version
 - `docs/plan_alpha_1_1.md` – Alpha 1.1: Bestandsprüfung, Entscheidungen, Aufgabenliste mit Nachweis, offene Punkte
 - `docs/world_expansion.md` – Vermessung der Welt, Engpässe, Folgerungen für große Karten
 - `docs/progress_audit.md` – Bestandsprüfung vor Prompt 6 (Code und Tests, nicht Doku) und Stand danach

@@ -13,9 +13,9 @@ Dieses Dokument ist zusammen mit `docs/HANDOVER.md` das Gedächtnis des Projekts
 2. [Verbindliche Leitprinzipien](#2-verbindliche-leitprinzipien)
 3. [Ausgangslage v0.6.1](#3-ausgangslage-v061)
 4. [Versionsschema und Lieferablauf Alpha](#4-versionsschema-und-lieferablauf-alpha)
-5. [Gesamtübersicht Alpha 1.1 – 1.21](#5-gesamtübersicht-alpha-11--121)
+5. [Gesamtübersicht Alpha 1.1 – 1.23](#5-gesamtübersicht-alpha-11--123)
 6. [Detailplan je Version (1.1 – 1.16)](#6-detailplan-je-version-11--116)
-7. [Ausblick 1.17 – 1.21 und danach](#7-ausblick-117--121-und-danach)
+7. [Ausblick 1.17 – 1.23 und danach](#7-ausblick-117--123-und-danach)
 8. [Zielarchitektur: Modularisierung und große Welten](#8-zielarchitektur-modularisierung-und-große-welten)
 9. [Lebendige Welt: wie sich die Wesen selbst entwickeln](#9-lebendige-welt-wie-sich-die-wesen-selbst-entwickeln)
 10. [Leitlinie und Alpha-Plan](#10-leitlinie-und-alpha-plan)
@@ -56,6 +56,7 @@ Wortlaut (Chat, 25.11.2026, 13:57) und Auslegung:
 | D11 | (19.12.2026, 11:05) „bitte alle updtaes nahc einander mahcen“. Auf die Rückfrage, ob der Dauerlauf neu eingerichtet werden soll (11:16): „du arbeitest jetzt druch nichst einrichten wen 1.3 fertig ist dan 1.4 ... heute abend stoppe ich den lauf dan übergeeb ich in 2 neue chats prüf chat udn neuer beu chat“ | **Die Versionen werden wieder der Reihe nach gebaut, ab Alpha 1.3, im Chat** (ein durchgehender Lauf, Arbeitspakete wie im Dauerlauf, Arbeitszweig `wip/alpha-1.N`). **Es wird nichts Automatisches eingerichtet:** keine geplante Aufgabe, der Stoppschalter `AUTOLAUF_STOPP` bleibt liegen. Ist eine Version fertig (Lieferbedingungen `docs/AUTOLAUF.md` Abschnitt 5), wird sie nach `main` und `version/alpha-1.N` geliefert, dann beginnt die nächste. Der Nutzer stoppt den Lauf am Abend und übergibt an **zwei neue Chats: einen Prüf-Chat und einen neuen Bau-Chat**. Deshalb liegt nach jedem Arbeitspaket alles auf GitHub (Plan, Protokoll, HANDOVER), und HANDOVER nennt, wo der Bau-Chat weitermacht und was der Prüf-Chat prüfen soll. D10 („nach 1.2 stoppen“) ist damit für die Arbeit im Chat aufgehoben; für den Dauerlauf gilt D10 weiter. |
 | D12 | (19.12.2026, 15:17) „die einzelen blöcke sidn zu gros die müssen wir 4 teilen ein mänlein soll 2 blöcke gros sein als müssen die blöcke kliener werdne“. Rückfrage mit Maßstabsbild `docs/bilder/blockgroesse_vergleich.png` (heute Block 0,5 m, Wesen 0,85 m = 1,7 Blöcke; 0,425 m = genau 2; 0,25 m = 3,4; 0,125 m = 6,8 Blöcke). Antwort des Nutzers auf der Auswahlkarte (15:34): „0,5 m lassen“. | **Die Blockgröße bleibt 0,5 m.** Ein Wesen ist damit rund 2 Blöcke hoch (1,7) – das war das Ziel des Nutzers; der Eindruck „Blöcke zu groß“ kam aus den Übersichtsbildern. Keine Änderung an Karten, Spielständen oder Prüfsummen. 0,25 m bleibt experimentell (Plan 1.2 E19). Kommt der Wunsch wieder, gilt das Maßstabsbild als Grundlage; kleinere Blöcke wären eine eigene Arbeit vor den Bau- und Grabesystemen. |
 | D13 | (19.12.2026, 16:23) „ich hätte dei map gerne als insel mit meer ausenrum damit es nicht so asbgescnitten sit deswegen mann man sie ruig gröser machen später kann man zwichen spiel ständen wechelsn man hat dan prktich eien insel mit den kreaturne dun dan noch eien die man später angefangen hat udn merh die miteinander handeln können ode rkämpfen ist halt unfär wen eien im atomzeitalte rudn dei andern im tier zeitalter ist wiest du um merh befölkerung zu haben ohen zu viel rechenleistung zu zihen“ | **(a) Die Spielwelt ist eine Insel im Meer.** Umgesetzt in Alpha 1.3 (AP9): Karte **„Insel“** (192 × 192 m, Meer an allen Rändern, Gezeiten; jenseits des Kartenrands wird das Meer weitergezeichnet, damit nichts abgeschnitten wirkt). Die bisherigen Karten bleiben wählbar und unverändert; „Lichtung“ bleibt erste Auswahl im Dialog, bis der Nutzer es anders will. **(b) Inselwelt (Ziel für 1.17 „Große Welt II“):** mehrere Inseln nebeneinander – jede eine eigene Welt mit eigenem Spielstand, auch später begonnene; der Spieler wechselt zwischen ihnen; Inseln können miteinander **handeln oder kämpfen** (über das Meer, Boote ab 1.17). **Nur die gerade bespielte Insel wird genau gerechnet**, die anderen laufen vereinfacht mit (Fernsimulation) – so wächst die Bevölkerung der Welt, ohne dass die Rechenlast mitwächst. **Offene Frage des Nutzers (Fairness):** Inseln können sehr verschieden weit entwickelt sein („Atomzeitalter“ gegen „Tierzeitalter“); vor 1.17 zu klären (z. B. gleich schnelle Fernsimulation, Schutz junger Inseln, Begegnung erst ab ähnlichem Stand). |
+| D14 | (19.12.2026, 21:53, mit Datei „Neues Nocterion-Programm – Master-Prompt“) „das wird update 1.22 danach kommt update 1.23 grafic udn animation . du mahcst jetzt alle updates bis 1.5 udn trägst die neuen ein“ | **(a) Alpha 1.22 = NSES 1.0 – Nocterion-Standards.** Der Master-Prompt liegt unverändert als Prompt 14 in `design/prompts/prompt_14_nses_nocterion_master.md` und ist für 1.22 verbindlich (Ablauf mit Auswahl durch den Nutzer, 01 und 02 Pflicht). **(b) Alpha 1.23 = Grafik und Animation** – Inhalt legt der Nutzer noch fest. Beide stehen in Abschnitt 5, 7 und 11. **(c) Jetzt werden Alpha 1.4 und Alpha 1.5 gebaut** (im Chat, wie D11: nichts Automatisches, am Ende jedes Abschnitts ein Bild, alles auf GitHub). **(d) Nach Alpha 1.5 bekommt der Nutzer eine Übergabedatei** (Nachricht von 21:55: „nach 1.5 gibst du eine übergabe datei“): der aktuelle Stand als Datei zum Weitergeben an den nächsten Chat; danach wartet der Chat auf die nächste Vorgabe. |
 
 ## 2. Verbindliche Leitprinzipien
 Diese Regeln gelten für jede Alpha-Version. Sie stammen aus den Prompts 1–13, dem HANDOVER und den Entscheidungen des Nutzers.
@@ -143,7 +144,7 @@ Wird ein Chat während der Arbeit automatisch gekürzt, liest Claude HANDOVER, d
    - **Leitlinie nachziehen** (HANDOVER Schritt 4a): tatsächlich spielbare Codes in `tools/leitlinie/vokabular.py` auf `A` setzen, `python3 tools/build_leitlinie.py`.
    - Version erhöhen, Commit, Versionszweig, ZIP, Schlussnachricht auf Deutsch.
 
-## 5. Gesamtübersicht Alpha 1.1 – 1.21
+## 5. Gesamtübersicht Alpha 1.1 – 1.23
 „+Leitlinie“ zählt die Erfindungen, die nach dem Alpha-Plan ab dieser Version physikalisch möglich werden; „kumuliert“ gilt für das normale Spiel.
 
 | Version | Titel | Hauptquelle | Speicherformat | +Leitlinie | kumuliert |
@@ -170,6 +171,8 @@ Wird ein Chat während der Arbeit automatisch gekürzt, liest Claude HANDOVER, d
 | 1.19 | Eisen und Stahl | Leitlinie | 6 | 171 | 1.219 |
 | 1.20 | Strahlung und Elektrik | Prompt 12 §9–10, §12–14 | 6 | 29 | 1.248 |
 | 1.21 | Gesamtaudit, Balance, Leistung, Windows-Export | Prompt 13 | 6 | 0 | **1.248 (46,6 %)** |
+| 1.22 | NSES 1.0 – Nocterion-Standards (D14) | Prompt 14 (`design/prompts/prompt_14_nses_nocterion_master.md`) | 6 | 0 | 1.248 |
+| 1.23 | Grafik und Animation (D14) | Vorgabe des Nutzers, Inhalt noch festzulegen | 6 | 0 | 1.248 |
 
 „Speicherformat 6“ heißt: Die Formatversion bleibt 6, neue Inhalte bekommen eigene **Abschnittsversionen** je Modul (Abschnitt 8.8). Muss die Struktur des Kopfes sich ändern, steigt die Formatversion. Immer mit Migration.
 
@@ -753,7 +756,7 @@ Jede Version hat denselben Aufbau. **Muss** ist der Lieferumfang. **Nicht** gren
 
 ---
 
-## 7. Ausblick 1.17 – 1.21 und danach
+## 7. Ausblick 1.17 – 1.23 und danach
 Grob geplant. Detailplanung erst nach 1.16. Die Reihenfolge darf sich nach den Erfahrungen bis dahin ändern.
 
 | Version | Inhalt | Quelle | +Leitlinie |
@@ -763,6 +766,9 @@ Grob geplant. Detailplanung erst nach 1.16. Die Reihenfolge darf sich nach den E
 | 1.19 Eisen und Stahl | Eisenerz, Rennofen, Luppe, Warmschmieden, Aufkohlen, Härten | Leitlinie | +171 |
 | 1.20 Strahlung und Elektrik | Strahlungsquelle, Abschirmung, biologische Folgen (dann auch Mutationen durch Strahlung), Gleichstromkreise, Bauteile, Gefahren | Prompt 12 §9–10, §12–14 | +29 |
 | 1.21 Gesamtaudit und Export | Funktionsaudit, Hauptszene, Langzeitläufe (≥ 1 h mit 50 Wesen), Balance, Leistungsstufen 100/250/500/1.000 Wesen, Ollama-Abschlussprüfung, **Windows-Export**, ehrliche Versionsbezeichnung | Prompt 13 | 0 |
+
+| 1.22 NSES 1.0 – Nocterion-Standards (D14) | Das Programm auf den Stand **NSES 1.0** von Nocterion Technology S.L. bringen. Standards 00–12: 00 Master Development Protocol, 01 Architektur (jede Nutzerfunktion, jeder Grunddienst und jede Engine in einer eigenen Einheit mit einem einzigen öffentlichen Einstieg, Modulregister, Architekturtest), 02 Handover (`docs/RULEBOOK.md`, `HANDOVER.md`, `HANDOVER-READER.md`, `FUTURE-PLANNER.md`, `config/roadmap.json`), 03 GitHub, 04 Qualität, 05 Daten, 06 Integration, 07 Performance, 08 UI/UX, 09 Lizenzierung (über Nocterion ID), 10 Updates, 11 Distribution, 12 Release. Zusätze: 13 Kern auf dem Server, 14 Webseite absichern, 15 Code vereinfachen, 16 Deslop, 17 Stille Fehler aufspüren, 18 Python sauber und modern, 19 Tests mit Aussage. **Ablauf wie im Prompt:** zuerst Ausgangsstand sichern und Basistests (00, Abschnitt 1), dann die Auswahltabelle 01–19 mit Empfehlung (jetzt, später, nicht anwendbar) und genau eine Frage an den Nutzer, welche Nummern umgesetzt werden; **01 und 02 sind Pflicht**; nicht gewählte Nummern werden nicht eingebaut. Anwendbarkeit auf ein Godot-Spiel (z. B. 18 nur für die Python-Werkzeuge, 13/14 nur bei Server- oder Web-Anteil) wird dort geprüft und begründet, nicht hier vorweggenommen | Prompt 14 | 0 |
+| 1.23 Grafik und Animation (D14) | Titel vom Nutzer vorgegeben, **Inhalt legt der Nutzer noch fest.** Gesammelte Kandidaten aus offenen Punkten (Vorschläge, nicht bestätigt): Aussehen von Himmel, Wetter und Meer auf einer Grafikkarte; Fernsicht wirkt blass; Strand und Gesteine mit eigenem Aussehen; Bewegungen der Wesen als bewegte Bilder prüfen und verbessern (Graben, Tragen, Bauen); Blöcke besser erkennbar (D12: der Eindruck „Blöcke zu groß“ kam aus den Übersichtsbildern) | Nutzer (19.12.2026) | 0 |
 
 **Danach** wird nach der Leitlinie weitergeplant. 1.413 Erfindungen sind noch nicht eingeplant, etwa:
 - Messen, Optik und Zeitmessung;
@@ -973,7 +979,7 @@ Die Schleife ist eine **Option im einzigen Entscheider** (`DecisionSystem`), kei
 | 1.1 | **geliefert** | 28.11.2026 | 33c0765 | 564/564 Tests auf 4.7.2 und 4.5; Verhalten bitgleich zu v0.6.1; offen → 1.2: Bildzeiten auf Grafikkarte, Wasser als Modul, Spielstand als Ordner, Windows-Build unter Windows prüfen (`docs/plan_alpha_1_1.md` Abschnitt 5) |
 | 1.2 | **geliefert** | 04.12.2026 | 582a47a | 792/792 Tests auf 4.7.2 und 4.5; Lichtung bitgleich zu 1.1; Standardkarte 144 m (20,25-fach) mit 4 Landschaften; im Dauerlauf (AP0–AP12b, Plan `docs/plan_alpha_1_2.md`); offen (Plan Abschnitt 6): Bildzeiten auf Grafikkarte, Windows-Build unter Windows, Bedienung von Hand, Wasserkosten großer Karten, Clusterbau-Spitzen. Danach Halt (D10) |
 | 1.3 | **geliefert** | 19.12.2026 | 6f5ac4a | 934/934 (1.412,6 s) Tests auf 4.7.2, 934/934 (1.434,5 s) auf 4.5; Lichtung bitgleich zu 1.2 (Klimaprofil `gleichmaessig`); Jahreszeiten, Sonne, Mond, Sterne, Temperatur, Wetter, Wasserkreislauf, Wahrnehmung, Zeitraffer, Karte „Insel“ mit Gezeiten (D13); im Chat gebaut (D11, Plan `docs/plan_alpha_1_3.md`); offen (Plan Abschnitt 6): Bevölkerung verhungert ohne nachwachsende Nahrung (→ 1.5), Wasserhaushalt der Wesen, Eis, ganzes Spieljahr, Inselwelt (→ 1.17); nicht verifiziert: Grafikkarte, Windows, Bedienung von Hand |
-| 1.4 | geplant | – | – | – |
+| 1.4 | **in Arbeit** (seit 19.12.2026, im Chat, D11/D14) | – | – | Plan `docs/plan_alpha_1_4.md`, Arbeitszweig `wip/alpha-1.4`; AP0 erledigt (Bestandsprüfung, Prüflinge aus Alpha 1.3, Plan) |
 | 1.5 | geplant | – | – | – |
 | 1.6 | geplant | – | – | – |
 | 1.7 | geplant | – | – | – |
@@ -987,6 +993,8 @@ Die Schleife ist eine **Option im einzigen Entscheider** (`DecisionSystem`), kei
 | 1.15 | geplant | – | – | – |
 | 1.16 | geplant | – | – | – |
 | 1.17–1.21 | Ausblick | – | – | – |
+| 1.22 | geplant (D14, 19.12.2026) | – | – | NSES 1.0 – Nocterion-Standards, Prompt 14 |
+| 1.23 | geplant (D14, 19.12.2026) | – | – | Grafik und Animation, Inhalt legt der Nutzer noch fest |
 
 ## 12. Risiken und Gegenmaßnahmen
 | Risiko | Wirkung | Gegenmaßnahme |
@@ -1036,3 +1044,4 @@ Diese Punkte hat Claude nach D1 entschieden. Sie sind keine offenen Fragen; der 
 | 19.12.2026 | **D12 – Blockgröße bleibt 0,5 m** (Entscheidung des Nutzers nach Rückfrage mit Maßstabsbild). Keine Änderung am Plan. |
 | 19.12.2026 | **D13 – Insel und Inselwelt** (Wunsch des Nutzers): Karte „Insel“ mit Meer ringsum in Alpha 1.3 (AP9, statt der im Entwurf genannten Vorlage „Küste“); Inselwelt mit mehreren Spielständen, Handel und Kampf als Ziel in 1.17 eingetragen (Abschnitt 7). |
 | 19.12.2026 | **Alpha 1.3 geliefert** (AP0–AP12 im Chat, D11). Abweichungen vom Entwurf, jeweils im Plan begründet: (a) Klimaprofil je Welt – die „Lichtung“ bleibt ohne Jahreszeiten, dafür gibt es „Lichtung im Jahreslauf“ (E1); (b) Karte „Insel“ mit Meer ringsum statt Vorlage „Küste“ (D13); (c) **Muss 7 teilweise:** Kälte bremst Stoffwechsel und Photosynthese, aber „Hitze erhöht den Wasserbedarf“ fehlt, weil die Wesen keinen Wasserhaushalt haben (E10) – übernommen nach 1.5; Eis auf Gewässern offen, wie von Muss 7 erlaubt (E11); (d) der Beobachtungslauf über ein ganzes Jahr entfällt, weil die Bevölkerung vorher verhungert (keine nachwachsende Nahrung, schon in 1.2) – übernommen nach 1.5; (e) Zeitraffer ohne Freigabe je Modul, weil er nur mehr unveränderte Schritte je Bild rechnet; (f) über den Auftrag hinaus: Leistung des Wassers (Takt im Dauerlauf 18,1 → 11,6 ms), Fehler „Wasser grau“ behoben. Leitlinie: Jahreslauf im Weltmodell vorhanden, A 95 → 100 wie im Alpha-Plan. |
+| 19.12.2026 | **D14 – Alpha 1.22 und 1.23 eingetragen** (NSES 1.0 – Nocterion-Standards nach Prompt 14; Grafik und Animation), Abschnitte 5, 7 und 11. Der Auftrag lautet jetzt: Alpha 1.4 und 1.5 bauen. **Alpha 1.4 begonnen:** `docs/plan_alpha_1_4.md`, Arbeitszweig `wip/alpha-1.4`. |
