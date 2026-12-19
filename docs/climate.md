@@ -235,5 +235,31 @@ Taste **T** oder Schaltfläche „Zeitraffer 1× (T)“ in der Kopfzeile schalte
 - **Kopfzeile zweizeilig:** Die Zeitangabe steht seit AP10 in einer eigenen Zeile unter den Schaltflächen; neben ihnen war sie bei 1600 px Breite abgeschnitten. Die Fenster darunter beginnen 22 px tiefer (`LivingWorld.PANEL_TOP`).
 - **Grenzen:** Ein ganzes Jahr (32 Spieltage = 5 h 20 min bei 1×) dauert bei 10× immer noch 32 min. Höhere Stufen gibt es nicht. Die Darstellung (Wolken, Partikel) läuft in Echtzeit weiter.
 
-## 13. Noch nicht gebaut
- Wasserhaushalt der Wesen, Eis auf Gewässern, Gezeiten mit Küstenkarte (AP9), Abnahme und Lieferung (AP12). Reihenfolge: Plan Abschnitt 4.
+## 13. Meer, Insel und Gezeiten
+**Karte „Insel“** (`data/maps/insel.json`, Entscheidung D13 des Nutzers): 192 × 192 m, 48 m hoch, **Meer an allen vier Rändern**. Der Generator `landschaft_v1` lässt das Gelände zum Kartenrand hin unter den Wasserspiegel fallen (`coast_side: "rundum"`, `coast_width_m`, `coast_depth_m`; `coast_wobble_m` macht die Küstenlinie unregelmäßig). Jenseits des Kartenrands wird das Meer 800 m weit weitergezeichnet (mit Meeresgrund) – reine Darstellung, damit die Welt nicht abgeschnitten wirkt. Andere Vorlagen können eine einzelne Küste haben (`coast_side: "sued" | "nord" | "ost" | "west"`). Karten ohne diese Werte sind unverändert.
+
+**Gezeiten gibt es nur mit Meer und Mond** (Vorlage `sea: true` und ein Klimaprofil mit Jahreszeiten). Klasse `TideSystem` (`scripts/world/tide_system.gd`), Werte in `climate.json` → `tides`, je Vorlage überschreibbar (`climate.tides`).
+
+**Modell (vereinfacht):**
+
+`Pegel über Mittelwasser = a_Mond · cos(2 · H_Mond) + a_Sonne · cos(2 · H_Sonne)`
+
+- H ist der Stundenwinkel (0 = das Gestirn steht am höchsten). Jedes Gestirn hebt das Wasser auf der ihm zugewandten und auf der abgewandten Seite – deshalb der doppelte Winkel: **zwei Hochwasser und zwei Niedrigwasser je Mondtag** (8/7 Spieltag = 11 min 26 s bei 8 Tagen Mondumlauf; Abstand zweier Hochwasser 5 min 43 s).
+- `a_Mond` 0,50 m, `a_Sonne` 0,23 m. Bei **Neumond und Vollmond** stehen Sonne und Mond in einer Linie: **Springtide**, Tidenhub 1,46 m. Bei **Halbmond** heben sie sich teilweise auf: **Nipptide**, Tidenhub 0,54 m.
+- `lag_h` verschiebt das Hochwasser hinter den Höchststand des Mondes (Grundwert 0).
+- Nicht im Modell: Wellen, Strömung, Verzögerung in Buchten, Einfluss der Küstenform, Sturmfluten.
+
+**Umsetzung („Badewanne mit Schwellen“):**
+- **Gezeitengebiet** = alle Spalten, die das Meer beim höchsten Hochwasser erreichen kann. Beim Weltaufbau bekommt jede ihre **Schwelle**: die höchste Bodenstelle auf dem günstigsten Weg vom Kartenrand (Fluten nach Höhenstufen). Liegt der Pegel über der Schwelle, steht das Wasser dort auf Pegelhöhe; sonst ist die Spalte trocken – oder, in einer Mulde hinter einer Schwelle, bis zur Schwelle gefüllt (**Gezeitentümpel**).
+- **Tiefes Meer** (auch beim tiefsten Niedrigwasser tiefer als jede Wattiefe der Navigation) wird nie gerechnet: es behält seine Wassermenge aus der Kartenerzeugung und wird als **eine Meeresfläche** auf Pegelhöhe gezeichnet. Ein großes Meer kostet deshalb nichts.
+- **Uferband** (alles, was trockenfallen oder seicht werden kann): wird **reihum** auf den Pegel gesetzt – in jedem Simulationsschritt ein Stück, ein Durchgang dauert `cycle_s` (1 s). Kein Ruck, weil nie alle Spalten auf einmal geschrieben werden.
+- Das gewöhnliche Wassermodell rechnet im Gezeitengebiet nichts (`WaterSystem.frozen`: Paare aus zwei festgehaltenen Spalten entfallen). Bäche fließen bis zur Hochwasserlinie und verschwinden dort im Meer.
+- **Buchung:** Was das Band aufnimmt oder abgibt, steht in `TideSystem.totals` (Austausch mit dem offenen Meer). Es gilt: Änderung der Wassermenge der Karte = Wasserkreislauf (`hydro.totals.water_net_m3`) + Meer (`tide.net_m3()`). Abfluss vom Land in Meereszellen verlässt die Karte und wird wie Versickern gebucht (`ground_out_m3`).
+- **Navigation:** Kreuzt die Wassertiefe einer Spalte eine Wattiefe (0,1 / 0,25 / 0,5 m), wird sie der Navigation gemeldet – der Strand ist bei Ebbe begehbar, bei Flut nicht.
+- **Spielstand:** Abschnitt `world.climate`, Schlüssel `tide` (Werte, Stelle im Durchgang, Buchung) – nur auf Karten mit Meer. Das Gezeitengebiet selbst entsteht beim Laden neu aus dem Gelände.
+- **Anzeige:** Übersicht links: „Flut · Pegel +0,4 m“ (Flut = das Wasser steigt, Ebbe = es fällt). Werkzeug `tools/observe_tide.gd` (Tabelle je Spielstunde).
+
+**Grenzen:** Der Strand folgt dem Pegel ohne Verzögerung. Tümpel sind von Anfang an gefüllt. Ändert sich das Gelände im Gezeitengebiet (Graben und Bauen ab Alpha 1.4), müssen die Schwellen neu bestimmt werden (`ClimateModule._build_tide`) – noch nicht angeschlossen. Die Wesen kennen das Meer nicht (kein Schwimmen, kein Salzwasser, keine Boote – 1.17); sie meiden tiefes Wasser wie jedes andere. Das Meer hat keine eigene Temperatur außer der Gewässertemperatur des Klimamodells.
+
+## 14. Noch nicht gebaut
+ Wasserhaushalt der Wesen, Eis auf Gewässern, Abnahme und Lieferung (AP12). Reihenfolge: Plan Abschnitt 4.

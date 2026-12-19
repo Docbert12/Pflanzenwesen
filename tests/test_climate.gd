@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game, _t12_weather, _t13_weather_in_game, _t14_water_cycle, _t15_organisms, _t16_sky_view, _t17_sky_awareness, _t18_time_lapse]:
+	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game, _t12_weather, _t13_weather_in_game, _t14_water_cycle, _t15_organisms, _t16_sky_view, _t17_sky_awareness, _t18_time_lapse, _t19_tides]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Klima-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1509,3 +1509,341 @@ func _t18_time_lapse() -> void:
 	var tp := one.ctx.now()
 	var np := one.step_many(DT, 10)
 	_check("M2 In der Pause rechnet der Zeitraffer nichts", np == 0 and one.ctx.now() == tp)
+
+
+# ── AP9 / M6, A4, D13: Gezeiten und Insel ─────────
+
+## Vorlage „Insel“ im Speicher: andere Seitenlänge, Starttag, Klimawerte (nicht gelistet).
+func _island_template(tid: String, side_m: float, start_day: int, climate_extra: Dictionary = {}) -> MapTemplate:
+	var base := MapTemplate.load_id("insel")
+	var t := MapTemplate.new()
+	t.id = tid
+	t.raw = base.raw.duplicate(true)
+	t.raw["id"] = tid
+	t.raw["listed"] = false
+	if side_m > 0.0:
+		t.raw["size_m"] = [side_m, base.size_m.y, side_m]
+	var cl: Dictionary = (t.raw.get("climate", {}) as Dictionary).duplicate(true)
+	cl["calendar"] = {"start_day_of_year": start_day}
+	for k in climate_extra:
+		cl[k] = climate_extra[k]
+	t.raw["climate"] = cl
+	t._read()
+	return t
+
+
+func _tide(overrides: Dictionary = {}) -> TideSystem:
+	var ts := TideSystem.new()
+	var c: Dictionary = (db.config("climate").get("tides", {}) as Dictionary).duplicate(true)
+	for k in overrides:
+		c[k] = overrides[k]
+	ts.setup(c)
+	return ts
+
+
+func _t19_tides() -> void:
+	# ── 1. Modell (reine Funktion von Tageszeit und Mondphase) ──
+	var ts := _tide()
+	var am := float(ts.p["moon_amplitude_m"])
+	var a_s := float(ts.p["sun_amplitude_m"])
+	_check("M6 Gezeitenmodell bei Neumond (Sonne und Mond in einer Linie): Hochwasser mittags und um Mitternacht (+%.2f m), Niedrigwasser um 6 und 18 Uhr (−%.2f m)" % [am + a_s, am + a_s],
+		absf(ts.offset_m(0.5, 0.0) - (am + a_s)) < 1e-12 and absf(ts.offset_m(0.0, 0.0) - (am + a_s)) < 1e-12
+		and absf(ts.offset_m(0.25, 0.0) + (am + a_s)) < 1e-12 and absf(ts.offset_m(0.75, 0.0) + (am + a_s)) < 1e-12 and ts.max_amplitude_m() == am + a_s)
+	# Zwei Hochwasser und zwei Niedrigwasser je Mondtag (8/7 Spieltag bei 8 Tagen Mondumlauf)
+	var sky := _sky(50.0)
+	var lunar_day := 1.0 / (1.0 - 1.0 / sky.moon_period_days)
+	var highs := 0
+	var lows := 0
+	var steps := 4000
+	var prev2 := 0.0
+	var prev1 := 0.0
+	for i in steps + 2:
+		var day := lunar_day * float(i) / float(steps) + 0.013
+		var v := ts.offset_m(fposmod(day, 1.0), sky.moon_phase(day))
+		if i >= 2:
+			if prev1 > prev2 and prev1 > v:
+				highs += 1
+			if prev1 < prev2 and prev1 < v:
+				lows += 1
+		prev2 = prev1
+		prev1 = v
+	_check("M6 Zwei Hochwasser und zwei Niedrigwasser je Mondtag (%.3f Spieltage)" % lunar_day, highs == 2 and lows == 2, "Hochwasser %d, Niedrigwasser %d" % [highs, lows])
+	# Spring- und Nipptide: Tidenhub aus dem Tagesverlauf bei fester Mondphase
+	var ranges := {}
+	for ph in [0.0, 0.25, 0.5, 0.75]:
+		var lo := INF
+		var hi := -INF
+		for i in 2000:
+			var v := ts.offset_m(float(i) / 2000.0, ph)
+			lo = minf(lo, v)
+			hi = maxf(hi, v)
+		ranges[ph] = hi - lo
+	_check("M6 Springtide bei Neumond und Vollmond (Tidenhub %.2f m), Nipptide bei Halbmond (%.2f m); range_m liefert dieselben Werte" % [2.0 * (am + a_s), 2.0 * (am - a_s)],
+		absf(float(ranges[0.0]) - 2.0 * (am + a_s)) < 1e-4 and absf(float(ranges[0.5]) - 2.0 * (am + a_s)) < 1e-4 and absf(float(ranges[0.25]) - 2.0 * (am - a_s)) < 1e-4
+		and absf(float(ranges[0.75]) - 2.0 * (am - a_s)) < 1e-4 and absf(ts.range_m(0.0) - float(ranges[0.0])) < 1e-4 and absf(ts.range_m(0.25) - float(ranges[0.25])) < 1e-4, str(ranges))
+	# Der Mond führt: ohne Sonnenanteil liegt das Hochwasser genau beim Höchststand des Mondes (und gegenüber)
+	var moon_only := _tide({"sun_amplitude_m": 0.0})
+	var lead_ok := true
+	for ph in [0.1, 0.3, 0.62]:
+		var tod_top: float = fposmod(0.5 + ph, 1.0)            # Mond im Süden am höchsten (Stundenwinkel 0)
+		lead_ok = lead_ok and absf(moon_only.offset_m(tod_top, ph) - am) < 1e-12 and absf(moon_only.offset_m(fposmod(tod_top + 0.5, 1.0), ph) - am) < 1e-12 \
+			and absf(moon_only.offset_m(fposmod(tod_top + 0.25, 1.0), ph) + am) < 1e-12 \
+			and absf(sky.moon_elevation_deg(0.0, tod_top, ph) - rad_to_deg(asin(sky.sphere_sin_elevation(sky.declination_rad(ph), 0.0)))) < 1e-9
+	var lag := _tide({"sun_amplitude_m": 0.0, "lag_h": 2.0})
+	_check("M6 Das Hochwasser folgt dem Mond: ohne Sonnenanteil genau bei seinem Höchststand und 12 Mondstunden später; lag_h verschiebt es (2 h → 2 h später)",
+		lead_ok and absf(lag.offset_m(0.5 + 2.0 / 24.0, 0.0) - am) < 1e-12 and lag.offset_m(0.5, 0.0) < am - 0.05)
+	_check("M6 Prüfung der Gezeitenwerte: unbekannter Wert, negative Amplitude und cycle_s ≤ 0 werden abgewiesen; die gelieferten Werte sind gültig",
+		not TideSystem.check({"quatsch": 1.0}).is_empty() and not TideSystem.check({"moon_amplitude_m": -0.1}).is_empty() and not TideSystem.check({"cycle_s": 0.0}).is_empty()
+		and TideSystem.check(db.config("climate").get("tides", {})).is_empty())
+	# ── 2. A4: Gezeiten nur mit Meer ──
+	var all: Array = MapTemplate.list_all(true)
+	var sea_ids: Array = []
+	for t in all:
+		if (t as MapTemplate).sea:
+			sea_ids.append((t as MapTemplate).id)
+	var seed_v := int(db.config("world").get("seed", 12345))
+	var land := _env()
+	var rl := land.new_game(seed_v, "lichtung_jahreslauf")
+	var lcm: ClimateModule = land.modules.get_module("world.climate")
+	var w_before := land.world.water.amount.duplicate()
+	if rl.get("ok", false):
+		_run(land, 2.0)
+	_check("A4 Gezeiten nur mit Meer: von den gelieferten Karten hat nur „insel“ ein Meer; auf einer Karte ohne Meer (Lichtung im Jahreslauf, mit Mond) gibt es kein Gezeitengebiet, keine festgehaltenen Wasserspalten, keinen Eintrag im Spielstand und keine Anzeige",
+		sea_ids == ["insel"] and rl.get("ok", false) and not lcm.tide.enabled and lcm.tide.domain_count == 0 and land.world.water.frozen.is_empty()
+		and not lcm.save_section().has("tide") and lcm.tide_text() == "" and not land.sky_summary().contains("Pegel") and land.world.sea_mask.is_empty(), str(sea_ids))
+	# Meer ohne Mond (Klimaprofil gleichmaessig): der Pegel bleibt stehen, nichts wird festgehalten
+	var still := _env()
+	var st := _island_template("pruef_insel_still", 112.0, 0, {"profile": "gleichmaessig"})
+	var rs := still.new_game(st.default_seed, "", st)
+	var scm: ClimateModule = still.modules.get_module("world.climate")
+	_check("A4 Insel ohne Mond (Klimaprofil „gleichmaessig“): das Meer liegt ruhig auf Mittelwasser – keine Gezeiten", rs.get("ok", false) and not scm.tide.enabled and still.world.water.frozen.is_empty(), str(rs.get("message", "")))
+	# ── 3. Die Insel (D13): Meer ringsum, Gezeitengebiet, Start auf dem Land ──
+	var isl := _env()
+	var t0 := Time.get_ticks_msec()
+	var ri := isl.new_game(MapTemplate.load_id("insel").default_seed, "insel")
+	if not ri.get("ok", false):
+		_check("M6 Insel", false, str(ri.get("message", "")))
+		return
+	var ng_ms := Time.get_ticks_msec() - t0
+	var cm: ClimateModule = isl.modules.get_module("world.climate")
+	var wa: WaterSystem = isl.world.water
+	var tide: TideSystem = cm.tide
+	var w := wa.w
+	var d := wa.d
+	var edge_sea := true
+	for x in w:
+		edge_sea = edge_sea and tide.is_sea(x) and tide.is_sea(x + (d - 1) * w)
+	for z in d:
+		edge_sea = edge_sea and tide.is_sea(z * w) and tide.is_sea(w - 1 + z * w)
+	var land_cols := w * d - tide.domain_count
+	var tree: Vector3 = isl.tree_node.position
+	var tree_cell := isl.ctx.terrain.world_to_cell(tree)
+	var start_dry := not tide.is_sea(tree_cell.x + w * tree_cell.z) and tree.y - tide.mean_level_m >= 2.0 - 1e-6
+	var wet_starts: Array = []
+	for cid in isl.ctx.creatures:
+		var c := isl.ctx.terrain.world_to_cell((isl.ctx.creatures[cid] as Creature).position)
+		var ci: int = c.x + w * c.z
+		if float(wa.ground[ci]) * wa.cell < tide.mean_level_m - 1e-9 or wa.amount[ci] > 0.0:
+			wet_starts.append("%d bei (%d, %d) Boden %d" % [cid, c.x, c.z, wa.ground[ci]])
+	start_dry = start_dry and wet_starts.is_empty()
+	_check("D13 Karte „Insel“ (192 × 192 m): Meer an allen vier Kartenrändern, dazwischen Land (%d %% der Fläche); der Lebensbaum steht außerhalb des Gezeitengebiets mindestens 2 m über Mittelwasser, kein Wesen beginnt im Wasser oder unter Mittelwasser" % int(round(100.0 * land_cols / float(w * d))),
+		edge_sea and tide.enabled and land_cols > int(0.25 * w * d) and land_cols < int(0.7 * w * d) and start_dry and isl.ctx.creatures.size() == 50,
+		"neues Spiel %d ms, Land %d Spalten, Rand im Meer %s, Baum %.2f m über Mittelwasser (Zelle %s im Gezeitengebiet: %s), Wesen %d, im Wasser gestartet: %s" % [ng_ms, land_cols, str(edge_sea), tree.y - tide.mean_level_m, str(tree_cell), str(tide.is_sea(tree_cell.x + w * tree_cell.z)), isl.ctx.creatures.size(), str(wet_starts).substr(0, 200)])
+	# Aufbau des Gezeitengebiets: tiefes Meer + Uferband, Schwellen, festgehaltene Spalten
+	var frozen_ok := wa.frozen.size() == w * d
+	var band_set := {}
+	for i in tide.cols:
+		band_set[i] = true
+	var deep_checked := 0
+	var deep_ok := true
+	var deep_depth_min := INF
+	var fill_ok := true
+	for i in w * d:
+		frozen_ok = frozen_ok and (wa.frozen[i] == 1) == tide.is_sea(i)
+		if tide.is_sea(i) and not band_set.has(i):
+			deep_checked += 1
+			var depth_low := (tide.mean_level_m - tide.max_amplitude_m()) - float(wa.ground[i]) * wa.cell
+			deep_depth_min = minf(deep_depth_min, depth_low)
+			fill_ok = fill_ok and absf(wa.level_m(i) - tide.mean_level_m) < 1e-9       # Wassermenge aus der Kartenerzeugung
+	deep_ok = deep_checked == tide.deep_count and deep_depth_min > 0.5 and tide.deep_count + tide.cols.size() == tide.domain_count
+	_check("M6 Gezeitengebiet der Insel: %d Spalten = tiefes Meer %d + Uferband %d; das tiefe Meer ist auch beim tiefsten Niedrigwasser tiefer als jede Wattiefe der Navigation (mindestens %.2f m > 0,5 m) und behält seine Wassermenge; genau das Gezeitengebiet ist im Wassermodell festgehalten" % [tide.domain_count, tide.deep_count, tide.cols.size(), deep_depth_min],
+		deep_ok and fill_ok and frozen_ok and tide.cols.size() > 1000 and tide.deep_count > tide.cols.size())
+	# Schwellen: jede Spalte des Bands hat Schwelle ≥ Boden; über die Schwelle gibt es einen Weg zum Kartenrand, dessen Boden nirgends höher liegt
+	var thr_ok := true
+	var path_ok := true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1909
+	for n in 40:
+		var k := rng.randi_range(0, tide.cols.size() - 1)
+		var i := tide.cols[k]
+		var thr_m: float = tide._thr_m[k]
+		thr_ok = thr_ok and thr_m >= float(wa.ground[i]) * wa.cell - 1e-9 and thr_m < tide.mean_level_m + tide.max_amplitude_m()
+		# Breitensuche über Spalten mit Boden ≤ Schwelle bis zum Kartenrand
+		var seen := {i: true}
+		var queue: Array = [i]
+		var head := 0
+		var reached := false
+		while head < queue.size() and not reached:
+			var c: int = queue[head]
+			head += 1
+			var cx := c % w
+			var cz := c / w
+			if cx == 0 or cz == 0 or cx == w - 1 or cz == d - 1:
+				reached = true
+				break
+			for nb in [c - 1, c + 1, c - w, c + w]:
+				if not seen.has(nb) and float(wa.ground[nb]) * wa.cell <= thr_m + 1e-9:
+					seen[nb] = true
+					queue.append(nb)
+		path_ok = path_ok and reached
+	_check("M6 Schwellen des Uferbands (40 Stichproben): Schwelle ≥ Boden und unter dem höchsten Hochwasser; über Spalten, deren Boden nicht über der Schwelle liegt, führt ein Weg zum Kartenrand (dem offenen Meer)", thr_ok and path_ok)
+	# ── 4. Ebbe und Flut direkt am Gezeitenmodell der Insel (ohne die Wesen zu rechnen) ──
+	var start_total := wa.total()
+	var start_net := tide.net_m3()
+	var hydro_net0 := float(cm.hydro.totals["water_net_m3"])
+	var area := wa.area
+	var flooded := {}
+	var cross_ok := true
+	var crossed_any := 0
+	var book_ok := true
+	var model_ok := true
+	var pool_ok := true
+	var pool_seen := 0
+	for tod in [0.25, 0.3, 0.375, 0.44, 0.5]:       # Neumond: Niedrigwasser 6 Uhr → Hochwasser 12 Uhr
+		var before := wa.amount.duplicate()
+		var total_before := wa.total()
+		var net_before := tide.net_m3()
+		tide.primed = false                          # ganzes Band auf einmal (wie beim ersten Schritt einer Welt)
+		tide.tick(DT, tod, 0.0, wa)
+		var lv := tide.mean_level_m + tide.offset_m(tod, 0.0)
+		model_ok = model_ok and tide.level_m == lv
+		var n_wet := 0
+		var want_cross := {}
+		for k in tide.cols.size():
+			var i := tide.cols[k]
+			var g_m := float(wa.ground[i]) * wa.cell
+			var thr_m: float = tide._thr_m[k]
+			var want := (maxf(lv, thr_m) - g_m) * area
+			model_ok = model_ok and absf(wa.amount[i] - want) < 1e-9
+			if lv > thr_m:
+				n_wet += 1
+			elif thr_m > g_m + 1e-9:
+				pool_seen += 1
+				pool_ok = pool_ok and absf(wa.level_m(i) - thr_m) < 1e-9      # Tümpel bis zur Schwelle gefüllt
+			else:
+				pool_ok = pool_ok and wa.amount[i] == 0.0                     # trockener Strand
+			for m in tide.depth_marks:
+				if (before[i] / area > m) != (wa.amount[i] / area > m):
+					want_cross[i] = true
+					break
+		flooded[tod] = n_wet
+		var got: Array = Array(tide.last_crossed)
+		var want_arr: Array = want_cross.keys()
+		want_arr.sort()
+		cross_ok = cross_ok and got == want_arr
+		crossed_any += got.size()
+		book_ok = book_ok and absf((wa.total() - total_before) - (tide.net_m3() - net_before)) < 1e-6
+	_check("M6 Ebbe und Flut am Strand der Insel (Neumond, 6 → 12 Uhr, Pegel −%.2f → +%.2f m): überflutete Spalten des Uferbands steigen von %d auf %d; jede Spalte steht genau auf Pegelhöhe, liegt trocken oder ist als Tümpel bis zu ihrer Schwelle gefüllt (%d Tümpelstände geprüft)" % [am + a_s, am + a_s, int(flooded[0.25]), int(flooded[0.5]), pool_seen],
+		model_ok and pool_ok and int(flooded[0.5]) > int(flooded[0.375]) and int(flooded[0.375]) > int(flooded[0.25]) and int(flooded[0.5]) == tide.cols.size() - (tide.cols.size() - tide.flooded_count(tide.mean_level_m + am + a_s)), str(flooded))
+	_check("M6 Buchung und Navigation: der Wasserzuwachs im Band ist genau der gebuchte Zufluss aus dem offenen Meer; gemeldet werden genau die Spalten, deren Tiefe eine Wattiefe der Navigation (%s m) kreuzt (%d Meldungen)" % [str(Array(tide.depth_marks)), crossed_any],
+		book_ok and cross_ok and crossed_any > 100 and tide.depth_marks.size() >= 2)
+	# reihum: nach dem ersten Durchgang je Schritt nur ein Stück, ein Durchgang dauert cycle_s
+	var per_tick := int(ceil(float(tide.cols.size()) * DT / float(tide.p["cycle_s"])))
+	var pos0 := tide.pos
+	tide.tick(DT, 0.5, 0.0, wa)
+	var moved := posmod(tide.pos - pos0, tide.cols.size())
+	var t_us := Time.get_ticks_usec()
+	for i in 600:
+		tide.tick(DT, 0.5 + 0.0002 * float(i), 0.0, wa)
+	var tick_ms := float(Time.get_ticks_usec() - t_us) / 1000.0 / 600.0
+	_check("M6 Kosten: nach dem ersten Durchgang setzt jeder Simulationsschritt nur ein Stück des Uferbands (%d von %d Spalten, ein Durchgang je %.1f s); das tiefe Meer kostet nichts – gemessen %.3f ms je Schritt (Grenze 2 ms)" % [per_tick, tide.cols.size(), float(tide.p["cycle_s"]), tick_ms],
+		moved == per_tick and per_tick < tide.cols.size() / 20 and tick_ms < 2.0)
+	# ── 5. Im Spiel: Pegel folgt dem Modell, Bilanz geht auf, das Meer bleibt ruhig ──
+	var deep_before := {}
+	for i in range(0, w * d, 97):
+		if tide.is_sea(i) and not band_set.has(i):
+			deep_before[i] = wa.amount[i]
+	_run(isl, 20.0)
+	var dn: DayNightSystem = isl.ctx.day_night
+	var now := isl.ctx.now()
+	var lv_now := tide.mean_level_m + tide.offset_m(dn.time_of_day(now), dn.moon_phase(now))
+	var max_rate := absf(4.0 * TAU * (am + a_s)) / dn.day_length_s          # größte Pegeländerung [m/s]
+	var tol := max_rate * (float(tide.p["cycle_s"]) + 2.0 * DT) + 1e-6
+	var follow := tide.level_m == lv_now
+	var worst := 0.0
+	for k in tide.cols.size():
+		var i := tide.cols[k]
+		var thr_m: float = tide._thr_m[k]
+		var free_nb := false                       # Spalten am Rand zum Land können gerade Bachwasser tragen
+		for nb in [i - 1, i + 1, i - w, i + w]:
+			if nb >= 0 and nb < w * d and not tide.is_sea(nb):
+				free_nb = true
+		if free_nb:
+			continue
+		var want_l := maxf(lv_now, thr_m)
+		var err := absf(wa.level_m(i) - want_l) if wa.amount[i] > 0.0 else maxf(0.0, lv_now - thr_m)
+		worst = maxf(worst, err)
+	var deep_same := true
+	for i in deep_before:
+		deep_same = deep_same and wa.amount[i] == float(deep_before[i])
+	var deep_active := 0
+	for a in wa.active:
+		if tide.is_sea(int(a)) and not band_set.has(int(a)):
+			deep_active += 1
+	var rest := (wa.total() - start_total) - (float(cm.hydro.totals["water_net_m3"]) - hydro_net0) - (tide.net_m3() - start_net)
+	_check("M6 Im Spiel (20 s auf der Insel): der Pegel ist genau der des Modells; das Uferband folgt ihm mit höchstens einem Durchgang Verzug (größte Abweichung %.3f m, Grenze %.3f m); das tiefe Meer bleibt unberührt und rechnet im Wassermodell nicht mit (%d aktive Spalten dort)" % [worst, tol, deep_active],
+		follow and worst <= tol and deep_same and deep_active == 0, "Pegel %.4f / Modell %.4f" % [tide.level_m, lv_now])
+	_check("M6 Wasserbilanz mit Meer: Änderung der Wassermenge = Wasserkreislauf + Austausch mit dem offenen Meer (Rest %.9f m³); Buchung des Wasserkreislaufs ohne Fehler; Gesamtprüfung ohne Befund; 50 Wesen leben" % rest,
+		absf(rest) < 1e-6 and absf(cm.hydro.balance_error_m3()) < 1e-6 and isl.audit().is_empty() and int(isl.population_summary()["alive"]) == 50, str(isl.audit()).substr(0, 200))
+	var txt := cm.tide_text()
+	var rate := tide.rate_m_per_day(dn.time_of_day(now), dn.moon_phase(now), 1.0 / dn.sky.moon_period_days)
+	var num := (tide.offset_m(dn.time_of_day(now) + 1e-4, dn.moon_phase(now) + 1e-4 / dn.sky.moon_period_days) - tide.offset_m(dn.time_of_day(now), dn.moon_phase(now))) / 1e-4
+	_check("M6 Anzeige: „%s“ – Flut heißt steigendes, Ebbe fallendes Wasser (Änderung %.2f m je Spieltag, rechnerisch geprüft); die Übersicht links zeigt den Pegel" % [txt, rate],
+		txt.begins_with("Flut" if rate > 0.0 else "Ebbe") and txt.contains("Pegel") and absf(rate - num) < 0.05 * maxf(1.0, absf(rate)) and isl.sky_summary().contains(txt))
+	# Darstellung: eine Meeresfläche statt Wasserkacheln, offenes Meer jenseits aller vier Ränder
+	isl.world.call("_rebuild_sea")
+	var sea_node: Node = isl.world.get_node_or_null("Meer")
+	var vis_ok := true
+	for i in range(0, w * d, 211):
+		if isl.world.sea_mask[i] == 1:
+			vis_ok = vis_ok and float(isl.world.call("_water_vis", i)) == -1.0
+	_check("D13 Darstellung des Meers: eine Meeresfläche auf Pegelhöhe (%d Dreiecke) statt einzelner Wasserkacheln; jenseits aller vier Kartenränder reicht das Meer %d m weiter und hat einen Meeresgrund – die Insel wirkt nicht abgeschnitten" % [isl.world.sea_triangles(), int(VoxelWorld.SEA_OUTSIDE_M)],
+		sea_node != null and isl.world.sea_triangles() > 100 and sea_node.get_node_or_null("Meeresgrund") != null and vis_ok and isl.world.sea_level_m == tide.level_m
+		and ((sea_node as MeshInstance3D).mesh.get_aabb().size.x > float(w) * wa.cell + 2.0 * VoxelWorld.SEA_OUTSIDE_M - 1.0))
+	# ── 6. Spielstand: Gezeiten im Abschnitt world.climate, nach dem Laden derselbe Pegel und dasselbe Gezeitengebiet ──
+	var path := "user://saves/_pruef_gezeiten.json"
+	_remove_with_backups(path)
+	var sv := SaveManager.save(isl, path)
+	var isl2 := _env()
+	var r2 := SaveManager.load_into(isl2, path)
+	var ok_load: bool = sv["ok"] and r2["ok"]
+	if ok_load:
+		var cm2: ClimateModule = isl2.modules.get_module("world.climate")
+		var same_state := JSON.stringify(cm2.tide.to_dict(), "", true, true) == JSON.stringify(tide.to_dict(), "", true, true) and cm2.tide.domain == tide.domain \
+			and cm2.tide.cols == tide.cols and isl2.world.water.frozen == wa.frozen and isl2.world.sea_mask == isl.world.sea_mask
+		var same_water := isl2.world.water.amount.size() == wa.amount.size()
+		var diff := 0.0
+		for i in range(0, w * d, 7):
+			diff = maxf(diff, absf(isl2.world.water.amount[i] - wa.amount[i]))
+		_run(isl, 2.0)
+		_run(isl2, 2.0)
+		_check("A7/M6 Spielstand mit Meer: Abschnitt „world.climate“ trägt die Gezeiten (Werte, Stelle im Durchgang, Buchung); nach dem Laden dasselbe Gezeitengebiet, dieselben festgehaltenen Spalten, derselbe Wasserstand – und 2 s später derselbe Pegel und dieselbe Stelle",
+			same_state and same_water and diff < 1e-9 and cm2.tide.level_m == tide.level_m and cm2.tide.pos == tide.pos and cm.save_section().has("tide"), "Unterschied Wasser %s" % str(diff))
+	else:
+		_check("A7/M6 Spielstand mit Meer", false, str(sv.get("message", "")) + str(r2.get("message", "")))
+	_remove_with_backups(path)
+	# ── 7. Regen auf der Insel: was vom Land ins Meer abfließt, verlässt die Karte und ist gebucht ──
+	var w5 := [0.0, 0.0, 0.0, 0.0, 0.0]
+	w5[WeatherSystem.KINDS.find("regen")] = 1.0
+	var rain_t := _island_template("pruef_insel_regen", 112.0, 9, {"weather": {"start_kind": "regen", "season_weights": [w5], "spell_min_s": 5000.0, "spell_max_s": 5000.0, "storm_min_c": -99.0}})
+	var rain := _env()
+	var rr := rain.new_game(rain_t.default_seed, "", rain_t)
+	if rr.get("ok", false):
+		var rcm: ClimateModule = rain.modules.get_module("world.climate")
+		var rt0 := rain.world.water.total()
+		_run(rain, 76.0)
+		var r_rest := (rain.world.water.total() - rt0) - float(rcm.hydro.totals["water_net_m3"]) - rcm.tide.net_m3()
+		_check("M6 Regen auf einer Insel (drei Spielstunden): Abfluss vom Land ins Meer ist als Abgang gebucht (%.2f m³); Buchung des Wasserkreislaufs ohne Fehler (%.9f m³); Wasserbilanz mit Meer geht auf (Rest %.9f m³)" % [float(rcm.hydro.totals["ground_out_m3"]), rcm.hydro.balance_error_m3(), r_rest],
+			rcm.tide.enabled and float(rcm.hydro.totals["ground_out_m3"]) > 0.0 and absf(rcm.hydro.balance_error_m3()) < 1e-6 and absf(r_rest) < 1e-6 and rain.audit().is_empty() and float(rcm.weather.totals["rain_mm"]) > 10.0)
+	else:
+		_check("M6 Regen auf einer Insel", false, str(rr.get("message", "")))

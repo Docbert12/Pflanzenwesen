@@ -133,6 +133,10 @@ func build_world(world_seed: int, map_id: String = "", template: MapTemplate = n
 		terr.append_array(ClimateModule.check_organisms(co) if typeof(co) == TYPE_DICTIONARY else ["Kartenvorlage '%s': climate.organisms muss ein Objekt sein." % t.id])
 		var ch = t.climate.get("hydrology", {})
 		terr.append_array(HydrologySystem.check(ch) if typeof(ch) == TYPE_DICTIONARY else ["Kartenvorlage '%s': climate.hydrology muss ein Objekt sein." % t.id])
+		var ctd = t.climate.get("tides", {})
+		terr.append_array(TideSystem.check(ctd) if typeof(ctd) == TYPE_DICTIONARY else ["Kartenvorlage '%s': climate.tides muss ein Objekt sein." % t.id])
+		var base_td = db.config("climate").get("tides", {})
+		terr.append_array(TideSystem.check(base_td) if typeof(base_td) == TYPE_DICTIONARY else ["climate.json: tides muss ein Objekt sein."])
 		var cw = t.climate.get("weather", {})
 		terr.append_array(WeatherSystem.check(cw) if typeof(cw) == TYPE_DICTIONARY else ["Kartenvorlage '%s': climate.weather muss ein Objekt sein." % t.id])
 	if not terr.is_empty():
@@ -181,6 +185,8 @@ func sky_summary() -> String:
 		parts.append("%.0f °C" % ctx.climate.base_air_c())
 		parts.append(str(ctx.climate.weather_text()))
 	parts.append(ctx.day_night.sky_text(ctx.now()))
+	if ctx.climate != null and ctx.climate.tide_text() != "":
+		parts.append(ctx.climate.tide_text())
 	return " · ".join(parts)
 
 

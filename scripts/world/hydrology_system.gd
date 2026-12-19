@@ -17,7 +17,7 @@ extends RefCounted
 
 const DEFAULTS := {"step_s": 25.0, "soil_capacity_mm": 60.0, "soil_start_fraction": 0.5, "baseflow_per_h": 0.01,
 	"evap_mm_h_at_20c": 1.8, "evap_wind_factor": 0.08, "evap_cloud_loss": 0.5, "et_factor": 0.6,
-	"groundwater_per_h": 0.1, "melt_mm_h_per_c": 0.5}
+	"groundwater_per_h": 0.1, "melt_mm_h_per_c": 0.5, "rest_mm": 0.01, "film_mm": 1.0}
 
 var p: Dictionary = DEFAULTS.duplicate()
 # Aufbau der Karte (nicht im Spielstand; für Neu und Laden gleich aus der Ausgangslage)
@@ -32,6 +32,11 @@ var land_total_m2: float = 0.0
 var wet_cols: Dictionary = {}            # Rasterzelle → PackedInt32Array der nassen Spalten
 var drain := PackedInt32Array()          # Rasterzelle → nächste nasse Rasterzelle (−1: die Karte hat kein Gewässer)
 var all_wet := PackedInt32Array()        # alle Gewässerspalten
+## Zusammenhängende Gewässer (Alpha 1.3, AP9-Nacharbeit): Quellwasser hebt ein ganzes Gewässer gleichmäßig – so
+## entstehen im Gewässer keine Spiegelunterschiede, die das Wassermodell stundenlang ausgleichen müsste.
+var col_body := PackedInt32Array()       # Spalte → Nummer ihres Gewässers (−1 = keine Gewässerspalte)
+var body_size := PackedInt32Array()      # Spalten je Gewässer
+var cell_body: Dictionary = {}           # nasse Rasterzelle → Gewässer ihrer ersten Spalte
 # Zustand (Spielstand)
 var soil_mm := PackedFloat64Array()
 var snow_mm: float = 0.0                 # Schneedecke auf dem Land, mm Wasser
@@ -72,7 +77,10 @@ func setup(d: Dictionary) -> Array:
 
 
 ## Karte einlesen: nasse Spalten der Ausgangslage, Landflächen, Abflussziele. size = Spalten (x, z).
-func build(wa: WaterSystem, size_x: int, size_z: int, cell_m: float, grid_m: float, wet_depth_m: float, level_m: float) -> void:
+## sea (Alpha 1.3, AP9): Spalten des Gezeitengebiets (TideSystem.domain, 1 = Meer/Strand). Sie zählen als Gewässer für
+## Gewässernähe und als Abflussziel, bekommen aber keine eigenen Buchungen (ihr Wasserstand kommt vom Pegel): was vom
+## Land ins Meer abfließt, wird wie Versickern als Abgang gebucht (`ground_out_m3`). Leer = Karte ohne Meer.
+func build(wa: WaterSystem, size_x: int, size_z: int, cell_m: float, grid_m: float, wet_depth_m: float, level_m: float, sea: PackedByteArray = PackedByteArray()) -> void:
 	per = maxi(1, int(round(grid_m / cell_m)))
 	gw = int(ceil(float(size_x) / float(per)))
 	gh = int(ceil(float(size_z) / float(per)))
@@ -88,6 +96,9 @@ func build(wa: WaterSystem, size_x: int, size_z: int, cell_m: float, grid_m: flo
 	counts.resize(gw * gh)
 	var wet_n := PackedInt32Array()
 	wet_n.resize(gw * gh)
+	var sea_n := PackedInt32Array()
+	sea_n.resize(gw * gh)
+	var with_sea := sea.size() == size_x * size_z
 	var wet_list: Array = []
 	for z in size_z:
 		var gz := z / per
@@ -95,6 +106,9 @@ func build(wa: WaterSystem, size_x: int, size_z: int, cell_m: float, grid_m: flo
 			var g := x / per + gz * gw
 			counts[g] += 1
 			var i := x + z * size_x
+			if with_sea and sea[i] == 1:
+				sea_n[g] += 1
+				continue
 			if wa.amount[i] / wa.area > wet_depth_m:
 				wet_n[g] += 1
 				wet_list.append(i)
@@ -102,10 +116,41 @@ func build(wa: WaterSystem, size_x: int, size_z: int, cell_m: float, grid_m: flo
 					lists[g] = []
 				(lists[g] as Array).append(i)
 	all_wet = PackedInt32Array(wet_list)
+	# Gewässer: zusammenhängende nasse Spalten (4 Nachbarn), in fester Reihenfolge nummeriert
+	col_body = PackedInt32Array()
+	col_body.resize(size_x * size_z)
+	col_body.fill(-1)
+	var is_wet := PackedByteArray()
+	is_wet.resize(size_x * size_z)
+	for i in wet_list:
+		is_wet[int(i)] = 1
+	var sizes: Array = []
+	for i0 in wet_list:
+		var start: int = i0
+		if col_body[start] != -1:
+			continue
+		var bid := sizes.size()
+		var stack: Array = [start]
+		col_body[start] = bid
+		var cnt := 0
+		while not stack.is_empty():
+			var c: int = stack.pop_back()
+			cnt += 1
+			var cx := c % size_x
+			for nb in [c - 1 if cx > 0 else -1, c + 1 if cx + 1 < size_x else -1, c - size_x, c + size_x]:
+				var j: int = nb
+				if j >= 0 and j < size_x * size_z and is_wet[j] == 1 and col_body[j] == -1:
+					col_body[j] = bid
+					stack.append(j)
+		sizes.append(cnt)
+	body_size = PackedInt32Array(sizes)
+	cell_body = {}
+	for g in lists:
+		cell_body[g] = col_body[int((lists[g] as Array)[0])]
 	land_total_m2 = 0.0
 	for g in gw * gh:
-		wet_frac[g] = float(wet_n[g]) / float(maxi(counts[g], 1))
-		land_m2[g] = float(counts[g] - wet_n[g]) * col_area
+		wet_frac[g] = float(wet_n[g] + sea_n[g]) / float(maxi(counts[g], 1))
+		land_m2[g] = float(counts[g] - wet_n[g] - sea_n[g]) * col_area
 		land_total_m2 += land_m2[g]
 	for g in lists:
 		wet_cols[g] = PackedInt32Array(lists[g])
@@ -115,6 +160,10 @@ func build(wa: WaterSystem, size_x: int, size_z: int, cell_m: float, grid_m: flo
 	drain.fill(-1)
 	var queue: Array = []
 	var keys: Array = wet_cols.keys()
+	if with_sea:
+		for g in gw * gh:
+			if sea_n[g] > 0 and not wet_cols.has(g):
+				keys.append(g)          # Meereszelle: Abflussziel ohne eigene Spaltenliste
 	keys.sort()
 	for g in keys:
 		drain[g] = g
@@ -234,23 +283,38 @@ func _step(wa: WaterSystem, hours: float, air_c: float, wind_m_s: float, cloud: 
 			else:
 				totals["ground_out_m3"] += out * 0.001 * area      # Karte ohne Gewässer: versickert
 		soil_mm[g] = s
+	# Abfluss in Meereszellen (Abflussziel ohne Spaltenliste, nur Karten mit Meer): verlässt die Karte
+	for tgt in inflow:
+		if not wet_cols.has(tgt):
+			totals["ground_out_m3"] += float(inflow[tgt])
 	# Gewässer: Regen und Schnee direkt, Quellwasser, Verdunstung, Austausch mit dem Grundwasser
 	var direct := (rain + snow) * 0.001 * col_area
 	var e_col := e_open * 0.001 * col_area
 	var gk := minf(1.0, float(p["groundwater_per_h"]) * hours)
 	var net := 0.0
+	# Quellwasser je Gewässer sammeln und gleichmäßig auf alle seine Spalten verteilen
+	var body_share := PackedFloat64Array()
+	body_share.resize(body_size.size())
+	var in_keys: Array = inflow.keys()
+	in_keys.sort()
+	for tgt in in_keys:
+		if cell_body.has(tgt):
+			body_share[int(cell_body[tgt])] += float(inflow[tgt])
+	for b in body_share.size():
+		body_share[b] = body_share[b] / float(maxi(body_size[b], 1))
 	var keys: Array = wet_cols.keys()
 	keys.sort()
 	for g in keys:
 		var cols: PackedInt32Array = wet_cols[g]
-		var share := float(inflow.get(g, 0.0)) / float(cols.size())
-		if share > 0.0:
-			# Quellwasser hebt diese Spalten gegenüber den Nachbarn: das Wassermodell muss sie neu rechnen
-			for i in cols:
-				wa.active[i] = true
+		var fed := false
+		for i in cols:
+			if body_share[col_body[i]] > 0.0:
+				fed = true
+				wa.active[i] = true      # der Spiegel steigt: am Ufer kann Wasser übertreten – das Wassermodell rechnet nach
+		if fed:
 			changed_cols.append_array(cols)
 		for i in cols:
-			var a := wa.amount[i] + direct + share
+			var a := wa.amount[i] + direct + body_share[col_body[i]]
 			var ev := minf(a, e_col)
 			a -= ev
 			totals["evap_m3"] += ev
@@ -266,6 +330,21 @@ func _step(wa: WaterSystem, hours: float, air_c: float, wind_m_s: float, cloud: 
 				a += dv
 			net += a - wa.amount[i]
 			wa.amount[i] = a
+	# Dünne Wasserfilme außerhalb der Gewässer versickern (nur mit Grundwasseraustausch): Wasser, das sich als Film
+	# von weniger als film_mm über trockenes Land verteilt hat, geht in den Boden (Abgang „Grundwasser“). Ohne das
+	# bleiben tausende fast trockene Spalten dauernd im Wassermodell aktiv.
+	var film_m3 := float(p.get("film_mm", 0.0)) * 0.001 * col_area
+	if film_m3 > 0.0 and gk > 0.0:
+		var fz := not wa.frozen.is_empty()
+		for key in wa.active:
+			var i: int = key
+			if col_body[i] != -1 or (fz and wa.frozen[i] == 1):
+				continue
+			var a := wa.amount[i]
+			if a > 0.0 and a < film_m3:
+				totals["ground_out_m3"] += a
+				net -= a
+				wa.amount[i] = 0.0
 	totals["water_net_m3"] += net
 
 

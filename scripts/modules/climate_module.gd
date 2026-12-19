@@ -15,6 +15,7 @@ const WET_DEPTH_M := 0.05
 var model := ClimateModel.new()
 var weather := WeatherSystem.new()
 var hydro := HydrologySystem.new()   # Wasserkreislauf (AP6)
+var tide := TideSystem.new()         # Gezeiten (AP9), nur auf Karten mit Meer
 var enabled: bool = false
 var cloud: float = 0.0            # Bewölkung 0…1 (vom Wetter)
 var _yf: float = 0.0
@@ -122,11 +123,18 @@ func on_world_built() -> void:
 		for k in (t.climate.get("hydrology", {}) as Dictionary):
 			hc[k] = t.climate["hydrology"][k]
 	hydro.setup(hc)
+	_apply_rest()
 	var oc: Dictionary = (life.db.config("climate").get("organisms", {}) as Dictionary).duplicate(true)
 	if t != null and typeof(t.climate.get("organisms", {})) == TYPE_DICTIONARY:
 		for k in (t.climate.get("organisms", {}) as Dictionary):
 			oc[k] = t.climate["organisms"][k]
 	_setup_bio(oc)
+	var tc: Dictionary = (life.db.config("climate").get("tides", {}) as Dictionary).duplicate(true)
+	if t != null and typeof(t.climate.get("tides", {})) == TYPE_DICTIONARY:
+		for k in (t.climate.get("tides", {}) as Dictionary):
+			tc[k] = t.climate["tides"][k]
+	tide.setup(tc)
+	_build_tide()          # vor dem Wasserkreislauf: der zählt das Gezeitengebiet als Meer
 	_scan_wet()
 	hydro.reset()
 	_compute_near()
@@ -147,10 +155,44 @@ func _scan_wet() -> void:
 	var cs := ctx.terrain.cell_size()
 	var size := ctx.terrain.size_cells()
 	_level_m = float(ctx.terrain.water_level_cells()) * cs
-	hydro.build(w.water, size.x, size.z, cs, GRID_M, WET_DEPTH_M, _level_m)
+	hydro.build(w.water, size.x, size.z, cs, GRID_M, WET_DEPTH_M, _level_m, tide.domain if tide.enabled else PackedByteArray())
 	_gw = hydro.gw
 	_gh = hydro.gh
 	_wet = hydro.wet_frac
+
+
+## Ruheschwelle des Wassermodells: Welten mit Wasserkreislauf nehmen `hydrology.rest_mm`, alle anderen bleiben
+## beim Wert bis Alpha 1.2 (bitgleich).
+func _apply_rest() -> void:
+	var w: VoxelWorld = life.world
+	if w == null or w.water == null:
+		return
+	w.water.rest_m = maxf(1e-9, float(hydro.p.get("rest_mm", 0.0)) * 0.001) if ctx.day_night.seasons else 1e-9
+
+
+## Meeresspalten bestimmen (Karte mit Meer UND Klimaprofil mit Mond) und der Darstellung melden.
+func _build_tide() -> void:
+	var w: VoxelWorld = life.world
+	var t: MapTemplate = life.map
+	if w == null or w.data == null or w.water.amount.is_empty():
+		tide.build(null, 1.0, 0.0, false, "sued")
+		return
+	_level_m = float(ctx.terrain.water_level_cells()) * ctx.terrain.cell_size()
+	var with_sea: bool = t != null and t.sea and ctx.day_night.seasons
+	var pl: Dictionary = ctx.terrain.landscape_plan()
+	var side := str((pl.get("p", {}) as Dictionary).get("coast_side", "sued"))
+	# Tiefengrenzen der Navigation (wie WaterModule._set_marks): das Gezeitengebiet meldet Kreuzungen selbst
+	var marks := {}
+	if ctx.nav != null:
+		marks[snappedf(ctx.nav.max_water, 1e-9)] = true
+		for cname in ctx.nav.size_classes:
+			marks[snappedf(float(ctx.nav.size_classes[cname].get("max_water_depth_m", 0.25)), 1e-9)] = true
+	var arr: Array = marks.keys()
+	arr.sort()
+	tide.depth_marks = PackedFloat64Array(arr)
+	tide.build(w.water, ctx.terrain.cell_size(), _level_m, with_sea, side)
+	w.water.set_frozen(tide.domain if tide.enabled else PackedByteArray())
+	w.set_sea(tide.mask if tide.enabled else PackedByteArray(), tide.level_m)
 
 
 ## Gewässernähe je Rasterzelle aus den nassen Zellen im Umkreis water_radius_m (linear abfallend).
@@ -207,6 +249,15 @@ func tick(dt: float, _zone: int) -> void:
 		hydro.run_due(now, dt, w.water, hour_s, dry_c - weather.rain_cooling_c(), weather.wind_m_s, weather.cloud)
 		if not hydro.changed_cols.is_empty() and w.is_inside_tree():
 			w.water_changed_cols(Array(hydro.changed_cols))
+		# Gezeiten: nach dem Wasserkreislauf, vor dem Wassermodul dieses Takts – das Meer ist ein unerschöpflicher Vorrat
+		if tide.enabled:
+			tide.tick(dt, dn.time_of_day(now), dn.moon_phase(now), w.water)
+			w.sea_level_m = tide.level_m
+			if not tide.last_crossed.is_empty():
+				if ctx.nav != null:
+					ctx.nav.on_water_changed(Array(tide.last_crossed))      # Strand wird begehbar oder überflutet
+				if w.is_inside_tree():
+					w.water_changed_cols(Array(tide.last_crossed))        # Tümpel im Kachelnetz
 	_refresh()
 
 
@@ -268,6 +319,22 @@ func base_air_c() -> float:
 	return _base_c if enabled else float(model.p["legacy_c"])
 
 
+## Pegel des Meeres über Mittelwasser [m] (0 ohne Meer).
+func tide_offset_m() -> float:
+	return tide.level_m - tide.mean_level_m if tide.enabled else 0.0
+
+
+## Gezeiten in Worten, z. B. „Flut · Pegel +0,4 m“ ("" ohne Meer). Flut = das Wasser steigt, Ebbe = es fällt.
+func tide_text() -> String:
+	if not enabled or not tide.enabled:
+		return ""
+	var dn: DayNightSystem = ctx.day_night
+	var now := ctx.now()
+	var rate := tide.rate_m_per_day(dn.time_of_day(now), dn.moon_phase(now), 1.0 / dn.sky.moon_period_days)
+	var off := tide_offset_m()
+	return "%s · Pegel %s%s m" % ["Flut" if rate > 0.0 else "Ebbe", "+" if off >= 0.0 else "−", ("%.1f" % absf(off)).replace(".", ",")]
+
+
 ## Wetter in Worten für den Spieler, z. B. „Regen · Wind 6 m/s aus W“ ("" ohne Wetter).
 func weather_text() -> String:
 	if not enabled:
@@ -276,7 +343,10 @@ func weather_text() -> String:
 
 
 func save_section() -> Dictionary:
-	return {"temperature": model.to_dict(), "weather": weather.to_dict(), "hydro": hydro.to_dict(), "organisms": bio.duplicate()}
+	var d := {"temperature": model.to_dict(), "weather": weather.to_dict(), "hydro": hydro.to_dict(), "organisms": bio.duplicate()}
+	if tide.enabled:
+		d["tide"] = tide.to_dict()      # nur auf Karten mit Meer – der Abschnitt aller anderen Welten bleibt unverändert
+	return d
 
 
 func load_section(d: Dictionary) -> Dictionary:
@@ -303,12 +373,25 @@ func load_section(d: Dictionary) -> Dictionary:
 		var herr := hydro.from_dict(d["hydro"])
 		if not herr.is_empty():
 			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: " + "; ".join(herr)}
+		_apply_rest()
+	if d.has("tide"):
+		if typeof(d["tide"]) != TYPE_DICTIONARY or typeof(d["tide"].get("values", {})) != TYPE_DICTIONARY:
+			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: tide muss ein Objekt mit values sein."}
+		var terr := TideSystem.check(d["tide"]["values"])
+		if not terr.is_empty():
+			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: " + "; ".join(terr)}
+		tide.setup(d["tide"]["values"])     # Werte dieser Welt; die Meeresspalten hängen von Amplitude und Mindesttiefe ab
+		_build_tide()
+		tide.restore_state(d["tide"])
+		if life.world != null:
+			life.world.sea_level_m = tide.level_m
 	_compute_near()
 	_refresh()
 	return {"ok": true}
 
 
 func after_load() -> Array:
+	_apply_rest()          # Spielstände ohne Klimaabschnitt (bis Alpha 1.2) laufen im Profil „gleichmaessig“ weiter
 	_refresh()
 	return []
 
@@ -321,7 +404,8 @@ func metrics() -> Dictionary:
 		"wetterlagen": weather.spells, "blitze": weather.flashes, "regen_mm": float(weather.totals["rain_mm"]), "schnee_mm": float(weather.totals["snow_mm"]),
 		"bodenfeuchte_mm": hydro.soil_mean_mm(), "schneedecke_mm": hydro.snow_mm, "niederschlag_m3": float(hydro.totals["precip_m3"]),
 		"verdunstung_m3": float(hydro.totals["evap_m3"]) + float(hydro.totals["et_m3"]), "grundwasser_netto_m3": float(hydro.totals["ground_in_m3"]) - float(hydro.totals["ground_out_m3"]),
-		"gewaesser_netto_m3": float(hydro.totals["water_net_m3"]), "bilanzfehler_m3": hydro.balance_error_m3()}
+		"gewaesser_netto_m3": float(hydro.totals["water_net_m3"]), "bilanzfehler_m3": hydro.balance_error_m3(),
+		"meer": tide.enabled, "gezeitengebiet_spalten": tide.domain_count, "uferband_spalten": tide.cols.size(), "pegel_m": tide_offset_m(), "meer_netto_m3": tide.net_m3()}
 
 
 func audit() -> Array:
@@ -337,4 +421,6 @@ func audit() -> Array:
 			problems.append("Klima: Wasserkreislauf – Buchungsfehler %s m³" % str(be))
 		if hydro.snow_mm < 0.0:
 			problems.append("Klima: negative Schneedecke")
+	if enabled and tide.enabled and (is_nan(tide.level_m) or absf(tide.level_m - tide.mean_level_m) > tide.max_amplitude_m() + 1e-9):
+		problems.append("Klima: Gezeiten – Pegel %s m außerhalb der Amplitude" % str(tide.level_m - tide.mean_level_m))
 	return problems

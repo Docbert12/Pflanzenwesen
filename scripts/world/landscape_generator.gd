@@ -151,7 +151,38 @@ static func _raw_column(pl: Dictionary, x: int, z: int) -> Dictionary:
 	h -= float(p["valley_depth_m"]) * (1.0 - smoothstep(0.0, vw, r))
 	var stream := r < float(p["stream_width"])
 	var moist := clampf(0.5 + float(p["moisture_contrast"]) * n_moist.get_noise_2d(xm, zm), 0.0, 1.0)
+	# Alpha 1.3 (AP9): Meer – nur wenn die Vorlage coast_width_m > 0 setzt. Zum Meeresrand hin fällt das Gelände
+	# gleichmäßig bis coast_depth_m unter den Wasserspiegel (Meeresboden); landeinwärts bleibt die Landschaft unverändert.
+	# coast_side "rundum" = Insel (Meer an allen Rändern); coast_wobble_m macht die Küstenlinie unregelmäßig.
+	var cw := float(p.get("coast_width_m", 0.0))
+	if cw > 0.0:
+		var size: Vector3i = pl["size"]
+		var dm := coast_distance_m(str(p.get("coast_side", "sued")), xm, zm, float(size.x) * cell, float(size.z) * cell)
+		var wob := float(p.get("coast_wobble_m", 0.0))
+		if wob > 0.0:
+			dm += n_mask.get_noise_2d(xm * 1.7 + 913.0, zm * 1.7 - 377.0) * wob
+		h = lerpf(float(p["water_level_m"]) - float(p.get("coast_depth_m", 3.0)), h, smoothstep(0.0, cw, maxf(dm, 0.0)))
 	return {"h_m": h, "stream": stream, "moist": moist, "r": r}
+
+
+## Abstand eines Orts vom Meeresrand der Karte [m]. Himmelsrichtungen der Welt: Süden = +Z, Norden = −Z,
+## Osten = −X, Westen = +X (docs/climate.md Abschnitt 3). "rundum": Insel – Abstand vom Rand eines abgerundeten
+## Vierecks (Superellipse, Exponent 3), in den Ecken 0.
+static func coast_distance_m(side: String, xm: float, zm: float, size_x_m: float, size_z_m: float) -> float:
+	match side:
+		"nord":
+			return zm
+		"ost":
+			return xm
+		"west":
+			return size_x_m - xm
+		"rundum":
+			var u := absf(xm - 0.5 * size_x_m) / (0.5 * size_x_m)
+			var v := absf(zm - 0.5 * size_z_m) / (0.5 * size_z_m)
+			var r := pow(u * u * u + v * v * v, 1.0 / 3.0)
+			return (1.0 - r) * 0.5 * minf(size_x_m, size_z_m)
+		_:
+			return size_z_m - zm
 
 
 ## Endgültige Spalte: {"h" (Zellen, erste Luftzelle), "biome" (Index), "water" (Zellen Wassersäule),

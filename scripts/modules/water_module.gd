@@ -58,11 +58,11 @@ func tick(dt: float, _zone: int) -> void:
 	var draw := w.is_inside_tree()   # AP11: Wassernetz nur in Kacheln mit sichtbarer Änderung neu (nur mit Darstellung)
 	while done < target:
 		done += 1
-		var pre: Array = wa.active.keys() if draw else []
+		var pre: Dictionary = wa.active      # step() legt ein neues Wörterbuch an; dieses bleibt, wie es vor dem Schritt war
 		moved += wa.step(tick_s)
 		if draw:
 			w.water_changed_cols(pre)
-			w.water_changed_cols(wa.active.keys())
+			w.water_changed_cols(wa.active)
 		stats["steps"] += 1
 		stats["max_active"] = maxi(int(stats["max_active"]), wa.last_active)
 		if not wa.last_crossed.is_empty() and ctx.nav != null:

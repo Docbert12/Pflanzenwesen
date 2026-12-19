@@ -47,6 +47,13 @@ const WATER_DRAW_TOL_M := 0.005         # sichtbare Spiegeländerung, ab der ein
 var _water_tiles := {}                  # Vector2i → MeshInstance3D (Kinder von _water_mesh)
 var _water_dirty_tiles := {}            # Kacheln mit sichtbar geänderten Spalten
 var _water_drawn := PackedFloat32Array()  # gezeichneter Spiegel je Spalte (−1 trocken)
+## Alpha 1.3 (AP9): Meer. Meeresspalten zeichnet eine eigene Fläche „Meer“, die nur in der Höhe verschoben wird –
+## der Pegel ändert sich ständig, das Kachelnetz müsste sonst jede Sekunde neu gebaut werden. Reine Darstellung.
+var sea_mask := PackedByteArray()       # 1 = Meeresspalte (von TideSystem), leer = kein Meer
+var sea_level_m: float = 0.0
+const SEA_OUTSIDE_M := 800.0            # so weit reicht die gezeichnete Meeresfläche über den Kartenrand hinaus
+var _sea_mesh: MeshInstance3D
+var _sea_dirty := false
 var water_draw_stats := {"redraws": 0, "tiles": 0, "last_ms": 0.0, "max_ms": 0.0}
 var _water_accum := 0.0
 var _water_tick := 0.1
@@ -117,6 +124,8 @@ func generate(p_seed: int) -> void:
 	if streamer != null:
 		streamer.wait_gen_jobs(true)
 	world_seed = p_seed
+	sea_mask = PackedByteArray()      # neues Gelände: das Meer meldet sich neu (ClimateModule)
+	_sea_dirty = true
 	streamer = null
 	var scfg := ChunkStreamer.params(cfg)
 	var streamed := str(cfg.get("generator", "lichtung_v0")) == LandscapeGenerator.ID and bool(scfg["enabled"])
@@ -444,6 +453,10 @@ func _process(delta: float) -> void:
 			far.tick(rp)
 	else:
 		flush_rebuilds(4)   # höchstens 4 Chunks pro Bild → keine Ruckler bei vielen Änderungen
+	if _sea_dirty:
+		_rebuild_sea()
+	if _sea_mesh != null:
+		_sea_mesh.position.y = sea_level_m - 0.01
 	_water_redraw_accum += delta
 	if _water_pending() and _water_redraw_accum >= 0.2:
 		_water_redraw_accum = 0.0
@@ -486,30 +499,187 @@ func _redraw_water() -> void:
 	water_draw_stats["max_ms"] = maxf(float(water_draw_stats["max_ms"]), ms)
 
 
+## Meeresspalten und Pegel setzen (ClimateModule nach Weltaufbau oder Laden). Leere Maske = kein Meer.
+func set_sea(p_mask: PackedByteArray, level_m: float) -> void:
+	sea_mask = p_mask
+	sea_level_m = level_m
+	_sea_dirty = true
+	_water_dirty = true     # Kachelnetz ohne die Meeresspalten neu
+
+
+## Meeresfläche: je Zeile ein Rechteck pro zusammenhängendem Stück Meer, auf Höhe 0 gebaut und im Bild auf den
+## Pegel geschoben (_process). Wird nur nach set_sea neu gebaut.
+func _rebuild_sea() -> void:
+	_sea_dirty = false
+	if _sea_mesh != null:
+		_sea_mesh.queue_free()
+		_sea_mesh = null
+	if sea_mask.is_empty() or water == null or sea_mask.size() != water.w * water.d:
+		return
+	var verts := PackedVector3Array()
+	var cols := PackedColorArray()
+	var cs := data.cell_size
+	var col := Color(MaterialVisuals.color(sim.materials, "water"), 0.62)
+	for z in water.d:
+		var x := 0
+		while x < water.w:
+			if sea_mask[x + water.w * z] == 0:
+				x += 1
+				continue
+			var x1 := x
+			while x1 < water.w and sea_mask[x1 + water.w * z] == 1:
+				x1 += 1
+			var a := Vector3(x * cs, 0, z * cs)
+			var b := Vector3(x1 * cs, 0, z * cs)
+			var c := Vector3(x1 * cs, 0, (z + 1) * cs)
+			var d := Vector3(x * cs, 0, (z + 1) * cs)
+			verts.append_array([a, b, c, a, c, d])
+			cols.append_array([col, col, col, col, col, col])
+			x = x1
+	if verts.is_empty():
+		return
+	# Offenes Meer jenseits des Kartenrands (reine Darstellung, damit die Welt nicht abgeschnitten wirkt): an jedem
+	# Rand, der fast ganz im Meer liegt, eine weite Fläche auf Pegelhöhe und darunter ein Meeresgrund.
+	var sx := float(water.w) * cs
+	var sz := float(water.d) * cs
+	var far_m := SEA_OUTSIDE_M
+	var bed_verts := PackedVector3Array()
+	var bed_cols := PackedColorArray()
+	var bed_col := MaterialVisuals.color(sim.materials, "soil").darkened(0.35)
+	var edges := [   # [Maskenanteil am Rand, Rechteck x0, z0, x1, z1]
+		[_sea_edge_share(0, 0, 1, 0, water.w), Rect2(-far_m, -far_m, sx + 2.0 * far_m, far_m)],              # Norden (z < 0), mit Ecken
+		[_sea_edge_share(0, water.d - 1, 1, 0, water.w), Rect2(-far_m, sz, sx + 2.0 * far_m, far_m)],        # Süden
+		[_sea_edge_share(0, 0, 0, 1, water.d), Rect2(-far_m, 0.0, far_m, sz)],                               # Osten (x < 0)
+		[_sea_edge_share(water.w - 1, 0, 0, 1, water.d), Rect2(sx, 0.0, far_m, sz)]]                          # Westen
+	for e in edges:
+		if float(e[0]) < 0.9:
+			continue
+		var r: Rect2 = e[1]
+		var a := Vector3(r.position.x, 0, r.position.y)
+		var b := Vector3(r.end.x, 0, r.position.y)
+		var c := Vector3(r.end.x, 0, r.end.y)
+		var d := Vector3(r.position.x, 0, r.end.y)
+		verts.append_array([a, b, c, a, c, d])
+		cols.append_array([col, col, col, col, col, col])
+		bed_verts.append_array([a, b, c, a, c, d])
+		bed_cols.append_array([bed_col, bed_col, bed_col, bed_col, bed_col, bed_col])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_COLOR] = cols
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_sea_mesh = MeshInstance3D.new()
+	_sea_mesh.name = "Meer"
+	_sea_mesh.mesh = m
+	_sea_mesh.material_override = _water_mesh.material_override
+	_sea_mesh.position.y = sea_level_m - 0.01
+	add_child(_sea_mesh)
+	if not bed_verts.is_empty():
+		var ba := []
+		ba.resize(Mesh.ARRAY_MAX)
+		ba[Mesh.ARRAY_VERTEX] = bed_verts
+		ba[Mesh.ARRAY_COLOR] = bed_cols
+		var bm := ArrayMesh.new()
+		bm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ba)
+		var bed := MeshInstance3D.new()
+		bed.name = "Meeresgrund"
+		bed.mesh = bm
+		bed.material_override = MaterialVisuals.vertex_color_material()
+		bed.top_level = true                     # bleibt auf seiner Höhe, wenn die Meeresfläche steigt und fällt
+		bed.position = Vector3(0, _sea_bed_m(), 0)
+		_sea_mesh.add_child(bed)
+
+
+## Anteil der Meeresspalten an einem Kartenrand (Start x/z, Schritt dx/dz, n Spalten).
+func _sea_edge_share(x0: int, z0: int, dx: int, dz: int, n: int) -> float:
+	var hit := 0
+	for k in n:
+		if sea_mask[(x0 + dx * k) + water.w * (z0 + dz * k)] == 1:
+			hit += 1
+	return float(hit) / float(maxi(n, 1))
+
+
+## Höhe des Meeresgrunds am Kartenrand [m]: Mittel der Bodenhöhe der Meeresspalten an den Rändern.
+func _sea_bed_m() -> float:
+	var sum := 0.0
+	var n := 0
+	for x in water.w:
+		for z in [0, water.d - 1]:
+			var i: int = x + water.w * z
+			if sea_mask[i] == 1:
+				sum += float(water.ground[i])
+				n += 1
+	for z in water.d:
+		for x in [0, water.w - 1]:
+			var i: int = x + water.w * z
+			if sea_mask[i] == 1:
+				sum += float(water.ground[i])
+				n += 1
+	return sum / float(maxi(n, 1)) * data.cell_size
+
+
+## Anzahl der Dreiecke der Meeresfläche (Tests).
+func sea_triangles() -> int:
+	if _sea_mesh == null or _sea_mesh.mesh == null:
+		return 0
+	return _sea_mesh.mesh.get_faces().size() / 3
+
+
+func _is_sea_col(i: int) -> bool:
+	return i < sea_mask.size() and sea_mask[i] == 1
+
+
 ## Sichtbarer Spiegel einer Spalte (−1 = trocken) – Grundlage für „sichtbar geändert“.
 func _water_vis(i: int) -> float:
+	if _is_sea_col(i):
+		return -1.0      # Meeresspalten zeichnet die Meeresfläche
 	var min_d := float(cfg.get("water", {}).get("min_depth_m", 0.001))
 	return water.level_m(i) if water.depth_m(i) >= min_d else -1.0
 
 
 ## Wasser hat sich in diesen Spalten bewegt (WaterModule nach jedem Schritt, Weltvorschau): Kacheln mit sichtbarer
 ## Änderung vormerken; Seitenflächen hängen am Nachbarn, darum auch die Nachbarkachel an Kachelgrenzen.
+## cols: Liste oder Wörterbuch (dann seine Schlüssel) von Spaltenindizes.
+## Alpha 1.3: gleiche Entscheidung wie _water_vis, aber ohne Funktionsaufruf und Wörterbuch-Abfragen je Spalte – die
+## Meldung läuft nach jedem Wasserschritt über alle aktiven Spalten und war teurer als der Wasserschritt selbst.
 func water_changed_cols(cols) -> void:
-	if _water_drawn.size() != water.w * water.d:
+	var ww := water.w
+	var wd := water.d
+	if _water_drawn.size() != ww * wd:
 		_water_dirty = true
 		return
+	var min_d := float(cfg.get("water", {}).get("min_depth_m", 0.001))
+	var area := water.area
+	var cs := water.cell
+	var amount := water.amount
+	var ground := water.ground
+	var sea := sea_mask.size() == ww * wd
 	for c in cols:
 		var i: int = c
-		var v := _water_vis(i)
+		var v := -1.0
+		if not (sea and sea_mask[i] == 1):
+			var dep := amount[i] / area
+			if dep >= min_d:
+				v = ground[i] * cs + dep
 		if absf(v - _water_drawn[i]) < WATER_DRAW_TOL_M:
 			continue
-		var x := i % water.w
-		var z := i / water.w
-		for d in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var nx: int = x + d.x
-			var nz: int = z + d.y
-			if nx >= 0 and nz >= 0 and nx < water.w and nz < water.d:
-				_water_dirty_tiles[Vector2i(nx / WATER_TILE, nz / WATER_TILE)] = true
+		var x := i % ww
+		var z := i / ww
+		var tx := x / WATER_TILE
+		var tz := z / WATER_TILE
+		_water_dirty_tiles[Vector2i(tx, tz)] = true
+		# Seitenflächen hängen am Nachbarn: an Kachelgrenzen auch die Nachbarkachel
+		var lx := x % WATER_TILE
+		var lz := z % WATER_TILE
+		if lx == 0 and x > 0:
+			_water_dirty_tiles[Vector2i(tx - 1, tz)] = true
+		elif lx == WATER_TILE - 1 and x + 1 < ww:
+			_water_dirty_tiles[Vector2i(tx + 1, tz)] = true
+		if lz == 0 and z > 0:
+			_water_dirty_tiles[Vector2i(tx, tz - 1)] = true
+		elif lz == WATER_TILE - 1 and z + 1 < wd:
+			_water_dirty_tiles[Vector2i(tx, tz + 1)] = true
 
 
 func _mark_water_column(x: int, z: int) -> void:
@@ -534,7 +704,7 @@ func _build_water_tile(k: Vector2i) -> void:
 		for x in range(k.x * WATER_TILE, mini((k.x + 1) * WATER_TILE, water.w)):
 			var i := x + water.w * z
 			_water_drawn[i] = _water_vis(i)
-			if water.depth_m(i) < min_d:
+			if water.depth_m(i) < min_d or _is_sea_col(i):
 				continue
 			var top := water.level_m(i)
 			var gy := water.ground[i] * cs

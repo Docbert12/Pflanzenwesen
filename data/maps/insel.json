@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "id": "insel",
+  "name": "Insel",
+  "description": "Eine Insel mitten im Meer: ringsum Wasser, dessen Spiegel sich mit dem Mond hebt und senkt – bei Ebbe fällt der Strand trocken, bei Flut läuft er voll. Auf der Insel Wiesen, Wald, Höhenzüge, Seen und Bäche. 192 × 192 m mit Meer, 48 m hoch.",
+  "listed": true,
+  "order": 25,
+  "cell_size_m": 0.5,
+  "size_m": [
+    192,
+    48,
+    192
+  ],
+  "seed": 7117,
+  "generator": "landschaft_v1",
+  "generator_version": 1,
+  "latitude_deg": 50,
+  "sea": true,
+  "climate": {
+    "profile": "jahreslauf"
+  },
+  "biomes": {
+    "Wiese": 0.34,
+    "Wald": 0.28,
+    "Seeufer": 0.14,
+    "Pilzwald": 0.12,
+    "Berg": 0.12
+  },
+  "start_area": {
+    "biome": "Wiese",
+    "near_water": false,
+    "radius_m": 4.5
+  },
+  "geology_profile": "keins",
+  "generator_params": {
+    "landscape": {
+      "base_m": 21.0,
+      "water_level_m": 18.0,
+      "ridge_m": 5.5,
+      "coast_side": "rundum",
+      "coast_width_m": 40.0,
+      "coast_depth_m": 5.0,
+      "coast_wobble_m": 10.0,
+      "start_min_above_water_m": 2.0
+    }
+  }
+}
