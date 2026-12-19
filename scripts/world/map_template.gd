@@ -31,6 +31,8 @@ var climate: Dictionary = {}         # Alpha 1.3: Angabe "climate" der Vorlage (
 var geology_profile: String = "keins"   # Alpha 1.4: Geologieprofil (data/config/geology.json)
 var geology: Dictionary = {}         # Alpha 1.4: Überschreibungen einzelner Werte des Profils
 var terrain_work: bool = true        # Alpha 1.4 (E1): graben Wesen dieser Karte von sich aus? „Lichtung“: nein
+var extra_depth_m: float = 0.0       # Alpha 1.4 (D15): zusätzliche Tiefe für Schwarzstein und Tiefstein (in size_m enthalten)
+var base_size_m := Vector3.ZERO      # Größe laut Vorlagendatei, ohne die zusätzliche Tiefe
 var raw: Dictionary = {}
 var sha256: String = ""
 var errors: Array = []
@@ -133,6 +135,8 @@ func _read() -> void:
 	if geology_profile != GeologyModel.NONE and (generator != "landschaft_v1" or generator_version < 2):
 		errors.append("Kartenvorlage '%s': Geologieprofil '%s' braucht den Generator landschaft_v1 ab Version 2." % [id, geology_profile])
 	terrain_work = bool(raw.get("terrain_work", true))
+	base_size_m = size_m
+	_apply_depth()
 	if typeof(raw.get("generator_params", {})) != TYPE_DICTIONARY:
 		errors.append("Kartenvorlage '%s': generator_params muss ein Objekt sein." % id)
 
@@ -154,6 +158,11 @@ func world_cfg(base: Dictionary) -> Dictionary:
 		cfg["template_start_area"] = raw.get("start_area", {}).duplicate(true)
 		# Alpha 1.4: Geologie nur ab Generator-Version 2 – eine Region aus Version 1 bleibt ohne (RegionStore)
 		cfg["geology"] = GeologyModel.resolve(geology_profile, geology) if generator_version >= 2 else {}
+		if extra_depth_m > 0.0:   # D15: die zusätzliche Tiefe liegt unten – Grundhöhe und Wasserspiegel steigen mit
+			var ls: Dictionary = (cfg.get("landscape", {}) as Dictionary).duplicate(true)
+			for hk in ["base_m", "water_level_m"]:
+				ls[hk] = float(ls.get(hk, LandscapeGenerator.DEFAULTS[hk])) + extra_depth_m
+			cfg["landscape"] = ls
 	return cfg
 
 
@@ -208,7 +217,7 @@ func with_cell_size(cell_m: float, side_m: float = -1.0) -> MapTemplate:
 	r["listed"] = false if not same else listed
 	r["cell_size_m"] = cell_m
 	if side_m > 0.0:
-		r["size_m"] = [side_m, size_m.y, side_m]
+		r["size_m"] = [side_m, base_size_m.y, side_m]   # Höhe der Vorlagendatei; die zusätzliche Tiefe (D15) kommt beim Lesen dazu
 	if not same:
 		r["name"] = "%s – Blockgröße %s m (Messung, experimentell)" % [name, MapPreview._num(cell_m, 2)]
 	t.id = str(r["id"])
@@ -228,6 +237,30 @@ func use_generator_version(v: int) -> void:
 	if generator == "landschaft_v1" and v < 2:
 		geology_profile = GeologyModel.NONE
 		geology = {}
+	_apply_depth()
+
+
+## Alpha 1.4 (D15): Karten mit tiefen Schichten sind um `deep.extra_depth_m` des Geologieprofils tiefer. Die
+## Tiefe kommt UNTEN dazu: Kartenhöhe, Grundhöhe und Wasserspiegel steigen um denselben Betrag (world_cfg),
+## die Oberfläche bleibt dieselbe. Ohne Geologie (Generator-Version 1, Profil „keins“) bleibt die Größe der Datei.
+func _apply_depth() -> void:
+	extra_depth_m = 0.0
+	if base_size_m == Vector3.ZERO or cell_size_m <= 0.0:
+		return
+	size_m = base_size_m
+	if generator == "landschaft_v1" and generator_version >= 2 and geology_profile != GeologyModel.NONE:
+		var dp = GeologyModel.resolve(geology_profile, geology).get("deep", {})
+		var extra := float(dp.get("extra_depth_m", 0.0)) if typeof(dp) == TYPE_DICTIONARY else 0.0
+		var n := extra / cell_size_m
+		if extra < 0.0 or absf(n - roundf(n)) > 1e-6:
+			errors.append("Kartenvorlage '%s': geology.deep.extra_depth_m = %s m ist kein Vielfaches der Zellgröße." % [id, str(extra)])
+		elif typeof(dp) == TYPE_DICTIONARY and float(dp.get("deepstone_m", 0.0)) + float(dp.get("blackstone_m", 0.0)) > extra + 1e-6:
+			errors.append("Kartenvorlage '%s': Tiefstein und Schwarzstein (%.1f m) passen nicht in die zusätzliche Tiefe (%.1f m)." % [id, float(dp.get("deepstone_m", 0.0)) + float(dp.get("blackstone_m", 0.0)), extra])
+		else:
+			extra_depth_m = extra
+			size_m.y = base_size_m.y + extra
+	for a in 3:
+		size_cells[a] = int(roundf(size_m[a] / cell_size_m))
 
 
 func summary() -> String:

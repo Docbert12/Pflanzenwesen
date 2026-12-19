@@ -58,7 +58,7 @@ height += 70
 out = Image.new("RGB", (W, height), BG)
 d = ImageDraw.Draw(out)
 y = PAD
-d.text((PAD, y), "Pflanzenwesen Alpha 1.4 – der Untergrund bekommt Schichten", font=f_title, fill=INK)
+d.text((PAD, y), "Pflanzenwesen Alpha 1.4 – Schichten bis zum Grundgestein", font=f_title, fill=INK)
 y += 50
 d.text((PAD, y), "Insel mit Sandstrand, Kalkfelsen (hell) und Steinfelsen (grau) – gleiche Karte und gleicher Startwert wie in Alpha 1.3", font=f_t, fill=MUTED)
 y += 34
@@ -70,7 +70,8 @@ d.text((tx, ty), "Was eine Zelle (0,5 m) wiegt", font=f_h, fill=INK)
 ty += 36
 rows = [("Sand", "#D6BC82", "194 kg", "lose, rutscht ab 32°"), ("Kies", "#9C9A90", "210 kg", "lose, rutscht ab 35°"), ("Erde", "#6D4C33", "175 kg", "bindig, hält 45°"),
         ("Lehm und Ton", "#A77B5B", "200 kg", "bindig, hält 60°"), ("Kalkstein", "#D8D2BE", "320 kg", "fest, trägt Feuerstein"), ("Stein (Fels)", "#8A8A85", "338 kg", "fest"),
-        ("Erzgestein", "#6E8070", "338 kg", "fest, trägt Kupfererz")]
+        ("Erzgestein", "#6E8070", "338 kg", "fest, trägt Kupfererz"), ("Schwarzstein", "#2F2F36", "363 kg", "tief, härter als Stein"),
+        ("Tiefstein", "#4B5263", "336 kg", "ganz unten, am härtesten"), ("Grundgestein", "#55555A", "–", "nicht aufbrechbar")]
 for name, col, mass, note in rows:
     d.rectangle((tx, ty + 2, tx + 26, ty + 24), fill=col, outline=(120, 120, 120))
     d.text((tx + 38, ty), name, font=f_t, fill=INK)
@@ -78,7 +79,7 @@ for name, col, mass, note in rows:
     d.text((tx + 270, ty), note, font=f_s, fill=MUTED)
     ty += 33
 ty += 10
-for line in ("Alle Werte stehen mit Quelle in den", "Materialdateien (data/materials/).", "Wesen können damit ab dem nächsten", "Schritt graben, tragen und aufschütten."):
+for line in ("Alle Werte stehen mit Quelle in den", "Materialdateien (data/materials/).", "Die Karten sind jetzt 16 m tiefer:", "unten Tiefstein, darüber Schwarzstein."):
     d.text((tx, ty), line, font=f_s, fill=MUTED)
     ty += 22
 y += crop.height + 30

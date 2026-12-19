@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "id": "blackstone",
+  "display_name": "Schwarzstein (Modell: Basalt)",
+  "description": "Dunkles, dichtes Gestein der tiefen Schicht unter dem Fels. Härter als Stein; mit Steinwerkzeug nur langsam zu brechen.",
+  "model_material": "Basalt.",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 2900.0,
+      "unit": "kg/m³",
+      "kind": "reference",
+      "source": "S1",
+      "note": "„Basalt“ 2,4–3,1 t/m³ (Dichte im Abbau); verwendet 2,9."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 790.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Wie „Stein“ (ungeprüfte Annahme)."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 2.7,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Wie „Stein“ (ungeprüfte Annahme)."
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable",
+      "note": "Schmelzen ist nicht modelliert."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 623.15,
+      "unit": "K",
+      "kind": "game",
+      "note": "Spielgrenze wie „Stein“."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "brittle",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 25.0,
+      "unit": "J/kg",
+      "kind": "game",
+      "note": "Spielparameter."
+    },
+    "max_fragments": {
+      "value": 3,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Spielparameter (Prompt 6).",
+    "hardness": {
+      "value": 7.0,
+      "kind": "game",
+      "note": "Relative Härte 0–10 (härter als Stein mit 6)."
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "ground": {
+    "_note": "Boden-Kennwerte für Abbau, Schüttgut und Stabilität (Alpha 1.4). Wertebereiche der Quellen stehen in den Anmerkungen; verwendet wird ein Wert aus dem Bereich.",
+    "porosity": {
+      "value": 0.01,
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Ungeprüfte Annahme für dichtes Tiefengestein."
+    },
+    "bulking_factor": {
+      "value": 0.775,
+      "kind": "reference",
+      "source": "S1",
+      "note": "„Basalt“ 75–80 % Volumenzunahme beim Abbau; verwendet 77,5 %."
+    },
+    "friction_angle_deg": {
+      "value": 45.0,
+      "unit": "°",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Wie „Stein“ (ungeprüfte Annahme)."
+    },
+    "repose_angle_deg": {
+      "value": null,
+      "kind": "not_applicable",
+      "note": "Festes Gestein rutscht nicht."
+    },
+    "cohesion_kpa": {
+      "value": 10000.0,
+      "unit": "kPa",
+      "kind": "reference",
+      "source": "S2",
+      "note": "Kohäsive Festigkeit von Gestein 10.000 kPa (Größenordnung)."
+    },
+    "loose": false
+  },
+  "render": {
+    "color": "#2F2F36",
+    "liquid_color": "#2F2F36",
+    "kind": "game"
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Soil and Rock – Bulk Factors (Engineering ToolBox)",
+      "url": "https://www.engineeringtoolbox.com/soil-rock-bulking-factor-d_1557.html"
+    },
+    {
+      "id": "S2",
+      "title": "Some Useful Numbers (Pennsylvania State University, T. Zhu)",
+      "url": "https://sites.psu.edu/tzhu/files/2016/10/Some-Useful-Numbers-1g1rkuu.pdf"
+    }
+  ]
+}

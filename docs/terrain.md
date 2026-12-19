@@ -17,6 +17,8 @@ Die Welt besteht aus Zellen von 0,5 m Kantenlänge (Entscheidung D12). Jede Zell
 | 11 | `clay` | Lehm und Ton | `clay` | Alpha 1.4 |
 | 12 | `limestone` | Kalkstein und Kreide | `limestone` | Alpha 1.4 |
 | 13 | `ore_rock` | Erzgestein | `ore_rock` | Alpha 1.4 |
+| 14 | `blackstone` | Schwarzstein | `blackstone` | Alpha 1.4 (D15) |
+| 15 | `deepstone` | Tiefstein | `deepstone` | Alpha 1.4 (D15) |
 
 Lehm wird wie Ton behandelt, Kreide wie Kalkstein – je ein Material für zwei verwandte Stoffe. Feuerstein, Ocker, Erz, Gold und Fossilien sind keine Blöcke, sondern Einschlüsse (E3, Abschnitt Geologie).
 
@@ -32,6 +34,8 @@ Jede Materialdatei trägt neben den Wärmewerten einen Abschnitt `ground`. Für 
 | Kalkstein und Kreide | 2.560 | 0,10 | 77,5 % | 32° | – (rutscht nicht) | 10.000 | 3,0 | nein |
 | Stein (Fels) | 2.700 (Annahme) | 0,01 | 77,5 % | 45° | – | 10.000 | 6,0 | nein |
 | Erzgestein | 2.700 (Annahme, wie Stein) | 0,01 (Annahme) | 60 % | 45° | – | 10.000 | 6,0 | nein |
+| Schwarzstein (Modell Basalt) | 2.900 | 0,01 (Annahme) | 77,5 % | 45° (Annahme) | – | 10.000 | 7,0 | nein |
+| Tiefstein (Modell Gneis) | 2.690 | 0,01 (Annahme) | 77,5 % | 45° (Annahme) | – | 10.000 | 8,5 | nein |
 
 Quellen (vollständig mit Adresse in den Materialdateien): Engineering ToolBox („Dirt and Mud – Densities“, „Soil and Rock – Bulk Factors“, „Specific Heat of Common Materials“, „Thermal Conductivity of Common Materials“), TU Bergakademie Freiberg („Useful Numbers for Geotechnical Engineers“), Pennsylvania State University („Some Useful Numbers“).
 
@@ -63,11 +67,12 @@ Je Spalte berechnet `GeologyModel.column_word` ein **Geologiewort** (eine Ganzza
 
 Von unten nach oben:
 1. **Grundgestein** (Zelle 0, nicht abbaubar).
-2. **Gestein:** je Gebiet Stein oder Kalkstein (weites Rauschen, Wellenlänge rund 140 m). Im Stein können **Erzbänder** liegen.
-3. **Deckschicht** in der Bodentiefe des Bioms: Erde, an sandigen Ufern Sand (dort einige Zellen dicker), im Bachbett Kies. Direkt unter der Oberfläche kann eine **Tonlinse** von 1–3 Zellen liegen.
-4. **Oberfläche:** die des Bioms (Gras, Erde, Stein); an sandigen Ufern, am Gewässergrund und im Bachbett Sand; wo blanker Fels ansteht, Kalkstein im Kalkgebiet und Erzgestein über einem Erzband ohne Überdeckung (Aufschluss).
+2. **Tiefstein** (8 m) und darüber **Schwarzstein** (8 m) – die tiefen Schichten (Entscheidung D15). Ihre Oberkanten schwanken von Spalte zu Spalte um bis zu 3 Zellen (1,5 m).
+3. **Gestein:** je Gebiet Stein oder Kalkstein (weites Rauschen, Wellenlänge rund 140 m). Im Stein können **Erzbänder** liegen.
+4. **Deckschicht** in der Bodentiefe des Bioms: Erde, an sandigen Ufern Sand (dort einige Zellen dicker), im Bachbett Kies. Direkt unter der Oberfläche kann eine **Tonlinse** von 1–3 Zellen liegen.
+5. **Oberfläche:** die des Bioms (Gras, Erde, Stein); an sandigen Ufern, am Gewässergrund und im Bachbett Sand; wo blanker Fels ansteht, Kalkstein im Kalkgebiet und Erzgestein über einem Erzband ohne Überdeckung (Aufschluss).
 
-Das Wort belegt 25 Bits: Gestein (2), Deckschicht (2), Oberfläche (3), zusätzliche Dicke der Deckschicht (4), Tiefe und Dicke der Tonlinse (3 + 3), Tiefe und Dicke des Erzbands (4 + 3), Bachbett (1). Es steht je Spalte in `VoxelData.geo` und gehört zum Grundgelände: bei gestreamten Welten geht es in die Prüfsumme des Säulenprofils ein.
+Das Wort belegt 30 Bits: Gestein (2), Deckschicht (2), Oberfläche (3), zusätzliche Dicke der Deckschicht (4), Tiefe und Dicke der Tonlinse (3 + 3), Tiefe und Dicke des Erzbands (4 + 3), Bachbett (1), Schwankung der Oberkanten von Schwarzstein und Tiefstein (2 + 2), tiefe Schichten vorhanden (1). Für die Erzeugung liefert `GeologyModel.column_runs` die Schichten einer Spalte als Abschnitte (wenige Aufrufe je Spalte statt einer je Zelle); der Typ jedes Abschnitts kommt aus `cell_type`. Es steht je Spalte in `VoxelData.geo` und gehört zum Grundgelände: bei gestreamten Welten geht es in die Prüfsumme des Säulenprofils ein.
 
 ### 2.3 Regeln des Profils `schichten`
 | Was | Wo | Werte (`geology.json`) |
@@ -77,6 +82,8 @@ Das Wort belegt 25 Bits: Gestein (2), Deckschicht (2), Oberfläche (3), zusätzl
 | Sand über Kies | im Bachbett (zugleich Seifenlagerstätte für Zinnerz und Gold) | – |
 | Tonlinse | an Ufern (zwischen `shore_below_m` unter und `shore_above_m` über dem Wasserspiegel) und in feuchten Senken, wo das Tonrauschen über der Schwelle liegt; nie unter blankem Fels | `clay.*` |
 | Erzband (Erzgestein) | nur im Stein, nur ab `min_above_water_m` über dem Wasserspiegel, entlang schmaler Adern (Nulllinien eines Rauschens); Tiefe 0–5 Zellen unter der Gesteinsoberkante, Dicke 1–3 Zellen | `ore.*` |
+
+**Tiefere Karten (D15):** Mit dem Profil `schichten` ist jede Karte um `deep.extra_depth_m` = 16 m tiefer als in ihrer Vorlagendatei (64 m statt 48 m). Die Tiefe kommt unten dazu: Kartenhöhe, Grundhöhe und Wasserspiegel steigen um denselben Betrag, die Oberfläche bleibt Spalte für Spalte dieselbe (geprüft: jede Spalte liegt genau 32 Zellen höher, das Wasser ist gleich). Unter dem Gelände liegen damit rund 33 m Untergrund. Schwarzstein (Härte 7) und Tiefstein (Härte 8,5) sind härter als Stein (6): ein Steinwerkzeug bricht sie nur langsam. Eine Region aus Generator-Version 1 behält ihre Größe.
 
 **Insel:** überschreibt `shore` – Sand bis 1,5 m über dem mittleren Wasserspiegel und an jedem Ufer. Der Strand im Bereich von Ebbe und Flut und der Meeresgrund sind damit durchgehend Sand (E10). Das Gezeitengebiet rechnet mit der Bodenhöhe, gleich aus welchem Material.
 
@@ -111,6 +118,7 @@ Häufigkeiten und Massen sind Spielwerte. Feuerstein, Erze und Gold haben noch k
 - `tools/bild_geologie.py` – setzt Bildschirmfoto und Schnitte zum Bild `docs/bilder/alpha14_geologie.png` zusammen.
 
 ### 2.6 Grenzen
+- In Schwarzstein und Tiefstein gibt es noch keine Funde.
 - Die Grenze zwischen Stein und Kalkstein steht senkrecht (ein Gebiet je Spalte). Schräg einfallende Schichten gibt es nicht.
 - Erzbänder und Tonlinsen sind je Spalte ein Band; in die dritte Richtung entstehen sie aus dem Nebeneinander der Spalten.
 - Die Kartenvorschau im Hauptmenü zeigt weiter Biome und Gewässer, nicht die Geologie.

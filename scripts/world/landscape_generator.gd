@@ -411,8 +411,12 @@ static func generate_chunk(pl: Dictionary, data: VoxelData, cx: int, cz: int, ou
 			if not cells:
 				data.set_column_profile(x, z, h, top, soil_d)
 			if gw != 0:
-				for y in (h if cells else 0):
-					data.set_cell(x, y, z, GeologyModel.cell_type(gw, y, h, top, soil_d, gids))
+				if cells:
+					var runs := GeologyModel.column_runs(gw, h, top, soil_d, gids)
+					var y0 := 0
+					for ri in range(0, runs.size(), 2):
+						data.fill_column_run(x, z, y0, runs[ri], runs[ri + 1])
+						y0 = runs[ri]
 			else:
 				for y in (h if cells else 0):
 					var t: int = ids["soil"]
@@ -484,11 +488,19 @@ static func column_cells(pl: Dictionary, cdims: Vector3i, ncy: int, cx: int, cz:
 			var h := lay.x
 			var base := (x - x0) + cdxy * (z - z0)
 			var gw := GeologyModel.column_word(pl, x, z, col, lay.y) if geo_on else 0
+			if gw != 0:
+				var runs := GeologyModel.column_runs(gw, h, lay.y, lay.z, gids)
+				var ya := 0
+				for ri in range(0, runs.size(), 2):
+					var rt := runs[ri + 1]
+					for y in range(ya, runs[ri]):
+						var cyr := y / cdims.y
+						buf[cyr * vol + base + cdims.x * (y - cyr * cdims.y)] = rt
+					ya = runs[ri]
+				continue
 			for y in h:
 				var t := soil   # gleiche Reihenfolge der Fälle wie generate_chunk
-				if gw != 0:
-					t = GeologyModel.cell_type(gw, y, h, lay.y, lay.z, gids)
-				elif y == 0:
+				if y == 0:
 					t = bedrock
 				elif y < h - lay.z:
 					t = stone

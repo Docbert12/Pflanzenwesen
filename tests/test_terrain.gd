@@ -11,7 +11,7 @@ const DT := 1.0 / 60.0
 ## Blocktypen bis Alpha 1.3 – Nummer und Schlüssel dürfen sich nie ändern (Spielstände speichern die Nummern).
 const TYPES_13 := ["air", "soil", "grass", "stone", "wood", "plant_fiber", "copper", "root_bed", "bedrock"]
 ## In Alpha 1.4 angehängte Blocktypen (E2), in dieser Reihenfolge ab Nummer 9.
-const TYPES_14 := ["sand", "gravel", "clay", "limestone", "ore_rock"]
+const TYPES_14 := ["sand", "gravel", "clay", "limestone", "ore_rock", "blackstone", "deepstone"]
 ## Festwerte des Streuwerts GeologyModel.mix (siehe _t03): Abweichung = die Geologie aller Welten wäre eine andere.
 const MIX_FIXED := [2836927795, 2639952589, 3675142684, 3199211620]
 const FIXTURES_13 := [["save_v6_alpha13.json", "normales Spiel", "lichtung", "gleichmaessig", false],
@@ -145,13 +145,13 @@ func _t02_block_materials() -> void:
 	# M1a: die neuen Materialien sind geladen und nach den Regeln der Materialdateien gültig
 	var missing: Array = []
 	var ground_errs: Array = []
-	for mid in ["soil", "stone", "sand", "gravel", "clay", "limestone", "ore_rock"]:
+	for mid in ["soil", "stone", "sand", "gravel", "clay", "limestone", "ore_rock", "blackstone", "deepstone"]:
 		var m := mats.get_material(mid)
 		if m == null:
 			missing.append(mid)
 			continue
 		ground_errs.append_array(TerrainMaterials.check_ground(m))
-	_check("M1a Blockmaterialien: Erde, Fels, Sand, Kies, Lehm/Ton, Kalkstein/Kreide und Erzgestein sind geladen und gültig; ihr Abschnitt „ground“ besteht dieselbe Prüfung wie die übrigen Werte (Zahl oder ausdrücklich nicht anwendbar, Referenzwerte mit Quelle in der Datei)",
+	_check("M1a/D15 Blockmaterialien: Erde, Fels, Sand, Kies, Lehm/Ton, Kalkstein/Kreide, Erzgestein, Schwarzstein und Tiefstein sind geladen und gültig; ihr Abschnitt „ground“ besteht dieselbe Prüfung wie die übrigen Werte (Zahl oder ausdrücklich nicht anwendbar, Referenzwerte mit Quelle in der Datei)",
 		life.sim.init_errors.is_empty() and missing.is_empty() and ground_errs.is_empty(), "fehlt %s | %s | %s" % [str(missing), "; ".join(ground_errs).substr(0, 200), str(life.sim.init_errors).substr(0, 120)])
 	# M1a: jede Angabe „reference“ oder „derived“ nennt eine Quelle mit Titel und Adresse; Annahmen sind als ungeprüft markiert
 	var src_errs: Array = []
@@ -181,7 +181,7 @@ func _t02_block_materials() -> void:
 				if not bool(e[1].get("unverified", false)):
 					src_errs.append("%s %s: Annahme nicht als ungeprüft markiert" % [mid, e[0]])
 	_check("M1a Herkunft: jeder Referenzwert der neuen Materialien nennt eine Quelle mit Titel und Adresse aus derselben Datei; jede Annahme ist als ungeprüft markiert",
-		src_errs.is_empty() and n_ref >= 25 and n_assumed >= 4, "%d Referenzwerte, %d Annahmen | %s" % [n_ref, n_assumed, "; ".join(src_errs).substr(0, 200)])
+		src_errs.is_empty() and n_ref >= 31 and n_assumed >= 12, "%d Referenzwerte, %d Annahmen | %s" % [n_ref, n_assumed, "; ".join(src_errs).substr(0, 200)])
 	# M1b: die Prüfung erkennt fehlerhafte Angaben (Gegenprobe)
 	var bad_results: Array = []
 	for variant in ["fehlt", "ohne_quelle", "lose_ohne_winkel", "porenraum", "kein_abschnitt"]:
@@ -212,8 +212,8 @@ func _t02_block_materials() -> void:
 		cols[pal.colors[id].to_html(false)] = true
 	for id in range(1, 9):
 		cols[pal.colors[id].to_html(false)] = true
-	_check("E2 Blocktypen: die Nummern 0–8 tragen dieselben Schlüssel wie in Alpha 1.3; Sand, Kies, Lehm/Ton, Kalkstein und Erzgestein sind als Nummern 9–13 angehängt, fest, bearbeitbar und haben je eine eigene Farbe",
-		ids == range(14) and keys == TYPES_13 + TYPES_14 and new_ok and cols.size() == 13 and pal.errors.is_empty(), "%s | %d Farben" % [str(keys), cols.size()])
+	_check("E2/D15 Blocktypen: die Nummern 0–8 tragen dieselben Schlüssel wie in Alpha 1.3; Sand, Kies, Lehm/Ton, Kalkstein, Erzgestein, Schwarzstein und Tiefstein sind als Nummern 9–15 angehängt, fest, bearbeitbar und haben je eine eigene Farbe",
+		ids == range(16) and keys == TYPES_13 + TYPES_14 and new_ok and cols.size() == 15 and pal.errors.is_empty(), "%s | %d Farben" % [str(keys), cols.size()])
 	# M1b, M1c: Kennwerte je Blocktyp, Masse je Zelle aus dem Material
 	var tm := _terrain_materials(life)
 	var soil := pal.id_of("soil")
@@ -225,7 +225,7 @@ func _t02_block_materials() -> void:
 	var ore := pal.id_of("ore_rock")
 	var cell: float = life.world.data.cell_size
 	_check("M1b Kennwerte je Blocktyp: Boden und Gestein haben Kennwerte (Erde, Gras, Wurzelbeet, Stein, Grundgestein und die fünf neuen), Holz, Pflanzenfaser und Kupfer nicht; Gras und Wurzelbeet sind Erde",
-		tm.errors.is_empty() and tm.types() == [soil, pal.id_of("grass"), stone, pal.id_of("root_bed"), pal.id_of("bedrock"), sand, gravel, clay, lime, ore]
+		tm.errors.is_empty() and tm.types() == [soil, pal.id_of("grass"), stone, pal.id_of("root_bed"), pal.id_of("bedrock"), sand, gravel, clay, lime, ore, pal.id_of("blackstone"), pal.id_of("deepstone")]
 		and not tm.has(pal.id_of("wood")) and not tm.has(pal.id_of("copper")) and not tm.has(0) and tm.material_id(pal.id_of("grass")) == "soil", "%s | %s" % [str(tm.types()), str(tm.errors).substr(0, 150)])
 	var v: float = cell * cell * cell
 	var m_soil := tm.cell_mass_kg(soil, cell)
@@ -247,11 +247,12 @@ func _t02_block_materials() -> void:
 		and is_nan(tm.repose_deg(stone)) and is_nan(tm.repose_deg(lime)) and is_nan(tm.repose_deg(ore)),
 		"Böschung Sand %.0f°, Kies %.0f°, Erde %.0f°, Ton %.0f°" % [tm.repose_deg(sand), tm.repose_deg(gravel), tm.repose_deg(soil), tm.repose_deg(clay)])
 	var hard: Array = []
-	for mid in ["sand", "soil", "gravel", "clay", "limestone", "stone", "ore_rock"]:
+	for mid in ["sand", "soil", "gravel", "clay", "limestone", "stone", "ore_rock", "blackstone", "deepstone"]:
 		hard.append(mats.get_material(mid).w("hardness", -1.0))
 	var sorted_hard := hard.duplicate()
 	sorted_hard.sort()
-	_check("M1b Festigkeit (Bearbeitungshärte als Spielwert): Sand < Erde < Kies < Ton < Kalkstein < Stein = Erzgestein", hard == sorted_hard and float(hard[0]) > 0.0 and float(hard[5]) == float(hard[6]) and float(hard[4]) < float(hard[5]), str(hard))
+	_check("M1b/D15 Festigkeit (Bearbeitungshärte als Spielwert): Sand < Erde < Kies < Ton < Kalkstein < Stein = Erzgestein < Schwarzstein < Tiefstein", hard == sorted_hard and float(hard[0]) > 0.0 and float(hard[5]) == float(hard[6]) and float(hard[4]) < float(hard[5])
+		and float(hard[6]) < float(hard[7]) and float(hard[7]) < float(hard[8]), str(hard))
 
 
 # ── AP2 / M2, A11: Geologie im Generator ───────
@@ -274,7 +275,7 @@ func _t03_geology_rules() -> void:
 	_check("A11 Streuwert der Geologie: eigene Ganzzahlrechnung mit festen Ergebnissen (unabhängig von der Godot-Version) und Werten zwischen 0 und 1", got == MIX_FIXED
 		and GeologyModel.mix01(7117, 10, 20, 30, 401) >= 0.0 and GeologyModel.mix01(7117, 10, 20, 30, 401) < 1.0, str(got))
 	# Schichtaufbau aus Wort + Profil: Wort 0 = Aufbau bis Alpha 1.3
-	var gids := PackedInt32Array([8, 3, 1, 9, 10, 11, 12, 13])   # Grundgestein, Stein, Erde, Sand, Kies, Ton, Kalkstein, Erzgestein
+	var gids := PackedInt32Array([8, 3, 1, 9, 10, 11, 12, 13, 14, 15, 0, 0])   # Grundgestein, Stein, Erde, Sand, Kies, Ton, Kalkstein, Erzgestein, Schwarzstein, Tiefstein, Oberkanten (0 = keine tiefen Schichten)
 	var old_ok := true
 	for h in [2, 5, 12]:
 		for soil_d in [1, 3]:
@@ -303,6 +304,26 @@ func _t03_geology_rules() -> void:
 	for y in 12:
 		col2.append(GeologyModel.cell_type(w2, y, 12, 3, 1, gids))
 	_check("M2c Erzband: liegt im Stein in der angegebenen Tiefe und Dicke; ein Aufschluss zeigt Erzgestein an der Oberfläche", col2 == [8, 3, 3, 3, 3, 3, 13, 13, 13, 3, 3, 13], str(col2))
+	# D15: tiefe Schichten – Tiefstein über dem Grundgestein, darüber Schwarzstein; Oberkanten mit Schwankung
+	var gd := PackedInt32Array([8, 3, 1, 9, 10, 11, 12, 13, 14, 15, 9, 5])   # Schwarzstein bis unter Zelle 9, Tiefstein bis unter Zelle 5
+	var w3 := GeologyModel.BIT_DEEP | (1 << 25) | (2 << 27)   # Schwarzstein +1, Tiefstein +2
+	var col3: Array = []
+	for y in 16:
+		col3.append(GeologyModel.cell_type(w3, y, 15, 2, 3, gd))
+	var runs_ok := true
+	for word in [w, w2, w3, w3 | GeologyModel.ROCK_LIMESTONE | (2 << 17) | (3 << 21), GeologyModel.BIT_DEEP]:
+		for hh in [3, 9, 15, 40]:
+			var runs := GeologyModel.column_runs(word, hh, 2, 3, gd)
+			var ya := 0
+			for ri in range(0, runs.size(), 2):
+				for y in range(ya, runs[ri]):
+					runs_ok = runs_ok and GeologyModel.cell_type(word, y, hh, 2, 3, gd) == runs[ri + 1]
+				runs_ok = runs_ok and runs[ri] > ya
+				ya = runs[ri]
+			runs_ok = runs_ok and ya == hh
+	_check("D15 Tiefe Schichten: über dem Grundgestein liegt Tiefstein, darüber Schwarzstein, darüber das Gestein des Gebiets, dann Erde und Oberfläche; die Oberkanten schwanken um die Angabe im Geologiewort",
+		col3 == [8, 15, 15, 15, 15, 15, 15, 14, 14, 14, 3, 3, 1, 1, 2, 0] and bool(GeologyModel.describe(w3)["deep"]) and int(GeologyModel.describe(w3)["deep_up"]) == 2, str(col3))
+	_check("D15 Schichten als Abschnitte (Erzeugung): die Abschnitte einer Spalte ergeben Zelle für Zelle denselben Aufbau wie die Einzelabfrage und decken die Spalte lückenlos ab", runs_ok)
 	# Funde: reine Funktion, nur im Wirtsmaterial, Häufigkeit wie im Profil
 	var prof := GeologyModel.resolve("schichten")
 	var finds: Dictionary = prof["finds"]
@@ -382,7 +403,7 @@ func _t04_geology_world() -> void:
 	var water: PackedFloat64Array = gen["water"]
 	var wl: int = pl["wl"]
 	var id := {}
-	for k in ["bedrock", "stone", "soil", "grass", "root_bed", "sand", "gravel", "clay", "limestone", "ore_rock"]:
+	for k in ["bedrock", "stone", "soil", "grass", "root_bed", "sand", "gravel", "clay", "limestone", "ore_rock", "blackstone", "deepstone"]:
 		id[k] = pal.id_of(k)
 	# A11: gleicher Startwert → gleiche Welt; anderer Startwert → andere Geologie
 	var b := _gen_world("huegelland", 96.0, seed)
@@ -395,13 +416,22 @@ func _t04_geology_world() -> void:
 	var v1 := _gen_world("huegelland", 96.0, seed, false, 1)
 	var data_1: VoxelData = v1["gen"]["data"]
 	var only_old := true
+	var h1: PackedInt32Array = v1["gen"]["heights"]
 	for z in range(0, size.z, 3):
 		for x in range(0, size.x, 3):
-			for y in heights[x + size.x * z]:
+			for y in h1[x + size.x * z]:
 				var t := data_1.get_cell(x, y, z)
 				only_old = only_old and (t == id["bedrock"] or t == id["stone"] or t == id["soil"] or t == id["grass"] or t == id["root_bed"])
-	_check("E9 Generator-Version 1 derselben Karte: keine Geologie (nur Grundgestein, Stein, Erde, Gras, Wurzelbeet), Höhen und Wasser der Spalten gleich wie mit Geologie – die Geologie ändert den Untergrund, nicht den Geländeverlauf",
-		not data_1.has_geology() and only_old and v1["gen"]["heights"] == heights and v1["gen"]["water"] == water and int(v1["gen"]["generator_version"]) == 1 and int(gen["generator_version"]) == 2)
+	var extra := int(round((a["tpl"] as MapTemplate).extra_depth_m / data.cell_size))
+	var shift_ok := h1.size() == heights.size()
+	for k in h1.size():
+		if h1[k] + extra != heights[k]:
+			shift_ok = false
+			break
+	_check("E9/D15 Generator-Version 1 derselben Karte: keine Geologie (nur Grundgestein, Stein, Erde, Gras, Wurzelbeet) und die Kartenhöhe der Vorlagendatei; mit Geologie ist die Karte %d Zellen (%.0f m) tiefer – jede Spalte liegt genau um diesen Betrag höher, das Wasser je Spalte ist gleich: die Geologie ändert den Untergrund, nicht den Geländeverlauf" % [extra, extra * data.cell_size],
+		not data_1.has_geology() and only_old and extra == 32 and shift_ok and data.size.y == data_1.size.y + extra and int(pl["wl"]) == int(v1["gen"]["plan"]["wl"]) + extra
+		and v1["gen"]["water"] == water and int(v1["gen"]["generator_version"]) == 1 and int(gen["generator_version"]) == 2 and (v1["tpl"] as MapTemplate).extra_depth_m == 0.0,
+		"Höhe %d → %d Zellen" % [data_1.size.y, data.size.y])
 	# drei Wege, ein Ergebnis: Zellen der Erzeugung = Säulenprofil der gestreamten Welt = Zellen des Hintergrundauftrags
 	var s := _gen_world("huegelland", 96.0, seed, true)
 	var data_s: VoxelData = s["gen"]["data"]
@@ -433,7 +463,13 @@ func _t04_geology_world() -> void:
 	var sand_bad := 0
 	var ore_bad := 0
 	var bedrock_bad := 0
-	var rockish := {id["stone"]: true, id["limestone"]: true, id["ore_rock"]: true}
+	var rockish := {id["stone"]: true, id["limestone"]: true, id["ore_rock"]: true, id["blackstone"]: true, id["deepstone"]: true}
+	var deep_bad := 0
+	var deep_min := 1 << 20
+	var deep_max := 0
+	var black_min := 1 << 20
+	var black_max := 0
+	var rock_above_min := 1 << 20
 	for z in size.z:
 		for x in size.x:
 			var k := x + size.x * z
@@ -463,16 +499,40 @@ func _t04_geology_world() -> void:
 			if data.get_cell(x, 0, z) != id["bedrock"]:
 				bedrock_bad += 1
 			var in_rock := false
+			var n_deep := 0
+			var n_black := 0
+			var n_rock := 0
+			var stage := 0   # 0 = Gestein des Gebiets, 1 = Schwarzstein, 2 = Tiefstein
 			for yy in range(h - 1, 0, -1):
 				var t := data.get_cell(x, yy, z)
 				if rockish.has(t):
 					in_rock = true
-					if (t == id["limestone"]) != lime and t != id["ore_rock"]:
-						rock_bad += 1
+					if t == id["deepstone"]:
+						n_deep += 1
+						stage = 2
+					elif t == id["blackstone"]:
+						n_black += 1
+						if stage == 2:
+							deep_bad += 1
+						stage = 1
+					else:
+						n_rock += 1
+						if stage != 0:
+							deep_bad += 1
+						if (t == id["limestone"]) != lime and t != id["ore_rock"]:
+							rock_bad += 1
 				elif in_rock:
 					order_bad += 1
+			deep_min = mini(deep_min, n_deep)
+			deep_max = maxi(deep_max, n_deep)
+			black_min = mini(black_min, n_black)
+			black_max = maxi(black_max, n_black)
+			rock_above_min = mini(rock_above_min, n_rock)
 	_check("M2a Schichtenfolge je Spalte (%d Spalten): unten Grundgestein; unter der ersten Gesteinszelle liegt nur noch Gestein; das Gestein einer Spalte ist entweder Stein oder Kalkstein (Gebiete), nie gemischt" % n["cols"],
 		bedrock_bad == 0 and order_bad == 0 and rock_bad == 0 and n["lime"] > n["cols"] / 20 and n["lime"] < n["cols"] * 19 / 20, "Kalkgebiet %.1f %% | Reihenfolge %d, Gestein %d" % [100.0 * n["lime"] / n["cols"], order_bad, rock_bad])
+	_check("D15 Tiefe Schichten in jeder Spalte: von unten Grundgestein (nicht abbaubar), Tiefstein (8 m, Oberkante schwankt bis 1,5 m), Schwarzstein (8 m, schwankt ebenso), darüber das Gestein des Gebiets – nie in anderer Reihenfolge; auch unter Gewässern liegt über dem Schwarzstein noch Gestein",
+		deep_bad == 0 and deep_min >= 16 and deep_max <= 19 and black_min >= 13 and black_max <= 19 and rock_above_min >= 1 and not pal.is_editable(id["bedrock"]) and pal.is_editable(id["deepstone"]) and pal.is_editable(id["blackstone"]),
+		"Tiefstein %d–%d Zellen, Schwarzstein %d–%d Zellen, darüber mindestens %d Zellen Gestein; falsche Reihenfolge %d" % [deep_min, deep_max, black_min, black_max, rock_above_min, deep_bad])
 	_check("M2b Sand liegt nur an Ufern, am Gewässergrund und im Bachbett (kein Sand im Hochland); Kies nur im Bachbett; Tonlinsen häufen sich an Ufern",
 		n["sand_top"] > 0 and sand_bad == 0 and n["placer"] > 0 and n["lens"] > 0 and float(n["shore_lens"]) / maxf(1.0, n["shore"]) > 2.0 * float(n["far_lens"]) / maxf(1.0, n["far"]),
 		"Sandoberfläche %d Spalten (%d falsch), Bachbett %d, Tonlinsen %d: am Ufer %.1f %%, sonst %.1f %%" % [n["sand_top"], sand_bad, n["placer"], n["lens"], 100.0 * n["shore_lens"] / maxf(1.0, n["shore"]), 100.0 * n["far_lens"] / maxf(1.0, n["far"])])
@@ -506,9 +566,9 @@ func _t04_geology_world() -> void:
 				if not okh:
 					host_bad += 1
 	var have_all := true
-	for k in ["sand", "gravel", "clay", "limestone", "ore_rock", "stone", "soil"]:
+	for k in ["sand", "gravel", "clay", "limestone", "ore_rock", "stone", "soil", "blackstone", "deepstone"]:
 		have_all = have_all and int(cells.get(id[k], 0)) > 0
-	_check("M2a–M2c Die Karte enthält alle Bodenarten: Erde, Stein, Sand, Kies, Lehm/Ton, Kalkstein und Erzgestein", have_all,
+	_check("M2a–M2c/D15 Die Karte enthält alle Bodenarten: Erde, Stein, Sand, Kies, Lehm/Ton, Kalkstein, Erzgestein, Schwarzstein und Tiefstein", have_all,
 		"Sand %d, Kies %d, Ton %d, Kalkstein %d, Erzgestein %d Zellen" % [cells.get(id["sand"], 0), cells.get(id["gravel"], 0), cells.get(id["clay"], 0), cells.get(id["limestone"], 0), cells.get(id["ore_rock"], 0)])
 	_check("M2b–M2d Funde der Karte liegen im richtigen Wirtsmaterial: Feuersteinknollen und Fossilien im Kalkstein, Ocker im Ton, Malachit und gediegenes Kupfer im Erzgestein, Zinnerz und Gold nur im Bachbett",
 		host_bad == 0 and int(found.get("flint", 0)) > 0 and int(found.get("fossil", 0)) > 0 and int(found.get("ochre", 0)) > 0 and int(found.get("malachite", 0)) > 0 and int(found.get("native_copper", 0)) > 0

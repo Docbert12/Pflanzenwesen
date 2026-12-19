@@ -10,10 +10,11 @@
     "schichten": {
       "enabled": true,
       "name": "Schichten mit Kalk, Ton, Sand und Erz",
-      "description": "Fels oder Kalkstein je Gebiet, Sand an Teilen der Ufer und des Gewässergrunds (der Rest bleibt Erde mit Tonlinsen), Kies im Bachbett, Tonlinsen an Ufern und in feuchten Senken, Erzadern in höher gelegenem Fels.",
+      "description": "Fels oder Kalkstein je Gebiet, Sand an Teilen der Ufer und des Gewässergrunds (der Rest bleibt Erde mit Tonlinsen), Kies im Bachbett, Tonlinsen an Ufern und in feuchten Senken, Erzadern in höher gelegenem Fels. Tiefe Schichten (Entscheidung D15): die Karte ist um extra_depth_m tiefer; über dem Grundgestein liegt Tiefstein, darüber Schwarzstein, darüber das Gestein des Gebiets.",
       "limestone": {"freq": 0.007, "threshold": 0.1},
       "shore": {"sand_above_m": 0.5, "sand_extra_cells": 2, "sand_noise_max": 0.05},
       "clay": {"freq": 0.03, "threshold_shore": 0.2, "threshold_moist": 0.35, "shore_above_m": 1.5, "shore_below_m": 1.5, "moist_min": 0.6, "max_thickness_cells": 3},
+      "deep": {"extra_depth_m": 16.0, "deepstone_m": 8.0, "blackstone_m": 8.0, "wobble_freq": 0.02, "wobble_cells": 3},
       "ore": {"freq": 0.01, "vein_width": 0.045, "min_above_water_m": 2.0, "depth_freq": 0.03, "max_depth_cells": 5, "max_thickness_cells": 3},
       "finds": {
         "limestone": [{"id": "flint", "p": 0.06}, {"id": "fossil", "p": 0.012}],

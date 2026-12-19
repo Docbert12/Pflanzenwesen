@@ -15,6 +15,8 @@
     {"id": 10, "key": "gravel", "name": "Kies", "material_id": "gravel", "visual": "", "solid": true, "editable": true, "excel_ref": null},
     {"id": 11, "key": "clay", "name": "Lehm und Ton", "material_id": "clay", "visual": "", "solid": true, "editable": true, "excel_ref": null},
     {"id": 12, "key": "limestone", "name": "Kalkstein und Kreide", "material_id": "limestone", "visual": "", "solid": true, "editable": true, "excel_ref": null},
-    {"id": 13, "key": "ore_rock", "name": "Erzgestein", "material_id": "ore_rock", "visual": "", "solid": true, "editable": true, "excel_ref": null}
+    {"id": 13, "key": "ore_rock", "name": "Erzgestein", "material_id": "ore_rock", "visual": "", "solid": true, "editable": true, "excel_ref": null},
+    {"id": 14, "key": "blackstone", "name": "Schwarzstein", "material_id": "blackstone", "visual": "", "solid": true, "editable": true, "excel_ref": null},
+    {"id": 15, "key": "deepstone", "name": "Tiefstein", "material_id": "deepstone", "visual": "", "solid": true, "editable": true, "excel_ref": null}
   ]
 }

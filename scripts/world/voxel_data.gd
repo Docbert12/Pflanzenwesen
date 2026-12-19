@@ -114,6 +114,42 @@ func set_cell(x: int, y: int, z: int, t: int) -> void:
 		_modified[ci] = 1
 
 
+## Setzt die Zellen y0 ≤ y < y1 einer Spalte auf t – Ergebnis wie set_cell je Zelle, aber ein Aufruf je
+## Abschnitt (Erzeugung mit Geologie, Alpha 1.4).
+func fill_column_run(x: int, z: int, y0: int, y1: int, t: int) -> void:
+	if x < 0 or z < 0 or x >= size.x or z >= size.z:
+		push_error("VoxelData.fill_column_run außerhalb der Welt: %d,%d" % [x, z])
+		return
+	var y := maxi(y0, 0)
+	var y_top := mini(y1, size.y)
+	var cxz_x := x >> chunk_shift.x
+	var cxz_z := z >> chunk_shift.z
+	var lbase := (x & _mask.x) + _cdxy * (z & _mask.z)
+	while y < y_top:
+		var cy := y >> chunk_shift.y
+		var y_end := mini(y_top, (cy + 1) << chunk_shift.y)
+		var ci := cxz_x + chunk_count.x * (cy + chunk_count.y * cxz_z)
+		var u := _uniform[ci]
+		if u == UNLOADED:
+			push_error("VoxelData.fill_column_run in entladenem Chunk: %d,%d,%d (erst laden)" % [x, y, z])
+			return
+		if u != DENSE:
+			if u == t:
+				y = y_end
+				continue
+			_make_dense(ci)
+		var p := _offset[ci] + lbase + chunk_dims.x * (y & _mask.y)
+		var changed := false
+		for yy in range(y, y_end):
+			if _pool[p] != t:
+				_pool[p] = t
+				changed = true
+			p += chunk_dims.x
+		if changed:
+			_modified[ci] = 1
+		y = y_end
+
+
 ## Höchste feste Zelle + 1 in der Spalte (0 = keine).
 func column_top(x: int, z: int, solid: PackedByteArray) -> int:
 	if x < 0 or z < 0 or x >= size.x or z >= size.z:

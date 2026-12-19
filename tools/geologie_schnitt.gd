@@ -2,7 +2,7 @@ extends SceneTree
 ## Schnittbild durch den Untergrund einer Karte (Alpha 1.4, AP2): eine senkrechte Scheibe entlang x (bei festem z)
 ## als PNG – jede Zelle ein Farbfeld in der Farbe ihres Blocktyps, Wasser bis zum Wasserspiegel, Funde als Punkte.
 ## Dazu eine Textdatei mit den Farben (für die Legende). Misst und zeichnet – stellt nichts ein.
-## godot --headless --path . -s res://tools/geologie_schnitt.gd -- [--map=insel] [--seed=N] [--z=ZELLE] [--x0=0] [--x1=-1] [--scale=4] [--name=schnitt]
+## godot --headless --path . -s res://tools/geologie_schnitt.gd -- [--map=insel] [--seed=N] [--z=ZELLE] [--x0=0] [--x1=-1] [--scale=4] [--ymin=ZELLE] [--name=schnitt]
 ## Ausgabe: user://schnitt_<name>.png und user://schnitt_<name>.txt
 
 
@@ -48,6 +48,8 @@ func _run() -> void:
 		ymax = maxi(ymax, heights[x + size.x * z] + 2)
 		ymin = mini(ymin, heights[x + size.x * z])
 	ymin = maxi(0, mini(ymin, wl) - 14)
+	if _arg("ymin", "") != "":
+		ymin = clampi(int(_arg("ymin", "0")), 0, ymax - 1)   # z. B. --ymin=0: bis zum Grundgestein
 	ymax = mini(size.y, ymax)
 	var img := Image.create((x1 - x0) * sc, (ymax - ymin) * sc, false, Image.FORMAT_RGB8)
 	var sky := Color("#CFE6F7")

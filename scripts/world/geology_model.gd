@@ -20,7 +20,11 @@ const G_GRAVEL := 4
 const G_CLAY := 5
 const G_LIMESTONE := 6
 const G_ORE := 7
-const GID_KEYS := ["bedrock", "stone", "soil", "sand", "gravel", "clay", "limestone", "ore_rock"]
+const G_BLACK := 8
+const G_DEEP := 9
+const G_BLACK_TOP := 10     # kein Blocktyp: Oberkante des Schwarzsteins in Zellen (ohne Schwankung)
+const G_DEEP_TOP := 11      # kein Blocktyp: Oberkante des Tiefsteins in Zellen (ohne Schwankung)
+const GID_KEYS := ["bedrock", "stone", "soil", "sand", "gravel", "clay", "limestone", "ore_rock", "blackstone", "deepstone"]
 
 ## Aufbau des Geologieworts (Bits):
 ##   0–1  Gestein: 0 Stein, 1 Kalkstein
@@ -32,6 +36,9 @@ const GID_KEYS := ["bedrock", "stone", "soil", "sand", "gravel", "clay", "limest
 ##  17–20 Erzband: Tiefe unter der Gesteinsoberkante
 ##  21–23 Erzband: Dicke in Zellen (0 = keins)
 ##  24    Bachbett (Seifenlagerstätte: Zinnerz und Gold in Sand und Kies)
+##  25–26 Schwankung der Oberkante des Schwarzsteins (0–3 Zellen nach oben)
+##  27–28 Schwankung der Oberkante des Tiefsteins (0–3 Zellen nach oben)
+##  29    tiefe Schichten vorhanden (D15): über dem Grundgestein Tiefstein, darüber Schwarzstein
 const ROCK_LIMESTONE := 1
 const COVER_SAND := 1
 const COVER_GRAVEL := 2
@@ -42,6 +49,7 @@ const TOP_CLAY := 3
 const TOP_LIMESTONE := 4
 const TOP_ORE := 5
 const BIT_PLACER := 1 << 24
+const BIT_DEEP := 1 << 29
 
 static var _cfg_cache: Dictionary = {}
 
@@ -127,6 +135,8 @@ static func plan_into(pl: Dictionary, geo: Dictionary, palette: VoxelPalette) ->
 	var gids := PackedInt32Array()
 	for k in GID_KEYS:
 		gids.append(palette.id_of(k) if palette != null else -1)
+	gids.append(0)   # G_BLACK_TOP
+	gids.append(0)   # G_DEEP_TOP
 	pl["gids"] = gids
 	pl["geo"] = {}
 	if geo.is_empty() or not bool(geo.get("enabled", false)):
@@ -141,6 +151,16 @@ static func plan_into(pl: Dictionary, geo: Dictionary, palette: VoxelPalette) ->
 	pl["g_clay"] = _noise(seed, 223, float(cl["freq"]), 2)
 	pl["g_ore"] = _noise(seed, 227, float(ore["freq"]), 1)
 	pl["g_ore_depth"] = _noise(seed, 229, float(ore["depth_freq"]), 1)
+	# tiefe Schichten (D15): Tiefstein über dem Grundgestein, darüber Schwarzstein; Oberkanten schwanken leicht
+	var dp: Dictionary = geo.get("deep", {})
+	var deep_cells := int(round(float(dp.get("deepstone_m", 0.0)) / cell))
+	var black_cells := int(round(float(dp.get("blackstone_m", 0.0)) / cell))
+	var deep_on := deep_cells + black_cells > 0
+	if deep_on:
+		gids[G_DEEP_TOP] = 1 + deep_cells
+		gids[G_BLACK_TOP] = 1 + deep_cells + black_cells
+		pl["gids"] = gids
+		pl["g_deep"] = _noise(seed, 233, float(dp.get("wobble_freq", 0.02)), 2)
 	pl["geo"] = {"id": str(geo.get("id", "")),
 		"lim_thr": float(lim["threshold"]),
 		"beach_cells": int(round(float(sh["sand_above_m"]) / cell)), "sand_extra": clampi(int(sh["sand_extra_cells"]), 0, 15),
@@ -150,6 +170,7 @@ static func plan_into(pl: Dictionary, geo: Dictionary, palette: VoxelPalette) ->
 		"clay_moist": float(cl["moist_min"]), "clay_max_t": clampi(int(cl["max_thickness_cells"]), 1, 7),
 		"ore_width": float(ore["vein_width"]), "ore_above": int(round(float(ore["min_above_water_m"]) / cell)),
 		"ore_max_d": clampi(int(ore["max_depth_cells"]), 0, 15), "ore_max_t": clampi(int(ore["max_thickness_cells"]), 1, 7),
+		"deep": deep_on, "deep_wobble": clampi(int(dp.get("wobble_cells", 0)), 0, 3),
 		"finds": (geo.get("finds", {}) as Dictionary).duplicate(true)}
 
 
@@ -196,6 +217,13 @@ static func column_word(pl: Dictionary, x: int, z: int, col: Dictionary, top: in
 	var limestone := (pl["g_rock"] as FastNoiseLite).get_noise_2d(x, z) > float(g["lim_thr"])
 	if limestone:
 		word |= ROCK_LIMESTONE
+	if g["deep"]:
+		word |= BIT_DEEP
+		var wob := int(g["deep_wobble"])
+		if wob > 0:
+			var nd := (pl["g_deep"] as FastNoiseLite).get_noise_2d(x, z) * 0.5 + 0.5
+			var nd2 := (pl["g_deep"] as FastNoiseLite).get_noise_2d(x + 517, z - 311) * 0.5 + 0.5
+			word |= (clampi(int(nd * float(wob + 1)), 0, wob) << 25) | (clampi(int(nd2 * float(wob + 1)), 0, wob) << 27)
 	var top_is_rock := top == gids[G_STONE]
 	if col["root"]:
 		return word   # Wurzelbeet des Lebensbaums: Oberfläche und Erde bleiben, nur das Gestein folgt dem Gebiet
@@ -256,12 +284,46 @@ static func cell_type(word: int, y: int, h: int, top: int, soil_d: int, gids: Pa
 	if y >= h - cover_d:
 		var cc := (word >> 2) & 3
 		return gids[G_SOIL + cc]
+	if (word & BIT_DEEP) != 0:
+		if y < gids[G_DEEP_TOP] + ((word >> 27) & 3):
+			return gids[G_DEEP]
+		if y < gids[G_BLACK_TOP] + ((word >> 25) & 3):
+			return gids[G_BLACK]
 	var ot := (word >> 21) & 7
 	if ot > 0:
 		var otop := h - cover_d - 1 - ((word >> 17) & 15)
 		if y <= otop and y > otop - ot:
 			return gids[G_ORE]
 	return gids[G_LIMESTONE] if (word & 3) == ROCK_LIMESTONE else gids[G_STONE]
+
+
+## Schichten einer Spalte als Abschnitte von unten nach oben: [Ende0, Typ0, Ende1, Typ1, …] – die Zellen
+## Anfang ≤ y < Ende tragen den Typ (Anfang = Ende des Abschnitts davor, zuerst 0); der letzte Abschnitt
+## endet bei h. Der Typ jedes Abschnitts kommt aus cell_type (eine Quelle); hier stehen nur die Stellen, an
+## denen der Typ wechseln KANN. Für die Erzeugung: wenige Aufrufe je Spalte statt einer je Zelle.
+static func column_runs(word: int, h: int, top: int, soil_d: int, gids: PackedInt32Array) -> PackedInt32Array:
+	var cover_d := soil_d + ((word >> 7) & 15)
+	var ltop := h - 1 - ((word >> 11) & 7)
+	var otop := h - cover_d - 1 - ((word >> 17) & 15)
+	var cuts := [1, h - 1, h - cover_d, ltop + 1, ltop + 1 - ((word >> 14) & 7), otop + 1, otop + 1 - ((word >> 21) & 7),
+		gids[G_DEEP_TOP] + ((word >> 27) & 3), gids[G_BLACK_TOP] + ((word >> 25) & 3), h]
+	cuts.sort()
+	var out := PackedInt32Array()
+	var a := 0
+	var last := -1
+	for c in cuts:
+		var b: int = mini(c, h)
+		if b <= a:
+			continue
+		var t := cell_type(word, a, h, top, soil_d, gids)
+		if t == last:
+			out[out.size() - 2] = b
+		else:
+			out.append(b)
+			out.append(t)
+			last = t
+		a = b
+	return out
 
 
 static func is_placer(word: int) -> bool:
@@ -300,4 +362,5 @@ static func describe(word: int) -> Dictionary:
 		"cover": ["soil", "sand", "gravel", "clay"][(word >> 2) & 3],
 		"top": ["", "sand", "gravel", "clay", "limestone", "ore_rock", "", ""][(word >> 4) & 7],
 		"extra": (word >> 7) & 15, "lens_d": (word >> 11) & 7, "lens_t": (word >> 14) & 7,
-		"ore_d": (word >> 17) & 15, "ore_t": (word >> 21) & 7, "placer": is_placer(word)}
+		"ore_d": (word >> 17) & 15, "ore_t": (word >> 21) & 7, "placer": is_placer(word),
+		"deep": (word & BIT_DEEP) != 0, "black_up": (word >> 25) & 3, "deep_up": (word >> 27) & 3}

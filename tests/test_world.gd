@@ -51,7 +51,7 @@ func _test_definitions(db: DefinitionDB, sim: Simulation) -> void:
 	var cat := db.get_def("material_catalog", "MAT111")
 	_check("Definitionen: Excel-Material nur Designdaten mit Physikzuordnung", cat.get("physics_material_id") == "copper" and sim.materials.get_material("copper").density == 8960.0,
 		"Excel-Dichte %s, Physik-Dichte 8960" % str(cat.get("density_kg_m3")))
-	_check("Materialien: Erde (soil) geladen und validiert", sim.materials.has_material("soil") and sim.materials.ids().size() == 13)
+	_check("Materialien: Erde (soil) geladen und validiert", sim.materials.has_material("soil") and sim.materials.ids().size() == 15)
 
 
 func _test_palette_and_visuals(db: DefinitionDB, sim: Simulation) -> void:
