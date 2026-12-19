@@ -185,5 +185,18 @@ Todesursache in allen Läufen: „Verhungert (Energie leer)“.
 
 **Folge:** Die Achsneigung bleibt bei 23,44° (Plan E9). Ein Lauf über ein ganzes Spieljahr ist erst aussagekräftig, wenn Nahrung nachwächst – das bringt laut Roadmap Alpha 1.5 (Pflanzen und Pilze). Bis dahin ist ein Spiel nach etwa vier bis acht Spieltagen ausgestorben. Das ist eine Entscheidung für den Nutzer (Plan Abschnitt 6, offene Punkte).
 
-## 10. Noch nicht gebaut
- Wasserhaushalt der Wesen, Eis auf Gewässern, Wahrnehmung von Himmel und Wetter, Gezeiten, Zeitraffer, sichtbarer Himmel (Mond, Sterne, Wolken, Regen). Reihenfolge: Plan Abschnitt 4 (AP8–AP12).
+## 10. Sichtbarer Himmel
+`scripts/rendering/sky_view.gd` (`SkyView`), in der Spielszene (`LivingWorld._sky`), nur in Welten mit Jahreszeiten. Reine Darstellung: liest `ctx.day_night` und `ctx.climate`, ändert nichts an der Simulation.
+
+- **Sterne und Sternbilder:** alle Sterne der Welt als kleine Lichtpunkte (Größe nach Helligkeit), Sternbilder mit ihren Linien. Die Himmelskugel folgt der Kamera (Radius 85 % der Sichtweite) und dreht sich mit **einer** Drehmatrix je Bild (`SkyView.dome_basis`), geprüft gegen `SkyModel.star_vector`. Sichtbar ab der Dämmerung; Wolken verdecken sie.
+- **Mond:** Scheibe mit der richtigen Phase (kleiner Shader: beleuchtete Seite zeigt zur Sonne), an der Stelle des Modells.
+- **Sonne:** helle Scheibe an der Stelle des Modells, rötlich am Horizont, blass hinter Wolken.
+- **Wolken:** bis zu 48 weiche Flecken, Anzahl nach der Bewölkung, ziehen mit dem Wind, grauer bei Regen; der Himmel wird mit der Bewölkung grau.
+- **Regen und Schnee:** Partikel um das Blickziel (Regen als fallende Striche, Schnee als langsame Flocken), mit dem Wind geneigt.
+- **Blitz:** hellt die Szene 0,25 s lang auf.
+- **Anzeige:** Datum, Uhrzeit und Tagesabschnitt in der Kopfzeile; Temperatur, Wetter, Wind, Mondphase und das höchste Sternbild in der Bevölkerungsübersicht.
+- Bilder: `docs/bilder/alpha13_nachthimmel_vollmond.png`, `alpha13_regen.png`, `alpha13_lichtung_im_jahreslauf_fruehling.png` (Software-Rendering in der Arbeitsumgebung; Werkzeug `tools/capture_sky.gd`). Sternkarte und Jahreslauf-Diagramm: `alpha13_sternkarte.png`, `alpha13_jahreslauf_und_beobachtung.png` (`tools/export_sky_data.gd`, `tools/bilder_alpha13.py`).
+- **Nicht verifiziert – Test beim Nutzer:** Aussehen und Bildrate auf einer Grafikkarte. In der Arbeitsumgebung sind bei bedecktem Himmel die einzelnen Wolkenflecken kaum vom grauen Himmel zu unterscheiden; eine sichtbare Schneedecke am Boden gibt es nicht.
+
+## 11. Noch nicht gebaut
+ Wasserhaushalt der Wesen, Eis auf Gewässern, Wahrnehmung von Himmel und Wetter durch die Wesen (AP8), Gezeiten mit Küstenkarte (AP9), Zeitraffer (AP10), Abnahme und Lieferung (AP12). Reihenfolge: Plan Abschnitt 4.

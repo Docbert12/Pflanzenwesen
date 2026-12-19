@@ -3,6 +3,8 @@ extends SceneTree
 ## Kopfzeile mit Datum, Uhrzeit, Temperatur, Wetter, Wind und Mond. Mit Grafik ausführen, nicht --headless:
 ## xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-driver opengl3 --path . -s res://tools/capture_sky.gd -- [--map=lichtung_jahreslauf] [--secs=20] [--advance=0] [--name=himmel]
 ## --advance=SEKUNDEN: rechnet die Simulation vor der Aufnahme so viele Sekunden ohne Darstellung weiter (z. B. 345 → 21 Uhr).
+## --day=N --tod=0…1: stellt die Uhr für die Aufnahme auf Spieltag N (0 = erster) und Tageszeit (nur für Bilder – die Welt wird dabei nicht weitergerechnet).
+## --weather=klar|heiter|bewoelkt|regen|gewitter: stellt für die Aufnahme diese Wetterlage ein. --pitch= --yaw= --distance=: Kamera.
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -32,6 +34,27 @@ func _run() -> void:
 		for i in int(adv * 60.0):
 			lw.life.step(1.0 / 60.0)
 		for i in 30:
+			await physics_frame
+	if lw.life != null:
+		var c := lw.life.ctx
+		if _arg("day", "") != "":
+			lw.life.sim.clock.sim_time_s = c.day_night.calendar.time_at(int(_arg("day", "0")), float(_arg("tod", "0.5")))
+		var wk := _arg("weather", "")
+		if wk != "" and c.climate != null and c.climate.enabled:
+			var ws: WeatherSystem = c.climate.weather
+			ws.kind = wk
+			ws.until_t = c.now() + 100000.0
+			ws.cloud = float(ws.p["kinds"][wk]["cloud"])
+			ws.rain_mm_h = float(ws.p["kinds"][wk]["rain_mm_h"])
+			ws.wind_m_s = float(ws.p["kinds"][wk]["wind_m_s"])
+		if _arg("pitch", "") != "":
+			lw.camera.pitch = float(_arg("pitch", "-0.5"))
+		if _arg("yaw", "") != "":
+			lw.camera.yaw = float(_arg("yaw", "0.6"))
+		if _arg("distance", "") != "":
+			lw.camera.distance = float(_arg("distance", "20"))
+		lw.camera._apply()
+		for i in 90:
 			await physics_frame
 	for i in 4:
 		await process_frame

@@ -59,12 +59,12 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 | Nr | Aufgabe | Status | Nachweis | Bemerkung |
 |---|---|---|---|---|
 | M1a | Kalender aus der Simulationszeit: Spieltag → Jahreszeit → Jahr, Werte konfigurierbar (4 × 8 Tage) | **erledigt** | `TestClimate._t01_calendar` (7 Prüfungen), `GameCalendar`, `data/config/climate.json` | AP1 |
-| M1b | Kalenderanzeige für den Spieler | teilweise | `TestClimate._t03_new_game` (Datum in Übersicht und Messwerten); Kopfzeile der Spielszene und Bevölkerungsübersicht zeigen „Jahr 1 · Frühling, Tag 3“ | AP1 erledigt; sichtbarer Himmel folgt in AP11; Anzeige von Hand: Test beim Nutzer |
+| M1b | Kalenderanzeige für den Spieler | **erledigt** | `TestClimate._t03_new_game` (Datum in Übersicht und Messwerten); Bild `docs/bilder/alpha13_lichtung_im_jahreslauf_fruehling.png` | AP1, AP11; Bedienung von Hand: Test beim Nutzer |
 | M2 | Zeitraffer 2×, 5×, 10× – nur für Module mit geprüfter Bilanz; Prüftest je Modul | offen | – | AP10 |
 | M3a | Sonnenstand aus geografischer Breite (Kartenvorlage) und Datum: Tageslänge, Lichtstärke | **erledigt** | `TestClimate._t06_sun` (Tageslänge, Breite, Mittagshöhe, Auf-/Untergang, Lichtkurve), `SkyModel` | AP2 |
 | M3b | Photosynthese nutzt das neue Licht; Schattenrichtung | **erledigt** | `TestClimate._t06_sun` (Sonnenrichtung, Darstellung), `_t07_sun_in_game` (Lichtenergie Sommer/Winter: Winter 30 %) | AP2; Schatten auf einer Grafikkarte: Test beim Nutzer |
-| M4 | Mond: Umlauf (8 Spieltage), Phasen, Mondlicht in der Nacht (Wahrnehmung) | teilweise | `TestClimate._t08_moon` (7 Prüfungen): Umlauf, Phasen, Stellung, Mondlicht | AP3 erledigt; Wahrnehmung der Wesen nutzt das Mondlicht erst mit AP8 |
-| M5 | Sterne: fester Sternenhimmel je Welt mit Sternbildern, Drehung in der Nacht, Sichtbarkeit nach Jahreszeit | teilweise | `TestClimate._t09_stars` (6 Prüfungen): fester Himmel je Welt, 13 Sternbilder, Drehung, Sichtbarkeit nach Jahreszeit, Spielstand | AP3 erledigt; gezeichnet werden die Sterne erst mit AP11 |
+| M4 | Mond: Umlauf (8 Spieltage), Phasen, Mondlicht in der Nacht (Wahrnehmung) | teilweise | `TestClimate._t08_moon` (Modell), `_t16_sky_view` (Mondscheibe an der Stelle des Modells); Bild Nachthimmel | AP3, AP11 erledigt; Wahrnehmung der Wesen nutzt das Mondlicht erst mit AP8 |
+| M5 | Sterne: fester Sternenhimmel je Welt mit Sternbildern, Drehung in der Nacht, Sichtbarkeit nach Jahreszeit | **erledigt** | `TestClimate._t09_stars` (Modell), `_t16_sky_view` (Darstellung: Drehung = Modell, alle Sterne, Linien); Bild `docs/bilder/alpha13_nachthimmel_vollmond.png` | AP3, AP11; Aussehen auf einer Grafikkarte: Test beim Nutzer |
 | M6 | Gezeiten nur auf Karten mit Meer (Vorlage „Küste“): Meeresspiegel schwankt mit dem Mond, Modell dokumentiert | offen | – | AP9 |
 | M7a | Temperatur: Tages- und Jahresgang, Höhe, Gewässer, Bodentemperatur | **erledigt** | `TestClimate._t10_temperature` (7 Prüfungen), `_t11_temperature_in_game` (4 Prüfungen); `ClimateModel`, Modul `world.climate` | AP4; Gewässernähe aus der Ausgangslage der Karte (Grenze in `docs/climate.md` Abschnitt 6) |
 | M7b | Wirkung auf Wesen: Kälte senkt Stoffwechsel und Wachstum, Hitze erhöht den Wasserbedarf | teilweise | `TestClimate._t15_organisms` (7 Prüfungen): Kälte senkt den Stoffwechsel (Q10), Photosynthese nach Temperatur, im Spiel je Wesen, Energiebilanz geht auf | AP7. **Offen: „Hitze erhöht den Wasserbedarf“** – die Wesen haben keinen Wasserhaushalt; Hitze wirkt nur als höherer Energie- und Nährstoffverbrauch (E10). „Wachstum“ hat noch keinen Träger (1.6). |
@@ -126,7 +126,7 @@ Status: erledigt / teilweise / offen. „Erledigt“ nur mit Nachweis (Testname,
 | Q6 | Beobachtungslauf über ein Spieljahr (32 Tage) mit festem Startwert: Bevölkerung, Energie, Wetter, Wasserbilanz als Messwerte | teilweise | `tools/observe_year.gd`; Berichte `docs/test_reports/beobachtung_*.txt` (Winter 8 Tage mit 23,44° und 12°, Kontrolle Lichtung ohne Jahreszeiten 8 Tage) | AP7. Ein Lauf über ein ganzes Jahr ist nicht aussagekräftig, solange die Bevölkerung nach 4–8 Spieltagen verhungert (E9, Abschnitt 6). |
 | Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap (Status), `docs/test_results.md`, `docs/architecture.md`, neues Fachdokument `docs/climate.md`, `docs/save_format.md` | offen | – | laufend, AP12 |
 | Q8 | Leitlinie nachziehen (+5 Jahreslauf), `python3 tools/build_leitlinie.py` | offen | – | AP12 |
-| Q9 | ZIP, Windows-Build, Bildschirmfotos des Himmels | offen | – | AP11, AP12 |
+| Q9 | ZIP, Windows-Build, Bildschirmfotos des Himmels | teilweise | Bilder `docs/bilder/alpha13_*.png` (Spielszene Tag, Nachthimmel mit Vollmond, Regen, Sternkarte, Jahreslauf-Diagramm) | AP11; ZIP und Windows-Build bei der Lieferung (AP12) |
 
 ## 4. Arbeitspakete
 Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Einzelstart `tools/run_climate_tests.gd`), vollständigem Testlauf auf 4.7.2 ohne Fehler, Prüfsummen „Lichtung“ (E1), Status in Abschnitt 3, Protokollzeile, Push auf `wip/alpha-1.3`. Ein zu großes AP wird hier geteilt.
@@ -144,7 +144,7 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_climate.gd`, Ein
 | AP8 | **Wahrnehmung und Gedächtnis:** Tageszeit, Jahreszeitmerkmale, Mondphase, Wetter; Vermutungen über Regelmäßigkeiten | AP3, AP5 | offen | – |
 | AP9 | **Gezeiten:** Vorlage „Küste“ (Meer), Meeresspiegel mit dem Mond; Prüfung A4 | AP3, AP6 | offen | – |
 | AP10 | **Zeitraffer:** 2×/5×/10× in der Uhr, Freigabe je Modul mit Bilanzprüfung; Prüfungen A9, X4 | AP6, AP7 | offen | – |
-| AP11 | **Himmel und Oberfläche:** Sonnenbahn, Mond, Sterne, Wolken, Regen, Kalenderanzeige; Bildschirmfotos | AP3, AP5 | offen | – |
+| AP11 | **Himmel und Oberfläche:** Sonnenbahn, Mond, Sterne, Wolken, Regen, Kalenderanzeige; Bildschirmfotos | AP3, AP5 | **erledigt** (19.12.2026, vor AP8–AP10 gezogen: Voraussetzungen AP3 und AP5 erfüllt, sichtbares Ergebnis für den Nutzer) | Chat; 5 neue Prüfungen (110); `SkyView`; Bildschirmfotos; Klimatests 110/110. Nicht verifiziert: Aussehen auf einer Grafikkarte |
 | AP12 | **Abnahme und Lieferung:** Jahreslauf auf der Standardkarte (Q6), Leistung (A10), 4.5, Szenen, Python, Versionsvergleich, Doku, Leitlinie, Lieferung nach `docs/AUTOLAUF.md` Abschnitt 5 | alle | offen | – |
 
 ### Hinweise für die nächsten Pakete (Stand AP3)

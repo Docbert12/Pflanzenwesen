@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game, _t12_weather, _t13_weather_in_game, _t14_water_cycle, _t15_organisms]:
+	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game, _t12_weather, _t13_weather_in_game, _t14_water_cycle, _t15_organisms, _t16_sky_view]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Klima-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1265,3 +1265,72 @@ func _t15_organisms() -> void:
 		var r_ok := cp.load_section(JSON.parse_string(JSON.stringify(sec, "", true, true)))
 		_check("A7 Spielstand: Abschnitt „world.climate“ trägt die Werte für die Wirkung auf Lebewesen; ungültige Werte werden abgewiesen",
 			float(sec.get("organisms", {}).get("q10", 0.0)) == 2.0 and not r_bad.get("ok", true) and r_ok.get("ok", false), str(r_bad.get("message", "")))
+
+
+# ── AP11 / M1b, M5, M8: sichtbarer Himmel ─────────
+
+func _t16_sky_view() -> void:
+	# Drehung der Himmelskugel = SkyModel.star_vector (für jede Breite, Jahreszeit und Uhrzeit), echte Drehung
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1311
+	var worst := 0.0
+	var det_ok := true
+	for i in 300:
+		var sk := _sky([50.0, -30.0, 0.0, 70.0][i % 4])
+		var ra := rng.randf() * TAU
+		var dec := asin(rng.randf_range(-1.0, 1.0))
+		var yf := rng.randf()
+		var tod := rng.randf()
+		var b := SkyView.dome_basis(sk.latitude_deg, yf, tod)
+		var p := b * Vector3(cos(dec) * cos(ra), -cos(dec) * sin(ra), sin(dec))
+		worst = maxf(worst, p.distance_to(sk.star_vector(yf, tod, ra, dec)))
+		if absf(b.determinant() - 1.0) > 1e-4:
+			det_ok = false
+	_check("M5 Darstellung: die Drehung der Himmelskugel bildet jeden Stern auf dieselbe Richtung ab wie das Himmelsmodell (300 Fälle, vier Breiten, Abweichung < 1e-5) und ist eine echte Drehung",
+		worst < 1e-5 and det_ok, "größte Abweichung %s" % str(worst))
+	var view := SkyView.new()
+	var leg := DayNightSystem.new()
+	leg.setup(db.config("life"))
+	leg.setup_climate(db.config("climate"))
+	view.update(leg, null, 300.0, Vector3.ZERO, Vector3.ZERO, 200.0)
+	var legacy_hidden := not view.active and not view.visible and view.star_alpha == 0.0
+	var dn := _dn_year()
+	var cal := dn.calendar
+	var t_mid := cal.time_at(4, 0.0)      # Mitternacht, Vollmond
+	var t_noon := cal.time_at(4, 0.5)
+	view.update(dn, null, t_mid, Vector3(5, 3, 5), Vector3(5, 0, 5), 200.0)
+	var night_ok := view.active and view.visible and view.star_alpha == 1.0 and view._stars.visible and view._lines.visible and view._stars.multimesh.instance_count == dn.stars.stars.size() \
+		and view._lines.mesh != null and view._lines.mesh.get_surface_count() == 1 and not view._sun.visible and view._moon.visible and view.position == Vector3(5, 3, 5)
+	var moon_dir := view._moon.position.normalized()
+	var moon_ok := moon_dir.distance_to(dn.sky.moon_vector(cal.year_fraction(t_mid), dn.time_of_day(t_mid), dn.moon_phase(t_mid))) < 1e-4 and moon_dir.y > 0.3
+	view.update(dn, null, t_noon, Vector3.ZERO, Vector3.ZERO, 200.0)
+	var day_ok := view.star_alpha == 0.0 and not view._stars.visible and view._sun.visible and view._sun.position.normalized().distance_to(dn.sky.sun_vector(cal.year_fraction(t_noon), 0.5)) < 1e-4 and not view._moon.visible
+	_check("E1 Darstellung: im Profil „gleichmaessig“ bleibt der Himmel wie bisher (Himmelsansicht aus)", legacy_hidden)
+	_check("M5/M4 Darstellung bei Nacht: alle Sterne der Welt und die Sternbildlinien sichtbar, Vollmond hoch am Himmel in der Richtung des Modells, keine Sonne; der Himmel folgt der Kamera",
+		night_ok and moon_ok, "Sterne %d, Mondhöhe %.2f" % [view._stars.multimesh.instance_count if view._stars.multimesh != null else 0, moon_dir.y])
+	_check("M3b Darstellung am Tag: keine Sterne, Sonnenscheibe in der Richtung des Modells, Vollmond unter dem Horizont", day_ok)
+	# Wetter: Wolken nach Bewölkung, Regen, Schnee, Blitz
+	var cm := ClimateModule.new()
+	cm.enabled = true
+	cm.weather.setup(db.config("climate").get("weather", {}))
+	cm.weather.cloud = 0.5
+	cm.weather.rain_mm_h = 0.0
+	view.update(dn, cm, t_noon, Vector3.ZERO, Vector3.ZERO, 200.0)
+	var half := view.clouds_shown == 24 and not view.raining
+	cm.weather.cloud = 1.0
+	cm.weather.rain_mm_h = 5.0
+	cm.weather.snowing = false
+	cm.last_flash = {"t": t_noon - 0.1, "pos": Vector3.ZERO}
+	view.update(dn, cm, t_noon, Vector3.ZERO, Vector3.ZERO, 200.0)
+	var rain_ok := view.clouds_shown == 48 and view.raining and not view.snowing and absf(view.flash - 0.6) < 1e-6
+	cm.weather.snowing = true
+	cm.last_flash = {}
+	view.update(dn, cm, t_mid, Vector3.ZERO, Vector3.ZERO, 200.0)
+	var snow_ok := view.snowing and view.flash == 0.0 and not view._stars.visible     # geschlossene Wolkendecke verdeckt die Sterne
+	cm.weather.cloud = 0.0
+	cm.weather.rain_mm_h = 0.0
+	view.update(dn, cm, t_mid, Vector3.ZERO, Vector3.ZERO, 200.0)
+	var clear_ok := view.clouds_shown == 0 and not view.raining and not view._rain.emitting and view._stars.visible
+	_check("M8 Darstellung des Wetters: Wolkenzahl folgt der Bewölkung (halb bedeckt = 24 von 48, bedeckt = 48, klar = 0); Regen und Schnee nur bei Niederschlag; Blitz hellt 0,25 s lang auf; geschlossene Wolken verdecken die Sterne",
+		half and rain_ok and snow_ok and clear_ok, "halb %s, Regen %s, Schnee %s, klar %s" % [str(half), str(rain_ok), str(snow_ok), str(clear_ok)])
+	view.free()

@@ -33,6 +33,7 @@ var save_path: String = SaveManager.path_for()   # Tests verwenden einen eigenen
 var loaded_time_s: float = -1.0      # Simulationszeit direkt nach Start/Laden (Prüfung: keine Offline-Zeit)
 
 var _sun: DirectionalLight3D
+var _sky: SkyView                 # Alpha 1.3 (AP11): sichtbarer Himmel (nur Welten mit Jahreszeiten)
 var _env: Environment
 var _marker: MeshInstance3D
 var _inspector: CreatureInspector
@@ -649,6 +650,15 @@ func _update_light() -> void:
 	_sun.light_energy = 0.05 + 1.0 * l
 	_env.ambient_light_energy = 0.32 + 0.3 * l     # nachts gedimmt, aber beobachtbar (reine Darstellung)
 	_env.background_color = Color(0.07, 0.09, 0.18).lerp(Color(0.55, 0.72, 0.88), l)
+	if _sky != null:
+		var ctx := life.ctx
+		_sky.update(ctx.day_night, ctx.climate, t, camera.global_position, camera.target, camera.far)
+		if _sky.active and ctx.climate != null and ctx.climate.enabled:
+			# Wolken: Himmel wird grau; Blitz: kurze Aufhellung (reine Darstellung)
+			var cl: float = ctx.climate.weather.cloud
+			var day := ctx.day_night.clear_sky_light(t)
+			_env.background_color = Color(0.07, 0.09, 0.18).lerp(Color(0.55, 0.72, 0.88), day).lerp(Color(0.16, 0.17, 0.2).lerp(Color(0.62, 0.65, 0.69), day), cl * 0.85)
+			_env.ambient_light_energy += 1.6 * _sky.flash
 	if _env.fog_enabled:
 		_env.fog_light_color = _env.background_color
 
@@ -668,6 +678,8 @@ func _build_env() -> void:
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_max_distance = 60.0
 	add_child(_sun)
+	_sky = SkyView.new()
+	add_child(_sky)
 	_marker = MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 0.32
