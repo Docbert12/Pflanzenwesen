@@ -119,7 +119,6 @@ Scheitert Schritt 2, bleibt die alte Datei unberührt. Scheitert Schritt 4, lieg
 | `creatures[].mind.ai` | **(neu in 3)** angenommener Plan (Schritte mit Status/Ergebnis, Quelle Ollama/SIMULIERT, Unsicherheit, Modellbegründung), letzte 5 Pläne mit Ergebnis, gesperrte gescheiterte Plansignaturen, Modelldeutungen (≤ 8), **Hörensagen** mit Sprecher, Ursprung, Kette, Vertrauen beim Hören, Status, Widersprüchen; leer gesehene Quellen, Gesprächs-Wartezeiten, Mindestabstand bis zur nächsten Anfrage, Fehlschlagserie, letzte Anfrage (nur Diagnose) |
 | `communication` | **(neu in 3)** Gesprächsprotokoll (≤ 200 Äußerungen), nächste Äußerungs-ID, Zähler |
 | `ai_note` | **(neu in 3)** Klartext: was gespeichert ist und was nicht |
-
 | `material_pieces[].lithic` | **(neu in Alpha 1.8, Format 6 bleibt)** nur wenn belegt: Steinbearbeitung (Kanten mit Winkel, Länge, Retusche; Spitze; Narben), Faser- und Schnurwerte (Qualität, Durchmesser, Reißkraft), Geflecht (Art, Hohlraum), Farbschicht; Ganzzahlen werden beim Laden normalisiert |
 | `technology.chronicle` | **(neu in Alpha 1.8, optional)** Erfindungs-Chronik: Einträge (Name, Erkenner oder eigene Erfindung, Wesen, Zeit, Herkunft, Ablauf, Spielername), nächste ID |
 | `technology.ladders` | **(neu in Alpha 1.8, optional)** aufgestellte Leitern: Verbund-ID, untere und obere Spalte; beim Laden werden die Leiterwege der Wegsuche neu gesetzt |
