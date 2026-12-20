@@ -69,7 +69,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | M5a | Böschungswinkel je Material, Überhänge | **erledigt** | `StabilitySystem`; Prüfungen „M5a/A7 Loses Material rutscht“, „M5a Böschungswinkel je Material“, „M5a/A7 Decke aus Erde“, „M5a Überhänge je Material“ (`_t09_stability`) | AP5 |
 | M5b | Tunnel brauchen Abstützung (Holzstützen) | **erledigt** | Handlung `place_prop`, Prüfung „M5b Holzstütze“ | AP5; Wesen setzen Stützen bisher auf Anweisung |
 | M5c | Stabilitätsmodell dokumentiert | **erledigt** | `docs/terrain.md` Abschnitt 5, Bild `docs/bilder/alpha14_stabilitaet.png` (`tools/stabilitaet_schnitt.gd`) | AP5 |
-| M6 | Gruben, Tunnel und Wasser: Spaltenmodell erweitert, Grundwasser optional, Grenzen gekennzeichnet | offen | – | AP6 |
+| M6 | Gruben, Tunnel und Wasser: Spaltenmodell erweitert, Grundwasser optional, Grenzen gekennzeichnet | **erledigt** | `TideSystem.update_column`, `HydrologySystem.survey`, `EarthworksSystem.dry_void_below_water`; Prüfungen „M6/A10 Grube am See“, „M6/Ü2 Grube am Strand“, „M6/Ü2 Zuschütten“, „M6/E7 Grenze des Wassermodells“ (`_t10_water`); Doku `docs/terrain.md` Abschnitt 6 | AP6; Grundwasser (optional) nicht gebaut – als Grenze dokumentiert |
 | M7 | Navigation aktualisiert betroffene Wege; kleine Tunnel bleiben für große Körper unpassierbar | offen | – | AP7 |
 | M8 | Autonome Nutzung aus eigenem Bedarf: Weg freimachen, Graben, Wall, Grube, Baumaterial gewinnen; Ollama nur Vorschlag | offen | – | AP8 |
 | M9 | Göttermenü: Blockbearbeitung des Spielers als göttlicher Eingriff bzw. Entwicklermodus gekennzeichnet | offen | – | AP9 |
@@ -87,7 +87,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | A7 | §17.9 Instabile Bereiche reagieren nach dem dokumentierten Modell | **erledigt** | Prüfungen „A7 …“ in `_t09_stability`: Rutschen, Einsturz, Spielstand, „A7 Einsturz gefährdet Wesen“ (Schaden am Rumpf 0,15) | AP5 |
 | A8 | §17.10 Terrainänderungen aktualisieren Wege | offen | – | AP7 |
 | A9 | §17.11 Kleine Tunnel bleiben für große Körper unpassierbar | offen | – | AP7 |
-| A10 | §17.12 Wasser verhält sich innerhalb seines dokumentierten Modells konsistent | offen | – | AP6 |
+| A10 | §17.12 Wasser verhält sich innerhalb seines dokumentierten Modells konsistent | **erledigt** | `_t10_water`: Wassermenge beim Graben und Zuschütten unverändert, Buchungsfehler des Wasserkreislaufs nahe null, Spielstand gleich (Wasserstände, Pegel, Buchungen), Konsistenzprüfung ohne Befund | AP6 |
 | A11 | Geologie reproduzierbar (gleicher Startwert → gleiche Schichten und Funde) | **erledigt** | Prüfungen „A11“: gleiche Geologiewörter und Zellen, anderer Startwert andere Geologie; Streuwert mit Festwerten, gleich auf Godot 4.7.2 und 4.5 | AP2 |
 | A12 | Erz, Ton, Sand und Feuerstein abbaubar und als Material vorhanden | **erledigt** | Prüfungen „A12 …“ in `_t06_dig_finds`: Haufen aus Sand, Ton, Kalkstein, Erzgestein; Stücke Feuerstein, Malachit, gediegenes Kupfer, Ocker | AP3 |
 | A13 | Fossilien sind Fundobjekte | **erledigt** | Prüfung „A13 Fossilien sind Fundobjekte“ | AP3 |
@@ -99,7 +99,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | Nr | Aufgabe | Status | Nachweis | Bemerkung |
 |---|---|---|---|---|
 | Ü1 | P1: Bevölkerung verhungert ohne nachwachsende Nahrung | offen | – | → 1.5; Entscheidung des Nutzers steht aus |
-| Ü2 | P4, P6: Gezeitengebiet, Gewässer des Wasserkreislaufs und Gewässernähe nach Geländeänderungen neu bestimmen | offen | – | AP6 |
+| Ü2 | P4, P6: Gezeitengebiet, Gewässer des Wasserkreislaufs und Gewässernähe nach Geländeänderungen neu bestimmen | **erledigt** | „Ü2/E7 Gezeitengebiet folgt dem Gelände“ (500 Änderungen = Neuberechnung), „Ü2 Lagune“, „Ü2 Wall am Strand“, „Ü2 Gezeitengebiet und Rutschen zusammen“, „Ü2 Wasserkreislauf misst nach“ (Gewässernähe neu), „A14/Ü2 Spielstand …“ (zweimal) | AP6 |
 | Ü3 | P11: Strand ohne eigenes Material (Sand) | **erledigt** | Prüfung „Ü3/E10 Strand der Insel“: Meeresgrund 27.603/27.603 und Strand 4.882/4.882 Spalten Sand, Hochland 0/3.123; Bild `docs/bilder/alpha14_geologie.png` | AP2 |
 | Ü4 | P10: Leistung – rund 3 ms je Takt außerhalb der Module, fließende Bäche halten Wasserspalten aktiv | offen | – | AP11, soweit es die Grabtätigkeit betrifft |
 | Ü5 | P7: Verhalten der Wesen am Strand über viele Gezeiten nicht verifiziert | offen | – | Beobachtung, sobald Wesen länger leben (1.5) |
@@ -119,7 +119,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | offen | – | AP12 |
 | Q4 | Versionsvergleich gegen `version/alpha-1.3`, jede Entfernung begründet | offen | – | AP12 |
 | Q5 | Definitionsfingerabdruck `alpha-1.4` | offen | – | AP12 |
-| Q6 | Neues Fachdokument `docs/terrain.md` (Materialien, Geologie, Abbau, Stabilität, Wasser, Grenzen) | teilweise | Abschnitte 1 (Bodenmaterialien), 2 (Geologie), 3 (Abbau), 4 (Tragen, Abladen, Verbauen), 5 (Stabilität) | ab AP1 laufend |
+| Q6 | Neues Fachdokument `docs/terrain.md` (Materialien, Geologie, Abbau, Stabilität, Wasser, Grenzen) | teilweise | Abschnitte 1 (Bodenmaterialien), 2 (Geologie), 3 (Abbau), 4 (Tragen, Abladen, Verbauen), 5 (Stabilität), 6 (Gruben, Tunnel und Wasser) | ab AP1 laufend |
 | Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap, `docs/test_results.md`, `docs/architecture.md`, `docs/save_format.md`, `docs/implementation_status.md` | offen | – | laufend, AP12 |
 | Q8 | Leitlinie nachziehen (+42 laut Alpha-Plan) | offen | – | AP12 |
 | Q9 | ZIP, Windows-Build, Bilder; am Ende jedes Abschnitts ein Bild für den Nutzer (D11) | offen | – | laufend |
@@ -135,7 +135,7 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_terrain.gd`, Ein
 | AP3 | **Abbau** (M3a, M3c, M3d, M4a, A1, A2, A12–A14): Handlung `dig`, Arbeitsfortschritt je Block (E4), Werkzeugeinfluss, Schüttgut mit gleicher Masse, Funde | AP2 | **erledigt** (20.12.2026) | Chat; Gelände-Tests und Volllauf siehe Protokoll; Bild `docs/bilder/alpha14_abbau.png` |
 | AP4 | **Tragen, Aufschütten, Platzieren, Verdichten** (M3b, M4b, M4c, A3–A6): Haufen (E5), Teilmengen nach Tragfähigkeit, Zelle füllen, `compact` | AP3 | **erledigt** (20.12.2026) | Chat; Gelände-Tests und Volllauf siehe Protokoll; Bild `docs/bilder/alpha14_erdbau.png` |
 | AP5 | **Stabilität und Einsturz** (M5, A7): Böschungswinkel, Spannweite von Erddecken, Holzstützen (E6) | AP4 | **erledigt** (20.12.2026) | Chat; Gelände-Tests und Volllauf siehe Protokoll; Bild `docs/bilder/alpha14_stabilitaet.png` |
-| AP6 | **Gruben, Tunnel und Wasser** (M6, A10, Ü2): Gruben laufen voll, Grenzen gekennzeichnet, Gezeitengebiet und Wasserkreislauf folgen dem Gelände (E7) | AP3 | offen | – |
+| AP6 | **Gruben, Tunnel und Wasser** (M6, A10, Ü2): Gruben laufen voll, Grenzen gekennzeichnet, Gezeitengebiet und Wasserkreislauf folgen dem Gelände (E7) | AP3 | **erledigt** (20.12.2026) | Chat; Bild `docs/bilder/alpha14_wasser.png` |
 | AP7 | **Navigation** (M7, A8, A9, Ü9): Wege nach Geländeänderung, Tunnel und Körpergröße | AP3 | offen | – |
 | AP8 | **Autonome Nutzung** (M8): Weg freimachen, Baumaterial gewinnen, Grube, Wall über Arbeits- und Entscheidungssystem (E8) | AP4, AP7 | offen | – |
 | AP9 | **Göttermenü und Entwicklermodus** (M9): Blockbearbeitung des Spielers gekennzeichnet | AP3 | offen | – |
@@ -152,7 +152,7 @@ Sollwerte wie in `docs/plan_alpha_1_3.md` Abschnitt 5 (unverändert seit Alpha 1
 | `tools/state_hash.gd -- 120 werkstatt` | `dfcaaad48d16ffd95d1ff9b5` |
 | `tools/state_hash.gd -- 120 kette` | `590346b6a35bfeae34110cce` |
 
-Bestätigt auf dem Lieferstand von Alpha 1.3 (19.12.2026), nach AP0 bis AP5.
+Bestätigt auf dem Lieferstand von Alpha 1.3 (19.12.2026), nach AP0 bis AP6.
 
 ## 6. Offene Punkte
 Wird mit den Arbeitspaketen gefüllt.

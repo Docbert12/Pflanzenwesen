@@ -256,3 +256,42 @@ Eine Zelle, die rutscht oder fällt, wandert als Zelle: es geht keine Masse verl
 - Stützen gibt es nur aus Holz und nur senkrecht; Balken, Bögen und Mauerwerk kommen mit dem Bauen (Alpha 1.12).
 - Fels, der den Halt verliert, löst sich wie bisher als Bruchstück (`SupportSystem`), nicht nach diesen Regeln.
 
+## 6. Gruben, Tunnel und Wasser (AP6)
+
+Entscheidung E7: **Wasser bleibt ein Spaltenmodell** – je Spalte eine Wasserschicht, die auf der höchsten festen Zelle liegt (`WaterSystem`). Was das Modell leisten kann, folgt jetzt dem Gelände; was es nicht kann, wird gesagt. Bild: `docs/bilder/alpha14_wasser.png` (`tools/wasser_karte.gd`, `tools/bild_wasser.py`).
+
+### 6.1 Gruben laufen voll
+Wird neben stehendem Wasser eine Spalte tiefer gegraben, fließt das Wasser über das gewöhnliche Wassermodell hinein, bis beide Spiegel gleich hoch stehen. Gemessen am See des „Seenland“: eine Uferspalte bis auf den Seegrund abgegraben steht nach 8 s auf Seehöhe (Unterschied unter 2 cm). Das Graben selbst ändert die Wassermenge der Karte nicht; das Wasser kommt aus dem See.
+
+Wird eine Gewässerspalte zugeschüttet, wird ihr Wasser **verdrängt**, nicht vernichtet: es liegt danach auf den Nachbarspalten (Menge der Karte unverändert).
+
+### 6.2 Das Meer folgt dem Gelände
+Das Gezeitengebiet (Alpha 1.3: alle Spalten, die das höchste Hochwasser vom Kartenrand aus erreicht, mit Schwelle je Spalte) wird bei jeder Änderung einer Zelle **nachgeführt** (`TideSystem.update_column`):
+- Sinkt der Boden einer Spalte (Graben), kann sie eine niedrigere Schwelle bekommen oder neu erreichbar werden; die niedrigere Schwelle breitet sich von dort aus. Ein Graben vom Strand ins Land, knapp unter das höchste Hochwasser, wird so Teil des Uferbands; eine Grube am Strand wird ein Gezeitentümpel und läuft beim nächsten Durchgang des Bands voll.
+- Steigt der Boden über die Schwelle (Wall, Aufschüttung), werden genau die Spalten neu bestimmt, die das Meer bisher **über diese Spalte** erreicht hat. Jede Spalte merkt sich dafür ihren Vorgänger auf dem Weg vom Kartenrand. Eine Lagune hinter einem Riff mit einer einzigen Lücke verlässt das Gezeitengebiet ganz, wenn die Lücke zugebaut wird.
+- Spalten, die das Gezeitengebiet verlassen, rechnet wieder das gewöhnliche Wassermodell; Spalten, die dazukommen, hält das Meer fest. Die Darstellung des Meers folgt.
+
+Geprüft: nach jeder von 500 zufälligen Änderungen auf einem Küstenprofil stehen Schwellen, Gezeitengebiet, Meeresfläche und Band genau so da wie bei einer Neuberechnung; je Änderung wurden im Mittel 2,6 Spalten neu eingeordnet (höchstens 82). Deshalb braucht der Spielstand nichts davon: beim Laden wird das Gezeitengebiet auf dem **geladenen** Gelände bestimmt und ist dasselbe.
+
+### 6.3 Gewässer des Wasserkreislaufs und Gewässernähe
+Der Wasserkreislauf (Regen, Verdunstung, Bodenfeuchte) kennt „Gewässerspalten“ – in Alpha 1.3 die Spalten, die in der Ausgangslage nass waren. Eine Geländeänderung an oder neben Wasser **meldet** die Spalte (`HydrologySystem.mark_survey`); zu Beginn der nächsten Schritte des Wasserkreislaufs wird dort **nachgemessen**:
+- Von der gemeldeten Spalte aus kommen zusammenhängende Spalten, die jetzt nass sind (mehr als 5 cm), zu den Gewässern – die vollgelaufene Grube gehört dann zum See, bekommt Regen und verdunstet.
+- Eine gemeldete Gewässerspalte, die jetzt trocken ist (zugeschüttet), fällt heraus.
+- Spalten, die das Gezeitengebiet betreten oder verlassen, werden übernommen: was zum Meer gehört, ist keine Gewässerspalte.
+
+Gemessen wird, bis zwei Spieltage (48 Schritte) lang nichts mehr dazukommt. Ändert sich die Landfläche einer Rasterzelle (4 m), bleibt ihre Bodenfeuchte als **Menge** erhalten (die mm werden umgerechnet); fällt die Landfläche ganz weg, wird die Menge als Versickern gebucht. Danach wird die **Gewässernähe** (Klima, Pflanzen) neu bestimmt. Der geänderte Bestand der Gewässer und ein laufendes Nachmessen stehen im Abschnitt `world.climate` → `hydro` (`bodies_b64`, `survey_cols`, `survey_left`, `sea_pending`) – nur in Spielständen, in denen am Wasser gegraben oder gebaut wurde.
+
+Bewusst nicht nachgemessen wird der Rest der Karte: ein See, den nur das Wetter austrocknet, bleibt als Gewässer geführt (er bekommt weiter Regen, der dann abfließt), und ein trockener Bachabschnitt verliert sein Bett nicht.
+
+### 6.4 Grenzen (gekennzeichnet)
+- **Hohlräume unter festem Boden bleiben trocken.** Ein Gang unter einem See oder unter dem Meeresspiegel führt kein Wasser, weil das Modell nur eine Schicht je Spalte kennt. Das wird nicht vorgetäuscht: das Ausgraben so einer Zelle schreibt das Ereignis `water_model_limit` mit Hinweis, und `EarthworksSystem.dry_void_below_water(Zelle)` nennt solche Zellen für Anzeigen.
+- **Kein Grundwasser** (laut Plan optional, nicht gebaut): eine Grube im trockenen Boden bleibt trocken, bis Regen oder Nachbarwasser hineinfließt, auch unter dem Spiegel eines nahen Sees.
+- Wasser in einer Grube, die mit dem Meer nur über einen Tunnel verbunden ist, steigt nicht mit der Flut.
+- Wasser ändert die Stabilitätsregeln nicht (Abschnitt 5.7).
+
+### 6.5 Abgelöste Felsverbände
+Löst sich beim Abbau ein Felsverband vom Grundgestein und wird zum Bruchstück, meldet die Welt jetzt **jede** frei gewordene Zelle als Geländeänderung (vorher nur die abgebaute). Wege, Wasser und Stabilität sehen damit auch diese Lücke.
+
+### 6.6 Gewachsene Hänge (Ergänzung zu 5.2)
+Regel (a) gilt nur für **gemachte** Stufen: die lose Spalte ist höher als vom Generator erzeugt (aufgeschüttet, angerutscht), oder die Spalte, auf die es hinabgeht, ist tiefer als erzeugt (abgegraben, abgerutscht). Gewachsene steile Sandhänge stehen also auch dann, wenn daneben gegraben wird – sonst geriete an der Insel bei jeder Grube der halbe Strand ins Rutschen (gemessen: 310 Blöcke um eine Grube von 3 Blöcken; mit der Ergänzung 9). Die Versuche aus Abschnitt 5 verhalten sich unverändert.
+

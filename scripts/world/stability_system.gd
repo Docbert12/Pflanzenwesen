@@ -21,6 +21,7 @@ var props: Dictionary = {}               # Vector3i(Bodenzelle) → {"piece": St
 var totals := {"slumped": 0, "collapsed": 0, "hit": 0}
 var _overhang: Dictionary = {}           # Blocktyp → erlaubter Überstand in Zellen (nur Boden)
 var _prop_acc: float = 0.0
+var enabled: bool = true                 # Schalter aus `terrain.json` → stability.enabled; Versuche können ihn umlegen
 
 
 func setup(p_ew, p_ctx: LifeContext) -> void:
@@ -37,6 +38,7 @@ func on_world_built() -> void:
 	props.clear()
 	totals = {"slumped": 0, "collapsed": 0, "hit": 0}
 	_overhang.clear()
+	enabled = bool(c().get("enabled", true))
 	var by_mat: Dictionary = c().get("roof_overhang_cells", {})
 	for t in ew.mats.types():
 		var mid: String = ew.mats.material_id(t)
@@ -48,7 +50,7 @@ func on_world_built() -> void:
 
 ## Merkt die Spalten um eine geänderte Zelle zur Prüfung vor.
 func on_terrain_changed(cell: Vector3i) -> void:
-	if ew == null or not bool(c().get("enabled", true)):
+	if ew == null or not enabled:
 		return
 	for dz in range(-2, 3):
 		for dx in range(-2, 3):
@@ -180,17 +182,22 @@ func _slump_target(x: int, z: int, h: int, top: int) -> Vector2i:
 	var allow2 := maxi(1, int(floor(2.0 * tanphi)))
 	var best := Vector2i(-1, -1)
 	var best_h := h
+	# Gewachsene Hänge stehen: eine Stufe zählt nur, wenn sie GEMACHT ist – die eigene Spalte ist höher als gewachsen
+	# (aufgeschüttet, angerutscht) oder die Spalte, auf die es hinabgeht, ist tiefer als gewachsen (abgegraben,
+	# abgerutscht). Sonst geriete jeder steile Sandhang des Generators ins Rutschen, sobald daneben gegraben wird.
+	var raised := h > ta.generated_height(x, z)
 	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var n := Vector2i(x + d.x, z + d.y)
 		if not ta.column_in_bounds(n.x, n.y) or not ta.is_loaded(Vector3i(n.x, 1, n.y)):
 			continue
 		var hn := ta.surface_height(n.x, n.y)
-		var unstable := h - hn > allow1
+		var made := raised or hn < ta.generated_height(n.x, n.y)
+		var unstable := made and h - hn > allow1
 		if not unstable and hn < h:
 			var n2 := Vector2i(x + 2 * d.x, z + 2 * d.y)
 			if ta.column_in_bounds(n2.x, n2.y) and ta.is_loaded(Vector3i(n2.x, 1, n2.y)):
 				var h2 := ta.surface_height(n2.x, n2.y)
-				unstable = h2 <= hn and h - h2 > allow2
+				unstable = (made or h2 < ta.generated_height(n2.x, n2.y)) and h2 <= hn and h - h2 > allow2
 		if unstable and hn < best_h:
 			best = n
 			best_h = hn

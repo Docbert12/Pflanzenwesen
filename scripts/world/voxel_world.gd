@@ -274,6 +274,7 @@ func set_voxel(c: Vector3i, t: int) -> Dictionary:
 	sim.event_log.add("voxel_changed", [], {"cell": [c.x, c.y, c.z], "from": palette.display_name(old), "to": palette.display_name(t)})
 	var detached := 0
 	var large_kept := 0
+	var loose_cells: Array = []
 	if t == 0:
 		for comp in support.check_after_removal(data, palette, c):
 			if comp["status"] == "too_large":
@@ -286,7 +287,11 @@ func set_voxel(c: Vector3i, t: int) -> Dictionary:
 				continue
 			_detach(comp["cells"])
 			detached += 1
+			loose_cells.append_array(comp["cells"])
 	terrain_changed.emit(c)
+	# Alpha 1.4 (AP6): auch die Zellen eines abgelösten Verbands sind eine Geländeänderung (Wege, Wasser, Stabilität)
+	for lc in loose_cells:
+		terrain_changed.emit(lc)
 	return {"ok": true, "message": "", "detached": detached, "large_kept": large_kept}
 
 

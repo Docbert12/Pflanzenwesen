@@ -27,6 +27,7 @@ var _wet := PackedFloat32Array()   # Anteil nasser Spalten je Rasterzelle in der
 var _near := PackedFloat32Array()  # Gewässernähe 0…1 je Rasterzelle
 var _gw: int = 0
 var _gh: int = 0
+var _hydro_seen: int = 0           # Stand von HydrologySystem.structure_count, zu dem _wet und _near gehören
 var _level_m: float = 0.0
 var _overrides: Dictionary = {}
 ## Wirkung der Temperatur auf Lebewesen (AP7), Werte aus climate.json → organisms.
@@ -90,6 +91,8 @@ func setup(p_life, p_ctx: LifeContext) -> void:
 
 
 func dispose() -> void:
+	if life != null and life.world != null and is_instance_valid(life.world) and life.world.terrain_changed.is_connected(_on_terrain_changed):
+		life.world.terrain_changed.disconnect(_on_terrain_changed)
 	if ctx != null and ctx.climate == self:
 		ctx.climate = null
 	super.dispose()
@@ -139,6 +142,63 @@ func on_world_built() -> void:
 	hydro.reset()
 	_compute_near()
 	_refresh()
+	# Alpha 1.4 (AP6): Gezeitengebiet und Gewässer folgen Geländeänderungen
+	var w: VoxelWorld = life.world
+	if w != null and not w.terrain_changed.is_connected(_on_terrain_changed):
+		w.terrain_changed.connect(_on_terrain_changed)
+
+
+## Alpha 1.4 (AP6, E7): eine Zelle des Geländes hat sich geändert (Graben, Bauen, Rutschen, Einsturz).
+## Das Gezeitengebiet wird sofort nachgeführt (TideSystem.update_column); Spalten, die es verlassen, rechnet wieder
+## das gewöhnliche Wassermodell. Liegt die Spalte am Wasser, misst der Wasserkreislauf in seinen nächsten Schritten
+## nach, welche Spalten Gewässer sind (HydrologySystem.survey).
+func _on_terrain_changed(cell: Vector3i) -> void:
+	var w: VoxelWorld = life.world
+	if w == null or w.water == null or w.water.amount.is_empty():
+		return
+	var wa: WaterSystem = w.water
+	if cell.x < 0 or cell.z < 0 or cell.x >= wa.w or cell.z >= wa.d:
+		return
+	var i := cell.x + wa.w * cell.z
+	if tide._h_max >= 0:
+		var was_mask := tide.mask[i]
+		var ch := tide.update_column(wa, i)
+		if not ch.is_empty():
+			var fz := wa.frozen.size() == wa.amount.size()
+			for c in ch:
+				if tide.domain[c] == 1:
+					if fz:
+						wa.frozen[c] = 1
+					wa.active.erase(c)
+				else:
+					if fz:
+						wa.frozen[c] = 0
+					if wa.amount[c] > 0.0:
+						wa.active[c] = true          # das Wasser der Spalte fließt wieder nach dem gewöhnlichen Modell
+			hydro.note_sea_changed(ch)
+			if ctx.nav != null:
+				ctx.nav.on_water_changed(Array(ch))
+		if not ch.is_empty() or tide.mask[i] != was_mask:
+			w.set_sea(tide.mask if tide.enabled else PackedByteArray(), tide.level_m)
+	if hydro.gw > 0:
+		var wet := wa.amount[i] > 0.0 or hydro.col_body[i] != -1
+		if not wet:
+			for nb in [i - 1 if cell.x > 0 else -1, i + 1 if cell.x + 1 < wa.w else -1, i - wa.w, i + wa.w]:
+				var j: int = nb
+				if j >= 0 and j < wa.amount.size() and (wa.amount[j] > 0.0 or hydro.col_body[j] != -1):
+					wet = true
+					break
+		if wet:
+			hydro.mark_survey(i)
+
+
+## Aufbau des Wasserkreislaufs übernehmen (Raster, Anteil nasser Spalten) und die Gewässernähe neu bestimmen.
+func _take_hydro() -> void:
+	_gw = hydro.gw
+	_gh = hydro.gh
+	_wet = hydro.wet_frac
+	_hydro_seen = hydro.structure_count
+	_compute_near()
 
 
 ## Nasse Spalten der Ausgangslage (direkt nach dem Erzeugen der Welt, vor dem Laden von Wasserständen):
@@ -159,6 +219,7 @@ func _scan_wet() -> void:
 	_gw = hydro.gw
 	_gh = hydro.gh
 	_wet = hydro.wet_frac
+	_hydro_seen = hydro.structure_count
 
 
 ## Ruheschwelle des Wassermodells: Welten mit Wasserkreislauf nehmen `hydrology.rest_mm`, alle anderen bleiben
@@ -247,6 +308,8 @@ func tick(dt: float, _zone: int) -> void:
 	var w: VoxelWorld = life.world
 	if w != null and w.data != null and not w.water.amount.is_empty():
 		hydro.run_due(now, dt, w.water, hour_s, dry_c - weather.rain_cooling_c(), weather.wind_m_s, weather.cloud)
+		if hydro.structure_count != _hydro_seen:
+			_take_hydro()           # Gewässer nachgemessen (Geländeänderung am Wasser): Gewässernähe neu
 		if not hydro.changed_cols.is_empty() and w.is_inside_tree():
 			w.water_changed_cols(Array(hydro.changed_cols))
 		# Gezeiten: nach dem Wasserkreislauf, vor dem Wassermodul dieses Takts – das Meer ist ein unerschöpflicher Vorrat
@@ -367,13 +430,8 @@ func load_section(d: Dictionary) -> Dictionary:
 		if typeof(d["organisms"]) != TYPE_DICTIONARY or not check_organisms(d["organisms"]).is_empty():
 			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: organisms ungültig."}
 		_setup_bio(d["organisms"])
-	if d.has("hydro"):
-		if typeof(d["hydro"]) != TYPE_DICTIONARY:
-			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: hydro muss ein Objekt sein."}
-		var herr := hydro.from_dict(d["hydro"])
-		if not herr.is_empty():
-			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: " + "; ".join(herr)}
-		_apply_rest()
+	# Gezeiten vor dem Wasserkreislauf (Alpha 1.4, AP6): das Gezeitengebiet wird hier auf dem GELADENEN Gelände
+	# bestimmt, und der Wasserkreislauf braucht es für seinen Aufbau
 	if d.has("tide"):
 		if typeof(d["tide"]) != TYPE_DICTIONARY or typeof(d["tide"].get("values", {})) != TYPE_DICTIONARY:
 			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: tide muss ein Objekt mit values sein."}
@@ -385,7 +443,14 @@ func load_section(d: Dictionary) -> Dictionary:
 		tide.restore_state(d["tide"])
 		if life.world != null:
 			life.world.sea_level_m = tide.level_m
-	_compute_near()
+	if d.has("hydro"):
+		if typeof(d["hydro"]) != TYPE_DICTIONARY:
+			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: hydro muss ein Objekt sein."}
+		var herr := hydro.from_dict(d["hydro"], tide.domain if tide.enabled else PackedByteArray())
+		if not herr.is_empty():
+			return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: " + "; ".join(herr)}
+		_apply_rest()
+	_take_hydro()
 	_refresh()
 	return {"ok": true}
 

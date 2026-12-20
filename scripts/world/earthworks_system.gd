@@ -26,6 +26,7 @@ var finds_taken: Dictionary = {}          # Vector3i → true
 var build: Dictionary = {}                # Vector3i → {"j", "t", "type", "by"}: Arbeitsfortschritt beim Verbauen (AP4)
 var totals := {"cells_dug": 0, "kg_dug": 0.0, "work_j": 0.0, "finds": 0, "kg_finds": 0.0, "work_lost_j": 0.0, "cells_placed": 0, "kg_placed": 0.0, "build_j": 0.0}
 var stability := StabilitySystem.new()   # AP5: Rutschen, Decken, Holzstützen
+var dry_voids_noted: int = 0             # AP6: Hinweise „Hohlraum unter Wasser bleibt trocken“ (nicht im Spielstand)
 var errors: Array = []
 var _protected: Dictionary = {}
 var _acc: float = 0.0
@@ -243,10 +244,36 @@ func excavate(cell: Vector3i, drop_pos: Vector3, actor_id: int, cause: String) -
 	settle_objects(cell.x, cell.z)
 	totals["cells_dug"] += 1
 	totals["kg_dug"] += kg
+	if dry_void_below_water(cell):
+		# Grenze des Wassermodells (E7): nicht vortäuschen, sondern sagen
+		dry_voids_noted += 1
+		ctx.log_event("water_model_limit", [actor_id] if actor_id != 0 else [], {"cell": [cell.x, cell.y, cell.z],
+			"note": "Hohlraum unter festem Boden und unter dem Wasserspiegel: bleibt im Wassermodell trocken (eine Wasserschicht je Spalte)."})
 	ctx.log_event("terrain_dug", [actor_id] if actor_id != 0 else [], {"cell": [cell.x, cell.y, cell.z], "material": mid, "kg": kg, "heap": heap.id if heap != null else 0,
 		"find": find, "find_id": find_id, "cause": cause})
 	return {"ok": true, "code": "ok", "message": "", "type": t, "material_id": mid, "kg": kg, "heap_id": heap.id if heap != null else 0,
 		"heap_kg": kg - find_kg, "find": find, "find_id": find_id, "find_kg": find_kg, "detached": int(r.get("detached", 0))}
+
+
+## Grenze des Wassermodells (E7, docs/terrain.md Abschnitt 6): das Wasser ist EINE Schicht je Spalte und liegt auf
+## der höchsten festen Zelle. Eine leere Zelle mit festem Boden darüber führt deshalb kein Wasser – auch wenn sie unter
+## dem Wasserspiegel der eigenen oder einer benachbarten Spalte liegt und in der Natur volllaufen würde.
+## true = die Zelle ist so ein trockener Hohlraum unter Wasser (für Hinweise in Ereignissen und Anzeigen).
+func dry_void_below_water(cell: Vector3i) -> bool:
+	var wa: WaterSystem = ctx.world.water if ctx.world != null else null
+	if wa == null or wa.amount.is_empty() or cell.x < 0 or cell.z < 0 or cell.x >= wa.w or cell.z >= wa.d:
+		return false
+	if ctx.terrain.is_solid(cell):
+		return false
+	var i := cell.x + wa.w * cell.z
+	if cell.y >= wa.ground[i]:
+		return false                       # offene Grube: hier steht das Wasser der Spalte
+	var top_m := float(cell.y + 1) * wa.cell
+	for nb in [i, i - 1 if cell.x > 0 else -1, i + 1 if cell.x + 1 < wa.w else -1, i - wa.w, i + wa.w]:
+		var j: int = nb
+		if j >= 0 and j < wa.amount.size() and wa.amount[j] / wa.area > 0.01 and wa.level_m(j) > top_m - wa.cell * 0.5:
+			return true
+	return false
 
 
 ## Fund in einer Zelle ("" = keiner): nur gewachsenes Material, jede Zelle höchstens einmal.

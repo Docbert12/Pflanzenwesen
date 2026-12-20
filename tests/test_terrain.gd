@@ -8,6 +8,8 @@ extends RefCounted
 ## AP3: Abbau – Handlung „dig“, Arbeitsfortschritt je Zelle, Werkzeugeinfluss, Schüttgut mit gleicher Masse, Funde, Spielstand.
 ## AP4: Tragen, Abladen, Verbauen – Ladungen bis zur Tragegrenze, Mengenbilanz, Verdichten (Volumen ändert sich, Masse nicht).
 ## AP5: Stabilität – loses Material rutscht, Decken aus Boden tragen nur kurz, Holzstützen, Einsturz trifft Wesen.
+## AP6: Gruben, Tunnel und Wasser – Gruben laufen voll, Hohlräume bleiben trocken (gekennzeichnet), Gezeitengebiet
+##      und Gewässer des Wasserkreislaufs folgen dem Gelände, alles im Spielstand.
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, Klimaprofil, mit Meer]
@@ -36,7 +38,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha13, _t02_block_materials, _t03_geology_rules, _t04_geology_world, _t05_dig, _t06_dig_finds, _t07_dig_save, _t08_carry_build, _t09_stability]:
+	for f in [_t01_fixtures_alpha13, _t02_block_materials, _t03_geology_rules, _t04_geology_world, _t05_dig, _t06_dig_finds, _t07_dig_save, _t08_carry_build, _t09_stability, _t10_water]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Gelände-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1444,4 +1446,443 @@ func _t09_stability() -> void:
 	var problems := life.audit()
 	_check("Q Konsistenzprüfung nach Rutschen, Einsturz und Stützen ohne Befund", problems.is_empty(), "; ".join(problems).substr(0, 300))
 	_remove_with_backups(path)
+
+
+# ── AP6 / M6, A10, Ü2, E7: Gruben, Tunnel und Wasser ───────
+
+## Künstliches Küstenprofil für das Gezeitengebiet: im Süden tiefes Meer, nach Norden ansteigend, Wellen, Zufall und
+## ein Riff mit Lücken (dahinter Tümpel). Nur Bodenhöhen – das Gezeitengebiet braucht nichts anderes.
+func _tide_field(w: int, d: int, seed: int) -> WaterSystem:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var wa := WaterSystem.new()
+	wa.w = w
+	wa.d = d
+	wa.cell = 0.5
+	wa.area = 0.25
+	wa.ground.resize(w * d)
+	wa.amount.resize(w * d)
+	for z in d:
+		for x in w:
+			var h := 8.0 + float(d - 1 - z) * 0.55 + 2.0 * sin(float(x) * 0.4) + float(rng.randi_range(-1, 1))
+			if z == d / 2 and x % 9 != 4:
+				h += 4.0
+			wa.ground[x + w * z] = maxi(1, int(round(h)))
+	return wa
+
+
+func _tide_for(wa: WaterSystem, mean_m: float) -> TideSystem:
+	var ts := TideSystem.new()
+	ts.setup((db.config("climate").get("tides", {}) as Dictionary).duplicate(true))
+	ts.depth_marks = PackedFloat64Array([0.25, 0.6])
+	ts.build(wa, wa.cell, mean_m, true, "sued")
+	return ts
+
+
+## "" = beide Gezeitengebiete sind gleich; sonst der Name des ersten abweichenden Felds.
+func _tide_diff(a: TideSystem, b: TideSystem) -> String:
+	if a._thr != b._thr: return "Schwellen"
+	if a.domain != b.domain: return "Gezeitengebiet"
+	if a.mask != b.mask: return "Meeresfläche"
+	if a.cols != b.cols: return "Band"
+	if a._ground_m != b._ground_m: return "Bodenhöhen des Bands"
+	if a._thr_m != b._thr_m: return "Schwellen des Bands"
+	if a._cls != b._cls: return "Art der Spalten"
+	if a._key != b._key: return "Sortierschlüssel"
+	if a.domain_count != b.domain_count or a.deep_count != b.deep_count or a.pools != b.pools: return "Zähler"
+	if a.enabled != b.enabled: return "enabled"
+	return ""
+
+
+## Neues Spiel auf einer Kartenvorlage mit n Wesen ohne eigenes Verhalten.
+func _map_env(map_id: String, n: int) -> LifeSimulation:
+	var life := _env()
+	var tpl := MapTemplate.load_id(map_id)
+	if not life.build_world(tpl.default_seed, map_id):
+		return null
+	life._create_food_sources(tpl.default_seed)
+	var r: Dictionary = PopulationSpawner.spawn(life.ctx, n, tpl.default_seed + 5000, life.tree_node.position)
+	life.game_ready = r["ok"]
+	for id in life.ctx.creatures:
+		life.ctx.creatures[id].behavior_enabled = false
+		sc.set_hunger(life.ctx.creatures[id], 0.0)
+	return life
+
+
+## Zahlenwerte zweier Wörterbücher gleich bis auf Rundung (relativ 1e-12, wie die Prüfungen des Wasserkreislaufs
+## in test_climate.gd); andere Werte genau gleich, verschachtelte Wörterbücher rekursiv.
+func _close(a, b) -> bool:
+	if typeof(a) == TYPE_DICTIONARY and typeof(b) == TYPE_DICTIONARY:
+		if _sorted(a.keys()) != _sorted(b.keys()):
+			return false
+		for k in a:
+			if not _close(a[k], b[k]):
+				return false
+		return true
+	if typeof(a) in [TYPE_FLOAT, TYPE_INT] and typeof(b) in [TYPE_FLOAT, TYPE_INT]:
+		return absf(float(a) - float(b)) <= 1e-12 * maxf(1.0, absf(float(b)))
+	return a == b
+
+
+func _sorted(a: Array) -> Array:
+	var b := a.duplicate()
+	b.sort()
+	return b
+
+
+func _max_water_diff(a: WaterSystem, b: WaterSystem) -> float:
+	if a.amount.size() != b.amount.size():
+		return INF
+	var m := 0.0
+	for i in a.amount.size():
+		m = maxf(m, absf(a.amount[i] - b.amount[i]))
+	return m
+
+
+func _t10_water() -> void:
+	# ── 1. Gezeitengebiet folgt dem Gelände: nachgeführt = neu gerechnet (Ü2, E7) ──
+	var w := 40
+	var d := 40
+	var wa := _tide_field(w, d, 20261220)
+	var ts := _tide_for(wa, 10.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4711
+	var first_diff := ""
+	var edits := 0
+	var dom_changes := 0
+	var raised := 0
+	var lowered := 0
+	var max_cols := 0
+	for e in 500:
+		var i := rng.randi_range(0, w * d - 1)
+		for tries in 20:
+			if absi(wa.ground[i] - ts._h_max) <= 5:
+				break
+			i = rng.randi_range(0, w * d - 1)
+		var delta: int = [-3, -2, -1, 1, 2, 3][rng.randi_range(0, 5)]
+		var g := maxi(1, wa.ground[i] + delta)
+		if g == wa.ground[i]:
+			continue
+		if g > wa.ground[i]: raised += 1
+		else: lowered += 1
+		wa.ground[i] = g
+		var before_cols := ts.update_cols
+		var ch := ts.update_column(wa, i)
+		max_cols = maxi(max_cols, ts.update_cols - before_cols)
+		edits += 1
+		if not ch.is_empty():
+			dom_changes += 1
+		if first_diff == "":
+			var df := _tide_diff(ts, _tide_for(wa, 10.0))
+			if df != "":
+				first_diff = "nach Änderung %d (Spalte %d, %+d): %s" % [edits, i, delta, df]
+	_check("Ü2/E7 Gezeitengebiet folgt dem Gelände: nach jeder von %d zufälligen Änderungen der Bodenhöhe (%d höher, %d tiefer; %d davon ändern das Gezeitengebiet) stehen Schwellen, Gezeitengebiet, Meeresfläche und Band genau so da, wie eine Neuberechnung auf dem geänderten Gelände sie liefert" % [edits, raised, lowered, dom_changes],
+		first_diff == "" and edits > 450 and dom_changes > 40 and raised > 150 and lowered > 150 and ts.ground_current(wa), first_diff if first_diff != "" else "höchstens %d Spalten je Änderung neu eingeordnet, im Mittel %.1f (Karte: %d Spalten)" % [max_cols, float(ts.update_cols) / float(maxi(edits, 1)), w * d])
+	# Lagune hinter einem Riff mit EINER Lücke: wird die Lücke zugebaut, gehört die ganze Lagune nicht mehr zum Meer
+	var lw := 20
+	var ld := 12
+	var la := WaterSystem.new()
+	la.w = lw
+	la.d = ld
+	la.cell = 0.5
+	la.area = 0.25
+	la.ground.resize(lw * ld)
+	la.amount.resize(lw * ld)
+	for z in ld:
+		for x in lw:
+			var g := 10
+			if z < 6:
+				g = 16 if (x > 0 and x < lw - 1 and z > 0) else 24
+			elif z == 6:
+				g = 18 if x == 10 else 24
+			la.ground[x + lw * z] = g
+	var lt := _tide_for(la, 10.0)
+	var gap := 10 + lw * 6
+	var basin := (lw - 2) * 5
+	var pools0 := lt.pools
+	la.ground[gap] = 23
+	var out1 := lt.update_column(la, gap)
+	var closed_ok := out1.size() == basin + 1 and lt.pools == 0 and _tide_diff(lt, _tide_for(la, 10.0)) == ""
+	la.ground[gap] = 12
+	var out2 := lt.update_column(la, gap)
+	var open_ok := out2.size() == basin + 1 and lt.pools == 0 and lt.domain[1 + lw * 1] == 1 and _tide_diff(lt, _tide_for(la, 10.0)) == ""
+	_check("Ü2 Lagune hinter einem Riff mit einer Lücke (%d Spalten, als Tümpel bis zur Schwelle der Lücke gefüllt): Lücke zugebaut → die ganze Lagune verlässt das Gezeitengebiet; Lücke tief ausgegraben → sie gehört wieder dazu und steht jetzt auf Meereshöhe (kein Tümpel mehr)" % basin,
+		pools0 == basin and closed_ok and open_ok, "Tümpelspalten vorher %d, verlassen %d, zurück %d" % [pools0, out1.size(), out2.size()])
+	# ── 2. Die Insel: Grube und Wall am Strand, Spielstand ──
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var isl := _map_env("insel", 2)
+	if isl == null:
+		_check("Ü2 Insel", false, "Karte nicht ladbar")
+		return
+	var cm: ClimateModule = isl.modules.get_module("world.climate")
+	var iw: WaterSystem = isl.world.water
+	var tide: TideSystem = cm.tide
+	var ta := isl.ctx.terrain
+	var pal := isl.world.palette
+	_run(isl, 1.5)
+	# Der Strand ist Sand: neben einer Grube rutscht er nach (AP5, geprüft in _t09). Für die beiden gezielten Versuche
+	# bleibt die Stabilität aus; danach folgt derselbe Vergleich MIT Rutschen.
+	var stab: StabilitySystem = isl.ctx.earthworks.stability
+	stab.enabled = false
+	var pit := -1
+	var wall := -1
+	for k in range(tide.cols.size() - 1, -1, -1):
+		var i := tide.cols[k]
+		var x := i % iw.w
+		var z := i / iw.w
+		if x < 2 or z < 2 or x >= iw.w - 2 or z >= iw.d - 2 or tide._cls[i] != TideSystem.CLS_BAND:
+			continue
+		var mn := 1000000
+		var inside := true
+		for j in [i - 1, i + 1, i - iw.w, i + iw.w]:
+			inside = inside and tide.domain[j] == 1
+			mn = mini(mn, tide._thr[j]) if tide.domain[j] == 1 else mn
+		if not inside:
+			continue
+		if pit == -1 and mn >= tide._thr[i] and float(iw.ground[i]) * iw.cell > tide.level_m + 0.2:
+			pit = i
+		elif pit != -1 and wall == -1 and absi(x - pit % iw.w) + absi(z - pit / iw.w) > 6:
+			wall = i
+		if pit != -1 and wall != -1:
+			break
+	if pit == -1 or wall == -1:
+		_check("Ü2 Insel: Strandspalten gefunden", false, "Grube %d, Wall %d" % [pit, wall])
+		return
+	var px := pit % iw.w
+	var pz := pit / iw.w
+	var g0 := iw.ground[pit]
+	var dry_before := iw.amount[pit]
+	var in0 := float(tide.totals["in_m3"])
+	# ein Block tief: im Sand des Strands hält eine Stufe von einem Block (tiefer rutscht der Rand nach, AP5)
+	ta.set_material(Vector3i(px, g0 - 1, pz), 0, "test")
+	var pit_same := _tide_diff(tide, _tide_for_world(isl, tide))
+	var pool_cls := tide._cls[pit]
+	_run(isl, 1.5)
+	var thr_m := float(tide._thr[pit]) * iw.cell
+	var want := (maxf(tide.level_m, thr_m) - float(iw.ground[pit]) * iw.cell) * iw.area
+	pit_same += _tide_diff(tide, _tide_for_world(isl, tide))
+	_check("M6/Ü2 Grube am Strand (1 Block tief, oberhalb des Wasserstands gegraben): sie gehört als Gezeitentümpel zum Gezeitengebiet (Schwelle %.2f m über ihrem Boden) und steht nach einem Durchgang des Uferbands voll – das Wasser kommt aus dem Meer und ist gebucht" % (thr_m - float(iw.ground[pit]) * iw.cell),
+		pit_same == "" and pool_cls == TideSystem.CLS_POOL and dry_before == 0.0 and iw.ground[pit] == g0 - 1 and absf(iw.amount[pit] - want) < 1e-9 and want >= 0.5 * iw.area - 1e-9
+		and float(tide.totals["in_m3"]) - in0 >= want - 1e-9 and isl.world.sea_mask[pit] == 0 and iw.frozen[pit] == 1,
+		"%s | Wasser in der Grube %.3f m³ (soll %.3f), Pegel %.2f m, Schwelle %.2f m" % [pit_same, iw.amount[pit], want, tide.level_m, thr_m])
+	var wx := wall % iw.w
+	var wz := wall / iw.w
+	var sand := pal.id_of("sand")
+	var wg := iw.ground[wall]
+	for y in range(wg, tide._h_max + 1):
+		ta.set_material(Vector3i(wx, y, wz), sand, "test")
+	var wall_same := _tide_diff(tide, _tide_for_world(isl, tide))
+	_check("Ü2 Wall am Strand (Spalte über das höchste Hochwasser aufgeschüttet): die Spalte verlässt das Gezeitengebiet, das gewöhnliche Wassermodell rechnet sie wieder, die Darstellung des Meers lässt sie aus; alles wie neu gerechnet",
+		wall_same == "" and iw.ground[wall] == tide._h_max + 1 and tide.domain[wall] == 0 and iw.frozen[wall] == 0 and isl.world.sea_mask[wall] == 0 and not tide.is_sea(wall) and iw.frozen == tide.domain,
+		"%s | Boden %d → %d Zellen, höchste überflutbare Stufe %d" % [wall_same, wg, iw.ground[wall], tide._h_max])
+	# mit Rutschen: eine 3 Blöcke tiefe Grube im Sand – der Rand rutscht nach, viele Spalten ändern sich
+	stab.enabled = true
+	var deep := -1
+	for k in range(tide.cols.size() - 1, -1, -1):
+		var i := tide.cols[k]
+		var x := i % iw.w
+		var z := i / iw.w
+		if x > 4 and z > 4 and x < iw.w - 4 and z < iw.d - 4 and tide._cls[i] == TideSystem.CLS_BAND and absi(x - px) + absi(z - pz) > 10 and absi(x - wx) + absi(z - wz) > 10 and isl.ctx.terrain.type_at(Vector3i(x, iw.ground[i] - 1, z)) == sand:
+			deep = i
+			break
+	var slumped0 := int(stab.totals["slumped"])
+	if deep != -1:
+		var dg := iw.ground[deep]
+		for y in range(dg - 1, dg - 4, -1):
+			ta.set_material(Vector3i(deep % iw.w, y, deep / iw.w), 0, "test")
+	_run(isl, 3.0)
+	var slump_same := _tide_diff(tide, _tide_for_world(isl, tide))
+	_check("Ü2 Gezeitengebiet und Rutschen zusammen: um eine 3 Blöcke tiefe Grube im Sand des Strands rutscht der Rand nach (%d Blöcke) – jede dieser Bewegungen wird nachgeführt, das Gezeitengebiet ist danach dasselbe wie neu gerechnet, die festgehaltenen Spalten des Wassermodells stimmen" % (int(stab.totals["slumped"]) - slumped0),
+		deep != -1 and int(stab.totals["slumped"]) - slumped0 >= 2 and slump_same == "" and iw.frozen == tide.domain and isl.world.sea_mask == tide.mask and stab.dirty.is_empty(),
+		"%s | festgehalten gleich %s, Meeresfläche gleich %s, noch vorgemerkt %d Spalten" % [slump_same, str(iw.frozen == tide.domain), str(isl.world.sea_mask == tide.mask), stab.dirty.size()])
+	var path := "user://saves/_test_wasser_insel.json"
+	_remove_with_backups(path)
+	var sv := SaveManager.save(isl, path)
+	var isl2 := _env()
+	var r2 := SaveManager.load_into(isl2, path)
+	if sv["ok"] and r2["ok"]:
+		var cm2: ClimateModule = isl2.modules.get_module("world.climate")
+		var same_tide := _tide_diff(cm2.tide, tide)
+		var d0 := _max_water_diff(isl2.world.water, iw)
+		var same_h := cm2.hydro.all_wet == cm.hydro.all_wet and cm2.hydro.land_m2 == cm.hydro.land_m2 and cm2.hydro.sea_used == cm.hydro.sea_used and _sorted(cm2.hydro.sea_pending.keys()) == _sorted(cm.hydro.sea_pending.keys()) and _sorted(cm2.hydro.survey_cols.keys()) == _sorted(cm.hydro.survey_cols.keys())
+		_run(isl, 3.0)
+		_run(isl2, 3.0)
+		var d1 := _max_water_diff(isl2.world.water, iw)
+		_check("A14/Ü2 Spielstand der Insel nach Grube und Wall: das Gezeitengebiet wird beim Laden auf dem geladenen Gelände bestimmt und ist dasselbe (Schwellen, Band, Meeresfläche), der Wasserkreislauf rechnet mit demselben Meer; 3 s später stehen in beiden Welten dieselben Wasserstände, derselbe Pegel und dieselben Buchungen (bis auf Rundung 1e-12)",
+			same_tide == "" and d0 < 1e-12 and d1 < 1e-9 and same_h and cm2.tide.pos == tide.pos and cm2.tide.level_m == tide.level_m and isl2.world.water.frozen == iw.frozen
+			and _close(cm2.tide.to_dict(), tide.to_dict()),
+			"%s | Unterschied Wasser %s → %s m³, Aufbau Wasserkreislauf gleich: %s (Gewässer %s, Land %s, Meer %s, offen %s/%s)" % [same_tide, str(d0), str(d1), str(same_h), str(cm2.hydro.all_wet == cm.hydro.all_wet),
+				str(cm2.hydro.land_m2 == cm.hydro.land_m2), str(cm2.hydro.sea_used == cm.hydro.sea_used), str(cm2.hydro.sea_pending.keys()), str(cm.hydro.sea_pending.keys())]
+				+ " | Stelle %d/%d, Pegel %s/%s, festgehalten %s, Zustand %s ↔ %s" % [cm2.tide.pos, tide.pos, str(cm2.tide.level_m), str(tide.level_m), str(isl2.world.water.frozen == iw.frozen),
+				JSON.stringify(cm2.tide.to_dict(), "", true, true), JSON.stringify(tide.to_dict(), "", true, true)])
+	else:
+		_check("A14/Ü2 Spielstand der Insel nach Grube und Wall", false, str(sv.get("message", "")) + str(r2.get("message", "")))
+	_remove_with_backups(path)
+	sc.cleanup()
+	# ── 3. Seenland: Grube am See, Zuschütten, Wasserkreislauf misst nach ──
+	var sl := _map_env("seenland", 2)
+	if sl == null:
+		_check("M6 Seenland", false, "Karte nicht ladbar")
+		return
+	var scm: ClimateModule = sl.modules.get_module("world.climate")
+	var hy: HydrologySystem = scm.hydro
+	var sw: WaterSystem = sl.world.water
+	var st := sl.ctx.terrain
+	var shore := _shore_pair(sw, hy, 0.4, 1, 3)
+	if shore.is_empty():
+		_check("M6 Seenland: Uferstelle gefunden", false, "keine")
+		return
+	var li: int = shore[0]      # Land
+	var lj: int = shore[1]      # See
+	var lx := li % sw.w
+	var lz := li / sw.w
+	var gcell := (lx / hy.per) + (lz / hy.per) * hy.gw
+	var land0 := hy.land_m2[gcell]
+	var bodies0 := hy.all_wet.size()
+	var body_before := hy.col_body.duplicate()
+	var near0 := scm.water_near(st.cell_center(Vector3i(lx, sw.ground[li], lz)))
+	var t0 := sw.total()
+	var lake_level := sw.level_m(lj)
+	for y in range(sw.ground[li] - 1, sw.ground[lj] - 1, -1):
+		st.set_material(Vector3i(lx, y, lz), 0, "test")
+	var t1 := sw.total()
+	var marked := hy.survey_cols.has(li) and hy.survey_left == HydrologySystem.SURVEY_QUIET_STEPS
+	var steps0 := hy.steps
+	var be0 := hy.balance_error_m3()
+	_run(sl, 8.0)
+	var depth8 := sw.depth_m(li)
+	var gap8 := absf(sw.level_m(li) - sw.level_m(lj))
+	_check("M6/A10 Grube am See (Uferspalte bis auf den Seegrund abgegraben, %d Blöcke): das Graben selbst ändert die Wassermenge der Karte nicht; die Grube läuft über das Wassermodell voll und steht nach 8 s auf Seehöhe" % (shore[2]),
+		t1 == t0 and sw.ground[li] == sw.ground[lj] and depth8 > 0.3 and gap8 < 0.02, "Wasser %.6f → %.6f m³; Tiefe in der Grube %.2f m, Unterschied zum See %.3f m (Seespiegel vorher %.2f m)" % [t0, t1, depth8, gap8, lake_level])
+	var guard := 0
+	while hy.steps < steps0 + 2 and guard < 4000:
+		sl.step(DT)
+		guard += 1
+	var be1 := hy.balance_error_m3()
+	var land1 := hy.land_m2[gcell]
+	var new_in_cell := 0          # neue Gewässerspalten in der Rasterzelle der Grube (die Grube und was hinter ihr tiefer lag)
+	for zz in range((lz / hy.per) * hy.per, mini((lz / hy.per + 1) * hy.per, sw.d)):
+		for xx in range((lx / hy.per) * hy.per, mini((lx / hy.per + 1) * hy.per, sw.w)):
+			if body_before[xx + sw.w * zz] == -1 and hy.col_body[xx + sw.w * zz] != -1:
+				new_in_cell += 1
+	_check("Ü2 Wasserkreislauf misst nach: die vollgelaufene Grube ist jetzt eine Gewässerspalte (bekommt Regen, verdunstet, gehört zum See) – mit ihr jede Spalte, die hinter ihr tiefer lag und mit vollgelaufen ist; die Landfläche der Rasterzelle ist um genau diese Spalten kleiner, die Bodenfeuchte blieb als Menge erhalten (Buchungsfehler unverändert nahe null), die Gewässernähe ist neu bestimmt",
+		marked and hy.col_body[li] != -1 and hy.col_body[li] == hy.col_body[lj] and hy.surveyed and hy.all_wet.size() >= bodies0 + 1 and new_in_cell >= 1 and absf(land0 - land1 - float(new_in_cell) * hy.col_area) < 1e-9
+		and absf(be1) < 1e-6 and absf(be0) < 1e-6 and scm._hydro_seen == hy.structure_count and scm._wet == hy.wet_frac
+		and scm.water_near(st.cell_center(Vector3i(lx, sw.ground[li], lz))) >= near0 - 1e-6,
+		"Gewässerspalten %d → %d, Landfläche der Rasterzelle %.2f → %.2f m², Buchungsfehler %s → %s m³, Nachmessungen %d, gemeldet %s, Gewässer der Grube %d / des Sees %d, Schritte %d → %d" % [bodies0, hy.all_wet.size(), land0, land1, str(be0), str(be1), hy.surveys,
+			str(marked), hy.col_body[li], hy.col_body[lj], steps0, hy.steps])
+	# Zuschütten: eine flache Gewässerspalte am Ufer über den Seespiegel aufschütten
+	var fill := _shore_pair(sw, hy, 0.05, 1, 6, true)
+	if not fill.is_empty():
+		var fj: int = fill[1]
+		var fx := fj % sw.w
+		var fz := fj / sw.w
+		var soil := sl.world.palette.id_of("soil")
+		var tf0 := sw.total()
+		var top := int(ceil(sw.level_m(fj) / sw.cell)) + 1
+		for y in range(sw.ground[fj], top):
+			st.set_material(Vector3i(fx, y, fz), soil, "test")
+		var tf1 := sw.total()
+		var b0 := hy.all_wet.size()
+		var s0 := hy.steps
+		guard = 0
+		while hy.steps < s0 + 2 and guard < 4000:
+			sl.step(DT)
+			guard += 1
+		_check("M6/Ü2 Zuschütten: eine Gewässerspalte am Ufer über den Seespiegel aufgeschüttet – das Wasser wird verdrängt, nicht vernichtet (Menge der Karte beim Aufschütten unverändert), die Spalte ist danach trocken und keine Gewässerspalte mehr",
+			tf1 == tf0 and sw.depth_m(fj) <= HydrologySystem.DEFAULTS["film_mm"] * 0.001 + 0.05 and hy.col_body[fj] == -1 and not hy.all_wet.has(fj) and absf(hy.balance_error_m3()) < 1e-6,
+			"Wasser %.6f → %.6f m³, Tiefe danach %.3f m, Gewässerspalten %d → %d, Buchungsfehler %s m³" % [tf0, tf1, sw.depth_m(fj), b0, hy.all_wet.size(), str(hy.balance_error_m3())])
+	else:
+		_check("M6/Ü2 Zuschütten", false, "keine flache Uferspalte gefunden")
+	var path2 := "user://saves/_test_wasser_seen.json"
+	_remove_with_backups(path2)
+	var sv2 := SaveManager.save(sl, path2)
+	var sl2 := _env()
+	var r3 := SaveManager.load_into(sl2, path2)
+	if sv2["ok"] and r3["ok"]:
+		var scm2: ClimateModule = sl2.modules.get_module("world.climate")
+		var hy2: HydrologySystem = scm2.hydro
+		var same_now := hy2.all_wet == hy.all_wet and hy2.land_m2 == hy.land_m2 and hy2.col_body == hy.col_body and hy2.soil_mm == hy.soil_mm and hy2.surveyed and hy2.survey_left == hy.survey_left
+		same_now = same_now and _sorted(hy2.survey_cols.keys()) == _sorted(hy.survey_cols.keys()) and scm2._near == scm._near and hy2.drain == hy.drain and hy2.body_size == hy.body_size
+		var sec: Dictionary = (SaveManager.document(sl)["modules"] as Dictionary).get("world.climate", {})
+		_run(sl, 30.0)
+		_run(sl2, 30.0)
+		var dw := _max_water_diff(sl2.world.water, sw)
+		_check("A14/Ü2 Spielstand nach Geländeänderungen am Wasser: der geänderte Bestand der Gewässer und das laufende Nachmessen stehen im Abschnitt „world.climate“; nach dem Laden derselbe Aufbau (Gewässer, Landflächen, Abflussziele, Gewässernähe), und 30 s später (mit einem Schritt des Wasserkreislaufs) dieselben Wasserstände und Buchungen (bis auf Rundung 1e-12)",
+			same_now and (sec.get("hydro", {}) as Dictionary).has("bodies_b64") and (sec.get("hydro", {}) as Dictionary).has("survey_cols") and dw < 1e-9 and hy2.steps == hy.steps
+			and _close(hy2.totals, hy.totals) and hy2.soil_mm == hy.soil_mm,
+			"Aufbau gleich: %s (Gewässer %s, Land %s, Körper %s, Boden %s, offen %d/%d, Spalten %s, Nähe %s, Abfluss %s), Unterschied Wasser %s m³, Schritte %d/%d" % [str(same_now), str(hy2.all_wet == hy.all_wet), str(hy2.land_m2 == hy.land_m2),
+				str(hy2.col_body == hy.col_body), str(hy2.soil_mm == hy.soil_mm), hy2.survey_left, hy.survey_left, str(_sorted(hy2.survey_cols.keys()) == _sorted(hy.survey_cols.keys())), str(scm2._near == scm._near), str(hy2.drain == hy.drain), str(dw), hy.steps, hy2.steps]
+				+ " | Abschnitt: %s, Summen %s ↔ %s, Boden danach gleich %s" % [str((sec.get("hydro", {}) as Dictionary).keys()), JSON.stringify(hy2.totals, "", true, true), JSON.stringify(hy.totals, "", true, true), str(hy2.soil_mm == hy.soil_mm)])
+		var problems := sl2.audit()
+		_check("Q Konsistenzprüfung nach Laden (Geländeänderungen am Wasser) ohne Befund", problems.is_empty(), "; ".join(problems).substr(0, 300))
+	else:
+		_check("A14/Ü2 Spielstand nach Geländeänderungen am Wasser", false, str(sv2.get("message", "")) + str(r3.get("message", "")))
+	_remove_with_backups(path2)
+	sc.cleanup()
+	# ── 4. Grenze des Modells: ein Hohlraum unter dem See bleibt trocken – und das wird gesagt ──
+	var life := sc.env(4711, 1)
+	var ctx := life.ctx
+	var ew: EarthworksSystem = ctx.earthworks
+	var lwa: WaterSystem = life.world.water
+	var pair := _shore_pair(lwa, null, 0.3, 1, 6)
+	if pair.is_empty():
+		_check("M6 Lichtung: Uferstelle gefunden", false, "keine")
+		return
+	var ti: int = pair[0]
+	var tj: int = pair[1]
+	var y := lwa.ground[tj] - 2
+	var cell_i := Vector3i(ti % lwa.w, y, ti / lwa.w)
+	var cell_j := Vector3i(tj % lwa.w, y, tj / lwa.w)
+	var total0 := lwa.total()
+	var gj := lwa.ground[tj]
+	var aj := lwa.amount[tj]
+	ctx.terrain.set_material(cell_i, 0, "test")
+	var ev0 := ctx.sim.event_log.all_entries().size()
+	var ex := ew.excavate(cell_j, life.tree_node.position, 0, "test")
+	sc.run(life, 3.0)
+	var noted := false
+	for en in ctx.sim.event_log.all_entries().slice(ev0):
+		if str(en.get("type", "")) == "water_model_limit":
+			noted = true
+	_check("M6/E7 Grenze des Wassermodells, gekennzeichnet: ein Gang unter dem Seegrund (2 Blöcke lang, vom Land aus) bleibt trocken – Seegrund, Wasserstand und Wassermenge der Karte sind unverändert –, und das Ausgraben meldet die Grenze als Ereignis „water_model_limit“; EarthworksSystem.dry_void_below_water nennt beide Zellen",
+		ex.get("ok", false) and lwa.ground[tj] == gj and absf(lwa.amount[tj] - aj) < 1e-6 and absf(lwa.total() - total0) < 1e-9 and noted and ew.dry_voids_noted == 1
+		and ew.dry_void_below_water(cell_j) and ew.dry_void_below_water(cell_i) and not ew.dry_void_below_water(Vector3i(cell_j.x, gj, cell_j.z)) and ctx.terrain.type_at(cell_j) == 0,
+		"%s | Seegrund %d → %d Zellen, Wasser der Spalte %.4f → %.4f m³" % [str(ex.get("message", "")), gj, lwa.ground[tj], aj, lwa.amount[tj]])
+
+
+## Gezeitengebiet einer Welt frisch auf ihrem jetzigen Gelände rechnen (Vergleich für das Nachführen).
+func _tide_for_world(life: LifeSimulation, like: TideSystem) -> TideSystem:
+	var ts := TideSystem.new()
+	ts.setup(like.p.duplicate())
+	ts.depth_marks = like.depth_marks.duplicate()
+	ts.build(life.world.water, like._cell, like.mean_level_m, true, like.side)
+	return ts
+
+
+## Uferstelle: [Landspalte, Seespalte, Höhenunterschied]. Die Seespalte ist mindestens min_depth tief; die Landspalte
+## ist trocken und liegt dz_min…dz_max Zellen über dem Seegrund. shallow = die flachste passende Seespalte suchen.
+func _shore_pair(wa: WaterSystem, hy: HydrologySystem, min_depth: float, dz_min: int, dz_max: int, shallow: bool = false) -> Array:
+	var best: Array = []
+	var best_depth := INF
+	for z in range(2, wa.d - 2):
+		for x in range(2, wa.w - 2):
+			var j := x + wa.w * z
+			var dj := wa.amount[j] / wa.area
+			if dj < min_depth or (hy != null and hy.col_body[j] == -1):
+				continue
+			if not wa.frozen.is_empty() and wa.frozen[j] == 1:
+				continue
+			for i in [j - 1, j + 1, j - wa.w, j + wa.w]:
+				var dz: int = wa.ground[i] - wa.ground[j]
+				if wa.amount[i] > 0.0 or dz < dz_min or dz > dz_max or (hy != null and hy.col_body[i] != -1):
+					continue
+				if float(wa.ground[i]) * wa.cell < wa.level_m(j):
+					continue
+				if not shallow:
+					return [i, j, dz]
+				if dj < best_depth:
+					best_depth = dj
+					best = [i, j, dz]
+	return best
 
