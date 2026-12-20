@@ -46,14 +46,14 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 |---|---|---|---|---|
 | M1 | Ressourcenmodell: Licht, Wasser, Bodennährstoffe (2 × 2 m), Biomasse, tote Biomasse, Austauschflüsse, dokumentiert | **erledigt** (AP1) | `docs/ecology.md` Abschnitt 2; `_t02_resource_model` (6 Prüfungen) | AP1 |
 | M2 | Ablauf: eine Pflanze vollständig, dann ein Pilz, dann alle kompatiblen Arten; Übersicht „importiert / darstellbar / spielbar“ | **erledigt** (AP2, AP3, AP7): 10 von 20 Excel-Arten spielbar, jede andere mit Grund | `_t03`, `_t06`, `_t09_species`; Übersicht `docs/ecology.md` Abschnitt 4a | AP2, AP3, AP7 |
-| M3 | Wachstum nach Licht, Wasser, Temperatur, Jahreszeit; Austrieb, Blüte, Frucht, Laubfall, Winterruhe; sichtbare Stufen | Modell **erledigt** (AP2); sichtbare Stufen offen | `_t03_berry_bush`; Bild `docs/bilder/alpha15_jahreslauf.png` | AP2, AP10 |
+| M3 | Wachstum nach Licht, Wasser, Temperatur, Jahreszeit; Austrieb, Blüte, Frucht, Laubfall, Winterruhe; sichtbare Stufen | **erledigt** (AP2 Modell, AP10 sichtbare Stufen und Phasen) | `_t03_berry_bush`, `_t12_ui`; Bilder `docs/bilder/alpha15_jahreslauf.png`, `alpha15_oberflaeche.png` | AP2, AP10 |
 | M4 | Vermehrung: Samen (Fallen, Wind), Keimung; Ausläufer, Sporen | **erledigt** (AP5) | `_t07_reproduction` (9 Prüfungen); `docs/ecology.md` Abschnitt 7 | AP5 |
 | M5 | Zersetzung: tote Biomasse → Bodennährstoffe; Pilze auf Substrat | **erledigt** (AP3, AP4) | `_t04_decomposition`, `_t06_fungi`; Bild `docs/bilder/alpha15_pilze.png` | AP3, AP4 |
 | M6 | Konkurrenz und Dichte, Verarmung möglich | **erledigt** (AP6) | `_t08_competition` (6 Prüfungen); `docs/ecology.md` Abschnitt 8; Bild `docs/bilder/alpha15_konkurrenz.png` | AP6 |
 | M7 | Nahrung an echte Pflanzenteile gebunden, keine Doppelernte, nie zugleich Baumressource | **erledigt** (Strauch AP2, Pilze AP3) | Frucht = Menge der FoodSource (E4); `_t03` A3/M7, `_t05` M2/M7, `_t06` A3/M7 | AP2, AP3 |
 | M8 | Wirkstoffe: Heilkraut heilt, Giftpflanze schadet; Lernen aus eigener Erfahrung und Weitergabe | **erledigt** (AP8) | `_t10_effects` (8 Prüfungen); `docs/ecology.md` Abschnitt 6a; Bild `docs/bilder/alpha15_wirkstoffe.png` | AP8 |
 | M9 | Fernsimulation mit gleicher Bilanz, deterministisch | **erledigt** (AP9) – Einzelpflanzen in größeren Schritten statt Biomassefelder (E10, begründet) | `_t11_far` (6 Prüfungen); Messung `tools/oekologie_last.gd`; Bild `docs/bilder/alpha15_fernsimulation.png` | AP9 |
-| M10 | Oberfläche: Ökosystem-Übersicht, Pflanzeninspektor | offen | – | AP10 |
+| M10 | Oberfläche: Ökosystem-Übersicht, Pflanzeninspektor | **erledigt** (AP10) | `_t12_ui`; Bild `docs/bilder/alpha15_oberflaeche.png` | AP10 |
 | M11 | Sandbox-Modus nur ausdrücklich, sichtbar und protokolliert | offen | – | AP11 |
 
 ### 3.2 Abnahme (Roadmap Alpha 1.5; Prompt 8 §21, Pflanzen- und Pilzteil)
@@ -97,7 +97,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 |---|---|---|---|---|
 | AP0 | Bestandsprüfung, Prüflinge aus 1.4, Prüfdatei `tests/test_ecology.gd`, Plan | – | **erledigt** (20.12.2026) | Chat |
 | AP1 | **Ressourcenmodell** (M1): Profil je Karte, Bodenraster (Nährstoff, Streu), Artentabelle, Modul `ecology.plants`, Buchung, Spielstand | AP0 | **erledigt** (20.12.2026) | zusammen mit AP2 und AP4 |
-| AP2 | **Eine Pflanze vollständig** (M2, M3, M7, A1, A3, A5): Beerenstrauch mit Biomasse, Jahreslauf, Frucht als Nahrungsquelle, Schaden und Tod | AP1 | **erledigt** (20.12.2026) | sichtbare Stufen mit AP10 |
+| AP2 | **Eine Pflanze vollständig** (M2, M3, M7, A1, A3, A5): Beerenstrauch mit Biomasse, Jahreslauf, Frucht als Nahrungsquelle, Schaden und Tod | AP1 | **erledigt** (20.12.2026) | sichtbare Stufen mit AP10 erledigt |
 | AP3 | **Pilze** (M2, M5, A2): Myzel aus Streu, Fruchtkörper als Nahrung | AP2 | **erledigt** (20.12.2026) | beide Pilzarten |
 | AP4 | **Zersetzung** (M5): Streu → Nährstoff + gebuchter Austausch | AP1 | **erledigt** (20.12.2026) | vorgezogen, gehört zum Ressourcenmodell |
 | AP5 | **Vermehrung** (M4): Samenbank, Verbreitung, Keimung, Ausläufer, Sporen | AP2 | **erledigt** (20.12.2026) | Ausläufer als Mechanismus (Beerenstrauch ohne) |
@@ -105,7 +105,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | AP7 | **Weitere Arten** (M2): Artentabelle für alle kompatiblen Excel-Arten, Übersicht importiert/darstellbar/spielbar | AP6 | **erledigt** (20.12.2026) | Gras, Kräuter, Himbeerstrauch |
 | AP8 | **Wirkstoffe** (M8): Heilkraut, Giftpflanze, Lernen | AP7 | **erledigt** (20.12.2026) | dazu Pilz rot teils giftig |
 | AP9 | **Fernsimulation** (M9) | AP7 | **erledigt** (20.12.2026) | dazu verteilte Schritte (60 Abschnitte je Stunde) |
-| AP10 | **Oberfläche** (M10): Übersicht, Pflanzeninspektor, sichtbare Stufen | AP2 | offen | – |
+| AP10 | **Oberfläche** (M10): Übersicht, Pflanzeninspektor, sichtbare Stufen | AP2 | **erledigt** (20.12.2026) | `_t12_ui` 10/10, Bild `alpha15_oberflaeche.png` |
 | AP11 | **Sandbox** (M11) | AP7 | offen | – |
 | AP12 | **Abnahme und Lieferung** (A4, A8, Ü1, Ü3; Q3–Q9): Jahreslauf, Leistung, Tests, Doku, ZIP, Übergabedatei | alle | offen | – |
 

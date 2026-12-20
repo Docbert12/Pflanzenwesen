@@ -87,6 +87,9 @@ static var ai_service_override: AIService = null
 var _ai_panel: AIStatusPanel
 var _conv: ConversationViewer
 var _map: OverviewMap                # Alpha 1.2 (AP10): Übersichtskarte (M)
+var _eco_panel: EcologyPanel          # Alpha 1.5 (AP10): Ökosystem-Übersicht und Pflanzeninspektor (P)
+var plant_views: PlantViews           # Alpha 1.5 (AP10): Pflanzen in Sichtweite, Größe nach Stufe, Farbe nach Phase
+var _pv_accum: float = 0.0
 var benchmark: BenchmarkScene = null # Alpha 1.2 (AP11): Messszene „Leistungsprobe“ (nur im Modus „messung“)
 
 
@@ -195,6 +198,9 @@ func _ready() -> void:
 	camera.yaw = 0.6
 	camera._apply()
 	camera.object_picked.connect(_on_pick)
+	plant_views = PlantViews.new()
+	plant_views.setup(life, life.objects_root)
+	plant_views.refresh(camera.target)
 	if benchmark != null:
 		benchmark.setup(self, str(benchmark.get_meta("pid")), float(benchmark.get_meta("ng_ms")))
 	_sync_views(0.0)
@@ -280,6 +286,10 @@ func _process(delta: float) -> void:
 	_sync_views(0.0 if get_tree().paused else delta)
 	_update_light()
 	_ui_accum += delta
+	_pv_accum += delta
+	if plant_views != null and _pv_accum >= 0.5:
+		_pv_accum = 0.0
+		plant_views.refresh(camera.target)
 	if _ui_accum >= 0.25:
 		_ui_accum = 0.0
 		_refresh_ui()
@@ -441,8 +451,9 @@ func _sync_views(delta: float) -> void:
 		view.animator.drive_data = drive
 		view.animator.drive_info = info
 		view.animator.update(delta * rate)
-	# Nahrungsquellen: Größe zeigt Restmenge
-	for fid in life.plant_nodes:
+	# Nahrungsquellen: Größe zeigt Restmenge (im Profil „kreislauf“ zeigt PlantViews Stufe und Phase der Pflanze)
+	var eco_views := plant_views != null and plant_views.eco() != null
+	for fid in ([] if eco_views else life.plant_nodes.keys()):
 		var n: Node3D = life.plant_nodes[fid]
 		if not is_instance_valid(n):
 			continue
@@ -839,6 +850,15 @@ func _on_pick(origin: Vector3, dir: Vector3, _additive: bool) -> void:
 	if best != 0:
 		select(best)
 		return
+	# Alpha 1.5 (AP10): Pflanze am Strahl → Pflanzeninspektor
+	if plant_views != null:
+		var pid := plant_views.pick(origin, dir)
+		if pid != 0:
+			_eco_panel.plant_id = pid
+			_eco_panel.visible = true
+			_eco_panel.refresh(life, true)
+			_msg.text = "Pflanze #%d ausgewählt (Ökosystem: Taste P)." % pid
+			return
 	# Gegenstände (Prompt 6): nächstes Objekt nahe am Strahl → Gegenstandsansicht
 	var bo := 0
 	var bdo := 0.25
@@ -943,6 +963,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			toggle_conversations()
 		KEY_M:
 			toggle_map()
+		KEY_P:
+			toggle_ecology()
 		KEY_F:
 			if selected_id != 0 and life.ctx.creatures.has(selected_id):
 				camera.focus_on(life.ctx.creatures[selected_id].position)
@@ -1007,6 +1029,13 @@ func toggle_ai_panel() -> void:
 		_ai_panel.refresh()
 
 
+## Alpha 1.5 (AP10): Ökosystem-Übersicht ein/aus.
+func toggle_ecology() -> void:
+	_eco_panel.visible = not _eco_panel.visible
+	if _eco_panel.visible:
+		_eco_panel.refresh(life, true)
+
+
 func toggle_conversations() -> void:
 	_conv.visible = not _conv.visible
 	if _conv.visible:
@@ -1062,6 +1091,7 @@ func _build_ui() -> void:
 	Nav.button(hb, "Versuche (E)", func(): _exp.visible = not _exp.visible; _refresh_ui())
 	Nav.button(hb, "Wissen (W)", func(): _know.visible = not _know.visible; _refresh_ui())
 	Nav.button(hb, "Karte (M)", toggle_map)
+	Nav.button(hb, "Pflanzen (P)", toggle_ecology)
 	_top_label = Nav.label(top_rows, "", 14, false)
 	# Population links
 	_population = PopulationPanel.new()
@@ -1203,6 +1233,15 @@ func _build_ui() -> void:
 	_know.visible = false
 	_build_workshop_panel(root)
 	_build_work_panel(root)
+	# Ökosystem (Alpha 1.5, AP10): rechts unter dem Inspektor
+	_eco_panel = EcologyPanel.new()
+	root.add_child(_eco_panel)
+	_eco_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_eco_panel.offset_left = -460
+	_eco_panel.offset_top = -600
+	_eco_panel.offset_right = -10
+	_eco_panel.offset_bottom = -120
+	_eco_panel.visible = false
 	# Übersichtskarte (Alpha 1.2, AP10)
 	_map = OverviewMap.new()
 	root.add_child(_map)
@@ -1249,6 +1288,8 @@ func _refresh_ui() -> void:
 		return
 	var ctx := life.ctx
 	var t := ctx.now()
+	if _eco_panel != null and _eco_panel.visible:
+		_eco_panel.refresh(life)
 	# Prompt 13 §9: simulierte Zeit (Datum, Uhr), gewünschte und erreichte Beschleunigung und reale Laufzeit getrennt
 	var lapse := "" if time_lapse <= 1 else "  · %d× (erreicht %s×)" % [time_lapse, ("%.1f" % time_lapse_reached).replace(".", ",")]
 	_top_label.text = "  %s · %s · %s · Licht %.0f %%%s%s%s" % [ctx.day_night.date_text(t), ctx.day_night.clock_text(t), ctx.day_night.phase_name(t),

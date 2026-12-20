@@ -9,6 +9,7 @@ extends RefCounted
 ## AP7: weitere Arten (Gras, Kräuter, Himbeerstrauch), Übersicht „importiert / darstellbar / spielbar“.
 ## AP8: Wirkstoffe (Heilkraut heilt, Giftpflanze schadet, Pilz rot teils giftig) und Lernen daraus.
 ## AP9: verteilte Schritte (Abschnitte je Stunde) und Fernsimulation (fern alle 6 Stunden ein Schritt).
+## AP10: Oberfläche – Ökosystem-Übersicht, Pflanzeninspektor, sichtbare Stufen und Phasen (Pflanzenansicht).
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, mit Erdarbeiten, mit Meer]
@@ -30,7 +31,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi, _t07_reproduction, _t08_competition, _t09_species, _t10_effects, _t11_far]:
+	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi, _t07_reproduction, _t08_competition, _t09_species, _t10_effects, _t11_far, _t12_ui]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Ökologie-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1240,3 +1241,102 @@ func _t11_far() -> void:
 
 func steps_ok(e: EcologySystem, n: int) -> bool:
 	return e.steps == n
+
+
+# ── AP10: Oberfläche ───────
+
+func _t12_ui() -> void:
+	# statische Karte: Übersicht sagt es, keine Pflanzenansicht
+	var ls := _env()
+	ls.sim.settings["initial_population"] = 0
+	ls.new_game(12345, "lichtung")
+	var ts := EcologyPanel.overview_text(ls)
+	var parent_s := Node3D.new()
+	sc.nodes.append(parent_s)
+	var pvs := PlantViews.new()
+	pvs.setup(ls, parent_s)
+	var rs := pvs.refresh(Vector3(20, 0, 20))
+	_check("M10 Übersicht auf einer Karte mit Profil „statisch“: nennt das Profil und dass nichts nachwächst; die Pflanzenansicht bleibt aus (Darstellung wie Alpha 1.4)",
+		ts.contains("statisch") and ts.contains("nicht nach") and not bool(rs["aktiv"]) and parent_s.get_child(0).get_child_count() == 0, ts)
+	# Kreislauf: Übersicht und Inspektor
+	var life := _env()
+	life.sim.settings["initial_population"] = 0
+	life.new_game(12345, "lichtung_jahreslauf")
+	var pm: PlantsModule = life.modules.get_module("ecology.plants")
+	_run(life, 2.0 * pm.eco.hour_s)
+	var ov := EcologyPanel.overview_text(life)
+	var keys_ok := true
+	for k in ["Kreislauf", "Bestände", "Biomasse", "Boden", "Flüsse seit Spielbeginn", "Vermehrung", "Bilanz", "Beerenstrauch"]:
+		if not ov.contains(k):
+			keys_ok = false
+	_check("M10 Übersicht im Profil „Kreislauf“: Bestände je Art und Stufe, Biomasse, Boden, Flüsse seit Spielbeginn, Vermehrung und Bilanz", keys_ok, ov)
+	var b := pm.eco.balance(life.ctx.foods)
+	_check("M10 Die angezeigte Bilanz ist die geprüfte: Abweichung in der Übersicht = Abweichung der Buchung (%s kg)" % str(snappedf(float(b["dm_err"]), 1e-9)),
+		ov.contains("Trockenmasse %s kg" % str(snappedf(float(b["dm_err"]), 1e-9))), "")
+	var ids := {}
+	for id in pm.eco.plants:
+		var sid := (pm.eco.plants[id] as Plant).species
+		var kind := str(pm.eco.species(sid).get("kind", ""))
+		var key := "pilz" if kind == EcologySystem.KIND_FUNGUS else ("strauch" if sid == "P007" or sid == "P008" else "kraut")
+		if not ids.has(key):
+			ids[key] = id
+	var texts := {}
+	for key in ids:
+		texts[key] = EcologyPanel.plant_text(life, int(ids[key]))
+	var bush_t: String = texts.get("strauch", "")
+	var fun_t: String = texts.get("pilz", "")
+	var herb_t: String = texts.get("kraut", "")
+	_check("M10 Pflanzeninspektor Strauch: Teile in Trockenmasse, Stickstoff, Höhe und Größe, Ernteteil mit Nahrungsquelle, Boden der Rasterzelle, Art der Rechnung",
+		bush_t.contains("Blätter") and bush_t.contains("Holz") and bush_t.contains("Stickstoff") and bush_t.contains("Höhe") and bush_t.contains("Nahrungsquelle") and bush_t.contains("Rasterzelle") and bush_t.contains("Rechnung"), bush_t)
+	_check("M10 Pflanzeninspektor Pilz: Myzel statt Blätter und Holz; Kraut/Gras: Teile und Stufe", fun_t.contains("Myzel") and not fun_t.contains("Holz") and herb_t.contains("Blätter") and herb_t.contains(" – "), fun_t + " | " + herb_t)
+	var gone := EcologyPanel.plant_text(life, 999999)
+	_check("M10 Pflanzeninspektor für eine zerfallene Pflanze: klarer Hinweis statt Fehler", gone.contains("gibt es nicht mehr"), gone)
+	# Pflanzenansicht: Standorte gebunden, neue Pflanzen bekommen ein Modell, Größe nach Stufe, Farbe nach Phase
+	var parent := Node3D.new()
+	sc.nodes.append(parent)
+	var pv := PlantViews.new()
+	pv.setup(life, parent)
+	var center := Vector3(float(life.ctx.terrain.size_cells().x) * life.ctx.terrain.cell_size() * 0.5, 0, float(life.ctx.terrain.size_cells().z) * life.ctx.terrain.cell_size() * 0.5)
+	var r1 := pv.refresh(center)
+	var spots_n := int(r1["standorte"])
+	var spos := center + Vector3(1.3, 0, 0.7)
+	var seed := pm.eco._new_plant("P007", pm.eco.species("P007"), spos, pm.eco.cell_of(spos), 0.01, "keimling")    # nur für die Ansicht, außerhalb der Buchung
+	var r2 := pv.refresh(center)
+	var sn: Node3D = pv.nodes.get(seed.id, null)
+	var big_id := 0
+	for id in pv.spot_nodes:
+		var pl: Plant = pm.eco.plants[id]
+		if (pl.species == "P007" or pl.species == "P008") and pl.stage == "reif":
+			big_id = id
+			break
+	var big_s := (pv.spot_nodes[big_id] as Node3D).scale.x if big_id != 0 else 0.0
+	_check("M3 Sichtbare Stufen: Generator-Standorte gebunden (%d), ein neuer Keimling bekommt ein eigenes Modell und ist deutlich kleiner als ein reifer Strauch (%.2f gegen %.2f)" % [spots_n, sn.scale.x if sn != null else -1.0, big_s],
+		bool(r1["aktiv"]) and spots_n > 0 and int(r2["neu"]) >= 1 and sn != null and sn.scale.x < 0.6 * big_s, str(r2))
+	var bp: Plant = pm.eco.plants[big_id]
+	var keep_phase := bp.phase
+	bp.phase = "laubfall"
+	pv.refresh(center)
+	var m_aut := ((pv.spot_nodes[big_id] as Node3D).get_node("Netz") as MeshInstance3D).material_override as StandardMaterial3D
+	bp.phase = keep_phase
+	bp.dormant = true
+	pv.refresh(center)
+	var m_win := ((pv.spot_nodes[big_id] as Node3D).get_node("Netz") as MeshInstance3D).material_override as StandardMaterial3D
+	var s_win := (pv.spot_nodes[big_id] as Node3D).scale.x
+	bp.dormant = false
+	pv.refresh(center)
+	var m_now := ((pv.spot_nodes[big_id] as Node3D).get_node("Netz") as MeshInstance3D).material_override as StandardMaterial3D
+	_check("M3 Sichtbare Phasen: Laubfall färbt herbstlich, Winterruhe bräunlich und etwas kleiner, danach wieder die Grundfarbe",
+		m_aut.albedo_color.is_equal_approx(PlantViews.TINTS["autumn"]) and m_win.albedo_color.is_equal_approx(PlantViews.TINTS["winter"]) and s_win < big_s and m_now == MaterialVisuals.vertex_color_material(), "")
+	# Anklicken: Strahl senkrecht von oben auf den Keimling
+	var cs := life.ctx.terrain.cell_size()
+	var top := Vector3(seed.position.x, float(life.ctx.terrain.surface_height(int(seed.position.x / cs), int(seed.position.z / cs))) * cs + 10.0, seed.position.z)
+	var hit := pv.pick(top, Vector3.DOWN)
+	var miss := pv.pick(top + Vector3(200, 0, 200), Vector3.DOWN)
+	_check("M10 Pflanze anklicken: der Klickstrahl findet die Pflanze darunter (#%d), daneben keine" % hit, hit == seed.id and miss == 0, "%d %d" % [hit, miss])
+	# Zerfall: Modell verschwindet, eine abgebaute Standortpflanze wird ausgeblendet
+	pm.eco.plants.erase(seed.id)
+	pm.eco._idx_dirty = true
+	var r3 := pv.refresh(center)
+	_check("M3 Zerfallene Pflanze: ihr Modell wird abgebaut (%d)" % int(r3["abgebaut"]), int(r3["abgebaut"]) >= 1 and not pv.nodes.has(seed.id), str(r3))
+	pv.clear()
+	pvs.clear()

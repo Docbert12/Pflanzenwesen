@@ -248,7 +248,29 @@ Zahlen im Spielstand laufen über JSON; Godot liest 17-stellige Zahlen nicht imm
 geladener Spielstand rechnet deshalb gleich bis auf Rundung weiter (geprüft mit relativ 10⁻¹²), wie Wasserkreislauf und
 Gelände. Die Raster stehen bitgenau im Spielstand (Base64).
 
-## 11. Grenzen (Stand AP1–AP6)
+## 10a. Oberfläche (Muss 10, Muss 3 sichtbare Stufen, AP10)
+
+**Ökosystem-Übersicht** (Knopf „Pflanzen (P)“, Taste P; `scripts/ui/ecology_panel.gd`): Profil der Karte und Datum;
+Bestände je Art und Lebensstufe; Biomasse (Pflanzen und Pilze, Ernteteile, Streu, Samen und Sporen); Boden (Stickstoff
+und Streu je m² Land, mittlere Bodenfeuchte, Raster); Flüsse seit Spielbeginn (gebunden, veratmet, zersetzt, Pilzatmung,
+geerntet, Stickstoffbindung); Vermehrung (gekeimt, Ausläufer, gestorben mit Ursache) und die Bilanz – dieselbe Abweichung,
+die die Konsistenzprüfung meldet. Auf einer Karte mit Profil „statisch“ sagt die Übersicht nur das.
+
+**Pflanzeninspektor**: Pflanze in der Welt anklicken (vor Gegenständen und Wesen am Klickstrahl). Zeigt Art, Nummer,
+Lebensstufe, Phase, Alter, die Teile in Trockenmasse (beim Pilz das Myzel), Stickstoff, Höhe, Größe gegenüber
+ausgewachsen, Licht im Bestand, das Ernteteil mit seiner Nahrungsquelle, Schaden, Wirkstoff, den Boden der Rasterzelle
+und ob die Pflanze nah (stündlich) oder fern gerechnet wird. Eine zerfallene Pflanze meldet sich als nicht mehr vorhanden.
+
+**Sichtbare Stufen und Phasen** (`scripts/world/plant_views.gd`): die Standort-Modelle des Kartengenerators werden ihren
+Datensätzen zugeordnet; neue Pflanzen (gekeimt, Ausläufer, Myzel aus Sporen) bekommen im Umkreis von 45 m um den
+Kamerapunkt ein eigenes Modell (höchstens 700; Netze je Modellart und Variante geteilt). Größe nach Biomasse gegenüber
+ausgewachsen (Keimling etwa ein Viertel, Kubikwurzel), Färbung im Laubfall herbstlich, in Winterruhe bräunlich und etwas
+kleiner, abgestorben grau; ein Pilz ohne Fruchtkörper ist klein. Zerfallene Pflanzen verschwinden. Aktualisierung alle
+0,5 s. Auf einer Karte mit Profil „statisch“ bleibt die Darstellung wie in Alpha 1.4.
+
+Bildschirmfoto: `tools/capture_ecology_ui.gd` (Lichtung im Jahreslauf im Herbst) → `docs/bilder/alpha15_oberflaeche.png`.
+
+## 11. Grenzen (Stand AP1–AP10)
 
 - Ein Nährstoff „N“ steht für alle; kein Phosphor, kein Kalium, keine Bodenart.
 - Beschattung nur innerhalb einer Rasterzelle (2 × 2 m), nicht über Nachbarzellen hinweg; Bäume kommen mit AP7.
@@ -257,5 +279,6 @@ Gelände. Die Raster stehen bitgenau im Spielstand (Base64).
 - Kräuter mit Ernteteil werden ersatzweise mit den Modellen „grass“ und „fern“ dargestellt.
 - Bäume, Moose und Wasserpflanzen sind importiert, aber nicht spielbar (Übersicht in Abschnitt 4a).
 - Wirkstoffe nur Heilen und Schaden am Rumpf; keine Dosis-Wirkungs-Kurve, keine Gewöhnung, kein Gegengift.
-- Fernsimulation, Oberfläche: folgende Arbeitspakete.
+- Darstellung: Kräuter mit den Modellen anderer Formen, Färbung als Tönung des ganzen Modells (eigene Modelle je Phase
+  mit Alpha 1.23 „Grafik und Animation“); Pflanzen außerhalb von 45 m um den Kamerapunkt zeigen nur ihre Standorte.
 - Die Frucht eines Strauchs ist eine Nahrungsquelle; einzelne Beeren gibt es nicht.
