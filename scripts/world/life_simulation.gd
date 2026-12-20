@@ -93,7 +93,7 @@ func _register_modules(extra: Array = []) -> bool:
 	for m in [CoreModule.new(), ZonesModule.new(), TimeModule.new(), ClimateModule.new(), ActorsModule.new(), ActionsModule.new(), ToolUseModule.new(), LifeModule.new(),
 			PerceptionModule.new(), TechPerceptionModule.new(), SettlementModule.new(), DecisionModule.new(), SocialModule.new(),
 			GodModule.new(), TechnologyModule.new(), WorkModule.new(), CommunicationModule.new(), FoodModule.new(),
-			ExplorationModule.new(), SkyAwarenessModule.new(), WaterModule.new()] + extra:
+			ExplorationModule.new(), SkyAwarenessModule.new(), WaterModule.new(), EarthworksModule.new()] + extra:
 		modules.register(m)
 	if not modules.errors.is_empty() or not modules.resolve():
 		errors.append_array(modules.errors)
@@ -118,6 +118,16 @@ func add_module(m: SimModule) -> bool:
 ## identisch). map_id "" = Standardvorlage („lichtung“ = Welt von v0.6.x). false + errors, wenn die
 ## Vorlage fehlt oder ungültig ist – dann wird nichts erzeugt.
 ## template: bereits geladene Vorlage (Tests mit Vorlagen im Speicher); sonst wird map_id geladen.
+## Alpha 1.4: Blocktyp einer Zelle im ERZEUGTEN Gelände (vor jeder Änderung); −1 = unbekannt.
+func base_type_at(c: Vector3i) -> int:
+	var d := world.data
+	if d == null or not d.in_bounds(c.x, c.y, c.z):
+		return -1
+	if not base_cells.is_empty():
+		return base_cells[c.x + d.size.x * (c.y + d.size.y * c.z)]
+	return d.profile_type(c.x, c.y, c.z)
+
+
 func build_world(world_seed: int, map_id: String = "", template: MapTemplate = null) -> bool:
 	var t := template if template != null else MapTemplate.load_id(map_id if map_id != "" else MapTemplate.DEFAULT_ID)
 	var mcfg := t.world_cfg(world_cfg) if t.errors.is_empty() else {}

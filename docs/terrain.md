@@ -124,3 +124,55 @@ Häufigkeiten und Massen sind Spielwerte. Feuerstein, Erze und Gold haben noch k
 - Die Kartenvorschau im Hauptmenü zeigt weiter Biome und Gewässer, nicht die Geologie.
 - Regionen aus Alpha 1.2 und 1.3 bekommen keine Geologie (siehe 2.1).
 
+## 3. Abbau (AP3)
+
+### 3.1 Handlung „Graben“
+Die Handlung `dig` baut **eine** Geländezelle ab – mit der bloßen Hand oder mit dem Werkzeug, das das Wesen hält. Ziel ist die Zelle (`params.cell`). Technik: `DigAction`, `EarthworksSystem` (`ctx.earthworks`), Modul `world.terrain`, Werte in `data/config/terrain.json`.
+
+**Was abgebaut werden darf:** Boden und Gestein (jeder Blocktyp mit Kennwerten, Abschnitt 1), wenn die Zelle freiliegt (mindestens eine Nachbarzelle ist Luft) und in Reichweite ist (1,2 m waagrecht; von 1 m unter bis 1,25 m über dem Standort). Abgewiesen wird mit Begründung: Grundgestein („lässt sich nicht aufbrechen“), das Wurzelbeet des Lebensbaums (geschützt), eine Zelle, auf der ein Wesen, eine Pflanze, ein Lager, ein Bauwerk oder ein Ofen steht, und Material, das für das Werkzeug zu hart ist.
+
+**Arbeit je Zelle:** Aufwand = 400 J × Bearbeitungshärte des Materials (Spielwert). Jeder Schlag zählt mit der Schlagenergie des Schwungmodells der Werkzeuge (`ToolUseSystem.swing`) mal Wirkungsgrad:
+- Boden (Sand, Erde, Kies, Ton): Wirkungsgrad = Härte des Werkzeugs / Härte des Materials, höchstens 1; ein schmales Stabende (Grabstock) gräbt um die Hälfte besser.
+- Festes Gestein: dasselbe Verhältnis im Quadrat, höchstens 1.
+- Unter 0,2 ist das Material für dieses Werkzeug zu hart. Ein abgenutzter Arbeitskopf arbeitet schlechter und nutzt sich beim Graben weiter ab.
+
+Gemessen am Standardwesen (11,7 kg; `tools/observe_digging.gd`, 20.12.2026):
+
+| Material | Masse je Zelle | Schüttvolumen | Arbeit | Hand (0,87 J je Schlag) | Holzstab (5,4 J) | Stein (5,4 J) |
+|---|---|---|---|---|---|---|
+| Sand | 194 kg | 0,156 m³ | 120 J | 113 s | 15 s | 23 s |
+| Erde | 175 kg | 0,156 m³ | 200 J | 312 s | 25 s | 37 s |
+| Kies | 210 kg | 0,156 m³ | 240 J | 450 s | 29 s | 44 s |
+| Lehm und Ton | 200 kg | 0,163 m³ | 400 J | 1.247 s | 49 s | 74 s |
+| Kalkstein und Kreide | 320 kg | 0,222 m³ | 1.200 J | zu hart | 489 s | 220 s |
+| Stein, Erzgestein | 337,5 kg | 0,222 / 0,200 m³ | 2.400 J | zu hart | zu hart | 439 s |
+| Schwarzstein | 362,5 kg | 0,222 m³ | 2.800 J | zu hart | zu hart | 697 s |
+| Tiefstein | 336 kg | 0,222 m³ | 3.400 J | zu hart | zu hart | 1.248 s |
+
+### 3.2 Arbeitsfortschritt und mehrere Wesen
+Der Fortschritt steht **je Zelle** in einer dünn besetzten Liste (E4). Mehrere Wesen arbeiten am selben Eintrag; ihre Arbeit zählt zusammen. Ist die Arbeit voll, wird die Zelle **einmal** entfernt und ihr Material **einmal** erzeugt. Wer danach noch zuschlägt, findet die Zelle nicht mehr vor – seine Handlung endet mit „schon abgebaut“, ohne zweite Menge.
+
+Bricht eine Handlung ab, bleibt die geleistete Arbeit an der Zelle stehen: zwei Minuten unverändert, danach verfällt sie je Sekunde um 0,2 % der vollen Arbeit. Eine Handlung umfasst höchstens 40 Schläge; für eine harte Zelle braucht es mehrere Handlungen.
+
+### 3.3 Schüttgut
+Die abgebaute Masse liegt danach als **Haufen** am Boden (Materialstück der Form „heap“): Masse der Zelle = Zellvolumen × Dichte, Volumen des Haufens = Masse / Schüttdichte (Zelle × (1 + Auflockerung)). Die Form ist ein Kegel mit dem Böschungswinkel des Materials (Bruchstein: 37°).
+- Der Abraum einer Grabstelle sammelt sich je Material auf **einem** Haufen (Umkreis 3 m ab Haufenrand).
+- Haufen verschiedener Materialien liegen nebeneinander, nicht ineinander.
+- Wird die Zelle unter einem Haufen oder einem losen Gegenstand abgebaut, sinkt er auf die neue Oberfläche.
+- Abgebautes Material hat Umgebungstemperatur.
+
+### 3.4 Funde
+Trägt die Zelle einen Einschluss (Abschnitt 2.4), liegt beim Abbau ein eigenes **Stück** neben dem Haufen: mit dem Namen des Fundes, der Herkunft `find:<Art>` und einer Masse aus der Spanne der Art. Der Haufen ist um diese Masse leichter – die Summe ist die Masse der Zelle. Ein Fossil ist damit ein Fundobjekt, das Wesen aufheben und tragen können wie jedes Stück.
+- Nur **gewachsenes** Material trägt Funde: die Zelle muss noch der erzeugte Blocktyp sein.
+- Jede Zelle liefert ihren Fund **genau einmal**: die Liste der Zellen, die schon geliefert haben, steht im Spielstand. Wieder aufgefüllt und erneut abgebaut gibt dieselbe Zelle nichts mehr.
+
+### 3.5 Spielstand
+Der Abbau selbst steht wie jede Geländeänderung in den geänderten Chunks der Region, das Schüttgut und die Funde bei den Materialstücken. Neu ist der optionale Abschnitt `world.terrain` mit `dig_work` (Arbeitsfortschritt je Zelle), `dig_finds_taken` und `dig_totals` (Zähler). Ein Spielstand ohne ihn (bis Alpha 1.3) lädt mit leerem Zustand. Das Format bleibt 6.
+
+### 3.6 Grenzen
+- Graben ist bisher eine Handlung auf Anweisung (Test, Entwicklerwerkzeug). Dass Wesen von sich aus graben, kommt mit Arbeitspaket 8.
+- Ein Haufen ist ein Gegenstand, kein Gelände: er hält niemanden auf und rutscht nicht.
+- Unter einem Wesen, einer Pflanze oder einem Bauwerk wird nicht gegraben; die Zelle, auf der das Wesen selbst steht, kann es nicht abbauen.
+- Die Grabbewegung ist die Schlagbewegung zum Boden – eine eigene Schaufelbewegung gibt es nicht.
+- Verschleiß und Zeiten sind Spielwerte, keine Messwerte der Wirklichkeit.
+

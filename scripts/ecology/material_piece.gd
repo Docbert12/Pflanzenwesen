@@ -11,7 +11,10 @@ extends PhysicalObject
 ## Bei der Erzeugung gilt Masse = Dichte · Formvolumen. Verformung erhält das Volumen (nur dims ändern sich).
 ## Ein Stück ist ENTWEDER einzeln ODER Bauteil eines Verbunds (assembly_id ≠ 0) – nie beides.
 
-const SHAPES := ["block", "rod", "lump", "bundle", "cup", "mold", "ingot"]
+const SHAPES := ["block", "rod", "lump", "bundle", "cup", "mold", "ingot", "heap"]
+## Alpha 1.4: "heap" = Haufen Schüttgut (abgebautes Material). Sein Volumen ist das SCHÜTTVOLUMEN:
+## Masse / (Dichte / (1 + Auflockerung des Materials)); Form: Kegel mit dem Böschungswinkel (dims_m = Durchmesser,
+## Höhe, Durchmesser). Ein Haufen wird nicht über make() erzeugt, sondern aus Masse und Energie (EarthworksSystem).
 
 var shape: String = "block"
 var dims_m := Vector3(0.12, 0.12, 0.12)
@@ -75,6 +78,8 @@ static func volume_of(p_shape: String, d: Vector3, cavity: float) -> float:
 			return PI / 6.0 * d.x * d.y * d.z
 		"cup", "mold":
 			return d.x * d.y * d.z - cavity
+		"heap":
+			return PI / 12.0 * d.x * d.z * d.y   # Kegel: Grundfläche π/4·d², Höhe h
 		_:
 			return d.x * d.y * d.z
 
@@ -86,6 +91,9 @@ func shape_volume_m3() -> float:
 ## Setzt die Maße für eine neue Masse bei gleicher Form und gleichen Seitenverhältnissen
 ## (Teilmenge eines Faserbündels, Gussrest). Volumen = Masse / Dichte.
 func rescale_to_mass() -> void:
+	if shape == "heap":
+		resize_heap()
+		return
 	var target := mass_kg / material().density
 	var cur := shape_volume_m3()
 	if cur <= 0.0 or target <= 0.0:
@@ -95,6 +103,23 @@ func rescale_to_mass() -> void:
 	var f := pow(target / cur, 1.0 / 3.0)
 	dims_m *= f
 	size_m = maxf(dims_m.x, maxf(dims_m.y, dims_m.z))
+	visual_version += 1
+
+
+## Schüttvolumen eines Haufens [m³]: dieselbe Masse nimmt aufgelockert mehr Raum ein.
+func heap_volume_m3() -> float:
+	return mass_kg * (1.0 + TerrainMaterials.bulking_of(material())) / material().density
+
+
+## Haufen: Maße aus Schüttvolumen und Böschungswinkel (Kegel). Die Masse bleibt, nur die Form folgt ihr.
+func resize_heap(rubble_repose_deg: float = 37.0) -> void:
+	var v := heap_volume_m3()
+	if v <= 0.0:
+		return
+	var tanphi := tan(deg_to_rad(TerrainMaterials.repose_of(material(), rubble_repose_deg)))
+	var r := pow(3.0 * v / (PI * tanphi), 1.0 / 3.0)
+	dims_m = Vector3(2.0 * r, r * tanphi, 2.0 * r)
+	size_m = 2.0 * r
 	visual_version += 1
 
 
@@ -142,7 +167,7 @@ func add_history(t: float, what: String) -> void:
 
 
 func shape_label() -> String:
-	return {"block": "Block", "rod": "Stab", "lump": "Klumpen", "bundle": "Bündel", "cup": "Tiegel", "mold": "Gussform", "ingot": "Gussstück"}.get(shape, shape)
+	return {"block": "Block", "rod": "Stab", "lump": "Klumpen", "bundle": "Bündel", "cup": "Tiegel", "mold": "Gussform", "ingot": "Gussstück", "heap": "Haufen"}.get(shape, shape)
 
 
 func to_dict() -> Dictionary:

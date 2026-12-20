@@ -9,7 +9,7 @@ extends RefCounted
 ##   tragen), grasp (Werkzeug/Stück greifen), put_down(_two) (ablegen), place(_two) (einsetzen in Lager,
 ##   Bauwerk, Gefäß), strike (Ausholen → Kontakt → Rückkehr), assemble / assemble_one (verbinden, auch
 ##   einarmig), operate_heater (Testofen beschicken), pour (gießen).
-##   dig / compact sind als Namen vorbereitet, werden aber abgewiesen (keine Grab-/Verdichtungshandlung).
+##   dig (Alpha 1.4): Graben – dieselbe Bewegung wie strike, zum Boden gerichtet. compact ist vorbereitet.
 ## Die Gelenkwinkel der Arbeitsposen folgen WorkPose – derselben Geometrie, mit der die Handlungen den
 ## Standpunkt wählen. Bewegt werden ausschließlich Gelenke, die in der Darstellung existieren. Fehlt ein
 ## benötigter Teil, wird die Animation verständlich abgelehnt oder auf ein ausdrücklich unterstütztes
@@ -21,10 +21,11 @@ const ANIMS := ["idle", "walk", "grasp", "eat", "raise_arms",
 	"assemble", "assemble_one", "operate_heater", "pour", "dig", "compact"]
 ## Arbeitsposen (Prompt 6B); "grasp" ist zusätzlich arbeitsgesteuert, sobald Antriebsdaten vorliegen.
 const WORK_ANIMS := ["walk_short", "carry", "carry_two", "put_down", "put_down_two", "place", "place_two", "strike",
-	"assemble", "assemble_one", "operate_heater", "pour"]
+	"assemble", "assemble_one", "operate_heater", "pour", "dig"]
 const TWO_HAND_ANIMS := ["carry_two", "put_down_two", "place_two", "assemble"]
+## Vorbereitete, noch nicht freigegebene Posen. Graben ist seit Alpha 1.4 (AP3) eine Handlung (dig) und benutzt
+## die Schlagbewegung zum Boden.
 const PREPARED_ONLY := {
-	"dig": "Graben ist als Pose vorbereitet, aber nicht freigegeben: es gibt noch keine Grabhandlung (Weltarchitektur-Zusatz).",
 	"compact": "Verdichten ist als Pose vorbereitet, aber nicht freigegeben: es gibt noch keine Verdichtungshandlung (Weltarchitektur-Zusatz).",
 }
 const RAISE_PERIOD := 3.0
@@ -126,7 +127,7 @@ func request(anim: String, wanted_side: String = "r") -> Dictionary:
 
 static func _label(anim: String) -> String:
 	return {"carry": "Tragen", "carry_two": "Aufnehmen/Tragen", "put_down": "Ablegen", "put_down_two": "Ablegen",
-		"place": "Einsetzen", "place_two": "Einsetzen", "strike": "Schlagen", "assemble": "Verbinden",
+		"place": "Einsetzen", "place_two": "Einsetzen", "strike": "Schlagen", "dig": "Graben", "compact": "Verdichten", "assemble": "Verbinden",
 		"assemble_one": "Verbinden", "operate_heater": "Ofen beschicken", "pour": "Gießen", "grasp": "Greifen"}.get(anim, anim)
 
 
@@ -249,7 +250,7 @@ func _update_work(tt: float) -> void:
 						(view.pivots["hand_%s" % side] as Node3D).scale = Vector3(1.0 - 0.18 * _smooth(u), 1.0, 1.0 + 0.1 * _smooth(u))
 				_:
 					P = _lerp_params(C, hold, _smooth(u))
-		"strike":
+		"strike", "dig", "compact":
 			var cps := _contact(b, h, tl, "strike", phase)
 			var Cs := _params_from(cps, false)
 			var W := _params_from(WorkPose.windup(cps), false)
@@ -470,7 +471,7 @@ func _demo() -> Dictionary:
 	var tl := Vector3(0.0 if state in TWO_HAND_ANIMS else float(b["sx"]), 0.06, 0.3)
 	var d := {"pose": state, "phase": "work", "u": f, "contacts": 1}
 	match state:
-		"strike":
+		"strike", "dig", "compact":
 			d["phase"] = "work"
 		"put_down", "put_down_two", "place", "place_two", "grasp", "carry_two", "assemble", "assemble_one":
 			if f < 0.3:
@@ -482,7 +483,7 @@ func _demo() -> Dictionary:
 			else:
 				d["phase"] = "recover"
 				d["u"] = (f - 0.7) / 0.3
-	var hold := "two" if state in ["carry_two", "put_down_two", "place_two"] else ("one" if state in ["carry", "strike", "put_down", "place", "operate_heater", "pour"] else "")
+	var hold := "two" if state in ["carry_two", "put_down_two", "place_two"] else ("one" if state in ["carry", "strike", "dig", "compact", "put_down", "place", "operate_heater", "pour"] else "")
 	return {"d": d, "info": {"target_local": tl, "tool_h": 0.0, "hold_mode": hold, "moving": false}}
 
 

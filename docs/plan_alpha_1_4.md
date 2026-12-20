@@ -55,13 +55,13 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | M2a | Geologie im Generator: Schichtenfolge nach Biom und Höhe | **erledigt** | `GeologyModel` (Geologiewort je Spalte, `cell_type`), `data/config/geology.json`; `TestTerrain._t03_geology_rules`, `_t04_geology_world` (Prüfungen „M2a“: Schichtaufbau, ein Ergebnis auf drei Wegen, Schichtenfolge je Spalte, Vorlagenprüfung) | AP2; Grenze Stein/Kalk steht senkrecht |
 | M2b | Feuersteinknollen in Kreide, Tonlinsen an Seeufern, Sand an Ufern, Ocker | **erledigt** | Prüfungen „M2b“: Sand nur an Ufern, Gewässergrund und im Bachbett; Tonlinsen am Ufer 25,6 % der Spalten, sonst 4,9 %; Feuerstein nur im Kalkstein, Ocker nur im Ton | AP2; Ocker als Einschluss im Ton |
 | M2c | Kupfererz (Malachit) und gediegenes Kupfer in Felsgebieten, Zinnerz selten (Flusssand), gediegenes Gold selten (Flusssand) | **erledigt** | Prüfungen „M2c“ (Erzband nur im Stein und im höheren Gelände, unter 8 % der Spalten) und „M2b–M2d“ (Häufigkeit: Zinnerz 1,2 %, Gold 0,3 % der Zellen von Sand und Kies im Bachbett) | AP2 |
-| M2d | Fossilien in Kalk als Fundobjekte; Erdbeben nicht | teilweise | Fundart „Fossil“ im Kalkstein (Prüfungen „M2b–M2d“, „M2d Fundarten“); als Gegenstand entsteht der Fund erst beim Abbau | AP2 erledigt, Fundobjekt in AP3 |
+| M2d | Fossilien in Kalk als Fundobjekte; Erdbeben nicht | **erledigt** | Fundart „Fossil“ im Kalkstein (`_t03`); beim Abbau entsteht das Stück: Prüfung „A13 Fossilien sind Fundobjekte“ (`_t06_dig_finds`) | AP2, AP3; Erdbeben gibt es nicht |
 | M2e | **D15:** Schwarzstein, Tiefstein und Grundgestein unter dem Gestein; Karten 16 m tiefer | **erledigt** | `data/materials/blackstone.json`, `deepstone.json`, Blocktypen 14 und 15, `geology.json` → `deep`; Prüfungen „D15“ (Schichtaufbau, Abschnitte, jede Spalte: Tiefstein 16–19 Zellen, Schwarzstein 13–19 Zellen, nie in anderer Reihenfolge) und „E9/D15“ (jede Spalte genau 32 Zellen höher, Wasser gleich) | AP2; Funde in den tiefen Schichten gibt es noch nicht |
-| M3a | Handlungen `dig` und `compact` aktivieren (aus 6B vorbereitet) | offen | – | AP3, AP4 |
+| M3a | Handlungen `dig` und `compact` aktivieren (aus 6B vorbereitet) | teilweise | `dig` aktiv: `DigAction`, `ACT_dig` in `inventions_activated.json`, Pose „dig“ freigegeben; Prüfungen „M3a“ (`_t05_dig`) | `compact` folgt in AP4 |
 | M3b | Schüttgut aufnehmen und tragen (Hände), aufschütten, platzieren | offen | – | AP4 |
-| M3c | Arbeitsfortschritt je Block: zwei Wesen erzeugen nie doppelte Mengen | offen | – | AP3 |
-| M3d | Werkzeugeinfluss (Grabstock, Hammer) | offen | – | AP3 |
-| M4a | Abbau → Schüttgut mit gleicher Masse | offen | – | AP3 |
+| M3c | Arbeitsfortschritt je Block: zwei Wesen erzeugen nie doppelte Mengen | **erledigt** | Prüfungen „M3c Arbeit je Zelle“, „A2/M3c Zwei Wesen an derselben Zelle“, „E4 Abgebrochene Arbeit“ | AP3 |
+| M3d | Werkzeugeinfluss (Grabstock, Hammer) | **erledigt** | Prüfungen „M3d Werkzeugeinfluss Grabstock“ (Hand 384 Schläge in 312 s, Stab 25 Schläge in 25 s), „M3d Werkzeugeinfluss Hammer“, „M3d Verschleiß“; Tabelle `docs/terrain.md` 3.1 | AP3; „Hammer“ = Stein in der Hand oder Verbund mit Steinkopf |
+| M4a | Abbau → Schüttgut mit gleicher Masse | **erledigt** | Prüfungen „M4a Abbau → Schüttgut mit gleicher Masse“, „M4a Zweite Zelle“, „M4a/A12 Massenbilanz des Abbaus“ (13 Zellen aus sechs Materialien, 3.609,4 kg = Haufen + Funde) | AP3 |
 | M4b | Verdichten ändert das Volumen, nicht die Masse | offen | – | AP4 |
 | M4c | Platzieren verbraucht reale Mengen | offen | – | AP4 |
 | M5a | Böschungswinkel je Material, Überhänge | offen | – | AP5 |
@@ -76,8 +76,8 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 ### 3.2 Abnahme (Roadmap Alpha 1.4; Weltarchitektur §17 Punkte 3–12)
 | Nr | Aufgabe | Status | Nachweis | Bemerkung |
 |---|---|---|---|---|
-| A1 | §17.3 Abbau verändert sichtbare Geometrie und Kollision | offen | – | AP3 |
-| A2 | §17.4 Zwei Wesen erzeugen aus einem Block nicht doppelte Materialmengen | offen | – | AP3 |
+| A1 | §17.3 Abbau verändert sichtbare Geometrie und Kollision | **erledigt** | Prüfung „A1 Abbau verändert Geometrie und Kollision“ | AP3; Wegsuche nach Abbau: AP7 |
+| A2 | §17.4 Zwei Wesen erzeugen aus einem Block nicht doppelte Materialmengen | **erledigt** | Prüfung „A2/M3c Zwei Wesen an derselben Zelle“: 337,5 kg Stein genau einmal | AP3 |
 | A3 | §17.5 Transport benötigt Zeit und Tragfähigkeit | offen | – | AP4 |
 | A4 | §17.6 Platzieren verbraucht reale Mengen | offen | – | AP4 |
 | A5 | §17.7 Abbau, Transport und Wiederaufbau erhalten Masse | offen | – | AP4 |
@@ -87,9 +87,9 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | A9 | §17.11 Kleine Tunnel bleiben für große Körper unpassierbar | offen | – | AP7 |
 | A10 | §17.12 Wasser verhält sich innerhalb seines dokumentierten Modells konsistent | offen | – | AP6 |
 | A11 | Geologie reproduzierbar (gleicher Startwert → gleiche Schichten und Funde) | **erledigt** | Prüfungen „A11“: gleiche Geologiewörter und Zellen, anderer Startwert andere Geologie; Streuwert mit Festwerten, gleich auf Godot 4.7.2 und 4.5 | AP2 |
-| A12 | Erz, Ton, Sand und Feuerstein abbaubar und als Material vorhanden | offen | – | AP3 |
-| A13 | Fossilien sind Fundobjekte | offen | – | AP3 |
-| A14 | Abbau im Spielstand erhalten | offen | – | AP3, AP4 |
+| A12 | Erz, Ton, Sand und Feuerstein abbaubar und als Material vorhanden | **erledigt** | Prüfungen „A12 …“ in `_t06_dig_finds`: Haufen aus Sand, Ton, Kalkstein, Erzgestein; Stücke Feuerstein, Malachit, gediegenes Kupfer, Ocker | AP3 |
+| A13 | Fossilien sind Fundobjekte | **erledigt** | Prüfung „A13 Fossilien sind Fundobjekte“ | AP3 |
+| A14 | Abbau im Spielstand erhalten | teilweise | Abbau: Prüfungen „A14 …“ in `_t07_dig_save` (Zelle, Haufen, Arbeitsfortschritt, Zähler, weitergraben nach dem Laden) und `_t06` (gelieferte Funde) | Bau folgt in AP4 |
 | A15 | 50 Wesen mit Grabtätigkeit ohne Leistungseinbruch | offen | – | AP11 |
 | A16 | „Lichtung“ verhaltensgleich zu Alpha 1.3 (E1) | offen | – | nach jedem AP |
 
@@ -117,7 +117,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | offen | – | AP12 |
 | Q4 | Versionsvergleich gegen `version/alpha-1.3`, jede Entfernung begründet | offen | – | AP12 |
 | Q5 | Definitionsfingerabdruck `alpha-1.4` | offen | – | AP12 |
-| Q6 | Neues Fachdokument `docs/terrain.md` (Materialien, Geologie, Abbau, Stabilität, Wasser, Grenzen) | teilweise | Abschnitte 1 (Bodenmaterialien) und 2 (Geologie) | ab AP1 laufend |
+| Q6 | Neues Fachdokument `docs/terrain.md` (Materialien, Geologie, Abbau, Stabilität, Wasser, Grenzen) | teilweise | Abschnitte 1 (Bodenmaterialien), 2 (Geologie), 3 (Abbau) | ab AP1 laufend |
 | Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap, `docs/test_results.md`, `docs/architecture.md`, `docs/save_format.md`, `docs/implementation_status.md` | offen | – | laufend, AP12 |
 | Q8 | Leitlinie nachziehen (+42 laut Alpha-Plan) | offen | – | AP12 |
 | Q9 | ZIP, Windows-Build, Bilder; am Ende jedes Abschnitts ein Bild für den Nutzer (D11) | offen | – | laufend |
@@ -130,7 +130,7 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_terrain.gd`, Ein
 | AP0 | **Ausgangsbasis:** Bestandsprüfung (Abschnitt 1), Prüflinge Format 6 aus Alpha 1.3 mit Ladeprüfung (Q1), dieser Plan | – | **erledigt** (19.12.2026) | Chat; Ausgangstests = Lieferläufe 1.3 (934/934 auf beiden Versionen), Prüflinge 16/16 |
 | AP1 | **Blockmaterialien** (M1): Materialdateien mit Quellen, neue Blocktypen (E2), Masse je Zelle aus dem Material | AP0 | **erledigt** (19.12.2026) | Chat; Gelände-Tests 25/25, Modultests 71/71, Prüfsummen gleich; Volllauf siehe Protokoll |
 | AP2 | **Geologie im Generator** (M2, A11, Ü3): Geologieprofile je Vorlage, Schichten, Tonlinsen, Sand an Ufern, Einschlüsse (E3); „Lichtung“ unverändert | AP1 | **erledigt** (19.12.2026) | Chat; Gelände-Tests siehe Protokoll, Prüfsummen gleich; Bild `docs/bilder/alpha14_geologie.png` |
-| AP3 | **Abbau** (M3a, M3c, M3d, M4a, A1, A2, A12–A14): Handlung `dig`, Arbeitsfortschritt je Block (E4), Werkzeugeinfluss, Schüttgut mit gleicher Masse, Funde | AP2 | offen | – |
+| AP3 | **Abbau** (M3a, M3c, M3d, M4a, A1, A2, A12–A14): Handlung `dig`, Arbeitsfortschritt je Block (E4), Werkzeugeinfluss, Schüttgut mit gleicher Masse, Funde | AP2 | **erledigt** (20.12.2026) | Chat; Gelände-Tests und Volllauf siehe Protokoll; Bild `docs/bilder/alpha14_abbau.png` |
 | AP4 | **Tragen, Aufschütten, Platzieren, Verdichten** (M3b, M4b, M4c, A3–A6): Haufen (E5), Teilmengen nach Tragfähigkeit, Zelle füllen, `compact` | AP3 | offen | – |
 | AP5 | **Stabilität und Einsturz** (M5, A7): Böschungswinkel, Spannweite von Erddecken, Holzstützen (E6) | AP4 | offen | – |
 | AP6 | **Gruben, Tunnel und Wasser** (M6, A10, Ü2): Gruben laufen voll, Grenzen gekennzeichnet, Gezeitengebiet und Wasserkreislauf folgen dem Gelände (E7) | AP3 | offen | – |
@@ -150,7 +150,7 @@ Sollwerte wie in `docs/plan_alpha_1_3.md` Abschnitt 5 (unverändert seit Alpha 1
 | `tools/state_hash.gd -- 120 werkstatt` | `dfcaaad48d16ffd95d1ff9b5` |
 | `tools/state_hash.gd -- 120 kette` | `590346b6a35bfeae34110cce` |
 
-Bestätigt auf dem Lieferstand von Alpha 1.3 (19.12.2026), nach AP0, AP1 und AP2.
+Bestätigt auf dem Lieferstand von Alpha 1.3 (19.12.2026), nach AP0, AP1, AP2 und AP3.
 
 ## 6. Offene Punkte
 Wird mit den Arbeitspaketen gefüllt.

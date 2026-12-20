@@ -50,6 +50,26 @@ static func check_ground(mat: MaterialDefinition) -> Array:
 	return errs
 
 
+## Auflockerung eines Materials beim Abbau (0 ohne Abschnitt `ground`): Schüttvolumen = Volumen × (1 + Wert).
+static func bulking_of(mat: MaterialDefinition) -> float:
+	if mat == null:
+		return 0.0
+	var g = mat.raw.get("ground", null)
+	if typeof(g) != TYPE_DICTIONARY or typeof(g.get("bulking_factor", null)) != TYPE_DICTIONARY or g["bulking_factor"].get("value", null) == null:
+		return 0.0
+	return float(g["bulking_factor"]["value"])
+
+
+## Böschungswinkel eines Materials [°]; ohne Angabe (festes Gestein → Bruchstein) der Ersatzwert.
+static func repose_of(mat: MaterialDefinition, fallback_deg: float) -> float:
+	if mat == null:
+		return fallback_deg
+	var g = mat.raw.get("ground", null)
+	if typeof(g) != TYPE_DICTIONARY or typeof(g.get("repose_angle_deg", null)) != TYPE_DICTIONARY or g["repose_angle_deg"].get("value", null) == null:
+		return fallback_deg
+	return float(g["repose_angle_deg"]["value"])
+
+
 ## Liest die Kennwerte aller festen Blocktypen, deren Material einen Abschnitt `ground` hat.
 func setup(palette: VoxelPalette, materials: MaterialRegistry) -> bool:
 	errors.clear()

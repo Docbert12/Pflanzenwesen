@@ -96,7 +96,8 @@ static func _n(v):
 func _t01_order() -> void:
 	var life := _env()
 	var want := ["core", "sim.zones", "time.sky", "world.climate", "actors", "actions", "technology.tools", "life", "mind.perception", "technology.perception", "settlement",
-		"mind.decision", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "mind.sky", "world.water"]
+		"mind.decision", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "mind.sky", "world.water", "world.terrain"]
+	# Alpha 1.4 (AP3): "world.terrain" (Erdarbeiten: Arbeitsfortschritt je Zelle, Funde) nach dem Wasser
 	# Alpha 1.2 (AP7): "world.water" (Wasser im Simulationspfad) läuft zuletzt – wie bis 1.1 nach der Lebenssimulation
 	# Alpha 1.2 (AP8): "mind.exploration" (Erkundungswissen) nach ecology.food, vor dem Wasser
 	# Alpha 1.2 (AP9): "sim.zones" (Simulationszonen) direkt nach core – Zonen stehen fest, bevor Akteure takten
@@ -341,13 +342,14 @@ func _t07_sections_roundtrip() -> void:
 		if int(body["modules"][mid].get("v", 0)) != 1:
 			versions_ok = false
 	_check("Format 6: Kopf + Abschnitt je Modul (jeder mit Version) + Region; Formatversion 6 in Kopfzeile und Datei", sv["ok"] and int(header["format_version"]) == 6 and int(body["format_version"]) == 6
-		and body.has("meta") and versions_ok and body["modules"].keys().size() == 15 and body["regions"].has("main") and str(body["meta"]["game_version"]).begins_with("alpha-1."),
+		and body.has("meta") and versions_ok and body["modules"].keys().size() == 16 and body["regions"].has("main") and str(body["meta"]["game_version"]).begins_with("alpha-1."),
 		"Abschnitte %s" % str(body["modules"].keys()))
 	# Alpha 1.2 (AP8): + "mind.exploration" (Erkundungswissen, optionaler Abschnitt); AP9: + "sim.zones" (Zonen, optionaler Abschnitt)
 	# Alpha 1.3 (AP1): + "time.sky" – das Modul Zeit hat jetzt Zustand: Klimaprofil und Kalender der Welt (optionaler Abschnitt).
 	# Alpha 1.3 (AP4): + "world.climate" – Werte des Temperaturmodells dieser Welt (optionaler Abschnitt).
 	# Alpha 1.3 (AP8): + "mind.sky" – Himmelswahrnehmung je Wesen (optionaler Abschnitt).
-	var want := ["core", "actors", "actions", "settlement", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "sim.zones", "time.sky", "world.climate", "mind.sky"]
+	# Alpha 1.4 (AP3): + "world.terrain" – Erdarbeiten: Arbeitsfortschritt je Zelle, gelieferte Funde, Zähler (optionaler Abschnitt).
+	var want := ["core", "actors", "actions", "settlement", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "sim.zones", "time.sky", "world.climate", "mind.sky", "world.terrain"]
 	want.sort()
 	var got: Array = body["modules"].keys()
 	got.sort()
@@ -658,7 +660,7 @@ func _t13_timing() -> void:
 	var tick_avg := float(life.perf["sum_us"]) / float(life.perf["ticks"]) / 1000.0
 	var mod_avg := float(rep["total_ms"]) / 300.0
 	# 19 Module: 16 aus Alpha 1.1 + world.water (Alpha 1.2, AP7) + mind.exploration (AP8) + sim.zones (AP9)
-	_check("Zeitmessung je Modul: jedes Modul 300 Takte gemessen, Anteile ergeben 100 %, Summe ≤ gemessene Taktzeit", mods.size() == 21 and all_called and absf(share - 1.0) < 1e-6 and mod_avg <= tick_avg + 0.05 and mod_avg > 0.0,
+	_check("Zeitmessung je Modul: jedes Modul 300 Takte gemessen, Anteile ergeben 100 %, Summe ≤ gemessene Taktzeit", mods.size() == 22 and all_called and absf(share - 1.0) < 1e-6 and mod_avg <= tick_avg + 0.05 and mod_avg > 0.0,
 		"Module %.3f ms, Takt %.3f ms" % [mod_avg, tick_avg])
 	var top: Array = mods.keys()
 	top.sort_custom(func(a, b): return float(mods[a]["avg_ms"]) > float(mods[b]["avg_ms"]))

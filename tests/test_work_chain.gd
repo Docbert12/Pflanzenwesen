@@ -222,8 +222,9 @@ func _t02_body_limits() -> void:
 		not s2["ok"] and not s3["ok"] and s4["ok"] and s4["side"] == "l" and str(s2["message"]).contains("zwei"), "%s | %s | %s" % [s2["message"], s3["message"], s4["message"]])
 	var d1 := view.animator.request("dig", "l")
 	var d2 := view.animator.request("compact", "l")
-	_check("Graben/Verdichten vorbereitet, aber nachvollziehbar abgewiesen (keine Abbau-Mengenbilanz)",
-		not d1["ok"] and not d2["ok"] and str(d1["message"]).contains("vorbereitet"), "%s | %s" % [d1["message"], d2["message"]])
+	# Alpha 1.4 (AP3): Graben ist jetzt eine Handlung mit Mengenbilanz – die Pose ist freigegeben. Verdichten bleibt vorbereitet.
+	_check("Graben freigegeben (Alpha 1.4, Abbau mit Mengenbilanz); Verdichten vorbereitet, aber nachvollziehbar abgewiesen",
+		d1["ok"] and not d2["ok"] and str(d2["message"]).contains("vorbereitet"), "%s | %s" % [d1["message"], d2["message"]])
 	# Handlungsseite: Verbinden mit einer Hand = einarmige Variante; Tragen eines breiten Stücks braucht zwei Hände
 	var wide := ConstructionSystem.new_piece(ctx, "stone", "lump", Vector3(0.11, 0.11, 0.11), ctx.sim.thermal.ambient_temperature_k, cr.position + Vector3(0.3, 0.01, 0.3), "test_equipment", "breiter Stein", true)
 	var cc := ToolUseSystem.check_carry(ctx, cr, int(wide["id"]))

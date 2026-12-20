@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "_note": "Erdarbeiten (Alpha 1.4, docs/terrain.md): Abbau, Schüttgut, Platzieren, Verdichten, Stabilität. Alle Werte sind Spielparameter. Kennwerte der Materialien stehen in data/materials/ (Abschnitt ground).",
+  "dig": {
+    "_note": "Arbeit je Zelle = work_j_per_hardness × Bearbeitungshärte des Materials × (Zellvolumen / 0,125 m³). Jeder Schlag zählt mit Schlagenergie (Schwungmodell der Werkzeuge) × Wirkungsgrad. Wirkungsgrad: Boden (Material mit Böschungswinkel) = Härte des Werkzeugs / Härte des Materials, festes Gestein = dasselbe im Quadrat, jeweils höchstens 1; ein schmales Stabende (Grabstock) gräbt in Boden um stick_bonus besser. Unter min_efficiency ist das Material für dieses Werkzeug zu hart.",
+    "work_j_per_hardness": 400.0,
+    "min_efficiency": 0.2,
+    "stick_bonus": 1.5,
+    "reach_m": 1.2,
+    "reach_below_m": 1.0,
+    "reach_above_m": 1.25,
+    "max_strikes_per_action": 40,
+    "tool_wear_per_j": 0.00005,
+    "progress_keep_s": 120.0,
+    "progress_decay_per_s": 0.002,
+    "protected_types": ["root_bed"]
+  },
+  "heap": {
+    "_note": "Schüttgut liegt als Haufen am Boden: Masse wie abgebaut, Volumen = Masse / Schüttdichte (Dichte / (1 + Auflockerung)). Abgeladenes Schüttgut kommt auf einen Haufen desselben Materials, dessen Rand höchstens merge_radius_m entfernt ist; der Abraum einer Grabstelle sammelt sich im weiteren Umkreis site_radius_m. Haufen verschiedener Materialien liegen nebeneinander. Form: Kegel mit dem Böschungswinkel des Materials (Gestein: rubble_repose_deg).",
+    "merge_radius_m": 1.0,
+    "site_radius_m": 3.0,
+    "rubble_repose_deg": 37.0,
+    "min_kg": 0.001
+  }
+}

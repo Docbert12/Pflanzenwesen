@@ -29,7 +29,8 @@ func _init(p_ctx: LifeContext) -> void:
 		"place_in_heater": PlaceInHeaterAction.new(), "pour_into_mold": PourIntoMoldAction.new(),
 		"demonstrate_procedure": DemonstrateProcedureAction.new(), "practice_procedure": PracticeProcedureAction.new(),
 		"deposit_in_storage": DepositInStorageAction.new(), "place_building_part": PlaceBuildingPartAction.new(),
-		"put_into_container": PutIntoContainerAction.new()}
+		"put_into_container": PutIntoContainerAction.new(),
+		"dig": DigAction.new()}
 
 
 ## Fordert eine Handlung an. Rückgabe {"result": ActionResult, "action": GameAction}.

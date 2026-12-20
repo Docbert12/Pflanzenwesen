@@ -5,6 +5,7 @@ extends RefCounted
 ## AP0: ECHTE Spielstände aus Alpha 1.3 (Format 6, vor jeder Codeänderung von 1.4 erzeugt) bleiben ladbar.
 ## AP1: Blockmaterialien – Materialdateien mit Quellen, angehängte Blocktypen, Masse je Zelle aus dem Material.
 ## AP2: Geologie im Generator – Geologiewort je Spalte, Schichten, Sand, Ton, Erz, Funde; alte Regionen ohne Geologie.
+## AP3: Abbau – Handlung „dig“, Arbeitsfortschritt je Zelle, Werkzeugeinfluss, Schüttgut mit gleicher Masse, Funde, Spielstand.
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, Klimaprofil, mit Meer]
@@ -33,7 +34,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha13, _t02_block_materials, _t03_geology_rules, _t04_geology_world]:
+	for f in [_t01_fixtures_alpha13, _t02_block_materials, _t03_geology_rules, _t04_geology_world, _t05_dig, _t06_dig_finds, _t07_dig_save]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Gelände-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -606,4 +607,430 @@ func _t04_geology_world() -> void:
 	_check("Ü3/E10 Strand der Insel: der Meeresgrund und der Streifen bis 1,5 m über dem mittleren Wasserspiegel sind durchgehend Sand; weiter oben liegt kein Sand",
 		sea > 0 and sea_sand == sea and beach > 0 and beach_sand == beach and high > 0 and high_sand == 0 and int(ipl["geo"]["beach_cells"]) == 3,
 		"Meeresgrund %d/%d, Strand %d/%d, Hochland %d/%d Spalten mit Sand" % [sea_sand, sea, beach_sand, beach, high_sand, high])
+
+
+# ── AP3 / M3, M4a, A1, A2, A12–A14: Abbau ───────
+
+## Oberste feste Zelle der Spalte neben dem Wesen (dx, dz in Zellen).
+func _top_cell(life: LifeSimulation, cr: Creature, dx: int, dz: int) -> Vector3i:
+	var c := life.ctx.terrain.world_to_cell(cr.position)
+	var h := life.ctx.terrain.surface_height(c.x + dx, c.z + dz)
+	return Vector3i(c.x + dx, h - 1, c.z + dz)
+
+
+## Lässt ein Wesen an einer Zelle graben, bis sie weg ist (mehrere Handlungen). Rückgabe: {"strikes", "secs", "last"}
+func _dig_until_gone(life: LifeSimulation, cr: Creature, cell: Vector3i, max_actions: int = 40) -> Dictionary:
+	var ctx := life.ctx
+	var strikes := 0
+	var t0 := ctx.now()
+	var last := ""
+	for i in max_actions:
+		if ctx.terrain.type_at(cell) == 0:
+			break
+		var r: Dictionary = ctx.executor.request(cr.id, "dig", 0, ctx.terrain.cell_center(cell), {"cell": [cell.x, cell.y, cell.z]})
+		if not r["result"].ok:
+			last = "%s: %s" % [r["result"].code, r["result"].message]
+			break
+		var a: GameAction = r["action"]
+		sc.run_until_idle(life, cr.id, 120.0)
+		strikes += int(a.consumed.get("strikes", 0))
+		last = a.result_code if "result_code" in a else ""
+	return {"strikes": strikes, "secs": ctx.now() - t0, "last": last}
+
+
+## Trockene, ebene Stelle für Grabversuche: alle Spalten im Umkreis von 2 Zellen ohne Wasser, gleich hoch und
+## mindestens min_above_m über dem Wasserspiegel (eine Grube dort läuft nicht voll). Suche in Ringen um `near`.
+func _dry_spot(life: LifeSimulation, near: Vector3, min_above_m: float = 0.5) -> Vector3:
+	var ta := life.ctx.terrain
+	var c0 := ta.world_to_cell(near)
+	var level := float(ta.water_level_cells()) * ta.cell_size()
+	for ring in range(0, 40):
+		for dz in range(-ring, ring + 1):
+			for dx in range(-ring, ring + 1):
+				if maxi(absi(dx), absi(dz)) != ring:
+					continue
+				var x := c0.x + dx
+				var z := c0.z + dz
+				if not ta.column_in_bounds(x - 3, z - 3) or not ta.column_in_bounds(x + 3, z + 3):
+					continue
+				var h := ta.surface_height(x, z)
+				var ok := float(h) * ta.cell_size() >= level + min_above_m
+				for ez in range(-2, 3):
+					for ex in range(-2, 3):
+						ok = ok and ta.surface_height(x + ex, z + ez) == h and ta.water_depth_m(x + ex, z + ez) <= 0.0 and ta.type_name(ta.type_at(Vector3i(x + ex, h - 1, z + ez))) != "" \
+							and life.world.palette.is_editable(ta.type_at(Vector3i(x + ex, h - 1, z + ez))) and str(life.world.palette.types[ta.type_at(Vector3i(x + ex, h - 1, z + ez))].get("key", "")) in ["soil", "grass"]
+				if ok:
+					var free := true
+					for id in life.ctx.foods:
+						var fc := ta.world_to_cell((life.ctx.foods[id] as FoodSource).position)
+						if absi(fc.x - x) <= 2 and absi(fc.z - z) <= 2:
+							free = false
+					if free:
+						return Vector3((x + 0.5) * ta.cell_size(), float(h) * ta.cell_size(), (z + 0.5) * ta.cell_size())
+	notes.append("Keine trockene, ebene Stelle gefunden – Grabversuche an der Ausgangsstelle.")
+	return near
+
+
+func _heaps(life: LifeSimulation, material_id: String = "") -> Array:
+	var out: Array = []
+	for id in life.ctx.material_pieces:
+		var p: MaterialPiece = life.ctx.material_pieces[id]
+		if p.shape == "heap" and (material_id == "" or p.material_id == material_id):
+			out.append(p)
+	return out
+
+
+func _t05_dig() -> void:
+	var life := sc.env(4711, 3)
+	var ctx := life.ctx
+	var ew: EarthworksSystem = ctx.earthworks
+	var pal := life.world.palette
+	var ids: Array = ctx.creatures.keys()
+	ids.sort()
+	var a: Creature = ctx.creatures[ids[0]]
+	var b: Creature = ctx.creatures[ids[1]]
+	var far: Creature = ctx.creatures[ids[2]]
+	var T := ctx.sim.thermal.ambient_temperature_k
+	var cs := ctx.terrain.cell_size()
+	var spot := _dry_spot(life, sc.center(life) + Vector3(6.0, 0, 4.0))
+	a.position = spot
+	ctx.rebuild_spatial_hash()
+	sc.place(life, far, spot + Vector3(-4.0, 0, -3.0), 3.0)
+	_check("M3a Handlung „dig“ ist angemeldet (Handlungstabelle, Ausführung, Modul „world.terrain“) und die Bewegung „Graben“ ist freigegeben", ActionDefinition.has_type("dig") and ctx.executor.impls.has("dig")
+		and life.modules.get_module("world.terrain") != null and ew != null and ew.errors.is_empty() and not CreatureAnimator.PREPARED_ONLY.has("dig") and "dig" in CreatureAnimator.WORK_ANIMS, str(ew.errors if ew != null else []))
+	# Regeln: was nicht abgebaut werden darf
+	var c0 := _top_cell(life, a, 1, 0)
+	var codes: Array = []
+	for cell in [Vector3i(c0.x, 0, c0.z), Vector3i(c0.x, c0.y + 3, c0.z), Vector3i(c0.x, c0.y - 2, c0.z), _top_cell(life, far, 0, 1), _top_cell(life, a, 0, 0)]:
+		var r: Dictionary = ctx.executor.request(a.id, "dig", 0, ctx.terrain.cell_center(cell), {"cell": [cell.x, cell.y, cell.z]})
+		codes.append(str(r["result"].code))
+	var rb := life.tree_node.position
+	var rbc := ctx.terrain.world_to_cell(rb)
+	var root_code := str(ew.check_cell(Vector3i(rbc.x, ctx.terrain.surface_height(rbc.x, rbc.z) - 1, rbc.z))["code"])
+	_check("M3a Regeln des Abbaus: Grundgestein (nicht aufbrechbar), Luft, eine verdeckte Zelle, eine Zelle außer Reichweite und die Zelle, auf der das Wesen selbst steht, werden mit Begründung abgewiesen; das Wurzelbeet des Lebensbaums ist geschützt",
+		codes == ["anchored", "empty", "not_exposed", "out_of_reach", "occupied"] and root_code == "protected", "%s | Wurzelbeet %s" % [str(codes), root_code])
+	# A1, M4a: eine Erdzelle mit der Hand abbauen
+	var soil := pal.id_of("soil")
+	var t0 := ctx.terrain.type_at(c0)
+	var m0 := ew.mats.cell_mass_kg(t0, cs)
+	var h_before := ctx.terrain.surface_height(c0.x, c0.z)
+	var changed: Array = []
+	var on_change := func(c: Vector3i) -> void: changed.append(c)
+	life.world.terrain_changed.connect(on_change)
+	var hand := _dig_until_gone(life, a, c0)
+	life.world.terrain_changed.disconnect(on_change)
+	var heaps := _heaps(life, "soil")
+	var heap: MaterialPiece = heaps[0] if heaps.size() == 1 else null
+	_check("A1 Abbau verändert Geometrie und Kollision: die Zelle ist Luft, die Geländehöhe der Spalte ist um eine Zelle gesunken, die Zelle ist nicht mehr fest, die Welt hat die Änderung gemeldet (Darstellung, Wegsuche)",
+		ctx.terrain.type_at(c0) == 0 and not ctx.terrain.is_solid(c0) and ctx.terrain.surface_height(c0.x, c0.z) == h_before - 1 and changed == [c0] and ew.mats.material_id(t0) == "soil",
+		"%s → Höhe %d → %d | %s" % [pal.display_name(t0), h_before, ctx.terrain.surface_height(c0.x, c0.z), hand["last"]])
+	_check("M4a Abbau → Schüttgut mit gleicher Masse: aus einer Zelle Erde (%.1f kg) liegt ein Haufen Erde mit genau dieser Masse beim Wesen; sein Volumen ist das Schüttvolumen (Zelle × 1,25)" % m0,
+		heap != null and absf(heap.mass_kg - m0) < 1e-9 and absf(heap.heap_volume_m3() - cs * cs * cs * 1.25) < 1e-9 and absf(heap.shape_volume_m3() - heap.heap_volume_m3()) < 1e-6
+		and ctx.distance_xz(heap.position, a.position) < 0.01 and int(ew.totals["cells_dug"]) == 1 and absf(float(ew.totals["kg_dug"]) - m0) < 1e-9,
+		"Haufen %.3f kg, %.4f m³" % [heap.mass_kg if heap != null else -1.0, heap.heap_volume_m3() if heap != null else -1.0])
+	var need_soil := ew.required_j(soil)
+	_check("M3c Arbeit je Zelle: die Zelle fällt genau dann, wenn die geleistete Arbeit den Aufwand des Materials erreicht (Erde: %.0f J); geleistete Arbeit = Schläge × Schlagenergie × Wirkungsgrad" % need_soil,
+		float(ew.totals["work_j"]) >= need_soil and float(ew.totals["work_j"]) < need_soil * 1.02 and int(hand["strikes"]) > 50 and not ew.work.has(c0),
+		"%d Schläge, %.1f J, %.0f s" % [hand["strikes"], float(ew.totals["work_j"]), float(hand["secs"])])
+	# M3d: Werkzeugeinfluss – Grabstock in Erde, Stein nur mit hartem Werkzeug
+	var stick: Dictionary = ConstructionSystem.new_piece(ctx, "wood", "rod", Vector3(0.45, 0.025, 0.025), T, a.position + Vector3(0.2, 0, 0), "test", "Stab")
+	ctx.executor.request(a.id, "equip_tool", int(stick["id"]))
+	sc.run_until_idle(life, a.id, 5.0)
+	var c1 := _top_cell(life, a, 0, 1)
+	var j0 := float(ew.totals["work_j"])
+	var with_stick := _dig_until_gone(life, a, c1)
+	_check("M3d Werkzeugeinfluss Grabstock: mit einem Holzstab in der Hand fällt eine Erdzelle mit viel weniger Schlägen und in einem Bruchteil der Zeit als mit der bloßen Hand (mehr Schwung, schmales Stabende); die Arbeit je Zelle ist dieselbe",
+		a.held_object_id == int(stick["id"]) and ctx.terrain.type_at(c1) == 0 and int(with_stick["strikes"]) * 5 < int(hand["strikes"]) and float(with_stick["secs"]) * 4.0 < float(hand["secs"])
+		and float(ew.totals["work_j"]) - j0 >= need_soil and float(ew.totals["work_j"]) - j0 < need_soil * 1.05,
+		"Hand %d Schläge in %.0f s, Stab %d Schläge in %.0f s" % [hand["strikes"], float(hand["secs"]), with_stick["strikes"], float(with_stick["secs"])])
+	var heaps2 := _heaps(life, "soil")
+	_check("M4a Zweite Zelle: ihr Material kommt auf denselben Haufen (ein Haufen je Material in der Nähe), Masse = Summe beider Zellen", heaps2.size() == 1 and absf((heaps2[0] as MaterialPiece).mass_kg - 2.0 * m0) < 1e-9,
+		"%d Haufen, %.3f kg" % [heaps2.size(), (heaps2[0] as MaterialPiece).mass_kg if heaps2.size() > 0 else -1.0])
+	# Stein: die oberste Zelle einer Nachbarspalte wird für den Versuch zu Stein gemacht (Entwicklerweg über die Welt)
+	var stone := pal.id_of("stone")
+	var cst := _top_cell(life, a, -1, -1)
+	ctx.terrain.set_material(cst, stone, "test")
+	var r_stick: Dictionary = ctx.executor.request(a.id, "dig", 0, ctx.terrain.cell_center(cst), {"cell": [cst.x, cst.y, cst.z]})
+	ctx.executor.request(a.id, "drop")
+	sc.run_until_idle(life, a.id, 5.0)
+	var r_hand: Dictionary = ctx.executor.request(a.id, "dig", 0, ctx.terrain.cell_center(cst), {"cell": [cst.x, cst.y, cst.z]})
+	var fist: Dictionary = ConstructionSystem.new_piece(ctx, "stone", "lump", Vector3(0.07, 0.07, 0.07), T, a.position + Vector3(0.2, 0, 0.1), "test", "Stein")
+	ctx.executor.request(a.id, "equip_tool", int(fist["id"]))
+	sc.run_until_idle(life, a.id, 5.0)
+	var sw_stone := ToolUseSystem.swing(ctx, a, a.held_object_id)
+	var eff_stone: Dictionary = ew.tool_efficiency(sw_stone, stone)
+	var eff_deep: Dictionary = ew.tool_efficiency(sw_stone, pal.id_of("deepstone"))
+	var eff_black: Dictionary = ew.tool_efficiency(sw_stone, pal.id_of("blackstone"))
+	_check("M3d Werkzeugeinfluss Hammer: Stein (Fels) lässt sich weder mit der Hand noch mit dem Holzstab brechen („zu hart“), mit einem Stein in der Hand schon; Schwarzstein und Tiefstein gehen mit dem Steinwerkzeug nur mit schlechterem Wirkungsgrad",
+		ctx.terrain.type_at(cst) == stone and str(r_stick["result"].code) == "too_hard" and str(r_hand["result"].code) == "too_hard" and a.held_object_id == int(fist["id"])
+		and absf(float(eff_stone["eff"]) - 1.0) < 1e-9 and float(eff_black["eff"]) < float(eff_stone["eff"]) and float(eff_deep["eff"]) < float(eff_black["eff"]) and float(eff_deep["eff"]) > 0.0,
+		"Stab: %s | Hand: %s | Wirkungsgrad Stein %.2f, Schwarzstein %.2f, Tiefstein %.2f" % [r_stick["result"].message, r_hand["result"].message, float(eff_stone["eff"]), float(eff_black["eff"]), float(eff_deep["eff"])])
+	# A2, M3c: zwei Wesen an derselben Steinzelle – eine Menge, kein doppeltes Material
+	b.position = a.position + Vector3(-0.5, 0, 0.5)
+	ctx.rebuild_spatial_hash()
+	var fist_b: Dictionary = ConstructionSystem.new_piece(ctx, "stone", "lump", Vector3(0.07, 0.07, 0.07), T, b.position + Vector3(0.1, 0, 0.1), "test", "Stein")
+	ctx.executor.request(b.id, "equip_tool", int(fist_b["id"]))
+	sc.run_until_idle(life, b.id, 5.0)
+	var reach_b: Dictionary = ew.check_reach(b, cst)
+	var dug0 := int(ew.totals["cells_dug"])
+	var m_stone := ew.mats.cell_mass_kg(stone, cs)
+	var ends: Array = []
+	var wear0 := (fist["piece"] as MaterialPiece).wear
+	var guard2 := 0
+	while ctx.terrain.type_at(cst) == stone and guard2 < 60:
+		var ra: Dictionary = ctx.executor.request(a.id, "dig", 0, ctx.terrain.cell_center(cst), {"cell": [cst.x, cst.y, cst.z]})
+		var rbq: Dictionary = ctx.executor.request(b.id, "dig", 0, ctx.terrain.cell_center(cst), {"cell": [cst.x, cst.y, cst.z]})
+		if not ra["result"].ok or not rbq["result"].ok:
+			ends.append("%s / %s" % [ra["result"].message, rbq["result"].message])
+			break
+		var t_run := 0.0
+		while t_run < 200.0 and (ctx.executor.running.has(a.id) or ctx.executor.running.has(b.id)):
+			life.step(DT)
+			t_run += DT
+		guard2 += 1
+	var hist: Array = ctx.executor.history
+	var gone_seen := false
+	var dug_seen := 0
+	for e in hist:
+		if str(e.get("type", "")) == "dig" and str(e.get("status", "")) == ActionDefinition.STATUS_SUCCEEDED:
+			var dd: Dictionary = e.get("consumed", {})
+			if int(dd.get("gone", 0)) == 1:
+				gone_seen = true
+			if int(dd.get("dug", 0)) == 1 and str(dd.get("material_id", "")) == "stone":
+				dug_seen += 1
+	var st_heaps := _heaps(life, "stone")
+	var st_mass := 0.0
+	for hp in st_heaps:
+		st_mass += (hp as MaterialPiece).mass_kg
+	_check("A2/M3c Zwei Wesen an derselben Zelle: beide Arbeiten zählen auf denselben Fortschritt, die Zelle wird genau einmal abgebaut, es entsteht genau eine Menge Schüttgut (%.1f kg Stein) – das zweite Wesen findet die Zelle nicht mehr vor" % m_stone,
+		reach_b["ok"] and ctx.terrain.type_at(cst) == 0 and int(ew.totals["cells_dug"]) == dug0 + 1 and absf(st_mass - m_stone) < 1e-9 and dug_seen == 1 and ends.is_empty(),
+		"%d Runden, Stein im Haufen %.3f kg, „abgebaut“ %d×, „schon abgebaut“ gesehen: %s %s" % [guard2, st_mass, dug_seen, str(gone_seen), str(ends)])
+	_check("M3d Verschleiß: der Stein in der Hand nutzt sich beim Brechen von Fels ab (Arbeitskopf, wächst mit der Arbeit)", (fist["piece"] as MaterialPiece).wear > wear0, "%.4f → %.4f" % [wear0, (fist["piece"] as MaterialPiece).wear])
+	# E4: abgebrochene Arbeit bleibt stehen und verfällt langsam
+	var c2 := _top_cell(life, a, -1, 0)
+	var rq: Dictionary = ctx.executor.request(a.id, "dig", 0, ctx.terrain.cell_center(c2), {"cell": [c2.x, c2.y, c2.z]})
+	sc.run(life, 8.0)
+	ctx.executor.cancel(a.id, "test", "Abbruch")
+	var p1 := ew.progress(c2)
+	sc.run(life, 60.0)
+	var p2 := ew.progress(c2)
+	sc.run(life, 130.0)
+	var p3 := ew.progress(c2)
+	_check("E4 Abgebrochene Arbeit: der Fortschritt an der Zelle bleibt nach dem Abbruch stehen (zwei Minuten unverändert) und verfällt danach langsam; die Zelle selbst ist unverändert",
+		rq["result"].ok and p1 > 0.02 and p1 < 1.0 and absf(p2 - p1) < 1e-9 and p3 < p1 and p3 >= 0.0 and ctx.terrain.type_at(c2) != 0, "%.3f → %.3f → %.3f" % [p1, p2, p3])
+	var problems := life.audit()
+	_check("Q Konsistenzprüfung nach dem Graben ohne Befund (Arbeitsfortschritt, Haufen, Massen der Gegenstände)", problems.is_empty(), "; ".join(problems).substr(0, 300))
+
+
+## Baut eine Spalte von oben bis zur Zelle `down_to` ab (ohne Arbeit, direkt über das Erdarbeiten-System).
+## Rückgabe: Liste der Ergebnisse von excavate.
+func _excavate_column(life: LifeSimulation, x: int, z: int, down_to: int, drop: Vector3) -> Array:
+	var out: Array = []
+	var ew: EarthworksSystem = life.ctx.earthworks
+	var guard := 0
+	while guard < 200:
+		var top := life.ctx.terrain.surface_height(x, z) - 1
+		if top < down_to or top < 1:
+			break
+		var r: Dictionary = ew.excavate(Vector3i(x, top, z), drop, 0, "test")
+		out.append(r)
+		if not r["ok"]:
+			break
+		guard += 1
+	return out
+
+
+func _t06_dig_finds() -> void:
+	var life := _env()
+	var tpl := MapTemplate.load_id("huegelland").with_cell_size(0.5, 64.0)
+	var built := life.build_world(5555, "", tpl)
+	var ctx := life.ctx
+	var ew: EarthworksSystem = ctx.earthworks
+	var pal := life.world.palette
+	var data := life.world.data
+	var pl: Dictionary = life.world.generated.get("plan", {})
+	var fcfg: Dictionary = (pl.get("geo", {}) as Dictionary).get("finds", {})
+	var seed := life.world.world_seed
+	var cs := data.cell_size
+	var key_of := {}
+	for t in pal.types:
+		key_of[t] = str(pal.types[t].get("key", ""))
+	# Ziele suchen: je Fundart die Zelle, die am wenigsten tief unter der Oberfläche liegt; dazu je eine Zelle Sand und Ton
+	var want := {"flint": null, "fossil": null, "malachite": null, "native_copper": null, "ochre": null}
+	var depth := {}
+	var sand_col = null
+	var clay_cell = null
+	for z in range(2, data.size.z - 2):
+		for x in range(2, data.size.x - 2):
+			var h := ctx.terrain.surface_height(x, z)
+			if ctx.terrain.water_depth_m(x, z) > 0.0:
+				continue
+			var placer := GeologyModel.is_placer(data.geo_word(x, z))
+			for dy in 9:
+				var y := h - 1 - dy
+				if y < 1:
+					break
+				var t := data.get_cell(x, y, z)
+				if dy == 0 and key_of[t] == "sand" and sand_col == null:
+					sand_col = Vector3i(x, y, z)
+				if key_of[t] == "clay" and (clay_cell == null or dy < int(depth.get("clay", 99))):
+					clay_cell = Vector3i(x, y, z)
+					depth["clay"] = dy
+				var f := GeologyModel.find_at(fcfg, seed, x, y, z, key_of[t], placer)
+				if want.has(f) and (want[f] == null or dy < int(depth[f])):
+					want[f] = Vector3i(x, y, z)
+					depth[f] = dy
+	var all_found := sand_col != null and clay_cell != null
+	for k in want:
+		all_found = all_found and want[k] != null
+	_check("A12 Die Karte (Hügelland, 64 m) trägt nahe der Oberfläche alles Gesuchte: Sand, Ton und Zellen mit Feuerstein, Fossil, Malachit, gediegenem Kupfer und Ocker", built and all_found and not fcfg.is_empty() and ew.errors.is_empty(),
+		"%s | Sand %s, Ton %s" % [str(depth), str(sand_col), str(clay_cell)])
+	if not (built and all_found):
+		return
+	var dug_kg := 0.0
+	var dug_cells := 0
+	var by_mat := {}
+	var results := {}
+	var targets: Array = [["sand", sand_col], ["clay", clay_cell]]
+	for k in want:
+		targets.append([k, want[k]])
+	for tg in targets:
+		var cell: Vector3i = tg[1]
+		var drop := Vector3((cell.x + 2.5) * cs, ctx.terrain.surface_y_m(cell.x + 2, cell.z), (cell.z + 0.5) * cs)
+		var rs := _excavate_column(life, cell.x, cell.z, cell.y, drop)
+		for r in rs:
+			if r["ok"]:
+				dug_kg += float(r["kg"])
+				dug_cells += 1
+				by_mat[r["material_id"]] = float(by_mat.get(r["material_id"], 0.0)) + float(r["heap_kg"])
+		results[tg[0]] = rs[-1] if not rs.is_empty() else {"ok": false}
+	var all_ok := true
+	for k in results:
+		all_ok = all_ok and bool(results[k]["ok"]) and ctx.terrain.type_at(targets.filter(func(t): return t[0] == k)[0][1]) == 0
+	# Massenbilanz: abgebaute Zellen = Haufen + Funde
+	var heap_kg := 0.0
+	var heap_by := ew.bulk_mass()
+	for m in heap_by:
+		heap_kg += float(heap_by[m])
+	var find_kg := 0.0
+	var find_pieces := {}
+	for id in ctx.material_pieces:
+		var p: MaterialPiece = ctx.material_pieces[id]
+		var fk := EarthworksSystem.find_kind_of(p)
+		if fk != "":
+			find_kg += p.mass_kg
+			if not find_pieces.has(fk):
+				find_pieces[fk] = p
+	var bal_ok := absf(dug_kg - heap_kg - find_kg) < 1e-6 * maxf(1.0, dug_kg)
+	for m in by_mat:
+		bal_ok = bal_ok and absf(float(by_mat[m]) - float(heap_by.get(m, 0.0))) < 1e-6 * maxf(1.0, float(by_mat[m]))
+	_check("M4a/A12 Massenbilanz des Abbaus über %d Zellen aus %d Materialien: Masse der abgebauten Zellen = Masse der Haufen + Masse der Funde (%.1f kg); je Material ein Haufen mit der Summe seiner Zellen" % [dug_cells, by_mat.size(), dug_kg],
+		all_ok and bal_ok and by_mat.size() >= 5 and absf(float(ew.totals["kg_dug"]) - dug_kg) < 1e-6 and int(ew.totals["cells_dug"]) == dug_cells, "abgebaut %.3f kg = Haufen %.3f + Funde %.3f | %s" % [dug_kg, heap_kg, find_kg, str(heap_by.keys())])
+	_check("A12 Erz, Ton, Sand und Feuerstein sind abbaubar und als Material vorhanden: Haufen aus Sand, Ton, Kalkstein und Erzgestein; Feuerstein als Stück (Physikmaterial Stein), Malachit als Stück (Erzgestein), gediegenes Kupfer als Stück aus Kupfer, Ocker als Stück (Ton)",
+		float(heap_by.get("sand", 0.0)) > 0.0 and float(heap_by.get("clay", 0.0)) > 0.0 and float(heap_by.get("limestone", 0.0)) > 0.0 and float(heap_by.get("ore_rock", 0.0)) > 0.0
+		and find_pieces.has("flint") and (find_pieces["flint"] as MaterialPiece).material_id == "stone" and find_pieces.has("malachite") and (find_pieces["malachite"] as MaterialPiece).material_id == "ore_rock"
+		and find_pieces.has("native_copper") and (find_pieces["native_copper"] as MaterialPiece).material_id == "copper" and find_pieces.has("ochre") and (find_pieces["ochre"] as MaterialPiece).material_id == "clay",
+		str(find_pieces.keys()))
+	var fossil: MaterialPiece = find_pieces.get("fossil", null)
+	var kinds := GeologyModel.find_kinds()
+	var fr: Dictionary = results["fossil"]
+	_check("A13 Fossilien sind Fundobjekte: beim Abbau der Zelle liegt ein eigenes Stück „Fossil“ neben dem Haufen – frei am Boden, mit Namen, Herkunft und einer Masse aus der Spanne der Fundart; der Haufen der Zelle ist um diese Masse leichter",
+		fossil != null and fossil.label == "Fossil" and fossil.is_free() and fossil.shape == "lump" and fossil.mass_kg >= float(kinds["fossil"]["mass_kg"][0]) and fossil.mass_kg <= float(kinds["fossil"]["mass_kg"][1])
+		and str(fr.get("find", "")) == "fossil" and int(fr.get("find_id", 0)) == fossil.id and absf(float(fr["heap_kg"]) + float(fr["find_kg"]) - float(fr["kg"])) < 1e-9 and ctx.position_of(fossil.id) != null,
+		"%s, %.3f kg" % [fossil.label if fossil != null else "–", fossil.mass_kg if fossil != null else -1.0])
+	# E3: jede Zelle liefert ihren Fund genau einmal; gesetztes Material trägt keinen Fund
+	var fc: Vector3i = want["fossil"]
+	var lime := pal.id_of("limestone")
+	var finds0 := int(ew.totals["finds"])
+	ctx.terrain.set_material(fc, lime, "test")
+	var again: Dictionary = ew.excavate(fc, Vector3((fc.x + 2.5) * cs, ctx.terrain.surface_y_m(fc.x + 2, fc.z), (fc.z + 0.5) * cs), 0, "test")
+	var air_cell = null
+	for z in range(4, data.size.z - 4):
+		for x in range(4, data.size.x - 4):
+			var y := ctx.terrain.surface_height(x, z)
+			if air_cell == null and ctx.terrain.water_depth_m(x, z) <= 0.0 and GeologyModel.find_at(fcfg, seed, x, y, z, "limestone", false) != "":
+				air_cell = Vector3i(x, y, z)
+	var placed_r := {"ok": false}
+	if air_cell != null:
+		ctx.terrain.set_material(air_cell, lime, "test")
+		placed_r = ew.excavate(air_cell, Vector3((air_cell.x + 2.5) * cs, ctx.terrain.surface_y_m(air_cell.x + 2, air_cell.z), (air_cell.z + 0.5) * cs), 0, "test")
+	_check("E3 Jede Zelle liefert ihren Fund genau einmal: dieselbe Zelle, wieder mit Kalkstein gefüllt und erneut abgebaut, gibt keinen zweiten Fund; aufgesetztes Material (wo vorher Luft war) trägt gar keinen",
+		again["ok"] and str(again["find"]) == "" and air_cell != null and placed_r["ok"] and str(placed_r["find"]) == "" and int(ew.totals["finds"]) == finds0 and ew.finds_taken.has(fc),
+		"erneut: „%s“ | aufgesetzt: „%s“" % [str(again.get("find", "?")), str(placed_r.get("find", "?"))])
+	var sec := ew.to_section()
+	var ew2 := EarthworksSystem.new()
+	ew2.from_section(JSON.parse_string(JSON.stringify(sec)))
+	_check("A14 Abschnitt der Erdarbeiten: Liste der Zellen, die ihren Fund schon geliefert haben, und die Zähler überstehen Speichern und Laden (über JSON)",
+		ew2.finds_taken.size() == ew.finds_taken.size() and ew2.finds_taken.has(fc) and int(ew2.totals["cells_dug"]) == int(ew.totals["cells_dug"]) and absf(float(ew2.totals["kg_dug"]) - float(ew.totals["kg_dug"])) < 1e-9
+		and int(ew2.totals["finds"]) == int(ew.totals["finds"]), "%d Zellen mit geliefertem Fund" % ew.finds_taken.size())
+	var problems := life.audit()
+	_check("Q Konsistenzprüfung nach Abbau und Funden ohne Befund", problems.is_empty(), "; ".join(problems).substr(0, 300))
+
+
+func _t07_dig_save() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_erdarbeiten.json"
+	_remove_with_backups(path)
+	var life := sc.env(4711, 2)
+	var ctx := life.ctx
+	var ew: EarthworksSystem = ctx.earthworks
+	var ids: Array = ctx.creatures.keys()
+	ids.sort()
+	var a: Creature = ctx.creatures[ids[0]]
+	var T := ctx.sim.thermal.ambient_temperature_k
+	a.position = _dry_spot(life, sc.center(life) + Vector3(5.0, 0, -5.0))
+	ctx.rebuild_spatial_hash()
+	var stick: Dictionary = ConstructionSystem.new_piece(ctx, "wood", "rod", Vector3(0.45, 0.025, 0.025), T, a.position + Vector3(0.2, 0, 0), "test", "Stab")
+	ctx.executor.request(a.id, "equip_tool", int(stick["id"]))
+	sc.run_until_idle(life, a.id, 5.0)
+	var c1 := _top_cell(life, a, 1, 0)
+	var c2 := _top_cell(life, a, 0, 1)
+	_dig_until_gone(life, a, c1)
+	ctx.executor.request(a.id, "dig", 0, ctx.terrain.cell_center(c2), {"cell": [c2.x, c2.y, c2.z]})
+	sc.run(life, 6.0)
+	ctx.executor.cancel(a.id, "test", "Abbruch vor dem Speichern")
+	var p_before := ew.progress(c2)
+	var heap: MaterialPiece = _heaps(life, "soil")[0] if _heaps(life, "soil").size() == 1 else null
+	var sv := SaveManager.save(life, path)
+	var doc: Dictionary = SaveManager.document(life)
+	var sec: Dictionary = (doc["modules"] as Dictionary).get("world.terrain", {})
+	_check("A14 Spielstand enthält den Abschnitt „world.terrain“ (Arbeitsfortschritt je Zelle, gelieferte Funde, Zähler); der Abbau selbst steht wie jede Geländeänderung in den geänderten Chunks, das Schüttgut bei den Materialstücken",
+		sv["ok"] and heap != null and p_before > 0.05 and p_before < 1.0 and (sec.get("dig_work", []) as Array).size() == 1 and int(sec.get("dig_totals", {}).get("cells_dug", 0)) == 1, str(sv.get("message", "")).substr(0, 160))
+	# Der Spielstand wird beim Lesen in EINE Ebene gelegt (SaveManager.flat): kein Schlüssel darf in zwei Abschnitten stehen
+	var seen := {}
+	var twice: Array = []
+	for mid in doc["modules"]:
+		if mid == "core":
+			continue
+		for k in doc["modules"][mid]:
+			if k == "v":
+				continue
+			if seen.has(k):
+				twice.append("%s (%s, %s)" % [k, seen[k], mid])
+			seen[k] = mid
+	_check("A14 Schlüssel der Modulabschnitte sind über alle Module eindeutig – der Abschnitt der Erdarbeiten überschreibt beim Laden keinen fremden Zustand (und umgekehrt)", twice.is_empty() and seen.get("dig_work", "") == "world.terrain", str(twice))
+	var life2 := _env()
+	var r := SaveManager.load_into(life2, path)
+	var ok2: bool = r["ok"]
+	var ctx2 := life2.ctx
+	var ew2: EarthworksSystem = ctx2.earthworks
+	var heaps2 := _heaps(life2, "soil") if ok2 else []
+	var h2: MaterialPiece = heaps2[0] if heaps2.size() == 1 else null
+	_check("A14 Abbau im Spielstand erhalten: nach dem Laden ist die abgebaute Zelle Luft, der Haufen liegt mit gleicher Masse, Form und Lage da, der Arbeitsfortschritt der angefangenen Zelle ist derselbe, die Zähler stimmen",
+		ok2 and ctx2.terrain.type_at(c1) == 0 and ctx2.terrain.type_at(c2) != 0 and h2 != null and heap != null and absf(h2.mass_kg - heap.mass_kg) < 1e-9 and h2.shape == "heap" and h2.dims_m.is_equal_approx(heap.dims_m)
+		and h2.position.is_equal_approx(heap.position) and absf(ew2.progress(c2) - p_before) < 1e-9 and int(ew2.totals["cells_dug"]) == 1 and absf(float(ew2.totals["kg_dug"]) - float(ew.totals["kg_dug"])) < 1e-9,
+		str(r.get("message", "")).substr(0, 200))
+	if ok2:
+		var a2: Creature = ctx2.creatures[a.id]
+		a2.behavior_enabled = false
+		var need := ew2.required_j(ctx2.terrain.type_at(c2))
+		var j0 := float(ew2.totals["work_j"])
+		var rest := _dig_until_gone(life2, a2, c2)
+		_check("A14 Nach dem Laden weitergraben: die angefangene Zelle braucht nur noch die restliche Arbeit (%.0f %% waren schon geleistet); ihr Material kommt auf den geladenen Haufen" % (100.0 * p_before),
+			ctx2.terrain.type_at(c2) == 0 and float(ew2.totals["work_j"]) - j0 < need * (1.0 - p_before) + need * 0.05 and float(ew2.totals["work_j"]) - j0 > need * (1.0 - p_before) - 1e-6
+			and _heaps(life2, "soil").size() == 1 and absf((_heaps(life2, "soil")[0] as MaterialPiece).mass_kg - 2.0 * heap.mass_kg) < 1e-9 and a2.held_object_id == int(stick["id"]),
+			"%d Schläge, %.1f J von %.1f J | %s" % [rest["strikes"], float(ew2.totals["work_j"]) - j0, need, rest["last"]])
+		var problems := life2.audit()
+		_check("Q Konsistenzprüfung nach Laden und Weitergraben ohne Befund", problems.is_empty(), "; ".join(problems).substr(0, 300))
+	_remove_with_backups(path)
 

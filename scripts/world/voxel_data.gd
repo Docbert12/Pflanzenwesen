@@ -570,6 +570,13 @@ func _profile_cell(k: int, y: int) -> int:
 	return _prof_ids.z
 
 
+## Erzeugter Blocktyp einer Zelle laut Säulenprofil (nur gestreamte Welten; ohne Profil −1).
+func profile_type(x: int, y: int, z: int) -> int:
+	if not has_profile() or x < 0 or y < 0 or z < 0 or x >= size.x or y >= size.y or z >= size.z:
+		return -1
+	return _profile_cell(x + size.x * z, y)
+
+
 func column_chunk_count() -> Vector2i:
 	return Vector2i(chunk_count.x, chunk_count.z)
 

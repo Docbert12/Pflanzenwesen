@@ -64,6 +64,9 @@ const TYPES := {
 		"description": "Gehaltenes Stück an einer Baustelle auf einen freien Platz setzen (Bauplan, Untergrund geprüft)."},
 	"put_into_container": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Gehaltenes Stück in einen Tiegel legen (nur unterstützte Schmelzgüter, freies Volumen geprüft)."},
+	# ── Alpha 1.4: Erdarbeiten ──
+	"dig": {"capabilities": ["grasp"], "target": "position", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Eine Geländezelle mit der Hand oder dem gehaltenen Werkzeug abbauen (Arbeit je Zelle nach Härte; das Material liegt danach als Haufen am Boden)."},
 }
 
 
@@ -73,7 +76,7 @@ const LABELS := {"move_to": "Gehen", "pick_up": "Aufnehmen", "eat": "Essen", "dr
 	"inspect_object": "Untersuchen", "equip_tool": "In die Hand nehmen", "strike_target": "Schlagen", "deform_material": "Verformen",
 	"connect_parts": "Verbinden", "disconnect_parts": "Lösen", "place_in_heater": "In die Heizung setzen", "pour_into_mold": "Gießen",
 	"demonstrate_procedure": "Vorführen", "practice_procedure": "Üben",
-	"deposit_in_storage": "Einlagern", "place_building_part": "Verbauen", "put_into_container": "In den Tiegel legen"}
+	"deposit_in_storage": "Einlagern", "place_building_part": "Verbauen", "put_into_container": "In den Tiegel legen", "dig": "Graben"}
 
 const TECH_TYPES := ["inspect_object", "equip_tool", "strike_target", "deform_material", "connect_parts", "disconnect_parts",
 	"place_in_heater", "pour_into_mold", "demonstrate_procedure", "practice_procedure",

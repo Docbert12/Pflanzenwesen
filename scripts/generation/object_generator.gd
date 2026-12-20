@@ -39,6 +39,8 @@ static func glow_color(mp: MaterialPiece, base: Color) -> Color:
 
 
 static func build_piece(mp: MaterialPiece, materials: MaterialRegistry) -> Node3D:
+	if mp.shape == "heap":
+		return _build_heap(mp, materials)
 	var d := mp.dims_m
 	var nx := maxi(1, int(round(d.x / VOXEL)))
 	var ny := maxi(1, int(round(d.y / VOXEL)))
@@ -101,6 +103,31 @@ static func build_piece(mp: MaterialPiece, materials: MaterialRegistry) -> Node3
 		m.emission = col
 		m.emission_energy_multiplier = 1.5 if _glow_state(mp) == "dunkelrot" else 2.5
 		mi.material_override = m
+	node.set_meta("signature", signature(mp))
+	return node
+
+
+## Alpha 1.4: Haufen Schüttgut als grober Kegel (höchstens 16 Würfel Durchmesser – ein Haufen kann Meter
+## messen, die feine Auflösung der Gegenstände wäre dafür zu teuer). Maße = MaterialPiece.dims_m.
+static func _build_heap(mp: MaterialPiece, materials: MaterialRegistry) -> Node3D:
+	var d := mp.dims_m
+	var vox := maxf(0.02, d.x / 16.0)
+	var n := maxi(2, int(ceil(d.x / vox)))
+	var ny := maxi(1, int(ceil(d.y / vox)))
+	var vm := VoxelModel.new(Vector3i(n, ny, n), vox, Vector3(-n * vox * 0.5, 0.0, -n * vox * 0.5))
+	var base := MaterialVisuals.color(materials, mp.material_id)
+	vm.define_type(1, mp.material_id, "", false, base.lightened(0.08))
+	vm.define_type(2, mp.material_id, "", false, base.darkened(0.12))
+	var r := n * 0.5
+	for x in n:
+		for z in n:
+			var dist := Vector2(x + 0.5 - r, z + 0.5 - r).length()
+			if dist > r:
+				continue
+			var top := maxi(1, int(round(float(ny) * (1.0 - dist / r))))
+			for y in top:
+				vm.set_v(x, y, z, 1 if (x * 7 + z * 13 + y * 5) % 4 != 0 else 2)
+	var node := vm.build_node(materials, "Haufen_%d" % mp.id, false)
 	node.set_meta("signature", signature(mp))
 	return node
 
