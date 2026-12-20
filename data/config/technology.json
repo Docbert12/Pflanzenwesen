@@ -228,5 +228,66 @@
       "need_wall_known": 0.24,
       "wall_cooldown_s": 900.0
     }
+  },
+  "knapping": {
+    "_note": "Alpha 1.8 (KnappingSystem, LithicForm): gezieltes Abschlagen – Spielmodell, alle Werte Annahmen. Nur Materialien mit mechanical.fracture_mode = conchoidal geben Abschläge. Ein Abschlag löst sich nur an einer Kante unter platform_max_deg; am besten bei platform_best_deg. Abschlagmasse = Schlagenergie × Wirkungsgrad(Winkel) ÷ (j_per_kg_flake × Zähigkeit/20 J/kg) × (0,5 + Tiefe/1 cm), höchstens max_flake_frac der Kernmasse. Über shatter_j_per_kg × Kernmasse × Zähigkeit/20 zerspringt der Kern. Kantenwinkel eines Abschlags = atan(Dicke ÷ (edge_taper_frac × Breite bzw. Länge)). Retusche: Masse in Absplisse, Kante steiler um retouch_steepen_deg.",
+    "core_edges": 4,
+    "core_edges_max": 8,
+    "core_edge_deg": [
+      60.0,
+      110.0
+    ],
+    "scar_edge_deg": [
+      65.0,
+      85.0
+    ],
+    "platform_max_deg": 90.0,
+    "platform_best_deg": 70.0,
+    "platform_min_deg": 45.0,
+    "crush_steepen_deg": 6.0,
+    "steepen_per_flake_deg": 3.0,
+    "depth_min_m": 0.002,
+    "depth_max_m": 0.03,
+    "j_per_kg_flake": 400.0,
+    "max_flake_frac": 0.35,
+    "energy_min_j": 0.4,
+    "shatter_j_per_kg": 120.0,
+    "flake_min_kg": 0.002,
+    "thickness_per_depth": 0.8,
+    "aspect_min": 1.1,
+    "aspect_max": 1.9,
+    "point_aspect": 1.6,
+    "edge_taper_frac": 0.3,
+    "retouch_min_j": 0.05,
+    "retouch_max_j": 2.0,
+    "retouch_break_below_kg": 0.05,
+    "retouch_kg_per_j": 0.002,
+    "retouch_min_kg": 0.0003,
+    "retouch_max_frac": 0.04,
+    "retouch_max_deg": 85.0,
+    "retouch_steepen_deg": 6.0,
+    "retouch_len_loss": 0.03,
+    "functions": {
+      "_note": "Funktion aus Geometrie (LithicForm): schneiden = Kante ≥ cut_min_len_m und ≤ cut_max_deg; schaben = retuschierte Kante (≥ scrape_min_retouch) im Winkelbereich scrape_deg; hacken = lange Kante im Bereich chop_deg an einem Stück der Masse chop_kg; stechen/bohren = Spitze ≤ point_max_deg.",
+      "cut_min_len_m": 0.03,
+      "cut_max_deg": 45.0,
+      "scrape_min_len_m": 0.02,
+      "scrape_deg": [
+        50.0,
+        85.0
+      ],
+      "scrape_min_retouch": 2,
+      "chop_min_len_m": 0.08,
+      "chop_deg": [
+        35.0,
+        75.0
+      ],
+      "chop_kg": [
+        0.15,
+        2.0
+      ],
+      "point_max_deg": 60.0,
+      "point_min_len_m": 0.03
+    }
   }
 }

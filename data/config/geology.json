@@ -26,7 +26,7 @@
   },
   "find_kinds": {
     "_note": "Funde sind Einschlüsse (E3): kein eigener Block, sondern ein Stück, das beim Abbau der Zelle anfällt – genau einmal. model_material ist das Physikmaterial des Stücks, solange der Stoff kein eigenes Material hat (Erze und Gold: Verhüttung ab Alpha 1.15). mass_kg: kleinste und größte Masse eines Fundes (Spielwerte).",
-    "flint": {"name": "Feuersteinknolle", "host": "Kalkstein und Kreide", "model_material": "stone", "mass_kg": [0.3, 1.2], "note": "Harter, scharfkantig brechender Stein; Modellmaterial Stein."},
+    "flint": {"name": "Feuersteinknolle", "host": "Kalkstein und Kreide", "model_material": "flint", "mass_kg": [0.3, 1.2], "note": "Harter, muschelig brechender Stein; seit Alpha 1.8 eigenes Material Feuerstein (vorher Modellmaterial Stein)."},
     "fossil": {"name": "Fossil", "host": "Kalkstein und Kreide", "model_material": "limestone", "mass_kg": [0.1, 0.8], "note": "Versteinerter Rest eines Lebewesens; Fundobjekt ohne Nutzen als Werkstoff."},
     "malachite": {"name": "Malachit (Kupfererz)", "host": "Erzgestein", "model_material": "ore_rock", "mass_kg": [0.2, 1.5], "note": "Grünes Kupfererz; Verhütten folgt in Alpha 1.15."},
     "native_copper": {"name": "Gediegenes Kupfer", "host": "Erzgestein", "model_material": "copper", "mass_kg": [0.05, 0.4], "note": "Metallisches Kupfer, ohne Verhüttung verwendbar."},

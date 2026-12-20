@@ -62,6 +62,15 @@ static func build_piece(mp: MaterialPiece, materials: MaterialRegistry) -> Node3
 							vm.set_v(x, y, z, 1)
 		"lump":
 			vm.fill_sphere(Vector3(nx, ny, nz) * 0.5, minf(nx, minf(ny, nz)) * 0.5, 1)
+		"flake":
+			# Alpha 1.8: Abschlag – flache Linse (Ellipse in x/z, eine bis wenige Zellen dick)
+			for x in nx:
+				for y in ny:
+					for z in nz:
+						var u := (x + 0.5) / nx * 2.0 - 1.0
+						var w := (z + 0.5) / nz * 2.0 - 1.0
+						if u * u + w * w <= 1.0:
+							vm.set_v(x, y, z, 1 if (x + z) % 4 != 0 else 2)
 		"bundle":
 			for x in nx:
 				for y in ny:

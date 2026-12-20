@@ -1,0 +1,86 @@
+class_name LithicForm
+extends RefCounted
+## Alpha 1.8 (Roadmap Muss 1): **die Geometrie bestimmt die Funktion** – aus Kanten (Länge, Winkel, Retusche),
+## Spitze, Masse und beidseitiger Bearbeitung eines Steinstücks werden Funktionen abgeleitet. Ein Name („Faustkeil“)
+## entscheidet nichts; die Erfindungs-Chronik erkennt Leitlinien-Erfindungen erst an diesen Funktionen und Maßen.
+## Schwellen: data/config/technology.json → knapping.functions (Spielwerte).
+
+## Schärfe einer Kante 0..1 aus dem Kantenwinkel (10° = 1, 70° = 0).
+static func sharpness(angle_deg: float) -> float:
+	return clampf(1.0 - (angle_deg - 10.0) / 60.0, 0.0, 1.0)
+
+
+static func _fc(ctx: LifeContext) -> Dictionary:
+	return ctx.tc("knapping").get("functions", {}) if ctx != null else {}
+
+
+## Funktionen eines Stücks: [{"function", "quality", "edge", "why"}], beste zuerst.
+static func functions(mp: MaterialPiece, ctx: LifeContext = null) -> Array:
+	var out: Array = []
+	if mp == null or mp.lithic.is_empty():
+		return out
+	var fc := _fc(ctx)
+	var edges: Array = mp.lithic.get("edges", [])
+	var cut_len := float(fc.get("cut_min_len_m", 0.03))
+	var cut_deg := float(fc.get("cut_max_deg", 45.0))
+	var scr_len := float(fc.get("scrape_min_len_m", 0.02))
+	var scr_deg: Array = fc.get("scrape_deg", [50.0, 85.0])
+	var chop_len := float(fc.get("chop_min_len_m", 0.08))
+	var chop_deg: Array = fc.get("chop_deg", [35.0, 75.0])
+	var chop_kg: Array = fc.get("chop_kg", [0.15, 2.0])
+	for i in edges.size():
+		var e: Dictionary = edges[i]
+		var L := float(e["len_m"])
+		var a := float(e["angle_deg"])
+		if L >= cut_len and a <= cut_deg:
+			out.append({"function": "schneiden", "quality": snappedf(L * sharpness(a) * 10.0, 0.001), "edge": i, "why": "Kante %.1f cm, %.0f° (scharf)" % [L * 100.0, a]})
+		if L >= scr_len and a >= float(scr_deg[0]) and a <= float(scr_deg[1]) and int(e.get("retouch", 0)) >= int(fc.get("scrape_min_retouch", 2)):
+			out.append({"function": "schaben", "quality": snappedf(L * 10.0 * (1.0 - absf(a - 70.0) / 40.0), 0.001), "edge": i, "why": "retuschierte steile Kante %.1f cm, %.0f°" % [L * 100.0, a]})
+		if L >= chop_len and a >= float(chop_deg[0]) and a <= float(chop_deg[1]) and mp.mass_kg >= float(chop_kg[0]) and mp.mass_kg <= float(chop_kg[1]):
+			out.append({"function": "hacken", "quality": snappedf(L * 5.0 * mp.mass_kg, 0.001), "edge": i, "why": "lange kräftige Kante %.1f cm, %.0f°, %.2f kg" % [L * 100.0, a, mp.mass_kg]})
+	var tip := float(mp.lithic.get("tip_deg", 0.0))
+	if tip > 0.0 and tip <= float(fc.get("point_max_deg", 60.0)) and mp.size_m >= float(fc.get("point_min_len_m", 0.03)):
+		out.append({"function": "stechen", "quality": snappedf((1.0 - tip / 90.0) * mp.size_m * 10.0, 0.001), "edge": -1, "why": "Spitze %.0f°" % tip})
+		out.append({"function": "bohren", "quality": snappedf((1.0 - tip / 90.0) * 0.5, 0.001), "edge": -1, "why": "Spitze %.0f° zum Drehen" % tip})
+	out.sort_custom(func(x, y): return float(x["quality"]) > float(y["quality"]))
+	return out
+
+
+static func can(mp: MaterialPiece, function: String, ctx: LifeContext = null) -> bool:
+	for f in functions(mp, ctx):
+		if str(f["function"]) == function:
+			return true
+	return false
+
+
+## Beidseitig retuschierte Kanten (Retusche von Fläche A und B an derselben Kante).
+static func bifacial_edges(mp: MaterialPiece) -> int:
+	var n := 0
+	for e in mp.lithic.get("edges", []):
+		var f: Array = e.get("faces", [])
+		if "A" in f and "B" in f:
+			n += 1
+	return n
+
+
+## Längste Kante [m] und ihr Winkel.
+static func longest_edge(mp: MaterialPiece) -> Dictionary:
+	var best := {"len_m": 0.0, "angle_deg": 90.0}
+	for e in mp.lithic.get("edges", []):
+		if float(e["len_m"]) > float(best["len_m"]):
+			best = e
+	return best
+
+
+## Kurzbeschreibung (Inspektor, Meldungen) – nur Messwerte und abgeleitete Funktionen.
+static func summary(mp: MaterialPiece, ctx: LifeContext = null) -> String:
+	if mp == null or mp.lithic.is_empty():
+		return "keine Steinbearbeitung"
+	var fs: Array = []
+	for f in functions(mp, ctx):
+		if not str(f["function"]) in fs:
+			fs.append(str(f["function"]))
+	var le := longest_edge(mp)
+	var kind := "Kernstein" if str(mp.lithic.get("kind", "")) == KnappingSystem.KIND_CORE else "Abschlag"
+	return "%s %.3f kg, längste Kante %.1f cm bei %.0f°, %s%s" % [kind, mp.mass_kg, float(le["len_m"]) * 100.0, float(le["angle_deg"]),
+		("Funktionen: " + ", ".join(fs)) if not fs.is_empty() else "keine Werkzeugfunktion", (", beidseitig retuschiert (%d Kanten)" % bifacial_edges(mp)) if bifacial_edges(mp) > 0 else ""]

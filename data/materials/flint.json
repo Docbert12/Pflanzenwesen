@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "flint",
+  "display_name": "Feuerstein",
+  "description": "Feuerstein (Flint): feinkristalline Kieselsäure aus Kreide und Kalkstein. Bricht muschelig – scharfe, gezielt abschlagbare Kanten.",
+  "model_material": "Feuerstein bzw. Hornstein (Chert) als Stellvertreter für muschelig brechendes Kieselgestein (Alpha 1.8).",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {"value": 2600.0, "unit": "kg/m³", "kind": "assumed", "unverified": true, "note": "Größenordnung kieseliger Gesteine (Quarz 2650 kg/m³, Feuerstein etwas leichter durch feine Poren); nicht nachgeprüft."},
+    "specific_heat_solid_j_kgk": {"value": 740.0, "unit": "J/(kg·K)", "kind": "assumed", "unverified": true, "note": "Größenordnung von Quarz bei Raumtemperatur; nicht nachgeprüft."},
+    "specific_heat_liquid_j_kgk": {"value": null, "kind": "not_applicable"},
+    "thermal_conductivity_w_mk": {"value": 3.0, "unit": "W/(m·K)", "kind": "assumed", "unverified": true, "note": "Annahme zwischen Granit (2,7) und Quarz; nicht nachgeprüft."},
+    "melting_point_k": {"value": null, "kind": "not_applicable", "note": "Schmelzen ist nicht modelliert."},
+    "latent_heat_fusion_j_kg": {"value": null, "kind": "not_applicable"},
+    "model_valid_min_k": {"value": 1.0, "unit": "K", "kind": "game"},
+    "model_valid_max_k": {"value": 623.15, "unit": "K", "kind": "assumed", "unverified": true, "note": "Feuerstein springt bei starker Erhitzung (Wasser in den Poren); Hitzebehandlung ist nicht modelliert. Grenze wie Stein."}
+  },
+  "mechanical": {
+    "fracture_behavior": {"value": "brittle", "kind": "game"},
+    "fracture_mode": {"value": "conchoidal", "kind": "game", "note": "Alpha 1.8: muscheliger Bruch – gezielte Abschläge (KnappingSystem)."},
+    "toughness_j_kg": {"value": 16.0, "unit": "J/kg", "kind": "game", "note": "Spielparameter: spröder als Granit (20)."},
+    "max_fragments": {"value": 4, "kind": "game"}
+  },
+  "working": {"_note": "Spielparameter (Prompt 6).", "hardness": {"value": 7.0, "kind": "game", "note": "Relative Härte 0–10 (Mohs-Größenordnung von Quarz ≈ 7)."}},
+  "combustion": {
+    "combustible": {"value": false, "kind": "assumed"},
+    "decomposition_onset_k": {"value": null, "kind": "not_applicable"},
+    "simulated": false
+  },
+  "render": {"color": "#4D4843", "liquid_color": "#4D4843", "kind": "game"},
+  "sources": []
+}

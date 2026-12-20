@@ -11,7 +11,8 @@ extends PhysicalObject
 ## Bei der Erzeugung gilt Masse = Dichte · Formvolumen. Verformung erhält das Volumen (nur dims ändern sich).
 ## Ein Stück ist ENTWEDER einzeln ODER Bauteil eines Verbunds (assembly_id ≠ 0) – nie beides.
 
-const SHAPES := ["block", "rod", "lump", "bundle", "cup", "mold", "ingot", "heap"]
+const SHAPES := ["block", "rod", "lump", "bundle", "cup", "mold", "ingot", "heap", "flake"]
+## Alpha 1.8: "flake" = Abschlag (linsenförmig dünn): Volumen ½ · x · y · z (x Länge, y Dicke, z Breite).
 ## Alpha 1.4: "heap" = Haufen Schüttgut (abgebautes Material). Sein Volumen ist das SCHÜTTVOLUMEN:
 ## Masse / (Dichte / (1 + Auflockerung des Materials)); Form: Kegel mit dem Böschungswinkel (dims_m = Durchmesser,
 ## Höhe, Durchmesser). Ein Haufen wird nicht über make() erzeugt, sondern aus Masse und Energie (EarthworksSystem).
@@ -33,6 +34,7 @@ var structure_id: int = 0            # Prompt 6B: ist verbautes Teil von Bauwerk
 var reserved_by: int = 0             # Reservierung (Handlungssystem)
 var created_t: float = 0.0
 var history: Array = []              # kurze Bearbeitungsgeschichte [{t, what}]
+var lithic: Dictionary = {}          # Alpha 1.8: Steinbearbeitung (KnappingSystem) – Kern oder Abschlag mit Kanten; leer = keine
 var visual_version: int = 0          # nur Darstellung (nicht gespeichert)
 
 
@@ -80,6 +82,8 @@ static func volume_of(p_shape: String, d: Vector3, cavity: float) -> float:
 			return d.x * d.y * d.z - cavity
 		"heap":
 			return PI / 12.0 * d.x * d.z * d.y   # Kegel: Grundfläche π/4·d², Höhe h
+		"flake":
+			return 0.5 * d.x * d.y * d.z
 		_:
 			return d.x * d.y * d.z
 
@@ -167,7 +171,7 @@ func add_history(t: float, what: String) -> void:
 
 
 func shape_label() -> String:
-	return {"block": "Block", "rod": "Stab", "lump": "Klumpen", "bundle": "Bündel", "cup": "Tiegel", "mold": "Gussform", "ingot": "Gussstück", "heap": "Haufen"}.get(shape, shape)
+	return {"block": "Block", "rod": "Stab", "lump": "Klumpen", "bundle": "Bündel", "cup": "Tiegel", "mold": "Gussform", "ingot": "Gussstück", "heap": "Haufen", "flake": "Abschlag"}.get(shape, shape)
 
 
 func to_dict() -> Dictionary:
@@ -177,6 +181,8 @@ func to_dict() -> Dictionary:
 		"position": [position.x, position.y, position.z], "cavity_m3": cavity_m3, "carrier_id": carrier_id,
 		"assembly_id": assembly_id, "role": role, "container_id": container_id, "strain": strain, "wear": wear,
 		"test_equipment": test_equipment, "storage_id": storage_id, "structure_id": structure_id, "created_t": created_t, "history": history.duplicate(true)}, true)
+	if not lithic.is_empty():
+		d["lithic"] = lithic.duplicate(true)
 	return d
 
 
@@ -211,4 +217,16 @@ static func from_dict(d: Dictionary, materials: MaterialRegistry = null) -> Mate
 	m.structure_id = int(d.get("structure_id", 0))
 	m.created_t = float(d.get("created_t", 0.0))
 	m.history = d.get("history", []).duplicate(true)
+	m.lithic = (d.get("lithic", {}) as Dictionary).duplicate(true)
+	for e in m.lithic.get("edges", []):
+		for k in ["flakes", "retouch"]:
+			if (e as Dictionary).has(k):
+				e[k] = int(e[k])
+	if m.lithic.has("scars"):
+		m.lithic["scars"] = int(m.lithic["scars"])
+	if m.lithic.has("from_core"):
+		m.lithic["from_core"] = int(m.lithic["from_core"])
+	if m.lithic.has("faces"):
+		for k in m.lithic["faces"]:
+			m.lithic["faces"][k] = int(m.lithic["faces"][k])
 	return m
