@@ -507,3 +507,43 @@ Reihenfolge der Module: unverändert, `world.terrain` läuft als letztes Modul (
 ## Änderungen an bestehendem Code (mit Grund)
 Vollständig im CHANGELOG, Abschnitt „Alpha 1.4“, je Arbeitspaket.
 
+# Ergänzungen aus Alpha 1.5 – Ökosystem I: Pflanzen und Pilze
+
+Details: `docs/plan_alpha_1_5.md` (Entscheidungen E1–E19, Aufgabenliste mit Nachweis), `docs/ecology.md` (Ressourcenmodell,
+Pflanze, Arten, Pilze, Wirkstoffe, Vermehrung, Konkurrenz, Zersetzung, Spielstand, Oberfläche, Sandbox, Grenzen),
+`docs/save_format.md` (Format 6 bleibt; ein neuer optionaler Abschnitt).
+
+## Neues Modul
+Reihenfolge der Module: `ecology.plants` läuft als letztes Modul (nach `world.terrain`); geladen wird es direkt nach `ecology.food` (Ladereihenfolge 12).
+
+| Modul-ID | Datei (`scripts/modules/`) | Aufgabe | Abschnitt |
+|---|---|---|---|
+| `ecology.plants` | `plants_module.gd` `PlantsModule` | `ctx.ecology` (`EcologySystem`): bindet Licht, Jahreszeit, Luft- und Bodentemperatur, Bodenfeuchte, Wind, Kronenschatten und die Orte der Wesen an das Ökosystem; legt beim neuen Spiel aus jedem Standort des Kartengenerators einen Pflanzendatensatz an; Sandbox-Schalter | `ecology.plants` (optional; Schlüssel `eco_*`) |
+
+## Ökosystem (`scripts/ecology/`)
+| Teil | Datei | Aufgabe |
+|---|---|---|
+| Ökosystem | `ecology_system.gd` `EcologySystem` | Profil je Karte (`statisch`/`kreislauf`), Bodenraster 2 × 2 m (Stickstoff, Streu, Landanteil), Pflanzen, Samenbank, Buchung mit zwei geschlossenen Bilanzen (Trockenmasse, Stickstoff), Wachstum, Pilze, Vermehrung, Konkurrenz, Zersetzung, 60 Abschnitte je Spielstunde, Fernsimulation, Sandbox |
+| Pflanzendatensatz | `plant.gd` `Plant` | Blätter, Holz, Wurzel, Reserve, Stickstoff, Lebensstufe, Winterruhe, Schaden, Phase, gesammelte Fernstunden |
+| Wirkstoffe | `plant_effects.gd` `PlantEffects` | Heilen und Schaden nach dem Essen; Lernen aus eigener Erfahrung, Zusehen und Gesprächen |
+| Buchung der Nahrung | `resource_ledger.gd` | neu: `grown_kg` (gebildete Frucht), `to_litter_kg` (abgefallene Frucht) |
+
+## Oberfläche und Darstellung
+| Teil | Datei | Aufgabe |
+|---|---|---|
+| Ökosystem-Übersicht | `scripts/ui/ecology_panel.gd` `EcologyPanel` | Taste P: Bestände, Biomasse, Boden, Flüsse, Vermehrung, Bilanz, Sandbox; Pflanzeninspektor |
+| Pflanzenansicht | `scripts/world/plant_views.gd` `PlantViews` | Standort-Modelle an Datensätze gebunden, Modelle für neue Pflanzen in 45 m, Größe nach Biomasse, Färbung nach Phase, Klickauswahl |
+| Göttermenü | `scripts/ui/god_menu.gd`, `scripts/god/*` | Sandbox-Schalter und Eingriffe `eco_seed`, `eco_plant`, `eco_soil`, `eco_litter`; Ereignis `plants_appeared` |
+
+## Datenfluss einer Frucht
+Pflanzenschritt (`EcologySystem._grow`) → Fruchtmasse der Pflanze = Menge ihrer `FoodSource` (`sync_fruit`) → Wesen essen
+wie bisher aus der Nahrungsquelle (`EatAction`, Wirkstoffe je Bissen) → beim nächsten Pflanzenschritt wird die Abnahme als
+Ernte gebucht → abgefallene Frucht wird Streu und Samen → Zersetzung gibt den Stickstoff an den Boden zurück.
+
+## Änderungen an bestehendem Code (mit Grund)
+Vollständig im CHANGELOG, Abschnitt „Alpha 1.5“, je Arbeitspaket. Die wichtigsten: `SimModule.on_new_game` und
+`ModuleRegistry.new_game_all` (neues Spiel nach den Nahrungsquellen), `MapTemplate.ecology_profile`,
+`HydrologySystem.soil_fraction_at`, `ClimateModule.ground_base_c`, `EatAction`/`BasicBehavior.choose_food`/`LearningSystem`/
+`BeliefStore`/`CommunicationSystem`/`ClaimEvaluator` (Wirkstoffe und Lernen), `LivingWorld` (Übersicht, Pflanzenansicht,
+Statuszeile), `SaveSchema.DEFINITION_FILES` um `ecology.json` ergänzt.
+

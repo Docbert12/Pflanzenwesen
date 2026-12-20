@@ -31,7 +31,9 @@ STATUS_TEXT = {
 STATUS_BESCHREIBUNG = {
     "A": "Physik und Handlung sind in v0.6.1 vorhanden (Schlagen, Brechen, Binden mit Fasern, Kupfer kalt verformen, "
          "Tragen, Lagern, Einzelbau, Wissen weitergeben, strukturierte Mitteilungen); seit Alpha 1.3 Jahreslauf, "
-         "seit Alpha 1.4 Graben, Verdichten, Aufschütten, Sand, Kies, Ton, Kalkstein, Erzgestein und Gesteinsschichten.",
+         "seit Alpha 1.4 Graben, Verdichten, Aufschütten, Sand, Kies, Ton, Kalkstein, Erzgestein und Gesteinsschichten; "
+         "seit Alpha 1.5 wilde Pflanzen und Pilze im Kreislauf (Wachstum, Vermehrung, Konkurrenz), Zersetzung der Streu "
+         "und Wirkstoffe (Heilkraut heilt, Giftpflanze schadet, die Wesen lernen es).",
     "WA": "Abbau und Graben im Gelände, Verdichten, Bauen mit Erde/Sand/Stein, Gruben, "
           "Tunnel, Einsturz, Materialhaufen und Behälterinhalt.",
     "P7": "Lebensbaum, Fortpflanzung, Vererbung, Mutationen, Gründung weiterer Bäume.",
@@ -170,7 +172,9 @@ VERFAHREN = {
     "zucht": ("Zucht und Auslese", "Fortpflanzung von Pflanzen/Tieren mit Vererbung über Generationen", "—",
               "P8", "", False),
     "zersetzen": ("Kompostieren/Zersetzen", "tote Biomasse wird zersetzt, Nährstoffe kehren zurück",
-                  "Mikroorganismen (vereinfacht)", "P8", "", False),
+                  "Mikroorganismen (vereinfacht)", "A",
+                  "seit Alpha 1.5: Streu zerfällt nach Temperatur und Feuchte, Stickstoff kehrt in den Boden zurück, "
+                  "Pilze leben von Streu; gezieltes Kompostieren durch Wesen erst mit der Landwirtschaft (1.11)", False),
     # --- Prompt 9 ---
     "bauen_gemeinsam": ("Gemeinsames Bauen mit Plan", "Bauplanung, Aufgaben, Abstützung, sichtbare Bauteile",
                         "Muskelkraft", "P9", "", False),
@@ -356,8 +360,9 @@ VERFAHREN = {
     # --- Lücken: Medizin und Biologie ---
     "heilen": ("Wunden versorgen", "Wunde reinigen, abdecken, schienen", "—", "L",
                "Heilen durch Wesen fehlt (nur Göttermenü)", False),
-    "arznei": ("Wirkstoffe nutzen", "Pflanzen- oder Stoffwirkung auf den Körper", "—", "L",
-               "Wirkstoffe fehlen", False),
+    "arznei": ("Wirkstoffe nutzen", "Pflanzen- oder Stoffwirkung auf den Körper", "—", "A",
+               "seit Alpha 1.5: Heilkraut heilt, Giftpflanze und ein Teil der roten Pilze schaden; die Wesen lernen es "
+               "aus eigener Erfahrung, durch Zusehen und im Gespräch; Zubereitungen (Aufguss, Salbe) fehlen", False),
     "hygiene": ("Hygiene", "Krankheitserreger vermeiden, reinigen", "—", "L", "Krankheitserreger nicht simuliert",
                 False),
     "chirurgie": ("Chirurgie", "Eingriff in den Körper mit Instrumenten", "—", "L", "fehlt", False),
@@ -393,9 +398,12 @@ MATERIALIEN = {
                "nur vorhandene Stücke (Göttermenü/Testausrüstung); kein Vorkommen im Gelände", 1085.0),
     "sand": ("Sand/Kies", "Naturstoff", "sand", "A", "seit Alpha 1.4: Sand und Kies im Gelände (Ufer, Strand, Bänke), "
              "abbaubar, als Schüttgut tragbar, rutscht nach seinem Böschungswinkel", None),
-    "samen": ("Samen", "Naturstoff", "", "P8", "Prompt 8: Samen sammeln und säen", None),
+    "samen": ("Samen", "Naturstoff", "", "P8", "seit Alpha 1.5 als Masse in der Samenbank je Bodenzelle (fallen, Wind, "
+              "keimen); als Gegenstand sammeln und säen erst mit der Landwirtschaft (Prompt 8, Alpha 1.11)", None),
     "tier": ("Nutztier", "Lebewesen", "", "P8", "Prompt 8: Zähmung, Lastentiere", None),
-    "pflanze": ("Kulturpflanze", "Lebewesen", "", "P8", "Prompt 8: Anbau", None),
+    "pflanze": ("Pflanze (wild; Kulturpflanze ab 1.11)", "Lebewesen", "", "A",
+                "seit Alpha 1.5: 10 Pflanzen- und Pilzarten wachsen nach Licht, Wasser, Wärme und Bodenstickstoff, "
+                "vermehren sich und sterben; Anbau erst mit der Landwirtschaft (Alpha 1.11)", None),
     "luft": ("Luft/Sauerstoff", "Gas", "", "P12", "Prompt 12: Atmosphärenreservoir", None),
     "titan": ("Titan", "Metall", "", "P12", "Prompt 12: als Material; Verarbeitung weiter offen", 1668.0),
     "schwefel": ("Schwefel", "Mineral", "", "P12", "Prompt 12: als Material", 115.0),
@@ -405,7 +413,8 @@ MATERIALIEN = {
                 "nur als Testausrüstung (Tiegel); Herstellung braucht Ton und Brennen", None),
     "ton": ("Ton/Lehm", "Naturstoff", "clay", "A", "seit Alpha 1.4: Lehm und Ton als Bodenschicht und Linsen, abbaubar, "
             "verdichtbar, trägt kurze Decken; Formen und Brennen erst Alpha 1.13", None),
-    "harz": ("Harz/Pech", "Naturstoff", "", "L", "fehlt als Material", None),
+    "harz": ("Harz/Pech", "Naturstoff", "", "L", "fehlt als Material (Bäume nicht spielbar, Birkenpech braucht Feuer)",
+             None),
     "wachs": ("Wachs", "Naturstoff", "", "L", "fehlt als Material", 62.0),
     "oel": ("Pflanzenöl/Fett", "Naturstoff", "", "L", "fehlt als Material", None),
     "knochen": ("Knochen", "tierisch", "", "L", "Tiere erst Prompt 8; Material fehlt", None),
@@ -500,8 +509,8 @@ LUECKEN_GRUPPEN = [
      "Harz, Öl, Wachs, Trocknen, Gären – für Pflanzenwesen naheliegend, weil viele Stoffe aus Pflanzen stammen."),
     ("Wasser- und Windkraft, Schwimmen", ["wasserkraft", "windkraft", "auftrieb", "segeln", "hydraulik", "vakuum"], [],
      "Strömungskräfte auf Bauteile, Wind, Auftrieb von Gegenständen, Druck."),
-    ("Heilen, Hygiene und Medizin", ["heilen", "arznei", "hygiene", "chirurgie", "diagnose", "impfen"], [],
-     "Heilen durch Wesen selbst; Krankheitserreger und Wirkstoffe sind nicht simuliert."),
+    ("Heilen, Hygiene und Medizin", ["heilen", "hygiene", "chirurgie", "diagnose", "impfen"], [],
+     "Heilen durch Wesen selbst; Krankheitserreger sind nicht simuliert (Wirkstoffe von Pflanzen seit Alpha 1.5)."),
     ("Chemie und Baustoffe", ["chemie", "glas", "zement", "elektrolyse"],
      ["glas", "moertel", "saeure", "chemikalie", "duenger", "kautschuk", "kunststoff", "faserverbund"],
      "Reaktionen über die einfache Verbrennung/Oxidation aus Prompt 12 hinaus, Glas, Mörtel, Kunststoffe."),
@@ -581,7 +590,7 @@ ALPHA_PLAN_VERFAHREN = {
     # mehrstöckige Wegsuche der Leiter (Plan 1.4, E13); Schüttgut im Behälter kommt mit Körben (Flechten, 1.8).
     "stollen": "1.8", "behaelter": "1.8",
     # Prompt 7 / 8
-    "fortpflanzung": "1.6", "zersetzen": "1.5",
+    "fortpflanzung": "1.6",
     "landbau": "1.11", "bewaessern": "1.11", "tierhaltung": "1.11", "zucht": "1.11",
     # Prompt 9 / 10 / 11
     "bauen_gemeinsam": "1.12", "tragwerk": "1.12", "siedlung": "1.12", "handel": "1.12",
@@ -606,12 +615,13 @@ ALPHA_PLAN_VERFAHREN = {
     "messen": "1.16",
     "auftrieb": "1.17",
     "schmieden": "1.19", "haerten": "1.19",
-    "arznei": "1.5",
     "sprengen": "nie",
 }
 ALPHA_PLAN_MATERIALIEN = {
     # sand, erz, ton, kalk, ocker, geologie: seit Alpha 1.4 im Spiel (Spielstand A)
-    "samen": "1.5", "pflanze": "1.5", "harz": "1.5",
+    # Alpha 1.5 (Änderungsprotokoll der Roadmap, 20.12.2026): Samen sind Masse in der Samenbank, aber noch kein
+    # Gegenstand der Wesen → mit Sammeln und Säen (1.11). Harz: keine spielbaren Bäume, Birkenpech braucht Feuer → 1.10.
+    "samen": "1.11", "harz": "1.10",
     "seil": "1.8",
     "tier": "1.9", "knochen": "1.9", "geweih": "1.9", "leder": "1.9", "sehne": "1.9", "wolle": "1.9",
     "muschel": "1.9",

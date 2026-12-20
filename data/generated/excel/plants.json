@@ -404,8 +404,8 @@
       "biome_name": "Wiese",
       "description": "Medizinisch",
       "_excel_row": 19,
-      "game_status": "partial",
-      "game_status_note": "Heilkraut: wächst im Kreislauf, Blätter als Nahrung (N004); ersatzweise mit dem Modell „grass“ dargestellt. Heilwirkung folgt mit AP8 (Alpha 1.5)."
+      "game_status": "implemented",
+      "game_status_note": "Heilkraut: wächst im Kreislauf, Blätter als Nahrung (N004); heilt 3,0 Schaden je kg gegessener Blätter (verteilt wie eine Heilung durch Eingriff); die Wesen lernen die Wirkung aus eigener Erfahrung, durch Zusehen und im Gespräch und suchen es bei Verletzung (Alpha 1.5, AP8). Ersatzweise mit dem Modell „grass“ dargestellt."
     },
     {
       "id": "P019",
@@ -426,8 +426,8 @@
       "biome_name": "Wald",
       "description": "Gefährlich",
       "_excel_row": 20,
-      "game_status": "partial",
-      "game_status_note": "Giftpflanze: wächst im Kreislauf, Blätter als Nahrung (N004); ersatzweise mit dem Modell „fern“ dargestellt. Giftwirkung folgt mit AP8 (Alpha 1.5)."
+      "game_status": "implemented",
+      "game_status_note": "Giftpflanze: wächst im Kreislauf, Blätter als Nahrung (N004); schadet dem Rumpf mit 2,5 je kg; die Wesen lernen die Wirkung und meiden sie danach (Alpha 1.5, AP8). Ersatzweise mit dem Modell „fern“ dargestellt."
     },
     {
       "id": "P020",

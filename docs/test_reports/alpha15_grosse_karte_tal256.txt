@@ -1,0 +1,8 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Karte tal_256 (256 × 256 m), Profil kreislauf, Wesen 50, Pflanzen 1201, Raster 128 × 128, neues Spiel 15369 ms
+Gemessen 3.0 Spielstunden (4500 Takte) in 87.2 s: Pflanzen 1201 (nah 321, fern 880), Wesen lebend 50
+Ökosystem je Takt: Ø 0.034 ms, max 3.52 ms (Messzeit, 4500 Aufrufe); Anteil 0.3 %
+Simulationstakt gesamt: Ø 19.37 ms, 99 % 75.53 ms, max 6275.99 ms
+Module Ø ms je Takt: world.water 7.140 (max 96.0) · actions 3.427 (max 6264.5) · mind.perception 0.671 (max 7.8) · life 0.661 (max 8.3) · mind.decision 0.126 (max 5.5) · mind.exploration 0.120 (max 8.3)
+Bilanz Trockenmasse 0.00000000083674 kg, Stickstoff -0.00000000002126 kg; Prüfung []

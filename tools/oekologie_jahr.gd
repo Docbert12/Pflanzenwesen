@@ -17,7 +17,7 @@ func _run() -> void:
 	var dump_path := str(a[5]) if a.size() > 5 else ""
 	var csv: FileAccess = FileAccess.open(csv_path, FileAccess.WRITE) if csv_path != "" else null
 	if csv != null:
-		csv.store_line("tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher;arten")
+		csv.store_line("tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher;arten;wesen_lebend;wesen_tot;hunger;gegessen_kg;nahrung_frei_kg;todesursachen")
 	var db := DefinitionDB.new()
 	db.load_all()
 	var sim := Simulation.new()
@@ -60,11 +60,13 @@ func _run() -> void:
 				var pl: Plant = pm.eco.plants[id]
 				leaf += pl.leaf
 				res += pl.reserve
-				if pl.species != "P007":
+				if str(pm.eco.species(pl.species).get("kind", "")) == EcologySystem.KIND_FUNGUS:
 					if pl.alive():
 						fungi += 1
 					mycel += pl.root
 					continue
+				if pl.species != "P007":
+					continue          # Kräuter und Gräser: nur in der Spalte „arten“
 				wood += pl.wood
 				root_kg += pl.root
 				dmg = maxf(dmg, pl.damage)
@@ -79,7 +81,7 @@ func _run() -> void:
 			if csv != null:
 				csv.store_line(";".join([str(snappedf(life.ctx.now() / day_s, 0.01)), dn.season_name(life.ctx.now()), str(snappedf(life.ctx.climate.base_air_c(), 0.01)), str(snappedf(pm._moist(Vector3(10, 0, 10)), 0.001)),
 					str(int(m.get("lebend", 0))), str(leaf), str(wood), str(root_kg), str(res), str(food), str(m.get("streu_tm_kg", 0.0)), str(m.get("boden_n_kg", 0.0)),
-					str(m.get("gebunden_kg", 0.0)), str(m.get("veratmet_kg", 0.0)), str(m.get("zersetzt_kg", 0.0)), str(life.ctx.ledger.grown_kg), str(life.ctx.ledger.to_litter_kg), str(fungi), str(mycel), str(shrooms), str(pm.eco.book["respired_fungi"]), str(pm.eco.totals(life.ctx.foods)["seeds_dm"]), str(pm.eco.book["germinated"]), str(pm.eco.book["died"]), str(int(m.get("lebend", 0)) - fungi), _species_counts(pm)]))
+					str(m.get("gebunden_kg", 0.0)), str(m.get("veratmet_kg", 0.0)), str(m.get("zersetzt_kg", 0.0)), str(life.ctx.ledger.grown_kg), str(life.ctx.ledger.to_litter_kg), str(fungi), str(mycel), str(shrooms), str(pm.eco.book["respired_fungi"]), str(pm.eco.totals(life.ctx.foods)["seeds_dm"]), str(pm.eco.book["germinated"]), str(pm.eco.book["died"]), str(int(m.get("lebend", 0)) - fungi), _species_counts(pm)] + _creature_cols(life)))
 			print("Tag %5.1f %-9s %5.1f°C feucht %.2f | lebend %d Blatt %.2f Holz %.1f Res %.2f Beeren %.2f kg | Streu %.1f N %.3f | geb %.2f vera %.2f zers %.2f | Fehler TM %s N %s | Pilze %d Myzel %.2f Fruchtk. %.2f kg | Samen %.3f kg gekeimt %d tot %d | max Schaden %.2f %s" % [
 				life.ctx.now() / day_s, dn.season_name(life.ctx.now()), life.ctx.climate.base_air_c(), pm._moist(Vector3(10, 0, 10)), int(m.get("lebend", 0)), leaf, wood, res, food,
 				float(m.get("streu_tm_kg", 0.0)), float(m.get("boden_n_kg", 0.0)), float(m.get("gebunden_kg", 0.0)), float(m.get("veratmet_kg", 0.0)), float(m.get("zersetzt_kg", 0.0)),
@@ -102,6 +104,21 @@ func _run() -> void:
 	print("Laufzeit %.1f s, Nahrungsbilanz %s, Prüfung %s" % [(Time.get_ticks_msec() - t0) / 1000.0, str(life.ctx.ledger.balance_error(life.ctx)), str(life.modules.audit_all())])
 	life.dispose()
 	quit(0)
+
+
+## Wesen (Ü1/Ü3, AP12): lebend, gestorben, mittlerer Hunger, gegessen [kg], freie Nahrung [kg], Todesursachen.
+func _creature_cols(life: LifeSimulation) -> Array:
+	var s := life.population_summary()
+	var causes := {}
+	for id in life.ctx.creatures:
+		var cr: Creature = life.ctx.creatures[id]
+		if not cr.alive:
+			var c := str(cr.death.get("cause", "?"))
+			causes[c] = int(causes.get(c, 0)) + 1
+	var parts: Array = []
+	for c in causes:
+		parts.append("%s:%d" % [c, causes[c]])
+	return [str(int(s["alive"])), str(int(s["dead"])), str(snappedf(float(s["avg_hunger"]), 0.001)), str(life.ctx.ledger.eaten_kg), str(float(s["food_free_kg"])), "|".join(parts)]
 
 
 ## Lebende Pflanzen je Art als „P007:27,P011:14,…“ (für die Bilder).

@@ -109,6 +109,8 @@ Seit den Entscheidungen des Nutzers vom 25.11.2026 sortiert die Leitlinie zusät
 
 **Stand Alpha 1.4 (20.12.2026):** A 133 (+33: Graben, Verdichten, Aufschütten, Sand und Kies, Ton und Lehm, Kalkstein, Ocker, Erz im Gelände und Gesteinsschichten sind im Spiel), WA 9 (Stollen und Schüttgut im Behälter, jetzt für 1.8 geplant), P7 0, P8 88, P9 104, P10 94, P11 49, P12 63, L 2.140. Die Lückengruppe „Jahreszeiten, Himmel und Erdgeschichte im Weltmodell“ ist geschlossen (die Tabelle unten ist der Stand der Prompts und bleibt zum Vergleich stehen).
 
+**Stand Alpha 1.5 (20.12.2026):** A 139 (+6: Zersetzen, Wirkstoffe nutzen und wilde Pflanzen sind im Spiel – z. B. „Heilende Blätter verzehren“, „Heilpflanzen“), WA 9, P7 0, P8 88, P9 104, P10 95, P11 49, P12 63, L 2.133. Geplant waren +13: Samen sind seit 1.5 nur Masse in der Samenbank (noch kein Gegenstand der Wesen) und rücken mit Sammeln und Säen nach 1.11 („Samen ausklopfen“, „Worfeln“, „Samen verschleppen“); Harz und Pech fehlen (keine spielbaren Bäume, Birkenpech braucht Feuer) und rücken nach 1.10 („Schäftung mit Pech“, „Messer mit Griff“, „Rindengefäß“, „Sichel mit Feuersteinklingen“). Änderungsprotokoll der Roadmap, 20.12.2026.
+
 Von den 2.207 Lücken-Erfindungen hängen 1.064 an **genau einem** Zwischenschritt, 1.143 an mehreren.
 
 | Zwischenschritt | hängen nur daran | betroffen | ab Zeitalter |

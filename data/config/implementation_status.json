@@ -81,12 +81,12 @@
       "note": "Wurzelknolle: Knolle als Nahrung (N005), Tochterknollen; ersatzweise mit dem Modell „grass“ dargestellt (Alpha 1.5)."
     },
     "P018": {
-      "status": "partial",
-      "note": "Heilkraut: wächst im Kreislauf, Blätter als Nahrung (N004); ersatzweise mit dem Modell „grass“ dargestellt. Heilwirkung folgt mit AP8 (Alpha 1.5)."
+      "status": "implemented",
+      "note": "Heilkraut: wächst im Kreislauf, Blätter als Nahrung (N004); heilt 3,0 Schaden je kg gegessener Blätter (verteilt wie eine Heilung durch Eingriff); die Wesen lernen die Wirkung aus eigener Erfahrung, durch Zusehen und im Gespräch und suchen es bei Verletzung (Alpha 1.5, AP8). Ersatzweise mit dem Modell „grass“ dargestellt."
     },
     "P019": {
-      "status": "partial",
-      "note": "Giftpflanze: wächst im Kreislauf, Blätter als Nahrung (N004); ersatzweise mit dem Modell „fern“ dargestellt. Giftwirkung folgt mit AP8 (Alpha 1.5)."
+      "status": "implemented",
+      "note": "Giftpflanze: wächst im Kreislauf, Blätter als Nahrung (N004); schadet dem Rumpf mit 2,5 je kg; die Wesen lernen die Wirkung und meiden sie danach (Alpha 1.5, AP8). Ersatzweise mit dem Modell „fern“ dargestellt."
     },
     "P020": {
       "status": "data_only",
@@ -278,7 +278,15 @@
     },
     "N002": {
       "status": "partial",
-      "note": "Wie N001 mit Nährwert 20. „Risiko“ (giftig) nicht umgesetzt."
+      "note": "Wie N001 mit Nährwert 20. Fruchtkörper der Pilze (P009, P010) sind die Menge der Nahrungsquelle (Alpha 1.5). „Risiko“: etwa jeder dritte Pilz rot (P009) ist schwach giftig (0,8 Schaden je kg, fest je Pilz); Pilz braun ungiftig."
+    },
+    "N004": {
+      "status": "partial",
+      "note": "Alpha 1.5: junge Blätter von Klee, Heilkraut und Giftpflanze sind die Menge ihrer Nahrungsquelle (Ernteteil der Pflanze); Energie und Nährstoffe wie N001 aus Nährwert und Wassergehalt; Wirkstoffe je Art (P018 heilt, P019 schadet)."
+    },
+    "N005": {
+      "status": "partial",
+      "note": "Alpha 1.5: Knolle der Wurzelknolle (P017) ist die Menge ihrer Nahrungsquelle; Energie und Nährstoffe wie N001 aus Nährwert und Wassergehalt."
     }
   },
   "behaviors": {
