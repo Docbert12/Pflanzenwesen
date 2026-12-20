@@ -23,7 +23,8 @@ var cfg: Dictionary = {}
 var mats := TerrainMaterials.new()
 var work: Dictionary = {}                 # Vector3i → {"j": Arbeit, "t": letzte Arbeit, "type": Blocktyp, "by": {Wesen: Arbeit}}
 var finds_taken: Dictionary = {}          # Vector3i → true
-var totals := {"cells_dug": 0, "kg_dug": 0.0, "work_j": 0.0, "finds": 0, "kg_finds": 0.0, "work_lost_j": 0.0}
+var build: Dictionary = {}                # Vector3i → {"j", "t", "type", "by"}: Arbeitsfortschritt beim Verbauen (AP4)
+var totals := {"cells_dug": 0, "kg_dug": 0.0, "work_j": 0.0, "finds": 0, "kg_finds": 0.0, "work_lost_j": 0.0, "cells_placed": 0, "kg_placed": 0.0, "build_j": 0.0}
 var errors: Array = []
 var _protected: Dictionary = {}
 var _acc: float = 0.0
@@ -39,7 +40,8 @@ func setup(p_life, p_ctx: LifeContext) -> void:
 func on_world_built() -> bool:
 	work.clear()
 	finds_taken.clear()
-	totals = {"cells_dug": 0, "kg_dug": 0.0, "work_j": 0.0, "finds": 0, "kg_finds": 0.0, "work_lost_j": 0.0}
+	build.clear()
+	totals = {"cells_dug": 0, "kg_dug": 0.0, "work_j": 0.0, "finds": 0, "kg_finds": 0.0, "work_lost_j": 0.0, "cells_placed": 0, "kg_placed": 0.0, "build_j": 0.0}
 	errors.clear()
 	_acc = 0.0
 	_protected.clear()
@@ -146,8 +148,11 @@ func check_reach(cr: Creature, cell: Vector3i) -> Dictionary:
 	if d > float(dc.get("reach_m", 1.2)) + cs * 0.5:
 		return {"ok": false, "code": "out_of_reach", "message": "Zu weit weg (%.1f m)." % d}
 	var feet := cr.position.y
-	if float(cell.y + 1) * cs < feet - float(dc.get("reach_below_m", 1.0)) - 1e-6:
-		return {"ok": false, "code": "out_of_reach", "message": "Zu tief unter dem Standort."}
+	# D16: höchstens reach_below_cells Blöcke unter dem Standplatz. Der erste Block ist der, dessen Oberkante auf
+	# Standhöhe liegt; der n-te hat seine Oberkante (n − 1) Zellen tiefer.
+	var below := int(dc.get("reach_below_cells", 3))
+	if float(cell.y + 1) * cs < feet - float(below - 1) * cs - 1e-6:
+		return {"ok": false, "code": "out_of_reach", "message": "Zu tief unter dem Standort (mehr als %d Blöcke) – dafür braucht es Stufen oder eine Leiter." % below}
 	if float(cell.y) * cs > feet + float(dc.get("reach_above_m", 1.25)) + 1e-6:
 		return {"ok": false, "code": "out_of_reach", "message": "Zu hoch über dem Standort."}
 	return {"ok": true, "code": "ok", "message": ""}
@@ -375,6 +380,238 @@ func _free_heap_spot(pos: Vector3, radius: float) -> Vector3:
 	return pos
 
 
+# ── Tragen (AP4) ─────────────────────────────────
+
+## Größte Ladung, die das Wesen jetzt tragen kann [kg], und wie: {"kg", "mode" ("one"|"two"|"")}.
+## Beide Hände frei → beide Hände; eine frei → eine Hand; hält es schon etwas in der Hand → nichts.
+func load_limit(cr: Creature) -> Dictionary:
+	if cr.held_object_id != 0:
+		return {"kg": 0.0, "mode": ""}
+	var free := ToolUseSystem.free_hands(cr)
+	if free >= 2:
+		return {"kg": ToolUseSystem.carry_limit_two_kg(cr, ctx), "mode": "two"}
+	if free == 1:
+		return {"kg": ToolUseSystem.carry_limit_kg(cr, ctx), "mode": "one"}
+	return {"kg": 0.0, "mode": ""}
+
+
+## Abstand vom Wesen zum Rand eines Haufens [m] (0 = steht daran oder darin).
+func heap_distance(cr: Creature, heap: MaterialPiece) -> float:
+	return maxf(0.0, ctx.distance_xz(cr.position, heap.position) - heap.dims_m.x * 0.5)
+
+
+## Nimmt kg vom Haufen als eigenes Stück (Klumpen, liegt am Haufen). Masse und Wärmeenergie gehen anteilig
+## über; ein Haufen, der dabei leer wird, verschwindet. null = nichts genommen.
+func take_load(heap: MaterialPiece, kg: float) -> MaterialPiece:
+	if heap == null or heap.shape != "heap" or kg <= 0.0:
+		return null
+	var min_kg := float(c("heap").get("min_kg", 0.001))
+	kg = minf(kg, heap.mass_kg)
+	if heap.mass_kg - kg < min_kg:
+		kg = heap.mass_kg
+	var mat := heap.material()
+	var share := kg / heap.mass_kg
+	var p := MaterialPiece.new()
+	p.bind_material(mat)
+	p.material_id = heap.material_id
+	p.mass_kg = kg
+	p.thermal_energy_j = heap.thermal_energy_j * share
+	p.shape = "lump"
+	p.dims_m = Vector3(0.1, 0.1, 0.1)
+	p.rescale_to_mass()
+	p.position = heap.position
+	p.origin = "schuettgut"
+	if ConstructionSystem.add_piece(ctx, p) <= 0:
+		return null
+	heap.thermal_energy_j -= p.thermal_energy_j
+	heap.mass_kg -= kg
+	if heap.mass_kg < min_kg:
+		ConstructionSystem.remove_piece(ctx, heap.id)
+	else:
+		heap.resize_heap(float(c("heap").get("rubble_repose_deg", 37.0)))
+	return p
+
+
+## Ist das Stück eine Ladung Schüttgut (loser Klumpen aus Boden oder Gestein)?
+func is_bulk_piece(p: MaterialPiece) -> bool:
+	return p != null and p.shape == "lump" and p.assembly_id == 0 and mats.type_of_material(p.material_id) != 0
+
+
+## Schüttet ein Stück an der Stelle ab: es geht mit Masse und Wärmeenergie in einem Haufen auf.
+## Rückgabe: der Haufen (null = kein Schüttgut).
+func dump_piece(p: MaterialPiece, pos: Vector3) -> MaterialPiece:
+	if not is_bulk_piece(p):
+		return null
+	var kg := p.mass_kg
+	var e := p.thermal_energy_j
+	var mid := p.material_id
+	ConstructionSystem.remove_piece(ctx, p.id)
+	var h := add_bulk(pos, mid, kg, ctx.sim.thermal.ambient_temperature_k)
+	if h != null:
+		# add_bulk hat mit Umgebungstemperatur gerechnet – die Energie des Stücks zählt genau
+		h.thermal_energy_j += e - kg * h.material().enthalpy_from_temperature(ctx.sim.thermal.ambient_temperature_k, 0.0)
+	return h
+
+
+# ── Verbauen (AP4) ───────────────────────────────
+
+## Arbeit [J], um eine Zelle dieses Blocktyps aus Schüttgut festzustampfen.
+func required_build_j(t: int) -> float:
+	return required_j(t) * float(c("build").get("work_factor", 0.5))
+
+
+func build_progress(cell: Vector3i) -> float:
+	if not build.has(cell):
+		return 0.0
+	var need := required_build_j(int(build[cell]["type"]))
+	return clampf(float(build[cell]["j"]) / need, 0.0, 1.0) if need > 0.0 else 0.0
+
+
+## Darf an dieser Stelle eine Zelle entstehen? {"ok", "code", "message"}
+func check_build_cell(cell: Vector3i) -> Dictionary:
+	var ta := ctx.terrain
+	if not ta.in_bounds(cell) or cell.y >= ta.size_cells().y - 1:
+		return {"ok": false, "code": "out_of_world", "message": "Außerhalb der Welt."}
+	if not ta.is_loaded(cell):
+		return {"ok": false, "code": "not_loaded", "message": "Dieser Teil der Welt ist gerade nicht geladen."}
+	if ta.type_at(cell) != 0:
+		return {"ok": false, "code": "occupied", "message": "Hier ist schon %s." % ta.type_name(ta.type_at(cell))}
+	var held := ta.is_solid(cell + Vector3i(0, -1, 0))
+	if not held:
+		for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+			if ta.in_bounds(cell + d) and ta.is_solid(cell + d):
+				held = true
+				break
+	if not held:
+		return {"ok": false, "code": "no_support", "message": "Die Zelle hätte keinen Halt (weder Boden darunter noch eine Wand daneben)."}
+	var cs := cell_m()
+	var y0 := float(cell.y) * cs
+	for id in ctx.creatures:
+		var cr: Creature = ctx.creatures[id]
+		if not cr.alive:
+			continue
+		var cc := ta.world_to_cell(cr.position)
+		if cc.x == cell.x and cc.z == cell.z and cr.position.y > y0 - cs * 0.6 and cr.position.y < y0 + cs * 0.6:
+			return {"ok": false, "code": "occupied", "message": "%s steht dort." % cr.display_name}
+	for id in ctx.foods:
+		var f: FoodSource = ctx.foods[id]
+		var fc := ta.world_to_cell(f.position)
+		if fc.x == cell.x and fc.z == cell.z and absf(f.position.y - y0) < cs * 0.6:
+			return {"ok": false, "code": "occupied", "message": "Dort steht eine Pflanze."}
+	return {"ok": true, "code": "ok", "message": ""}
+
+
+## Bucht Stampfarbeit auf eine Zelle. Ist die Arbeit voll, entsteht die Zelle aus dem Haufen (einmal).
+## Rückgabe: {"ok", "code", "message", "done", "progress", …Ergebnis von place}
+func apply_build(cell: Vector3i, heap_id: int, joule: float, actor_id: int) -> Dictionary:
+	var chk := check_build_cell(cell)
+	if not chk["ok"]:
+		build.erase(cell)
+		return {"ok": false, "code": chk["code"], "message": chk["message"], "done": false, "progress": 0.0}
+	var heap: MaterialPiece = ctx.material_pieces.get(heap_id, null)
+	if heap == null or heap.shape != "heap":
+		return {"ok": false, "code": "target_lost", "message": "Der Haufen ist nicht mehr da.", "done": false, "progress": build_progress(cell)}
+	var t := mats.type_of_material(heap.material_id)
+	if t == 0:
+		return {"ok": false, "code": "not_ground", "message": "Aus diesem Material entsteht kein Gelände.", "done": false, "progress": 0.0}
+	var e: Dictionary = build.get(cell, {})
+	if e.is_empty() or int(e["type"]) != t:
+		e = {"j": 0.0, "t": ctx.now(), "type": t, "by": {}}
+	e["j"] = float(e["j"]) + maxf(joule, 0.0)
+	e["t"] = ctx.now()
+	e["by"][actor_id] = float(e["by"].get(actor_id, 0.0)) + maxf(joule, 0.0)
+	totals["build_j"] += maxf(joule, 0.0)
+	var need := required_build_j(t)
+	if float(e["j"]) + 1e-9 < need:
+		build[cell] = e
+		return {"ok": true, "code": "ok", "message": "", "done": false, "progress": float(e["j"]) / need}
+	var pr := place(cell, heap, actor_id, "compact")
+	if not pr["ok"]:
+		e["j"] = need * 0.999   # die Arbeit ist getan – es fehlt nur Material
+		build[cell] = e
+		pr["done"] = false
+		pr["progress"] = 0.999
+		return pr
+	build.erase(cell)
+	pr["done"] = true
+	pr["progress"] = 1.0
+	return pr
+
+
+## Setzt eine Zelle aus dem Schüttgut eines Haufens: verbraucht die Masse einer Zelle. Keine Arbeitsprüfung.
+## {"ok", "code", "message", "type", "material_id", "kg", "heap_left_kg", "loose_m3", "cell_m3"}
+func place(cell: Vector3i, heap: MaterialPiece, actor_id: int, cause: String) -> Dictionary:
+	var chk := check_build_cell(cell)
+	if not chk["ok"]:
+		return {"ok": false, "code": chk["code"], "message": chk["message"]}
+	if heap == null or heap.shape != "heap":
+		return {"ok": false, "code": "target_lost", "message": "Der Haufen ist nicht mehr da."}
+	var t := mats.type_of_material(heap.material_id)
+	if t == 0:
+		return {"ok": false, "code": "not_ground", "message": "Aus diesem Material entsteht kein Gelände."}
+	var cs := cell_m()
+	var kg := mats.cell_mass_kg(t, cs)
+	if heap.mass_kg + 1e-9 < kg:
+		return {"ok": false, "code": "not_enough", "message": "Das Material reicht nicht: der Haufen hat %.1f kg, eine Zelle %s braucht %.1f kg." % [heap.mass_kg, ctx.terrain.type_name(t), kg]}
+	var r := ctx.terrain.set_material(cell, t, cause)
+	if not r.get("ok", false):
+		return {"ok": false, "code": "world", "message": str(r.get("message", "Gelände ließ sich nicht ändern."))}
+	var mid := heap.material_id
+	var share := minf(1.0, kg / heap.mass_kg)
+	heap.thermal_energy_j -= heap.thermal_energy_j * share
+	heap.mass_kg -= kg
+	var left := heap.mass_kg
+	if left < float(c("heap").get("min_kg", 0.001)):
+		left = 0.0
+		ConstructionSystem.remove_piece(ctx, heap.id)
+	else:
+		heap.resize_heap(float(c("heap").get("rubble_repose_deg", 37.0)))
+	_lift_objects(cell)
+	totals["cells_placed"] += 1
+	totals["kg_placed"] += kg
+	ctx.log_event("terrain_placed", [actor_id] if actor_id != 0 else [], {"cell": [cell.x, cell.y, cell.z], "material": mid, "kg": kg, "cause": cause})
+	return {"ok": true, "code": "ok", "message": "", "type": t, "material_id": mid, "kg": kg, "heap_left_kg": left,
+		"loose_m3": mats.loose_volume_m3(t, cs), "cell_m3": cs * cs * cs}
+
+
+## Lose Dinge, die in der neuen Zelle lägen, liegen danach auf ihr.
+func _lift_objects(cell: Vector3i) -> void:
+	var ta := ctx.terrain
+	var top := float(cell.y + 1) * cell_m()
+	for id in ctx.material_pieces:
+		var p: MaterialPiece = ctx.material_pieces[id]
+		if not p.is_free():
+			continue
+		var pc := ta.world_to_cell(p.position)
+		if pc.x == cell.x and pc.z == cell.z and p.position.y < top - 1e-4 and p.position.y > top - cell_m() - 1e-4:
+			p.position.y = top
+			p.visual_version += 1
+	for id in ctx.items:
+		var it: FoodItem = ctx.items[id]
+		if it.carrier_id != 0:
+			continue
+		var ic := ta.world_to_cell(it.position)
+		if ic.x == cell.x and ic.z == cell.z and it.position.y < top - 1e-4 and it.position.y > top - cell_m() - 1e-4:
+			it.position.y = top
+
+
+## Mengenbilanz der Erdarbeiten [kg]: was dem Gelände entnommen und wieder verbaut wurde und wo der Rest liegt.
+## Ohne fremde Eingriffe gilt: abgebaut − verbaut = Haufen + Ladungen + Funde.
+func ledger() -> Dictionary:
+	var heaps := 0.0
+	var loads := 0.0
+	var finds := 0.0
+	for id in ctx.material_pieces:
+		var p: MaterialPiece = ctx.material_pieces[id]
+		if p.shape == "heap":
+			heaps += p.mass_kg
+		elif p.origin == "schuettgut":
+			loads += p.mass_kg
+		elif p.origin.begins_with("find:"):
+			finds += p.mass_kg
+	return {"dug_kg": float(totals["kg_dug"]), "placed_kg": float(totals["kg_placed"]), "heaps_kg": heaps, "loads_kg": loads, "finds_kg": finds}
+
+
 ## Masse allen Schüttguts je Material [kg].
 func bulk_mass() -> Dictionary:
 	var out := {}
@@ -416,12 +653,22 @@ func tick(dt: float) -> void:
 		return
 	var span := _acc
 	_acc = 0.0
-	if work.is_empty():
+	if work.is_empty() and build.is_empty():
 		return
 	var dc: Dictionary = c("dig")
 	var keep := float(dc.get("progress_keep_s", 120.0))
 	var rate := float(dc.get("progress_decay_per_s", 0.002))
 	var now := ctx.now()
+	for cell in build.keys():
+		var be: Dictionary = build[cell]
+		if ctx.terrain.type_at(cell) != 0:
+			build.erase(cell)
+			continue
+		if now - float(be["t"]) <= keep:
+			continue
+		be["j"] = float(be["j"]) - minf(float(be["j"]), rate * required_build_j(int(be["type"])) * span)
+		if float(be["j"]) <= 1e-9:
+			build.erase(cell)
 	for cell in work.keys():
 		var e: Dictionary = work[cell]
 		if ctx.terrain.type_at(cell) != int(e["type"]):
@@ -439,36 +686,48 @@ func tick(dt: float) -> void:
 
 # ── Spielstand ───────────────────────────────────
 
-func to_section() -> Dictionary:
+func _entries(src: Dictionary) -> Array:
 	var w: Array = []
-	var cells: Array = work.keys()
+	var cells: Array = src.keys()
 	cells.sort()
 	for cell in cells:
-		var e: Dictionary = work[cell]
+		var e: Dictionary = src[cell]
 		var by: Array = []
 		var ids: Array = (e["by"] as Dictionary).keys()
 		ids.sort()
 		for id in ids:
 			by.append([int(id), float(e["by"][id])])
 		w.append({"cell": [cell.x, cell.y, cell.z], "j": float(e["j"]), "t": float(e["t"]), "type": int(e["type"]), "by": by})
+	return w
+
+
+func _read_entries(list, dst: Dictionary) -> void:
+	dst.clear()
+	if typeof(list) != TYPE_ARRAY:
+		return
+	for e in list:
+		var cl: Array = e["cell"]
+		var by := {}
+		for b in e.get("by", []):
+			by[int(b[0])] = float(b[1])
+		dst[Vector3i(int(cl[0]), int(cl[1]), int(cl[2]))] = {"j": float(e["j"]), "t": float(e["t"]), "type": int(e["type"]), "by": by}
+
+
+func to_section() -> Dictionary:
+	var w := _entries(work)
 	var ft: Array = []
 	var fc: Array = finds_taken.keys()
 	fc.sort()
 	for cell in fc:
 		ft.append([cell.x, cell.y, cell.z])
 	# Schlüssel mit eigenem Namen: SaveManager.flat legt alle Abschnitte in EINE Ebene (das Modul „work“ hat schon „work“)
-	return {"dig_work": w, "dig_finds_taken": ft, "dig_totals": totals.duplicate(true)}
+	return {"dig_work": w, "dig_finds_taken": ft, "dig_totals": totals.duplicate(true), "dig_build": _entries(build)}
 
 
 func from_section(d: Dictionary) -> void:
-	work.clear()
 	finds_taken.clear()
-	for e in d.get("dig_work", []):
-		var cl: Array = e["cell"]
-		var by := {}
-		for b in e.get("by", []):
-			by[int(b[0])] = float(b[1])
-		work[Vector3i(int(cl[0]), int(cl[1]), int(cl[2]))] = {"j": float(e["j"]), "t": float(e["t"]), "type": int(e["type"]), "by": by}
+	_read_entries(d.get("dig_work", []), work)
+	_read_entries(d.get("dig_build", []), build)
 	for cl in d.get("dig_finds_taken", []):
 		finds_taken[Vector3i(int(cl[0]), int(cl[1]), int(cl[2]))] = true
 	var tt: Dictionary = d.get("dig_totals", {})
@@ -487,6 +746,10 @@ func audit() -> Array:
 			continue
 		if float(e["j"]) < 0.0 or float(e["j"]) >= required_j(int(e["type"])) + 1e-6:
 			out.append("Erdarbeiten: Arbeitsfortschritt an %s außerhalb 0 … voll." % str(cell))
+	for cell in build:
+		var be: Dictionary = build[cell]
+		if not ctx.terrain.in_bounds(cell) or float(be["j"]) < 0.0 or float(be["j"]) >= required_build_j(int(be["type"])) + 1e-6:
+			out.append("Erdarbeiten: Baufortschritt an %s außerhalb der Welt oder außerhalb 0 … voll." % str(cell))
 	for id in ctx.material_pieces:
 		var p: MaterialPiece = ctx.material_pieces[id]
 		if p.shape != "heap":

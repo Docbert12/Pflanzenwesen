@@ -129,7 +129,7 @@ Häufigkeiten und Massen sind Spielwerte. Feuerstein, Erze und Gold haben noch k
 ### 3.1 Handlung „Graben“
 Die Handlung `dig` baut **eine** Geländezelle ab – mit der bloßen Hand oder mit dem Werkzeug, das das Wesen hält. Ziel ist die Zelle (`params.cell`). Technik: `DigAction`, `EarthworksSystem` (`ctx.earthworks`), Modul `world.terrain`, Werte in `data/config/terrain.json`.
 
-**Was abgebaut werden darf:** Boden und Gestein (jeder Blocktyp mit Kennwerten, Abschnitt 1), wenn die Zelle freiliegt (mindestens eine Nachbarzelle ist Luft) und in Reichweite ist (1,2 m waagrecht; von 1 m unter bis 1,25 m über dem Standort). Abgewiesen wird mit Begründung: Grundgestein („lässt sich nicht aufbrechen“), das Wurzelbeet des Lebensbaums (geschützt), eine Zelle, auf der ein Wesen, eine Pflanze, ein Lager, ein Bauwerk oder ein Ofen steht, und Material, das für das Werkzeug zu hart ist.
+**Was abgebaut werden darf:** Boden und Gestein (jeder Blocktyp mit Kennwerten, Abschnitt 1), wenn die Zelle freiliegt (mindestens eine Nachbarzelle ist Luft) und in Reichweite ist (1,2 m waagrecht; bis 1,25 m über dem Standort; **höchstens 3 Blöcke unter dem Standplatz** – Entscheidung D16). Wer tiefer graben will, muss erst hinunterkommen: über Stufen von je einem Block (Treppe), später über Leitern (Alpha 1.8) oder einen Fahrstuhl (Alpha 1.18). Abgewiesen wird mit Begründung: Grundgestein („lässt sich nicht aufbrechen“), das Wurzelbeet des Lebensbaums (geschützt), eine Zelle, auf der ein Wesen, eine Pflanze, ein Lager, ein Bauwerk oder ein Ofen steht, und Material, das für das Werkzeug zu hart ist.
 
 **Arbeit je Zelle:** Aufwand = 400 J × Bearbeitungshärte des Materials (Spielwert). Jeder Schlag zählt mit der Schlagenergie des Schwungmodells der Werkzeuge (`ToolUseSystem.swing`) mal Wirkungsgrad:
 - Boden (Sand, Erde, Kies, Ton): Wirkungsgrad = Härte des Werkzeugs / Härte des Materials, höchstens 1; ein schmales Stabende (Grabstock) gräbt um die Hälfte besser.
@@ -175,4 +175,37 @@ Der Abbau selbst steht wie jede Geländeänderung in den geänderten Chunks der 
 - Unter einem Wesen, einer Pflanze oder einem Bauwerk wird nicht gegraben; die Zelle, auf der das Wesen selbst steht, kann es nicht abbauen.
 - Die Grabbewegung ist die Schlagbewegung zum Boden – eine eigene Schaufelbewegung gibt es nicht.
 - Verschleiß und Zeiten sind Spielwerte, keine Messwerte der Wirklichkeit.
+
+## 4. Tragen, Abladen, Verbauen (AP4)
+
+### 4.1 Schüttgut tragen
+- **Aufnehmen (`take_bulk`):** Das Wesen nimmt eine Ladung von einem Haufen in die Hände (Abstand zum Rand höchstens 0,8 m). Die Ladung ist ein eigenes Materialstück (Klumpen) und höchstens so schwer wie die **Tragegrenze**: mit beiden freien Händen die Summe beider Hände, mit einer freien Hand die Hälfte. Beim Standardwesen (11,7 kg) sind das 3,52 kg und 1,76 kg. Der Haufen wird um genau diese Masse leichter; die Wärmeenergie geht anteilig mit.
+- Wer schon etwas in der Hand hält (auch ein Werkzeug), muss es erst ablegen. Wer mit beiden Händen trägt, kann weder graben noch stampfen noch eine zweite Ladung nehmen.
+- **Abladen (`dump_bulk`, „Aufschütten“):** Die getragene Ladung wird vor dem Wesen ausgeschüttet. Sie geht mit Masse und Wärmeenergie in einem Haufen desselben Materials auf (Rand höchstens 1 m entfernt) oder bildet einen neuen Haufen. Das gilt für jeden gehaltenen losen Klumpen aus Boden oder Gestein.
+- **Transport kostet Zeit:** Gemessen wurden 10,6 kg Erde über 5,5 m in drei Gängen von je rund 9 s (aufnehmen, Hinweg, abladen, Rückweg). Eine ganze Zelle Erde (175 kg) sind 50 Gänge. Körbe und andere Behälter kommen mit Alpha 1.8.
+
+### 4.2 Verbauen und Verdichten
+Die Handlung `compact` stampft aus dem Schüttgut eines Haufens **eine feste Geländezelle**. Ziel ist die leere Zelle (`params.cell`), Quelle der Haufen (Rand höchstens 1 m vom Wesen).
+- **Reale Mengen:** Die Zelle verbraucht die Masse einer Zelle ihres Materials (Zellvolumen × Dichte) – Erde 175 kg, Stein 337,5 kg. Hat der Haufen weniger, entsteht keine Zelle („das Material reicht nicht“).
+- **Verdichten:** Im Haufen lag diese Masse lose mit dem Schüttvolumen (Erde: 0,156 m³); fest gestampft füllt sie die Zelle (0,125 m³). Das Volumen ändert sich, die Masse nicht.
+- **Arbeit:** halbe Abbauarbeit des Materials (Erde 100 J). Jeder Schlag zählt mit seiner Schlagenergie – mit einem Werkzeug in der Hand geht es schneller als mit der bloßen Hand. Der Fortschritt steht wie beim Abbau je Zelle, bleibt beim Abbruch stehen und verfällt langsam.
+- **Wo:** Die Zelle braucht Halt – festen Boden darunter oder eine Wand daneben. Abgewiesen wird eine Zelle ohne Halt, eine schon feste Zelle und eine Zelle, in der ein Wesen oder eine Pflanze steht. Reichweite wie beim Graben.
+- **Was entsteht:** der Blocktyp des Materials – aus Erde wird Erde (nicht Gras), aus Bruchstein wieder Stein. Aus dem Schüttgut einer Zelle wird genau eine Zelle.
+- Lose Dinge, die in der neuen Zelle lägen, liegen danach auf ihr.
+
+### 4.3 Mengenbilanz
+`EarthworksSystem.ledger()` nennt, was dem Gelände entnommen und wieder verbaut wurde und wo der Rest liegt. Ohne fremde Eingriffe gilt in jedem Augenblick:
+
+**abgebaut − verbaut = Haufen + getragene und liegende Ladungen + Funde**
+
+Geprüft nach dem Abbau, mit einer Ladung in der Hand, nach dem Transport, nach dem Verbauen und nach dem Laden eines Spielstands – jeweils ohne Abweichung.
+
+### 4.4 Spielstand
+Der Abschnitt `world.terrain` enthält zusätzlich `dig_build` (Fortschritt angefangener Zellen). Verbaute Zellen stehen in den geänderten Chunks, Haufen und Ladungen bei den Materialstücken; eine getragene Ladung bleibt nach dem Laden in der Hand.
+
+### 4.5 Grenzen
+- Verbautes Material ist sofort festes Gelände seines Blocktyps. Einen eigenen Zustand „lose aufgeschüttet“ für Zellen gibt es nicht – lose ist Material nur als Haufen.
+- Aus Bruchstein gesetzter Stein ist im Modell wieder derselbe feste Stein (kein Mauerverband, keine Fugen).
+- Ein Haufen ist kein Hindernis und rutscht nicht; er kann beliebig groß werden.
+- Wesen tragen, schütten und verbauen bisher nur auf Anweisung; die eigene Nutzung kommt mit Arbeitspaket 8.
 

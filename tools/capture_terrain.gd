@@ -4,6 +4,7 @@ extends SceneTree
 ## lässt sie graben. Für Bilder und Sichtkontrolle – kein Test.
 ## xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-driver opengl3 --path . -s res://tools/capture_terrain.gd -- \
 ##     [--map=huegelland] [--side=96] [--secs=3] [--pit=3] [--depth=4] [--distance=9] [--pitch=-0.65] [--yaw=0.7] [--name=grabstelle]
+##     [--scene=bau]  zusätzlich: aus dem Abraum einen Wall setzen (echte Mengen), ein Wesen trägt eine Ladung, eines stampft
 
 
 func _initialize() -> void:
@@ -56,8 +57,8 @@ func _run() -> void:
 					continue
 				var h := ta.surface_height(x, z)
 				var ok := h * cs > float(ta.water_level_cells()) * cs + 2.5
-				for ez in range(-half - 2, half + 3):
-					for ex in range(-half - 11, half + 3):
+				for ez in range(-half - 2, half + 6):
+					for ex in range(-half - 11, half + 4):
 						ok = ok and absi(ta.surface_height(x + ex, z + ez) - h) <= 1 and ta.water_depth_m(x + ex, z + ez) <= 0.0
 				if ok:
 					site = Vector3i(x, h, z)
@@ -83,6 +84,29 @@ func _run() -> void:
 				var r := ew.excavate(Vector3i(x, top, z), drop, 0, "bild")
 				if r["ok"]:
 					dug += 1
+	var bau := _arg("scene", "") == "bau"
+	var wall_cells: Array = []
+	var next_wall := Vector3i(-1, -1, -1)
+	var soil_heap: MaterialPiece = null
+	if bau:
+		# Wall aus dem Abraum: zwei Zellen hoch, hinter der Grube (z-Seite), so lang das Material reicht
+		for id in ctx.material_pieces:
+			var hp: MaterialPiece = ctx.material_pieces[id]
+			if hp.shape == "heap" and hp.material_id == "soil":
+				soil_heap = hp
+		var wz := site.z + half + 3
+		for level in 2:
+			for ex in range(-half - 1, half + 3):
+				var wx := site.x + ex
+				var wc := Vector3i(wx, ta.surface_height(wx, wz), wz)
+				if soil_heap == null or not ctx.material_pieces.has(soil_heap.id):
+					continue
+				if level == 1 and ex == half + 2:
+					next_wall = wc     # diese Zelle stampft gleich ein Wesen
+					continue
+				var pr := ew.place(wc, soil_heap, 0, "bild")
+				if pr["ok"]:
+					wall_cells.append(wc)
 	# drei Wesen an den Rand, mit Werkzeug, graben lassen
 	var T := ctx.sim.thermal.ambient_temperature_k
 	var ids: Array = ctx.creatures.keys()
@@ -112,7 +136,36 @@ func _run() -> void:
 	ctx.rebuild_spatial_hash()
 	for i in 150:
 		await physics_frame
-	for i in mini(3, ids.size()):
+	if bau and soil_heap != null and ctx.material_pieces.has(soil_heap.id) and ids.size() >= 3:
+		# Wesen 1 stampft die nächste Zelle des Walls, Wesen 3 holt eine Ladung vom Haufen
+		var builder: Creature = ctx.creatures[ids[0]]
+		var carrier: Creature = ctx.creatures[ids[2]]
+		var hr := soil_heap.dims_m.x * 0.5
+		var hx := ta.world_to_cell(soil_heap.position + Vector3(hr + 0.3, 0, 0))
+		builder.position = Vector3((next_wall.x + 0.5) * cs, ta.surface_y_m(next_wall.x, next_wall.z - 1), (next_wall.z - 1 + 0.5) * cs)
+		carrier.position = Vector3((hx.x + 0.5) * cs, ta.surface_y_m(hx.x, hx.z), (hx.z + 0.5) * cs)
+		ctx.rebuild_spatial_hash()
+		ctx.executor.cancel(carrier.id, "bild", "Bild")
+		ctx.executor.request(carrier.id, "drop")
+		for i in 90:
+			await physics_frame
+		# der Wall steht weit vom Haufen: für das Bild liegt ein zweiter Haufen an der Baustelle (abgeladene Ladungen)
+		var site_heap := ew.add_bulk(builder.position + Vector3(-0.9, 0, -0.6), "soil", 0.0, T)
+		var moved := 0.0
+		while site_heap == null or site_heap.mass_kg < 400.0:
+			var lp := ew.take_load(soil_heap, 50.0)
+			if lp == null:
+				break
+			moved += lp.mass_kg
+			site_heap = ew.dump_piece(lp, builder.position + Vector3(-0.9, 0, -0.6))
+		var rqb: Dictionary = ctx.executor.request(builder.id, "compact", site_heap.id, ta.cell_center(next_wall), {"cell": [next_wall.x, next_wall.y, next_wall.z]})
+		var rqc: Dictionary = ctx.executor.request(carrier.id, "take_bulk", soil_heap.id)
+		print("Wesen %d stampft %s: %s %s | Wesen %d nimmt Ladung: %s %s" % [builder.id, str(next_wall), str(rqb["result"].ok), rqb["result"].message, carrier.id, str(rqc["result"].ok), rqc["result"].message])
+		for i in 120:
+			await physics_frame
+		var cl: MaterialPiece = ctx.material_pieces.get(carrier.held_object_id, null)
+		print("Wall: %d Zellen gesetzt (%.0f kg), Ladung in der Hand: %s" % [wall_cells.size(), float(ew.totals["kg_placed"]), ("%.2f kg" % cl.mass_kg) if cl != null else "keine"])
+	for i in (0 if bau else mini(3, ids.size())):
 		var cr: Creature = ctx.creatures[ids[i]]
 		# jedes Wesen gräbt die oberste Zelle der Nachbarspalte am Grubenrand (nicht in die Tiefe der Grube)
 		var tx: int = site.x + spots[i].x + (1 if spots[i].z != 0 else 0)
@@ -120,7 +173,7 @@ func _run() -> void:
 		var cell := Vector3i(tx, ta.surface_height(tx, tz) - 1, tz)
 		var rq: Dictionary = ctx.executor.request(cr.id, "dig", 0, ta.cell_center(cell), {"cell": [cell.x, cell.y, cell.z]})
 		print("Wesen %d gräbt %s: %s %s" % [cr.id, str(cell), str(rq["result"].ok), rq["result"].message])
-	lw.camera.target = Vector3((site.x + 0.5) * cs, site.y * cs - 0.5, (site.z + 0.5) * cs)
+	lw.camera.target = Vector3((site.x + 0.5) * cs, site.y * cs - 0.5, (site.z + (2.0 if bau else 0.5)) * cs)
 	lw.camera.pitch = float(_arg("pitch", "-0.65"))
 	lw.camera.yaw = float(_arg("yaw", "0.7"))
 	lw.camera.distance = float(_arg("distance", "9"))
@@ -144,6 +197,9 @@ func _run() -> void:
 		elif EarthworksSystem.find_kind_of(p) != "":
 			finds.append("%s %.2f kg" % [p.label, p.mass_kg])
 	print("Grube: %d Zellen abgebaut (%.0f kg) an Zelle %s" % [dug, float(ew.totals["kg_dug"]), str(site)])
+	var lg := ew.ledger()
+	print("Bilanz: abgebaut %.1f kg − verbaut %.1f kg = Haufen %.1f kg + Ladungen %.2f kg + Funde %.2f kg (Abweichung %.6f kg)" % [lg["dug_kg"], lg["placed_kg"], lg["heaps_kg"], lg["loads_kg"], lg["finds_kg"],
+		absf(float(lg["dug_kg"]) - float(lg["placed_kg"]) - float(lg["heaps_kg"]) - float(lg["loads_kg"]) - float(lg["finds_kg"]))])
 	print("Haufen: ", "; ".join(heaps))
 	print("Funde: ", "; ".join(finds) if not finds.is_empty() else "keine")
 	quit(0)

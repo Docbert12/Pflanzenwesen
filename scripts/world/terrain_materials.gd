@@ -9,6 +9,7 @@ extends RefCounted
 const GROUND_KEYS := ["porosity", "bulking_factor", "friction_angle_deg", "repose_angle_deg", "cohesion_kpa"]
 
 var errors: Array = []
+var _type_of: Dictionary = {}       # Material → Blocktyp, zu dem verbautes Schüttgut wird (Erde → „soil“, nicht Gras)
 var _by_type: Dictionary = {}       # Blocktyp → {material_id, density, porosity, bulking, friction, repose (NAN = rutscht nicht), cohesion, loose}
 
 
@@ -74,6 +75,7 @@ static func repose_of(mat: MaterialDefinition, fallback_deg: float) -> float:
 func setup(palette: VoxelPalette, materials: MaterialRegistry) -> bool:
 	errors.clear()
 	_by_type.clear()
+	_type_of.clear()
 	var ids: Array = palette.types.keys()
 	ids.sort()
 	for t in ids:
@@ -92,7 +94,15 @@ func setup(palette: VoxelPalette, materials: MaterialRegistry) -> bool:
 		var rep = g["repose_angle_deg"]["value"]
 		_by_type[int(t)] = {"material_id": mid, "density": mat.density, "porosity": float(g["porosity"]["value"]), "bulking": float(g["bulking_factor"]["value"]),
 			"friction": float(g["friction_angle_deg"]["value"]), "repose": NAN if rep == null else float(rep), "cohesion": float(g["cohesion_kpa"]["value"]), "loose": bool(g["loose"])}
+		# Blocktyp des Materials: der Typ, dessen Schlüssel dem Material gleicht; nur bearbeitbare Typen (kein Grundgestein)
+		if bool(info.get("editable", false)) and (not _type_of.has(mid) or str(info.get("key", "")) == mid):
+			_type_of[mid] = int(t)
 	return errors.is_empty()
+
+
+## Blocktyp, zu dem Schüttgut dieses Materials verbaut wird (0 = keiner: kein Boden oder Gestein).
+func type_of_material(mid: String) -> int:
+	return int(_type_of.get(mid, 0))
 
 
 ## Ist der Blocktyp Boden oder Gestein mit Kennwerten?

@@ -9,7 +9,7 @@ extends RefCounted
 ##   tragen), grasp (Werkzeug/Stück greifen), put_down(_two) (ablegen), place(_two) (einsetzen in Lager,
 ##   Bauwerk, Gefäß), strike (Ausholen → Kontakt → Rückkehr), assemble / assemble_one (verbinden, auch
 ##   einarmig), operate_heater (Testofen beschicken), pour (gießen).
-##   dig (Alpha 1.4): Graben – dieselbe Bewegung wie strike, zum Boden gerichtet. compact ist vorbereitet.
+##   dig / compact (Alpha 1.4): Graben und Verdichten – dieselbe Bewegung wie strike, zum Boden gerichtet.
 ## Die Gelenkwinkel der Arbeitsposen folgen WorkPose – derselben Geometrie, mit der die Handlungen den
 ## Standpunkt wählen. Bewegt werden ausschließlich Gelenke, die in der Darstellung existieren. Fehlt ein
 ## benötigter Teil, wird die Animation verständlich abgelehnt oder auf ein ausdrücklich unterstütztes
@@ -21,13 +21,11 @@ const ANIMS := ["idle", "walk", "grasp", "eat", "raise_arms",
 	"assemble", "assemble_one", "operate_heater", "pour", "dig", "compact"]
 ## Arbeitsposen (Prompt 6B); "grasp" ist zusätzlich arbeitsgesteuert, sobald Antriebsdaten vorliegen.
 const WORK_ANIMS := ["walk_short", "carry", "carry_two", "put_down", "put_down_two", "place", "place_two", "strike",
-	"assemble", "assemble_one", "operate_heater", "pour", "dig"]
+	"assemble", "assemble_one", "operate_heater", "pour", "dig", "compact"]
 const TWO_HAND_ANIMS := ["carry_two", "put_down_two", "place_two", "assemble"]
-## Vorbereitete, noch nicht freigegebene Posen. Graben ist seit Alpha 1.4 (AP3) eine Handlung (dig) und benutzt
-## die Schlagbewegung zum Boden.
-const PREPARED_ONLY := {
-	"compact": "Verdichten ist als Pose vorbereitet, aber nicht freigegeben: es gibt noch keine Verdichtungshandlung (Weltarchitektur-Zusatz).",
-}
+## Vorbereitete, noch nicht freigegebene Posen. Seit Alpha 1.4 leer: Graben (AP3) und Verdichten (AP4) sind
+## Handlungen (dig, compact) und benutzen die Schlagbewegung zum Boden.
+const PREPARED_ONLY := {}
 const RAISE_PERIOD := 3.0
 const WALK_PERIOD := 1.2   # Excel A002 Dauer_Sek
 const GRASP_PERIOD := 1.6

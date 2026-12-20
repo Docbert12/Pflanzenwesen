@@ -6,6 +6,7 @@ extends RefCounted
 ## AP1: Blockmaterialien – Materialdateien mit Quellen, angehängte Blocktypen, Masse je Zelle aus dem Material.
 ## AP2: Geologie im Generator – Geologiewort je Spalte, Schichten, Sand, Ton, Erz, Funde; alte Regionen ohne Geologie.
 ## AP3: Abbau – Handlung „dig“, Arbeitsfortschritt je Zelle, Werkzeugeinfluss, Schüttgut mit gleicher Masse, Funde, Spielstand.
+## AP4: Tragen, Abladen, Verbauen – Ladungen bis zur Tragegrenze, Mengenbilanz, Verdichten (Volumen ändert sich, Masse nicht).
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, Klimaprofil, mit Meer]
@@ -34,7 +35,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha13, _t02_block_materials, _t03_geology_rules, _t04_geology_world, _t05_dig, _t06_dig_finds, _t07_dig_save]:
+	for f in [_t01_fixtures_alpha13, _t02_block_materials, _t03_geology_rules, _t04_geology_world, _t05_dig, _t06_dig_finds, _t07_dig_save, _t08_carry_build]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Gelände-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -709,6 +710,14 @@ func _t05_dig() -> void:
 	var root_code := str(ew.check_cell(Vector3i(rbc.x, ctx.terrain.surface_height(rbc.x, rbc.z) - 1, rbc.z))["code"])
 	_check("M3a Regeln des Abbaus: Grundgestein (nicht aufbrechbar), Luft, eine verdeckte Zelle, eine Zelle außer Reichweite und die Zelle, auf der das Wesen selbst steht, werden mit Begründung abgewiesen; das Wurzelbeet des Lebensbaums ist geschützt",
 		codes == ["anchored", "empty", "not_exposed", "out_of_reach", "occupied"] and root_code == "protected", "%s | Wurzelbeet %s" % [str(codes), root_code])
+	# D16: von seinem Standplatz aus gräbt ein Wesen höchstens 3 Blöcke tief
+	var col := _top_cell(life, a, 0, -1)
+	var reach: Array = []
+	for k in 5:
+		reach.append(bool(ew.check_reach(a, Vector3i(col.x, col.y - k, col.z))["ok"]))
+	var deep_msg := str(ew.check_reach(a, Vector3i(col.x, col.y - 3, col.z))["message"])
+	_check("D16 Grabtiefe: von seinem Standplatz aus erreicht ein Wesen in der Nachbarspalte den 1., 2. und 3. Block unter Standhöhe, den 4. und 5. nicht mehr („braucht Stufen oder eine Leiter“)",
+		reach == [true, true, true, false, false] and deep_msg.contains("Stufen") and int(ew.c("dig").get("reach_below_cells", 0)) == 3, "%s | %s" % [str(reach), deep_msg])
 	# A1, M4a: eine Erdzelle mit der Hand abbauen
 	var soil := pal.id_of("soil")
 	var t0 := ctx.terrain.type_at(c0)
@@ -1032,5 +1041,191 @@ func _t07_dig_save() -> void:
 			"%d Schläge, %.1f J von %.1f J | %s" % [rest["strikes"], float(ew2.totals["work_j"]) - j0, need, rest["last"]])
 		var problems := life2.audit()
 		_check("Q Konsistenzprüfung nach Laden und Weitergraben ohne Befund", problems.is_empty(), "; ".join(problems).substr(0, 300))
+	_remove_with_backups(path)
+
+
+# ── AP4 / M3b, M4b, M4c, A3–A6, A14: Tragen, Abladen, Verbauen ───────
+
+func _act(life: LifeSimulation, cr: Creature, type: String, target: int = 0, pos = null, params: Dictionary = {}, max_s: float = 60.0) -> Dictionary:
+	var r: Dictionary = life.ctx.executor.request(cr.id, type, target, pos, params)
+	if not r["result"].ok:
+		return {"ok": false, "code": str(r["result"].code), "message": str(r["result"].message), "consumed": {}, "secs": 0.0}
+	var a: GameAction = r["action"]
+	var t0 := life.ctx.now()
+	sc.run_until_idle(life, cr.id, max_s)
+	return {"ok": a.status == ActionDefinition.STATUS_SUCCEEDED, "code": a.result_code, "message": a.result_message, "consumed": a.consumed, "secs": life.ctx.now() - t0}
+
+
+## Lässt ein Wesen an einer Zelle stampfen, bis sie steht (mehrere Handlungen). {"strikes", "last", "ok"}
+func _compact_until_done(life: LifeSimulation, cr: Creature, cell: Vector3i, heap_id: int, max_actions: int = 30) -> Dictionary:
+	var strikes := 0
+	var last := {}
+	for i in max_actions:
+		if life.ctx.terrain.type_at(cell) != 0:
+			break
+		last = _act(life, cr, "compact", heap_id, life.ctx.terrain.cell_center(cell), {"cell": [cell.x, cell.y, cell.z]}, 120.0)
+		strikes += int(last["consumed"].get("strikes", 0))
+		if not last["ok"]:
+			break
+	return {"strikes": strikes, "last": last, "ok": life.ctx.terrain.type_at(cell) != 0}
+
+
+func _ledger_gap(ew: EarthworksSystem) -> float:
+	var l := ew.ledger()
+	return absf(float(l["dug_kg"]) - float(l["placed_kg"]) - float(l["heaps_kg"]) - float(l["loads_kg"]) - float(l["finds_kg"]))
+
+
+func _t08_carry_build() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_erdbau.json"
+	_remove_with_backups(path)
+	var life := sc.env(4711, 2)
+	var ctx := life.ctx
+	var ew: EarthworksSystem = ctx.earthworks
+	var pal := life.world.palette
+	var ids: Array = ctx.creatures.keys()
+	ids.sort()
+	var a: Creature = ctx.creatures[ids[0]]
+	var T := ctx.sim.thermal.ambient_temperature_k
+	var cs := ctx.terrain.cell_size()
+	var spot := _dry_spot(life, sc.center(life) + Vector3(6.0, 0, 4.0))
+	a.position = spot
+	(ctx.creatures[ids[1]] as Creature).position = spot + Vector3(-1.5, 0, -1.5)
+	ctx.rebuild_spatial_hash()
+	_check("M3a/M3b Handlungen „take_bulk“ (aufnehmen), „dump_bulk“ (abladen) und „compact“ (verbauen, verdichten) sind angemeldet; die Bewegung „Verdichten“ ist freigegeben",
+		ActionDefinition.has_type("take_bulk") and ActionDefinition.has_type("dump_bulk") and ActionDefinition.has_type("compact") and ctx.executor.impls.has("compact") and CreatureAnimator.PREPARED_ONLY.is_empty() and "compact" in CreatureAnimator.WORK_ANIMS)
+	var stick: Dictionary = ConstructionSystem.new_piece(ctx, "wood", "rod", Vector3(0.45, 0.025, 0.025), T, a.position + Vector3(0.2, 0, 0), "test", "Stab")
+	_act(life, a, "equip_tool", int(stick["id"]))
+	var c0 := _top_cell(life, a, 1, 0)
+	var c1 := _top_cell(life, a, 1, 1)
+	_dig_until_gone(life, a, c0)
+	var m_soil := ew.mats.cell_mass_kg(pal.id_of("soil"), cs)
+	var heap: MaterialPiece = _heaps(life, "soil")[0] if _heaps(life, "soil").size() == 1 else null
+	var gap0 := _ledger_gap(ew)
+	# M3b: aufnehmen – nur mit freien Händen, höchstens die Tragegrenze
+	var lim2 := ToolUseSystem.carry_limit_two_kg(a, ctx)
+	var lim1 := ToolUseSystem.carry_limit_kg(a, ctx)
+	var with_tool := _act(life, a, "take_bulk", heap.id)
+	_act(life, a, "drop")
+	var load1 := _act(life, a, "take_bulk", heap.id, null, {"kg": 50.0})
+	var lp: MaterialPiece = ctx.material_pieces.get(a.held_object_id, null)
+	_check("M3b Schüttgut aufnehmen: mit dem Werkzeug in der Hand abgewiesen („erst ablegen“); mit beiden freien Händen nimmt das Wesen eine Ladung vom Haufen – nie mehr als seine Tragegrenze (%.2f kg), auch wenn mehr verlangt wird; der Haufen ist um genau diese Masse leichter" % lim2,
+		not with_tool["ok"] and with_tool["code"] == "hands_full" and load1["ok"] and lp != null and absf(lp.mass_kg - lim2) < 1e-9 and a.hold_mode == "two" and lp.material_id == "soil" and lp.shape == "lump"
+		and absf(heap.mass_kg - (m_soil - lim2)) < 1e-9 and absf(heap.shape_volume_m3() - heap.heap_volume_m3()) < 1e-6,
+		"%s | Ladung %.3f kg, Haufen %.3f kg" % [with_tool["message"], lp.mass_kg if lp != null else -1.0, heap.mass_kg])
+	var dig_blocked: Dictionary = ctx.executor.request(a.id, "dig", 0, ctx.terrain.cell_center(c1), {"cell": [c1.x, c1.y, c1.z]})
+	var take_again: Dictionary = ctx.executor.request(a.id, "take_bulk", heap.id)
+	_check("A3 Tragfähigkeit: wer eine Ladung mit beiden Händen trägt, kann weder graben noch eine zweite Ladung nehmen", not dig_blocked["result"].ok and str(dig_blocked["result"].code) == "hands_full"
+		and not take_again["result"].ok and str(take_again["result"].code) == "hands_full", "%s | %s" % [dig_blocked["result"].message, take_again["result"].message])
+	_check("A5 Massenerhaltung, Ladung in der Hand: abgebaut − verbaut = Haufen + Ladungen + Funde", gap0 < 1e-6 and _ledger_gap(ew) < 1e-6, "Abweichung %.9f kg" % _ledger_gap(ew))
+	# A3: Transport – drei Ladungen über 5 m
+	var home := a.position
+	var site := _dry_spot(life, home + Vector3(0, 0, 5.5))
+	var dist := ctx.distance_xz(home, site)
+	var t_start := ctx.now()
+	var trips := 0
+	var loads: Array = [lp.mass_kg]
+	var walk_ok := true
+	var per_trip: Array = []
+	for i in 3:
+		var t_trip := ctx.now()
+		if i > 0:
+			var tk := _act(life, a, "take_bulk", heap.id)
+			walk_ok = walk_ok and tk["ok"]
+			loads.append(float(tk["consumed"].get("kg", 0.0)))
+		var go := _act(life, a, "move_to", 0, site, {}, 60.0)
+		var dp := _act(life, a, "dump_bulk")
+		var back := _act(life, a, "move_to", 0, home, {}, 60.0)
+		walk_ok = walk_ok and go["ok"] and dp["ok"] and back["ok"]
+		trips += 1
+		per_trip.append(ctx.now() - t_trip)
+	var t_total := ctx.now() - t_start
+	var site_heaps: Array = []
+	for hp in _heaps(life, "soil"):
+		if ctx.distance_xz((hp as MaterialPiece).position, site) < 1.5:
+			site_heaps.append(hp)
+	var moved := 0.0
+	for kg in loads:
+		moved += float(kg)
+	var site_kg: float = (site_heaps[0] as MaterialPiece).mass_kg if site_heaps.size() == 1 else -1.0
+	_check("A3 Transport benötigt Zeit und Tragfähigkeit: %.1f kg Erde über %.1f m brauchen drei Gänge (je höchstens %.2f kg); jeder Gang kostet Zeit für Aufnehmen, Hinweg, Abladen und Rückweg; am Ziel liegt ein Haufen mit genau der getragenen Masse" % [moved, dist, lim2],
+		walk_ok and trips == 3 and loads.size() == 3 and absf(moved - 3.0 * lim2) < 1e-6 and site_heaps.size() == 1 and absf(site_kg - moved) < 1e-6 and absf(heap.mass_kg - (m_soil - moved)) < 1e-6
+		and float(per_trip[1]) > 2.0 * dist / 3.0 and absf(float(per_trip[2]) - float(per_trip[1])) < 0.35 * float(per_trip[1]) and a.held_object_id == 0,
+		"Gänge %s s, gesamt %.1f s, am Ziel %.3f kg" % [str(per_trip.map(func(v): return snappedf(v, 0.1))), t_total, site_kg])
+	_check("A5 Massenerhaltung nach dem Transport: kein Gramm entstanden oder verloren (Haufen am Abbauort + Haufen am Ziel = abgebaute Zelle)", _ledger_gap(ew) < 1e-6 and absf(heap.mass_kg + site_kg - m_soil) < 1e-6, "Abweichung %.9f kg" % _ledger_gap(ew))
+	# A4/M4c: Verbauen verbraucht reale Mengen – zu wenig Material → keine Zelle
+	sc.set_hunger(a, 0.0)
+	_act(life, a, "equip_tool", int(stick["id"]))
+	var short := _act(life, a, "compact", heap.id, ctx.terrain.cell_center(c0), {"cell": [c0.x, c0.y, c0.z]})
+	var air_cell := Vector3i(c0.x, c0.y + 3, c0.z)
+	var floating: Dictionary = ew.check_build_cell(air_cell)
+	var full_cell := Vector3i(c0.x, c0.y - 1, c0.z)
+	var occupied: Dictionary = ew.check_build_cell(full_cell)
+	_check("A4/M4c Verbauen verbraucht reale Mengen: mit %.1f kg im Haufen entsteht keine Zelle Erde (sie braucht %.1f kg) – „das Material reicht nicht“; eine Zelle ohne Halt und eine schon feste Zelle werden abgewiesen" % [heap.mass_kg, m_soil],
+		not short["ok"] and short["code"] == "not_enough" and ctx.terrain.type_at(c0) == 0 and not floating["ok"] and floating["code"] == "no_support" and not occupied["ok"] and occupied["code"] == "occupied",
+		"%s | %s | %s" % [short["message"], floating["message"], occupied["message"]])
+	# zweite Zelle abbauen → genug Material; dann die erste Grube wieder füllen
+	_dig_until_gone(life, a, c1)
+	var kg_before := heap.mass_kg
+	var vol_before := heap.heap_volume_m3()
+	var placed0 := int(ew.totals["cells_placed"])
+	var bj0 := float(ew.totals["build_j"])
+	var built := _compact_until_done(life, a, c0, heap.id)
+	var need_b := ew.required_build_j(pal.id_of("soil"))
+	_check("A4/M4c Platzieren: die Zelle entsteht aus dem Haufen, der Haufen ist um genau die Masse einer Zelle leichter (%.1f kg); die Zelle ist wieder festes Gelände (Erde)" % m_soil,
+		built["ok"] and ctx.terrain.type_at(c0) == pal.id_of("soil") and ctx.terrain.is_solid(c0) and absf(kg_before - heap.mass_kg - m_soil) < 1e-9 and int(ew.totals["cells_placed"]) == placed0 + 1
+		and float(ew.totals["build_j"]) - bj0 >= need_b and float(ew.totals["build_j"]) - bj0 < need_b * 1.1,
+		"%d Schläge, Haufen %.3f → %.3f kg | %s" % [built["strikes"], kg_before, heap.mass_kg, str(built["last"].get("message", ""))])
+	var vol_after := heap.heap_volume_m3()
+	_check("A6/M4b Verdichten ändert das Volumen, nicht die Masse: %.1f kg Erde lagen lose mit %.4f m³ im Haufen und füllen fest gestampft eine Zelle von %.4f m³ (das 0,8-Fache)" % [m_soil, vol_before - vol_after, cs * cs * cs],
+		absf((vol_before - vol_after) - cs * cs * cs * 1.25) < 1e-9 and absf(ew.mats.cell_mass_kg(ctx.terrain.type_at(c0), cs) - (kg_before - heap.mass_kg)) < 1e-9 and _ledger_gap(ew) < 1e-6,
+		"loses Volumen %.5f m³ → Zelle %.5f m³, Masse %.3f kg → %.3f kg" % [vol_before - vol_after, cs * cs * cs, kg_before - heap.mass_kg, ew.mats.cell_mass_kg(ctx.terrain.type_at(c0), cs)])
+	# abgebrochenes Verbauen + Ladung in der Hand im Spielstand
+	_dig_until_gone(life, a, _top_cell(life, a, -1, 0))
+	var c2 := Vector3i(c1.x, c1.y, c1.z)
+	ctx.executor.request(a.id, "compact", heap.id, ctx.terrain.cell_center(c2), {"cell": [c2.x, c2.y, c2.z]})
+	sc.run(life, 5.0)
+	ctx.executor.cancel(a.id, "test", "Abbruch vor dem Speichern")
+	var bp := ew.build_progress(c2)
+	_act(life, a, "drop")
+	var held := _act(life, a, "take_bulk", heap.id)
+	var held_kg := float(held["consumed"].get("kg", 0.0))
+	var heap_kg := heap.mass_kg
+	var sv := SaveManager.save(life, path)
+	var life2 := _env()
+	var lr := SaveManager.load_into(life2, path)
+	var ok2: bool = lr["ok"]
+	var ew2: EarthworksSystem = life2.ctx.earthworks
+	var a2: Creature = life2.ctx.creatures.get(a.id, null) if ok2 else null
+	var lp2: MaterialPiece = life2.ctx.material_pieces.get(a2.held_object_id, null) if a2 != null else null
+	_check("A14 Bau im Spielstand erhalten: die verbaute Zelle ist festes Gelände, der angefangene Bau hat denselben Fortschritt, das Wesen trägt seine Ladung weiter, die Zähler und die Mengenbilanz stimmen",
+		sv["ok"] and ok2 and bp > 0.1 and bp < 1.0 and life2.ctx.terrain.type_at(c0) == pal.id_of("soil") and life2.ctx.terrain.type_at(c2) == 0 and absf(ew2.build_progress(c2) - bp) < 1e-9
+		and lp2 != null and absf(lp2.mass_kg - held_kg) < 1e-9 and a2.hold_mode == "two" and int(ew2.totals["cells_placed"]) == int(ew.totals["cells_placed"]) and _ledger_gap(ew2) < 1e-6,
+		"%s | Baufortschritt %.3f, Ladung %.3f kg" % [str(lr.get("message", "")).substr(0, 120), bp, held_kg])
+	if ok2:
+		a2.behavior_enabled = false
+		var dp2 := _act(life2, a2, "dump_bulk")
+		var h2: MaterialPiece = null
+		for hp in _heaps(life2, "soil"):
+			if (hp as MaterialPiece).id == heap.id:
+				h2 = hp
+		_check("A14 Nach dem Laden abladen: die getragene Ladung geht wieder im Haufen auf – er hat danach die Masse von vor dem Aufnehmen", dp2["ok"] and h2 != null and absf(h2.mass_kg - (heap_kg + held_kg)) < 1e-6 and a2.held_object_id == 0 and _ledger_gap(ew2) < 1e-6,
+			"%s | Haufen %.3f kg" % [dp2["message"], h2.mass_kg if h2 != null else -1.0])
+	# Bruchstein: Stein abbauen, tragen, als Zelle setzen (das Wesen frisst im Test nicht – vorher satt machen)
+	var stone := pal.id_of("stone")
+	sc.set_hunger(a, 0.0)
+	_act(life, a, "dump_bulk")
+	var cst := _top_cell(life, a, -1, -1)
+	ctx.terrain.set_material(cst, stone, "test")
+	var fist: Dictionary = ConstructionSystem.new_piece(ctx, "stone", "lump", Vector3(0.07, 0.07, 0.07), T, a.position + Vector3(0.2, 0, 0.1), "test", "Stein")
+	_act(life, a, "equip_tool", int(fist["id"]))
+	_dig_until_gone(life, a, cst, 60)
+	var sh: MaterialPiece = _heaps(life, "stone")[0] if _heaps(life, "stone").size() == 1 else null
+	var m_stone := ew.mats.cell_mass_kg(stone, cs)
+	var set_stone := _compact_until_done(life, a, cst, sh.id if sh != null else 0, 40)
+	_check("M3b/M4c Bruchstein: eine abgebaute Zelle Stein liegt als Haufen von %.1f kg da und lässt sich wieder als Zelle Stein setzen – aus dem Schüttgut einer Zelle wird genau eine Zelle; danach ist der Haufen verschwunden" % m_stone,
+		sh != null and set_stone["ok"] and ctx.terrain.type_at(cst) == stone and _heaps(life, "stone").is_empty() and _ledger_gap(ew) < 1e-6, "%d Schläge | %s" % [set_stone["strikes"], str(set_stone["last"].get("message", ""))])
+	var problems := life.audit()
+	_check("Q Konsistenzprüfung nach Tragen, Abladen und Verbauen ohne Befund", problems.is_empty(), "; ".join(problems).substr(0, 300))
 	_remove_with_backups(path)
 

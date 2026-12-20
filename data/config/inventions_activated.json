@@ -655,20 +655,99 @@
       "animations": [
         "dig"
       ],
-      "limits": "Die Zelle muss freiliegen und in Reichweite sein; niemand darf darauf stehen. Grundgestein und das Wurzelbeet sind nicht abbaubar. Tragen, Aufschütten und Verdichten: Arbeitspaket 4.",
+      "limits": "Die Zelle muss freiliegen und in Reichweite sein (höchstens 3 Blöcke unter dem Standplatz); niemand darf darauf stehen. Grundgestein und das Wurzelbeet sind nicht abbaubar.",
       "tests": [
         "[Gelände, Geologie] M4a Abbau → Schüttgut mit gleicher Masse",
         "[Gelände, Geologie] A2/M3c Zwei Wesen an derselben Zelle",
         "[Gelände, Geologie] M3d Werkzeugeinfluss Grabstock"
       ]
+    },
+    {
+      "id": "ACT_earthwork",
+      "name": "Erdbau: Schüttgut tragen, aufschütten und verbauen",
+      "status": "teilweise",
+      "since": "Alpha 1.4 (Verdichten vorbereitet in Prompt 6B als PREP_compact)",
+      "catalog_refs": [
+        {
+          "id": "INVR_architektur_steinmauer",
+          "relation": "Vorstufe – einzelne Zellen aus Erde oder Bruchstein setzen, kein Mauerverband"
+        }
+      ],
+      "materials": [
+        {
+          "material": "soil",
+          "role": "Schüttgut und Baustoff"
+        },
+        {
+          "material": "sand",
+          "role": "Schüttgut und Baustoff"
+        },
+        {
+          "material": "gravel",
+          "role": "Schüttgut und Baustoff"
+        },
+        {
+          "material": "clay",
+          "role": "Schüttgut und Baustoff"
+        },
+        {
+          "material": "stone",
+          "role": "Bruchstein"
+        },
+        {
+          "material": "limestone",
+          "role": "Bruchstein"
+        }
+      ],
+      "body": {
+        "grasp_hands": 1,
+        "walk_for_approach": false,
+        "one_arm": "tragen mit einer Hand (halbe Ladung); stampfen mit einer Hand möglich"
+      },
+      "tools": [
+        "bloße Hände (tragen, stampfen)",
+        "gehaltener Stab oder Stein (stampfen schneller)"
+      ],
+      "actions": [
+        "take_bulk",
+        "dump_bulk",
+        "compact"
+      ],
+      "steps": [
+        "Ladung vom Haufen aufnehmen (höchstens die Tragegrenze)",
+        "zur Baustelle tragen",
+        "abladen – die Ladung geht im Haufen dort auf",
+        "liegt die Masse einer Zelle bereit: die Zelle feststampfen"
+      ],
+      "time_energy": {
+        "config": [
+          "hands.carry_kg_per_body_kg",
+          "strike.base_duration_s",
+          "strike.body_work_j_per_kg_body"
+        ],
+        "text": "Tragegrenze des Standardwesens 3,5 kg mit beiden Händen: eine Zelle Erde (175 kg) sind 50 Ladungen. Stampfarbeit = halbe Abbauarbeit des Materials (data/config/terrain.json → build)."
+      },
+      "result": {
+        "geometry": "eine feste Geländezelle aus dem Material des Haufens",
+        "measurable": [
+          "Masse im Haufen sinkt um Zellvolumen × Dichte",
+          "loses Volumen schrumpft auf das Zellvolumen",
+          "Masse bleibt gleich",
+          "Ladung ≤ Tragegrenze"
+        ]
+      },
+      "animations": [
+        "carry_two",
+        "put_down_two",
+        "compact"
+      ],
+      "limits": "Verbaut wird nur, wo die Zelle Halt hat (Boden darunter oder Wand daneben) und der Haufen in Reichweite liegt. Körbe und andere Behälter zum Tragen gibt es noch nicht (Alpha 1.8).",
+      "tests": [
+        "[Gelände, Geologie] A3 Transport benötigt Zeit und Tragfähigkeit",
+        "[Gelände, Geologie] A4/M4c Verbauen verbraucht reale Mengen",
+        "[Gelände, Geologie] A6/M4b Verdichten"
+      ]
     }
   ],
-  "prepared_not_active": [
-    {
-      "id": "PREP_compact",
-      "name": "Erde verdichten",
-      "animation": "compact",
-      "why": "Verdichten/Aufschütten mit Mengenbilanz fehlt (Zusatz Weltarchitektur)."
-    }
-  ]
+  "prepared_not_active": []
 }

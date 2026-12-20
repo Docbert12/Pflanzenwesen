@@ -67,6 +67,12 @@ const TYPES := {
 	# ── Alpha 1.4: Erdarbeiten ──
 	"dig": {"capabilities": ["grasp"], "target": "position", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Eine Geländezelle mit der Hand oder dem gehaltenen Werkzeug abbauen (Arbeit je Zelle nach Härte; das Material liegt danach als Haufen am Boden)."},
+	"take_bulk": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Eine Ladung Schüttgut von einem Haufen aufnehmen (höchstens die Tragegrenze; beide freien Hände tragen mehr)."},
+	"dump_bulk": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Die getragene Ladung Schüttgut abladen: sie geht in einem Haufen desselben Materials auf oder bildet einen neuen."},
+	"compact": {"capabilities": ["grasp"], "target": "position", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Aus dem Schüttgut eines Haufens eine feste Geländezelle stampfen (verbraucht die Masse einer Zelle; das lose Volumen schrumpft auf das Zellvolumen)."},
 }
 
 
@@ -76,7 +82,7 @@ const LABELS := {"move_to": "Gehen", "pick_up": "Aufnehmen", "eat": "Essen", "dr
 	"inspect_object": "Untersuchen", "equip_tool": "In die Hand nehmen", "strike_target": "Schlagen", "deform_material": "Verformen",
 	"connect_parts": "Verbinden", "disconnect_parts": "Lösen", "place_in_heater": "In die Heizung setzen", "pour_into_mold": "Gießen",
 	"demonstrate_procedure": "Vorführen", "practice_procedure": "Üben",
-	"deposit_in_storage": "Einlagern", "place_building_part": "Verbauen", "put_into_container": "In den Tiegel legen", "dig": "Graben"}
+	"deposit_in_storage": "Einlagern", "place_building_part": "Verbauen", "put_into_container": "In den Tiegel legen", "dig": "Graben", "take_bulk": "Schüttgut aufnehmen", "dump_bulk": "Schüttgut abladen", "compact": "Verbauen und Verdichten"}
 
 const TECH_TYPES := ["inspect_object", "equip_tool", "strike_target", "deform_material", "connect_parts", "disconnect_parts",
 	"place_in_heater", "pour_into_mold", "demonstrate_procedure", "practice_procedure",
