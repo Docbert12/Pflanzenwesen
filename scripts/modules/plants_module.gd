@@ -34,6 +34,8 @@ func _setup(profile: String) -> void:
 	var dn: DayNightSystem = ctx.day_night
 	var dpy := maxi(1, dn.calendar.days_per_year())
 	eco.setup(_cfg, profile, float(size.x) * _cell_m, float(size.z) * _cell_m, dn.day_length_s / 24.0, 365.0 / float(dpy))
+	if profile == EcologySystem.CYCLE:
+		eco.set_land(_land_at)
 	for sid in _cfg.get("species", {}):
 		var sp := eco.species(str(sid), life.db.get_def("plants", str(sid)))
 		var fid := str(sp.get("food_id", ""))
@@ -52,6 +54,41 @@ func _bind_env() -> void:
 	eco.env_air_c = func(pos: Vector3) -> float: return _air_c(pos)
 	eco.env_soil_c = func() -> float: return _soil_c()
 	eco.env_moist = func(pos: Vector3) -> float: return _moist(pos)
+	eco.env_wind = func() -> Vector2: return _wind()
+	eco.food_factory = func(pl: Plant) -> FoodSource: return _make_food(pl)
+
+
+## Windbewegung in x/z [m/s]: wohin der Wind weht (Wetter: woher er kommt, 0° = Norden = −z, 90° = Osten = +x).
+func _wind() -> Vector2:
+	if ctx.climate != null and ctx.climate.enabled and ctx.climate.weather != null:
+		var to := deg_to_rad(float(ctx.climate.weather.wind_dir_deg) + 180.0)
+		return Vector2(sin(to), -cos(to)) * float(ctx.climate.weather.wind_m_s)
+	return Vector2(2.0, 0.0)
+
+
+## Nahrungsquelle für eine neue Pflanze, die zum ersten Mal Frucht bildet (gleiche Werte wie beim Spielstart,
+## Menge 0 – die Frucht wächst aus der Pflanze). Sichtbar wird sie mit der Anzeige der Pflanzen (AP10).
+func _make_food(pl: Plant) -> FoodSource:
+	var sp := eco.species(pl.species)
+	var fid := str(sp.get("food_id", ""))
+	var food: Dictionary = life.db.get_def("food", fid)
+	if food.is_empty():
+		return null
+	var fc: Dictionary = ctx.c("food")
+	var f := FoodSource.new()
+	f.kind = pl.species
+	f.food_id = fid
+	f.display_name = "%s (%s)" % [str(food.get("name", fid)), str(life.db.get_def("plants", pl.species).get("name", pl.species))]
+	f.position = pl.position
+	f.initial_kg = float(sp.get("fruit_max_kg_dm", 0.5)) * eco.fresh_per_dm(sp)
+	f.amount_kg = 0.0
+	f.energy_j_per_kg = float(food.get("nutrition", 10.0)) * float(fc.get("energy_j_per_kg_per_nutrition_point", 3000.0))
+	f.nutrients_g_per_kg = (1.0 - float(food.get("water_content", 0.5))) * float(fc.get("nutrient_g_per_kg_dry_matter", 100.0))
+	f.plant_kind = "bush" if str(sp.get("kind", "")) != EcologySystem.KIND_FUNGUS else ("mushroom_red" if pl.species == "P009" else "mushroom_brown")
+	if life.sim.add_entity(f, "food_source") < 0:
+		return null
+	ctx.foods[f.id] = f
+	return f
 
 
 func _air_c(pos: Vector3) -> float:
@@ -83,6 +120,7 @@ func on_new_game() -> void:
 	if prof != EcologySystem.CYCLE:
 		return
 	_setup(EcologySystem.CYCLE)
+	eco.rng.seed = int(life.world.world_seed) * 7919 + 1500
 	eco.init_soil(_biome_at)
 	var rng := RandomNumberGenerator.new()
 	var season: int = eco.env_season.call(ctx.now())
@@ -95,6 +133,24 @@ func on_new_game() -> void:
 		eco.add_plant(f.kind, f.position, col, rng, f, "reif", season)
 	eco.begin_balance(ctx.foods)
 	ctx.log_event("ecology_start", [], {"profile": eco.profile, "plants": eco.plants.size(), "grid": eco.gw * eco.gh})
+
+
+## Landanteil einer Rasterzelle: Anteil ihrer Spalten ohne Wasser in der Ausgangslage der Karte (Meer, Seen, Bäche).
+func _land_at(gx: int, gz: int) -> float:
+	var g: Dictionary = life.world.generated
+	if not g.has("water"):
+		return 1.0
+	var water: PackedFloat64Array = g["water"]
+	var size: Vector3i = ctx.terrain.size_cells()
+	var per := maxi(1, int(round(eco.grid_m / _cell_m)))
+	var n := 0
+	var dry := 0
+	for z in range(gz * per, mini((gz + 1) * per, size.z)):
+		for x in range(gx * per, mini((gx + 1) * per, size.x)):
+			n += 1
+			if water[x + size.x * z] <= 0.0:
+				dry += 1
+	return float(dry) / float(maxi(1, n))
 
 
 func _biome_at(x_m: float, z_m: float) -> String:

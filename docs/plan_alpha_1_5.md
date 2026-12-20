@@ -47,7 +47,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | M1 | Ressourcenmodell: Licht, Wasser, Bodennährstoffe (2 × 2 m), Biomasse, tote Biomasse, Austauschflüsse, dokumentiert | **erledigt** (AP1) | `docs/ecology.md` Abschnitt 2; `_t02_resource_model` (6 Prüfungen) | AP1 |
 | M2 | Ablauf: eine Pflanze vollständig, dann ein Pilz, dann alle kompatiblen Arten; Übersicht „importiert / darstellbar / spielbar“ | Strauch (AP2) und beide Pilze (AP3) **erledigt**; weitere Arten offen | `_t03`, `_t06` | AP2, AP3, AP7 |
 | M3 | Wachstum nach Licht, Wasser, Temperatur, Jahreszeit; Austrieb, Blüte, Frucht, Laubfall, Winterruhe; sichtbare Stufen | Modell **erledigt** (AP2); sichtbare Stufen offen | `_t03_berry_bush`; Bild `docs/bilder/alpha15_jahreslauf.png` | AP2, AP10 |
-| M4 | Vermehrung: Samen (Fallen, Wind), Keimung; Ausläufer, Sporen | offen | – | AP5 |
+| M4 | Vermehrung: Samen (Fallen, Wind), Keimung; Ausläufer, Sporen | **erledigt** (AP5) | `_t07_reproduction` (9 Prüfungen); `docs/ecology.md` Abschnitt 7 | AP5 |
 | M5 | Zersetzung: tote Biomasse → Bodennährstoffe; Pilze auf Substrat | **erledigt** (AP3, AP4) | `_t04_decomposition`, `_t06_fungi`; Bild `docs/bilder/alpha15_pilze.png` | AP3, AP4 |
 | M6 | Konkurrenz und Dichte, Verarmung möglich | offen | – | AP6 |
 | M7 | Nahrung an echte Pflanzenteile gebunden, keine Doppelernte, nie zugleich Baumressource | **erledigt** (Strauch AP2, Pilze AP3) | Frucht = Menge der FoodSource (E4); `_t03` A3/M7, `_t05` M2/M7, `_t06` A3/M7 | AP2, AP3 |
@@ -100,7 +100,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | AP2 | **Eine Pflanze vollständig** (M2, M3, M7, A1, A3, A5): Beerenstrauch mit Biomasse, Jahreslauf, Frucht als Nahrungsquelle, Schaden und Tod | AP1 | **erledigt** (20.12.2026) | sichtbare Stufen mit AP10 |
 | AP3 | **Pilze** (M2, M5, A2): Myzel aus Streu, Fruchtkörper als Nahrung | AP2 | **erledigt** (20.12.2026) | beide Pilzarten |
 | AP4 | **Zersetzung** (M5): Streu → Nährstoff + gebuchter Austausch | AP1 | **erledigt** (20.12.2026) | vorgezogen, gehört zum Ressourcenmodell |
-| AP5 | **Vermehrung** (M4): Samenbank, Verbreitung, Keimung, Ausläufer, Sporen | AP2 | offen | – |
+| AP5 | **Vermehrung** (M4): Samenbank, Verbreitung, Keimung, Ausläufer, Sporen | AP2 | **erledigt** (20.12.2026) | Ausläufer als Mechanismus (Beerenstrauch ohne) |
 | AP6 | **Konkurrenz und Dichte** (M6, A6): Licht, Nährstoff, Platz; Verarmung | AP5 | offen | – |
 | AP7 | **Weitere Arten** (M2): Artentabelle für alle kompatiblen Excel-Arten, Übersicht importiert/darstellbar/spielbar | AP6 | offen | – |
 | AP8 | **Wirkstoffe** (M8): Heilkraut, Giftpflanze, Lernen | AP7 | offen | – |
@@ -123,6 +123,8 @@ Sollwerte unverändert aus Plan 1.3 Abschnitt 5 (`tools/state_hash.gd -- 120 spi
 | E12 | **Startzustand:** Sträucher starten reif mit Streuung ±25 %, Blätter nach der Jahreszeit des Spielbeginns (Frühling 30 %) | ein Spiel im Frühling beginnt nicht mit vollem Laub |
 | E13 | **Zersetzung vorgezogen** (AP4 zusammen mit AP1): ohne Abbau wüchse die Streu nur an, die Stickstoffbilanz hätte keinen Rückweg | Ressourcenmodell ist erst mit dem Rückweg vollständig |
 | E6 | bestätigt (AP3): Pilz = Datensatz mit Myzel (Teil „Wurzel“), ortsfest, Myzel durchzieht 3 × 3 Rasterzellen; Pilzatmung als eigener Posten der Bilanz | ein Myzel nur in seiner 2-m-Zelle hätte die Streu in einem Spieltag aufgezehrt; eigener Posten hält Pflanzenatmung und Pilzatmung auseinander |
+| E7 | bestätigt (AP5): Samenbank Art → kg je Rasterzelle (Anzahl = Masse / Samenmasse); Sporen in derselben Bank; Verbreitung durch Fallen ohne Zufall, durch Wind mit eigenem Zufallsstrom; Ausfuhr über den Kartenrand gebucht | tausende Samen als Einzeldinge wären zu teuer; Masse und Stickstoff bleiben exakt |
+| E15 | **Nahrungsquelle erst mit der ersten Frucht** einer neuen Pflanze; tote Pflanzen ohne Frucht verlassen die Liste, ihre Nahrungsquelle bleibt mit Menge 0 | keine leeren Nahrungsquellen für Keimlinge (Wahrnehmung geht über alle Quellen); Verweise der Wesen bleiben gültig |
 | E14 | **Speichern und Laden:** gleich bis auf Rundung (relativ 10⁻¹²) – Godot liest 17-stellige JSON-Zahlen nicht immer bitgenau zurück | gleiche Regel wie Wasserkreislauf und Gelände; Raster bleiben bitgenau (Base64) |
 
 ## 7. Offene Punkte

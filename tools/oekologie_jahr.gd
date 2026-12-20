@@ -14,9 +14,10 @@ func _run() -> void:
 	var pop := int(a[2]) if a.size() > 2 else 0
 	var dt := float(a[3]) if a.size() > 3 else 1.0
 	var csv_path := str(a[4]) if a.size() > 4 else ""
+	var dump_path := str(a[5]) if a.size() > 5 else ""
 	var csv: FileAccess = FileAccess.open(csv_path, FileAccess.WRITE) if csv_path != "" else null
 	if csv != null:
-		csv.store_line("tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg")
+		csv.store_line("tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher")
 	var db := DefinitionDB.new()
 	db.load_all()
 	var sim := Simulation.new()
@@ -78,13 +79,26 @@ func _run() -> void:
 			if csv != null:
 				csv.store_line(";".join([str(snappedf(life.ctx.now() / day_s, 0.01)), dn.season_name(life.ctx.now()), str(snappedf(life.ctx.climate.base_air_c(), 0.01)), str(snappedf(pm._moist(Vector3(10, 0, 10)), 0.001)),
 					str(int(m.get("lebend", 0))), str(leaf), str(wood), str(root_kg), str(res), str(food), str(m.get("streu_tm_kg", 0.0)), str(m.get("boden_n_kg", 0.0)),
-					str(m.get("gebunden_kg", 0.0)), str(m.get("veratmet_kg", 0.0)), str(m.get("zersetzt_kg", 0.0)), str(life.ctx.ledger.grown_kg), str(life.ctx.ledger.to_litter_kg), str(fungi), str(mycel), str(shrooms), str(pm.eco.book["respired_fungi"])]))
-			print("Tag %5.1f %-9s %5.1f°C feucht %.2f | lebend %d Blatt %.2f Holz %.1f Res %.2f Beeren %.2f kg | Streu %.1f N %.3f | geb %.2f vera %.2f zers %.2f | Fehler TM %s N %s | Pilze %d Myzel %.2f Fruchtk. %.2f kg | max Schaden %.2f %s" % [
+					str(m.get("gebunden_kg", 0.0)), str(m.get("veratmet_kg", 0.0)), str(m.get("zersetzt_kg", 0.0)), str(life.ctx.ledger.grown_kg), str(life.ctx.ledger.to_litter_kg), str(fungi), str(mycel), str(shrooms), str(pm.eco.book["respired_fungi"]), str(pm.eco.totals(life.ctx.foods)["seeds_dm"]), str(pm.eco.book["germinated"]), str(pm.eco.book["died"]), str(int(m.get("lebend", 0)) - fungi)]))
+			print("Tag %5.1f %-9s %5.1f°C feucht %.2f | lebend %d Blatt %.2f Holz %.1f Res %.2f Beeren %.2f kg | Streu %.1f N %.3f | geb %.2f vera %.2f zers %.2f | Fehler TM %s N %s | Pilze %d Myzel %.2f Fruchtk. %.2f kg | Samen %.3f kg gekeimt %d tot %d | max Schaden %.2f %s" % [
 				life.ctx.now() / day_s, dn.season_name(life.ctx.now()), life.ctx.climate.base_air_c(), pm._moist(Vector3(10, 0, 10)), int(m.get("lebend", 0)), leaf, wood, res, food,
 				float(m.get("streu_tm_kg", 0.0)), float(m.get("boden_n_kg", 0.0)), float(m.get("gebunden_kg", 0.0)), float(m.get("veratmet_kg", 0.0)), float(m.get("zersetzt_kg", 0.0)),
-				str(snappedf(float(m.get("bilanzfehler_tm_kg", 0.0)), 1e-12)), str(snappedf(float(m.get("bilanzfehler_n_kg", 0.0)), 1e-14)), fungi, mycel, shrooms, dmg, str(phases)])
+				str(snappedf(float(m.get("bilanzfehler_tm_kg", 0.0)), 1e-12)), str(snappedf(float(m.get("bilanzfehler_n_kg", 0.0)), 1e-14)), fungi, mycel, shrooms, float(pm.eco.totals(life.ctx.foods)["seeds_dm"]), int(pm.eco.book["germinated"]), int(pm.eco.book["died"]), dmg, str(phases)])
 	if csv != null:
 		csv.close()
+	if dump_path != "":
+		var pls: Array = []
+		for id in pm.eco.plants:
+			var pl: Plant = pm.eco.plants[id]
+			pls.append({"id": pl.id, "art": pl.species, "x": pl.position.x, "z": pl.position.z, "stufe": pl.stage, "lebend_kg": pl.living_dm(), "alter_d": pl.age_d, "phase": pl.phase})
+		var bank: Array = []
+		for c in pm.eco.seeds:
+			for sid in pm.eco.seeds[c]:
+				bank.append([int(c), str(sid), float(pm.eco.seeds[c][sid])])
+		var df := FileAccess.open(dump_path, FileAccess.WRITE)
+		df.store_string(JSON.stringify({"gw": pm.eco.gw, "gh": pm.eco.gh, "grid_m": pm.eco.grid_m, "pflanzen": pls, "samen": bank,
+			"streu": Array(pm.eco.litter), "land": Array(pm.eco.land), "tag": life.ctx.now() / day_s, "gekeimt": pm.eco.book["germinated"], "gestorben": pm.eco.died_by}))
+		df.close()
 	print("Laufzeit %.1f s, Nahrungsbilanz %s, Prüfung %s" % [(Time.get_ticks_msec() - t0) / 1000.0, str(life.ctx.ledger.balance_error(life.ctx)), str(life.modules.audit_all())])
 	life.dispose()
 	quit(0)

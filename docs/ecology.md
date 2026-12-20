@@ -100,20 +100,46 @@ Nachbarn (`forage_cells` = 1 → 3 × 3 Zellen = 36 m²). Je Spielstunde:
 5. Ohne Streu schrumpft das Myzel (es zehrt zuletzt von eigenem abgestorbenem Myzel); unter `min_living_kg` stirbt es
    („Myzel verhungert“). Bei Frost ruht der Pilz, bei Trockenheit unter dem Welkepunkt nimmt er Schaden.
 
-Die Trockenmassenbilanz hat dafür den Posten „Pilzatmung“ (`respired_fungi`).
+Die Trockenmassenbilanz hat dafür den Posten „Pilzatmung“ (`respired_fungi`). Neue Pilze entstehen aus Sporen (Abschnitt 7).
 
-## 7. Zersetzung (Muss 5)
+## 7. Vermehrung (Plan E7, Muss 4)
+
+**Samen und Sporen sind reale Masse** in einer Samenbank je Rasterzelle (Art → kg Trockenmasse; Stickstoff mit dem
+Gehalt der Frucht). Sie stammen aus abfallender Frucht reifer Pflanzen: der Anteil `seed.frac_of_fruit` (Strauch 6 %,
+Pilz 5 %) wird Samen bzw. Sporen, der Rest Streu. Geerntete Frucht nimmt ihre Samen mit (Wesen verbreiten Samen erst
+mit Tieren und Landwirtschaft, 1.9/1.11).
+
+| Weg | Regel |
+|---|---|
+| Fallen (Strauch) | Anteil `stay` (60 %) in die eigene Zelle, der Rest gleichmäßig in die 8 Nachbarzellen – ohne Zufall |
+| Wind (Pilzsporen) | auf `targets` (4) Zellen; Entfernung exponentiell mit Mittel `mean_m` (20 m) in Windrichtung ± `spread_deg` (60°); außerhalb der Karte = **Ausfuhr** (gebucht) |
+| Verlust | Keimfähigkeit geht mit `loss_per_y` verloren (Strauch 0,3 je Jahr, Sporen 2 je Jahr) → Streu |
+| Keimung (Strauch) | je Samen und Biotag `germ_per_bioday` × Stärke der Jahreszeit (Frühling 1, Sommer 0,3); nur ab `germ_t_min_c` (8 °C) und Bodenfeuchte `germ_moist` (0,4), auf Land, höchstens `max_per_cell` Sträucher je Rasterzelle. Ein Keimling bekommt die Masse eines Samens (2 g: 40 % Blätter, 40 % Wurzel, 20 % Holz) |
+| Neues Myzel (Pilz) | aus `establish_kg` (20 g) Sporenmasse, wo mindestens `litter_min_kg_m2` Streu liegt, der Boden feucht ist und im Umkreis einer Zelle kein Pilz wächst |
+| Ausläufer | Art mit `runner`: eine reife Pflanze setzt je Biotag mit Wahrscheinlichkeit `per_bioday` × Jahreszeit aus ihrer Reserve (`kg`, mit anteiligem Stickstoff) eine junge Pflanze in eine freie Nachbarzelle. Der Beerenstrauch hat keine |
+
+Zufall (Wind, Keimung, Ausläufer) kommt aus einem eigenen Zufallsstrom, der im Spielstand steht. Keimlinge und junge
+Pflanzen sterben an Kohlenstoffmangel erst unter einem Fünftel der Samenmasse (reife Pflanzen unter `min_living_kg`).
+Eine neue Pflanze bekommt ihre **Nahrungsquelle erst, wenn sie zum ersten Mal Frucht bildet** (Menge 0, wächst aus der
+Pflanze) – so entstehen keine tausend leeren Nahrungsquellen für Keimlinge. Tote Pflanzen ohne Frucht verlassen die Liste;
+ihre Nahrungsquelle bleibt mit Menge 0 bestehen, damit Verweise der Wesen gültig bleiben.
+
+Landanteil je Rasterzelle: Anteil der Spalten ohne Wasser in der Ausgangslage (Meer, Seen, Bäche); Boden und Streu
+starten anteilig, gekeimt wird nur auf Zellen mit mindestens halber Landfläche.
+
+## 8. Zersetzung (Muss 5)
 
 Je Bodenschritt und Rasterzelle: Anteil 1 − e^(−k · f_T · f_M · t) der Streu wird abgebaut (k = 0,8 je Jahr bei 15 °C;
 f_T = Q10^((T − 15)/10) mit Q10 = 2, unter −2 °C keine Zersetzung; f_M = Bodenfeuchte, mindestens 0,15). Die abgebaute
 Trockenmasse geht als CO2 in die Luft, ihr Stickstoff in den Boden. Dazu Eintrag aus der Luft (0,5 g N je m² und Jahr)
 und Auswaschung (3 % des Vorrats je Jahr). Temperatur: Bodentemperatur des Klimas auf Höhe des Wasserspiegels.
 
-## 8. Spielstand (Plan E9)
+## 9. Spielstand (Plan E9)
 
 Format 6 bleibt; neuer optionaler Abschnitt `ecology.plants` (Version 1). Schlüssel mit Vorsilbe `eco_` (SaveManager.flat
 legt alle Abschnitte zusammen): Profil, Raster (Breite, Tiefe, Zellgröße), Bodenstickstoff, Streu und Streustickstoff
-(Base64, Float64), Pflanzen, nächste ID, letzte gerechnete Stunde und letzter Bodenschritt, Buchungen, Anfangsbestand.
+(Base64, Float64), Pflanzen, nächste ID, letzte gerechnete Stunde und letzter Bodenschritt, Buchungen, Anfangsbestand,
+Samenbank (`[Zelle, Art, kg]`), Zufallsstrom, Todesursachen.
 Beim Laden wird geprüft: Profil bekannt, Raster passt zur Karte, keine negative Masse, jede gebundene Nahrungsquelle
 vorhanden. `ecology.json` gehört seit 1.5 zu den Definitionen des Fingerabdrucks.
 
@@ -121,10 +147,11 @@ Zahlen im Spielstand laufen über JSON; Godot liest 17-stellige Zahlen nicht imm
 geladener Spielstand rechnet deshalb gleich bis auf Rundung weiter (geprüft mit relativ 10⁻¹²), wie Wasserkreislauf und
 Gelände. Die Raster stehen bitgenau im Spielstand (Base64).
 
-## 9. Grenzen (Stand AP1–AP4)
+## 10. Grenzen (Stand AP1–AP5)
 
 - Ein Nährstoff „N“ steht für alle; kein Phosphor, kein Kalium, keine Bodenart.
 - Licht ohne Beschattung durch andere Pflanzen (folgt mit AP6 Konkurrenz).
-- Pilze sind ortsfest; neue Pilze entstehen erst mit den Sporen (AP5).
-- Vermehrung, weitere Arten, Wirkstoffe, Fernsimulation, Oberfläche: folgende Arbeitspakete.
+- Pilze sind ortsfest; neue Pilze entstehen aus Sporen.
+- Samen werden nicht von Tieren oder Wesen verbreitet (Tiere 1.9, Landwirtschaft 1.11).
+- Weitere Arten, Wirkstoffe, Fernsimulation, Oberfläche: folgende Arbeitspakete.
 - Die Frucht eines Strauchs ist eine Nahrungsquelle; einzelne Beeren gibt es nicht.

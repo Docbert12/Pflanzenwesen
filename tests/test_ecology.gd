@@ -4,7 +4,7 @@ extends RefCounted
 ## Die Datei wächst mit jedem Arbeitspaket; jede Prüfung nennt die Nummer aus der Aufgabenliste.
 ## AP0: ECHTE Spielstände aus Alpha 1.4 (Format 6, vor jeder Codeänderung von 1.5 erzeugt) bleiben ladbar.
 ## AP1: Ressourcenmodell (Profile, Bodenraster, Artentabelle, Buchung). AP2: Beerenstrauch vollständig. AP4: Zersetzung.
-## AP3: Pilze (Myzel lebt von Streu, Fruchtkörper als Nahrungsquelle).
+## AP3: Pilze (Myzel lebt von Streu, Fruchtkörper als Nahrungsquelle). AP5: Vermehrung (Samenbank, Keimung, Ausläufer, Sporen).
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, mit Erdarbeiten, mit Meer]
@@ -26,7 +26,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi]:
+	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi, _t07_reproduction]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Ökologie-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -135,9 +135,11 @@ func _t01_fixtures_alpha14() -> void:
 
 ## Modell mit künstlicher Umwelt: Tag 600 s, Jahreszeit 8 Tage, Licht nach Tageszeit und Jahreszeit.
 ## o: Überschreibungen {"light": f, "air_c": f, "moist": f, "soil_c": f, "season": i}
-func _model(o: Dictionary = {}, size_m: float = 8.0) -> EcologySystem:
+func _model(o: Dictionary = {}, size_m: float = 8.0, cfg: Dictionary = {}) -> EcologySystem:
 	var e := EcologySystem.new()
-	e.setup(EcologySystem.load_config(), EcologySystem.CYCLE, size_m, size_m, 25.0, 365.0 / 32.0)
+	e.setup(cfg if not cfg.is_empty() else EcologySystem.load_config(), EcologySystem.CYCLE, size_m, size_m, 25.0, 365.0 / 32.0)
+	e.rng.seed = 99
+	e.env_wind = func() -> Vector2: return o.get("wind", Vector2(3.0, 0.0))
 	for sid in ["P007", "P009", "P010"]:
 		e.species(sid, db.get_def("plants", sid))
 	for fid in ["N001", "N002"]:
@@ -618,3 +620,156 @@ func _diff_close(a, b, path: String) -> String:
 	if typeof(a) in [TYPE_FLOAT, TYPE_INT] and typeof(b) in [TYPE_FLOAT, TYPE_INT]:
 		return "" if absf(float(a) - float(b)) <= 1e-12 * maxf(1.0, absf(float(b))) else "%s: %s ≠ %s" % [path, str(a), str(b)]
 	return "" if a == b else "%s: %s ≠ %s" % [path, str(a), str(b)]
+
+
+# ── AP5 / M4: Vermehrung ───────────────────────────
+
+func _t07_reproduction() -> void:
+	var cfg := EcologySystem.load_config()
+	var sdc: Dictionary = cfg["forms"]["strauch"]["seed"]
+	# Samen aus abfallender Frucht
+	var e := _model({"air_c": 20.0, "season": 2, "light": 0.0}, 12.0)
+	var b := _bush(e, 0.6, 2)
+	var pl: Plant = b[0]
+	var f: FoodSource = b[1]
+	var foods: Dictionary = b[2]
+	var led := ResourceLedger.new()
+	led.initial_kg = f.amount_kg
+	e.begin_balance(foods)
+	_hours(e, foods, led, 24)
+	var dropped_dm := led.to_litter_kg / e.fresh_per_dm(e.species("P007"))
+	var t := e.totals(foods)
+	var own := float(e.seeds.get(pl.cell, {}).get("P007", 0.0))
+	var nb := e._forage_cells(pl.cell, 1)
+	var bal := e.balance(foods)
+	var made := float(t["seeds_dm"]) + float(e.book["seed_lost_dm"])
+	_check("M4 Samen sind reale Masse: %.0f %% der abfallenden Frucht werden Samen (%.4f kg von %.4f kg Trockenmasse; davon %.5f kg schon nicht mehr keimfähig), %.0f %% bleiben unter dem Strauch, der Rest fällt in die %d Nachbarzellen; Bilanzen geschlossen" % [100.0 * float(sdc["frac_of_fruit"]), made, dropped_dm, float(e.book["seed_lost_dm"]), 100.0 * float(sdc["disperse"]["stay"]), nb.size() - 1],
+		absf(made - dropped_dm * float(sdc["frac_of_fruit"])) < 1e-12 and absf(float(e.book["seed_dm"]) - made) < 1e-12 and absf(own / float(t["seeds_dm"]) - float(sdc["disperse"]["stay"])) < 0.01
+		and e.seeds.size() == nb.size() and absf(float(bal["dm_err"])) < 1e-12 and absf(float(bal["n_err"])) < 1e-14,
+		"Samen %s, unter dem Strauch %s, Zellen %d, Fehler %s / %s" % [str(t["seeds_dm"]), str(own), e.seeds.size(), str(bal["dm_err"]), str(bal["n_err"])])
+	# Keimung: Jahreszeit, Wärme, Feuchte, Platz
+	var res := {}
+	for case in [["Frühling, warm, feucht", {"air_c": 15.0, "moist": 0.7, "season": 0}], ["Winter", {"air_c": 15.0, "moist": 0.7, "season": 3}],
+			["zu kalt", {"air_c": 5.0, "moist": 0.7, "season": 0}], ["zu trocken", {"air_c": 15.0, "moist": 0.2, "season": 0}]]:
+		var eg := _model(case[1], 12.0)
+		eg.begin_balance({})
+		for c in [7, 8, 9]:
+			eg._bank_add(c, "P007", 0.2)           # je 100 Samen
+		var bb := _bush(eg, 0.0, 0)                 # ein Strauch steht schon in Zelle 9? (Position 3/3 → Zelle 7)
+		eg.begin_balance(bb[2])
+		_hours(eg, bb[2], ResourceLedger.new(), 24 * 4)
+		var seedl := 0
+		var per_cell := {}
+		for id in eg.plants:
+			var p2: Plant = eg.plants[id]
+			if p2.stage == "keimling" or (p2.age_d < 60.0 and p2.id != (bb[0] as Plant).id):
+				seedl += 1
+				per_cell[p2.cell] = int(per_cell.get(p2.cell, 0)) + 1
+		var bl := eg.balance(bb[2])
+		res[case[0]] = [seedl, per_cell, absf(float(bl["dm_err"])) < 1e-12 and absf(float(bl["n_err"])) < 1e-14, (bb[0] as Plant).cell]
+	var sp_ok: Array = res["Frühling, warm, feucht"]
+	_check("M4 Keimung: im warmen, feuchten Frühling keimen Samen zu Keimlingen – höchstens ein Strauch je Rasterzelle (die Zelle des stehenden Strauchs bleibt frei); im Winter, bei Kälte (unter %.0f °C) und bei Trockenheit (unter %.2f) keimt nichts; Bilanzen geschlossen" % [float(sdc["germ_t_min_c"]), float(sdc["germ_moist"])],
+		int(sp_ok[0]) >= 1 and not (sp_ok[1] as Dictionary).has(int(sp_ok[3])) and int(res["Winter"][0]) == 0 and int(res["zu kalt"][0]) == 0 and int(res["zu trocken"][0]) == 0
+		and bool(sp_ok[2]) and bool(res["Winter"][2]), str(res))
+	# Verlust der Keimfähigkeit
+	var el := _model({"air_c": 15.0, "moist": 0.7, "season": 3}, 12.0)
+	el._bank_add(3, "P007", 0.1)
+	el.begin_balance({})
+	_hours(el, {}, ResourceLedger.new(), 24 * 32)
+	var left := float(el.totals({})["seeds_dm"])
+	var want := 0.1 * exp(-float(sdc["loss_per_y"]) * 1.0)
+	var bll := el.balance({})
+	_check("M4 Samen verlieren Keimfähigkeit: nach einem Spieljahr ohne Keimung bleibt e^(−%.1f) der Samenmasse (%.4f kg von 0,1 kg), der Rest wird Streu; Bilanz geschlossen" % [float(sdc["loss_per_y"]), left],
+		absf(left - want) < 1e-9 and absf(float(el.book["seed_lost_dm"]) - (0.1 - left)) < 1e-12 and absf(float(bll["dm_err"])) < 1e-12, "%s / Soll %s" % [str(left), str(want)])
+	# Keimling wächst
+	var ek := _model({"air_c": 20.0, "moist": 0.7, "season": 1, "light": 0.9}, 12.0)
+	var k := ek._new_plant("P007", ek.species("P007"), Vector3(5, 0, 5), ek.cell_of(Vector3(5, 0, 5)), 0.002, "keimling")
+	ek.begin_balance({})
+	_hours(ek, {}, ResourceLedger.new(), 24 * 6)
+	var blk := ek.balance({})
+	_check("M4 Ein Keimling wächst aus Samenmasse (2 g) mit Licht, Wasser und Bodenstickstoff: nach 6 Spieltagen Sommer %.1f g lebende Masse, Stufe %s; Bilanz geschlossen" % [1000.0 * k.living_dm(), k.state_label()],
+		k.alive() and k.living_dm() > 0.004 and absf(float(blk["dm_err"])) < 1e-12, "%.5f kg, Blätter %.5f, Holz %.5f" % [k.living_dm(), k.leaf, k.wood])
+	# Ausläufer (Mechanismus; der Beerenstrauch hat keine – Art mit Ausläufern über eine geänderte Tabelle)
+	var cr := cfg.duplicate(true)
+	cr["forms"]["strauch"]["runner"] = {"per_bioday": 0.2, "kg": 0.02, "seasons": {"Frühling": 1.0, "Sommer": 1.0, "Herbst": 0.0, "Winter": 0.0}}
+	var er := _model({"air_c": 18.0, "moist": 0.7, "season": 1, "light": 0.6}, 12.0, cr)
+	var br := _bush(er, 0.1, 1)
+	var pr: Plant = br[0]
+	er.begin_balance(br[2])
+	_hours(er, br[2], ResourceLedger.new(), 24 * 2)
+	var kids: Array = []
+	for id in er.plants:
+		if id != pr.id:
+			kids.append(er.plants[id])
+	var blr := er.balance(br[2])
+	var kid_ok := not kids.is_empty() and (kids[0] as Plant).cell != pr.cell and (kids[0] as Plant).stage == "jung"
+	_check("M4 Ausläufer: eine reife Pflanze mit Ausläufern setzt aus ihrer Reserve Tochterpflanzen (je 20 g) in freie Nachbarzellen (%d nach 2 Spieltagen); Masse und Stickstoff gehen von der Mutter über, Bilanzen geschlossen" % kids.size(),
+		kid_ok and float(er.book["runners"]) == float(kids.size()) and absf(float(blr["dm_err"])) < 1e-12 and absf(float(blr["n_err"])) < 1e-14, "Kinder %d, Fehler %s" % [kids.size(), str(blr["dm_err"])])
+	# Sporen mit dem Wind; neues Myzel
+	var es := _model({"air_c": 14.0, "moist": 0.8, "season": 2, "wind": Vector2(4.0, 0.0)}, 60.0)
+	var bs := _fungus(es, 0.8)
+	var fs: Plant = bs[0]
+	var led_s := ResourceLedger.new()
+	led_s.initial_kg = 0.8
+	es.begin_balance(bs[2])
+	_hours(es, bs[2], led_s, 24 * 3)
+	var east := 0.0
+	var west := 0.0
+	for c in es.seeds:
+		var kgx := float((es.seeds[c] as Dictionary).get("P010", 0.0))
+		if float(int(c) % es.gw) * es.grid_m > fs.position.x:
+			east += kgx
+		else:
+			west += kgx
+	var bls := es.balance(bs[2])
+	_check("M4 Sporen: zerfallende Fruchtkörper geben Sporen ab, der Wind (nach Osten) trägt sie in seine Richtung (%.4f kg östlich, %.4f kg westlich); was die Karte verlässt, ist als Ausfuhr gebucht (%.4f kg); Bilanzen geschlossen" % [east, west, float(es.book["exported_dm"])],
+		east > 0.0 and east > 3.0 * west and absf(float(bls["dm_err"])) < 1e-13 * float(bls["dm"]) and absf(float(bls["n_err"])) < 1e-13 * float(bls["n"]), "Fehler %s / %s" % [str(bls["dm_err"]), str(bls["n_err"])])
+	var en := _model({"air_c": 14.0, "moist": 0.8, "season": 2}, 20.0)
+	var bn := _fungus(en, 0.0)
+	var c_far := en.cell_of(Vector3(15.0, 0, 15.0))
+	var c_near := en.cell_of(Vector3(7.0, 0, 5.0))
+	en._bank_add(c_far, "P010", 0.05)
+	en._bank_add(c_near, "P010", 0.05)
+	en.begin_balance(bn[2])
+	_hours(en, bn[2], ResourceLedger.new(), 24 * 4)
+	var new_far := 0
+	var new_near := 0
+	for id in en.plants:
+		var q: Plant = en.plants[id]
+		if q.id == (bn[0] as Plant).id:
+			continue
+		if q.cell == c_far:
+			new_far += 1
+		elif q.cell == c_near:
+			new_near += 1
+	_check("M4 Neues Myzel aus Sporen: wo genug Streu liegt, der Boden feucht ist und kein Pilz in der Nähe wächst, entsteht ein Pilz; neben einem bestehenden Pilz (Nachbarzelle) nicht",
+		new_far == 1 and new_near == 0, "weit %d, nah %d" % [new_far, new_near])
+	# Speichern und Laden mit Samenbank und Zufallsstrom
+	var e8 := _model({"air_c": 14.0, "moist": 0.8, "season": 2, "wind": Vector2(2.0, 1.0)}, 40.0)
+	var b8 := _fungus(e8, 0.6)
+	var foods8: Dictionary = b8[2]
+	var led8 := ResourceLedger.new()
+	e8.begin_balance(foods8)
+	_hours(e8, foods8, led8, 24 * 2 + 5)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(e8.to_dict(), "", false, true))
+	var f8c := FoodSource.from_dict(JSON.parse_string(JSON.stringify((b8[1] as FoodSource).to_dict(), "", false, true)))
+	var foods8c := {f8c.id: f8c}
+	var e8c := _model({"air_c": 14.0, "moist": 0.8, "season": 2, "wind": Vector2(2.0, 1.0)}, 40.0)
+	var errs := e8c.from_dict(saved)
+	_hours(e8, foods8, led8, 24 * 3)
+	_hours(e8c, foods8c, ResourceLedger.from_dict(led8.to_dict()), 24 * 3)
+	var d := _diff_close(e8.to_dict(), e8c.to_dict(), "eco")
+	_check("A7 Speichern und Laden mit Samenbank und Zufallsstrom (Sporen, Keimung): rechnet gleich weiter (bis auf Rundung)", errs.is_empty() and d == "" and e8.seeds.size() > 0, "%s %s" % [str(errs), d])
+	# Nahrungsquelle für eine neue Pflanze (Modul): Menge 0, Bilanz unverändert
+	var life := _env()
+	life.sim.settings["initial_population"] = 0
+	life.new_game(12345, "lichtung_jahreslauf")
+	var pm: PlantsModule = life.modules.get_module("ecology.plants")
+	var np := pm.eco._new_plant("P007", pm.eco.species("P007"), Vector3(10, 8, 10), pm.eco.cell_of(Vector3(10, 8, 10)), 0.5, "reif")
+	pm.eco.begin_balance(life.ctx.foods)     # Testpflanze ohne Herkunft: Anfangsbestand neu festhalten (noch kein Schritt gerechnet)
+	var nfoods := life.ctx.foods.size()
+	var bal0 := life.ctx.ledger.balance_error(life.ctx)
+	var nf := pm.eco._make_food(np, life.ctx.foods)
+	_check("M4/M7 Eine neue Pflanze bekommt ihre Nahrungsquelle, sobald sie zum ersten Mal Frucht bildet: neue FoodSource (eigene ID, Menge 0) an ihrer Stelle, Nahrungsbilanz unverändert",
+		nf != null and life.ctx.foods.size() == nfoods + 1 and nf.amount_kg == 0.0 and np.food_id == nf.id and nf.position == np.position and absf(life.ctx.ledger.balance_error(life.ctx) - bal0) < 1e-12 and life.audit().is_empty(),
+		str(life.audit()))
