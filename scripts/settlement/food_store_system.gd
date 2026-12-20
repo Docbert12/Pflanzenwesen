@@ -222,6 +222,15 @@ static func _target_store(cr: Creature, ctx: LifeContext, center: Vector3, kg: f
 
 ## Option „aus dem Vorrat essen“: hungrig, keine bekannte Nahrung, ein bekannter Vorrat mit Inhalt.
 static func option_fetch(cr: Creature, ctx: LifeContext, food_u: float, surv: float) -> Dictionary:
+	# Aus dem Vorrat gegessen wird im Winter und Frühling (Plan B3) – sonst nur in Not (kritischer Hunger)
+	if surv <= 0.0:
+		var season: int = ctx.day_night.calendar.season_index(ctx.now()) if ctx.day_night.seasons else 3
+		var ok := false
+		for se in cfg(ctx).get("eat_seasons", [3, 0]):
+			if int(se) == season:
+				ok = true
+		if not ok:
+			return {}
 	var best: StoragePlace = null
 	var bd := INF
 	for s in known_stores(cr, ctx):

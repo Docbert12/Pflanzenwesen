@@ -154,16 +154,24 @@ Excel-Nahrung; Blattgemüse etwa zwei Drittel von Getreide.
 
 **Wildbestand beim neuen Spiel** (`wild_stand`, nur Profil „kreislauf“): zusätzlich zu den Standorten des Generators
 (die „Lichtung“ hat keine Gras-Standorte) je Biom eine Dichte in Pflanzen je m² Land (Wiese: Wildgetreide 0,3,
-Wildkohl 0,25, Frühkraut 0,2, Knolle 0,18, Klee 0,05; Wald vor allem Frühkraut). Rasterzellen nach Entfernung vom
+Wildkohl 0,25, Frühkraut 0,2, Knolle 0,25, Klee 0,05; Wald vor allem Frühkraut). Rasterzellen nach Entfernung vom
 Lebensbaum, höchstens `max_plants` (1.200), Lage fest aus dem Startwert der Welt, nur auf trockenen, begehbaren
 Spalten und nur, wo die ausgewachsene Pflanze Platz hat. Gebucht im Anfangsbestand wie die Standort-Pflanzen; Kräuter
-mit Ernteteil bekommen ihre Nahrungsquelle wie beim Spielstart (halber höchster Ernteteil, im Winter keiner). Auf den
+mit Ernteteil bekommen ihre Nahrungsquelle wie beim Spielstart (Anteil `harvest_start_frac` am höchsten Ernteteil,
+Vorgabe 0,5; die Wurzelknolle P017 0,9, weil ihre Knollen im Vorjahr gebildet wurden; im Winter keiner). Auf den
 Landschaftskarten werden außerdem Anteile der Gras-Standorte über `spot_species` zu den neuen Arten.
 
 **Messung** (`tools/oekologie_jahr.gd -- lichtung_jahreslauf 32 0 1.0 "" "" 1`: ohne Wesen, alle 30 s Spielzeit alles
-abgeerntet): nachwachsende Nahrung im Jahr 3.411 kJ in Alpha 1.5 → 13.812 kJ in Alpha 1.5.1 (dazu Startbestand
+abgeerntet): nachwachsende Nahrung im Jahr 3.411 kJ in Alpha 1.5 → 13.812 kJ nach AP1 (dazu Startbestand
 1.851 → 3.843 kJ). Im Frühling 160–550 kJ je Spieltag, im Sommer bis 1.700 kJ, im Winter fast nichts – der Überschuss
 des Sommers muss in den Vorrat (Abschnitt 13). Bild `docs/bilder/alpha151_nahrungsangebot.png`.
+
+**Spielwerte nach den Abnahmeläufen (AP4, D17 d):** Der erste Jahreslauf mit 50 Wesen zeigte die Lücke im späten
+Frühling (Spieltage 7–10): Wildgetreide und Wildkohl welkten bei Trockenheit wie die Vorgabe der Kräuter, und viele
+Ernteteile fielen ungegessen ab. Geändert (alle Annahmen, `ecology.json`): Trockenheit wie Wiesengräser (`water_wilt`
+0,1, `water_crit` 0,35), Wildgetreide gibt im Frühling ein Viertel des Zuwachses in die Körner, langsamerer Abfall der
+Ernteteile (Wildkohl, Frühkraut, Wurzelknolle), Knollen beim Spielstart fast voll und im Wildbestand häufiger.
+Messung danach: 16.806 kJ im Jahr, Startbestand 4.388 kJ.
 
 ## 5. Frucht = Nahrungsquelle (Plan E4, Muss 7)
 
@@ -369,9 +377,11 @@ im Profil „statisch“ nur `{"fish_on": false}`), Werte `ecology.json` → `fi
 
 Messung `tools/energie_haushalt.gd` (Lichtung im Jahreslauf, 120 s, 50 Wesen): je Wesen und Spieltag Grundumsatz
 3.957 J, Bewegung **7.577 J**, Blätter 133 J, Handlungen 28 J; Licht 1.120 J. Die Bewegung war also rund zwei
-Drittel des Bedarfs. Im Profil „kreislauf“ dämpft der `DecisionSystem` deshalb bei Hunger (ab 0,3, voll bei 0,7)
-Erkunden (bis −80 %) und Annäherung (bis −70 %) und gibt der Ruhe einen Anteil „kräfte_sparen“ (bis +0,25).
-Danach: Bewegung 2.543 J je Wesen und Spieltag, Bedarf an Nahrung rund 345 kJ je Spieltag für 50 Wesen statt 660 kJ.
+Drittel des Bedarfs. Im Profil „kreislauf“ dämpft der `DecisionSystem` deshalb bei Hunger (ab 0,25, voll bei 0,7)
+Erkunden (bis −90 %) und Annäherung (bis −85 %) und gibt der Ruhe einen Anteil „kräfte_sparen“ (bis +0,35; Werte in
+`ecology.json → behavior`). Mit der ersten Fassung (ab 0,3; −80 %, −70 %, +0,25): Bewegung 2.543 J je Wesen und
+Spieltag, Bedarf an Nahrung rund 345 kJ je Spieltag für 50 Wesen statt 660 kJ; die stärkeren Werte folgen aus dem
+zweiten Jahreslauf (AP4).
 Auf der „Lichtung“ (Profil „statisch“) bleibt die Entscheidung unverändert (Gleichheitsnachweis).
 
 ## 11. Grenzen (Stand Lieferung Alpha 1.5)
