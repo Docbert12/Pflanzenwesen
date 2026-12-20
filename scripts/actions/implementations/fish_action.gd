@@ -63,7 +63,10 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 	var b := int(a.state.get("body", -1))
 	var fc: Dictionary = ctx.ecology_cfg("fish")
 	var rng: RandomNumberGenerator = ctx.rng_streams.stream("ecology.fish")
-	var chance: float = ctx.fish.catch_chance(b, d, 1.0)
+	# Alpha 1.8: mit einer Spitze in der Hand (Geometrie „stechen“: angespitzter Stock, Speer) fängt man leichter
+	var held: MaterialPiece = ctx.material_pieces.get(cr.held_object_id, null) if cr.held_object_id != 0 else null
+	var spear := held != null and ThrowSystem._is_spear(ctx, ConstructionSystem.top_id(ctx, cr.held_object_id))
+	var chance: float = ctx.fish.catch_chance(b, d, float(fc.get("spear_factor", 1.8)) if spear else 1.0)
 	var kg := 0.0
 	if rng.randf() < chance:
 		var pk: Array = fc.get("catch_kg", [0.15, 0.35])
@@ -75,4 +78,8 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 		ctx.log_event("fish_caught", [cr.id], {"kg": kg, "item": it.id, "body": b})
 		return ActionResult.success("Fisch gefangen (%.2f kg)." % kg, {"done": true, "caught": kg, "item": it.id})
 	ctx.log_event("fish_missed", [cr.id], {"body": b, "chance": chance})
+	# Anlass für die Problemlöse-Schleife: Fischen gelingt selten (eigene Erfahrung, keine Bestandsdaten)
+	var sk: Array = ctx.fish.skill.get(cr.id, [0, 0])
+	if not spear and int(sk[0]) >= int(ctx.tc("problems").get("fish_tries_need", 3)) and ctx.fish.expected_rate(cr.id) < float(ctx.tc("problems").get("fish_rate_need", 0.34)):
+		ProblemSolver.note_need(cr, "spitze", float(ctx.tc("problems").get("fish_need", 0.6)), "Fischen gelingt selten (%d von %d)" % [int(sk[1]), int(sk[0])], ctx)
 	return ActionResult.success("Kein Fisch gefangen.", {"done": true, "caught": 0.0})

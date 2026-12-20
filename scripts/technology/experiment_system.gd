@@ -15,14 +15,17 @@ extends RefCounted
 ## Schritte (op): inspect, equip, release, strike, deform, connect, disconnect, heat, wait_molten,
 ##                pour, offer_demo, demonstrate, practice
 
-const OPS := ["inspect", "equip", "release", "strike", "deform", "connect", "disconnect", "heat", "wait_molten", "pour", "offer_demo", "demonstrate", "practice", "bring"]
+const OPS := ["inspect", "equip", "release", "strike", "deform", "connect", "disconnect", "heat", "wait_molten", "pour", "offer_demo", "demonstrate", "practice", "bring",
+	"knap", "retouch", "abrade", "fiber"]
 const OP_ACTION := {"inspect": "inspect_object", "equip": "equip_tool", "release": "drop", "strike": "strike_target", "deform": "deform_material",
 	"connect": "connect_parts", "disconnect": "disconnect_parts", "heat": "place_in_heater", "wait_molten": "wait", "pour": "pour_into_mold",
-	"demonstrate": "demonstrate_procedure", "practice": "practice_procedure", "bring": "drop"}
+	"demonstrate": "demonstrate_procedure", "practice": "practice_procedure", "bring": "drop",
+	"knap": "knap", "retouch": "knap", "abrade": "abrade", "fiber": "fiber_work"}
 const OP_LABEL := {"inspect": "untersuchen", "equip": "in die Hand nehmen", "release": "ablegen", "strike": "einmal schlagen", "deform": "durch Schlagen verformen",
 	"connect": "mit Fasern verbinden", "disconnect": "lösen", "heat": "Tiegel in die Heizung setzen", "wait_molten": "warten, bis es schmilzt",
 	"pour": "in die Form gießen", "offer_demo": "Vorführung anbieten", "demonstrate": "vorführen", "practice": "üben",
-	"bring": "hintragen und ablegen"}
+	"bring": "hintragen und ablegen", "knap": "Abschläge vom Stein schlagen", "retouch": "Kante retuschieren", "abrade": "Material abtragen",
+	"fiber": "Faserarbeit"}
 
 var records: Dictionary = {}     # id -> ExperimentRecord (begrenzt, älteste abgeschlossene fallen heraus)
 var next_id: int = 1
@@ -71,6 +74,7 @@ func start(cr: Creature, plan: Dictionary, ctx: LifeContext) -> Dictionary:
 	r.source = str(plan.get("source", "eigene Idee"))
 	r.hypothesis_id = int(plan.get("hypothesis_id", 0))
 	r.procedure_key = str(plan.get("procedure_key", ""))
+	r.need_id = str(plan.get("need", ""))
 	r.learner_id = int(plan.get("learner", 0))
 	r.uncertainty = float(plan.get("uncertainty", 0.8))
 	r.proposed_steps = steps.duplicate(true)
@@ -263,6 +267,13 @@ func _request_for(cr: Creature, s: Dictionary, _ctx: LifeContext) -> Dictionary:
 			p["duration_s"] = 3.0
 		"release":
 			target = 0
+		"knap", "retouch":
+			target = int(s.get("target", 0))
+			p["mode"] = "retouch" if op == "retouch" else "strike"
+		"abrade":
+			target = int(s.get("target", 0))
+		"fiber":
+			target = 0
 		"demonstrate", "practice":
 			target = int(s.get("learner", 0))
 			p["key"] = str(s.get("key", ""))
@@ -362,6 +373,12 @@ const MAX_APPROACHES := 3
 
 
 func _approach_pos(cr: Creature, s: Dictionary, ctx: LifeContext):
+	if s.has("pos"):     # Alpha 1.8: Ort ohne Entität (Pflanze im Ökosystem)
+		var pa: Array = s["pos"]
+		var pp := Vector3(float(pa[0]), float(pa[1]), float(pa[2]))
+		var aw := cr.position - pp
+		aw.y = 0.0
+		return pp + (aw.normalized() if aw.length() > 0.01 else Vector3.RIGHT) * 0.4
 	var ids: Array = []
 	for f in ["obj", "target", "head", "fiber", "mold", "heater", "target_piece", "handle"]:
 		if int(s.get(f, 0)) != 0:
@@ -629,6 +646,17 @@ func _evaluate(cr: Creature, r: ExperimentRecord, ctx: LifeContext) -> Dictionar
 			"heat":
 				if str(e["status"]) == ActionDefinition.STATUS_SUCCEEDED:
 					r.perceived_results.append({"t": float(e["t"]), "text": "Tiegel steht in der heißen Kiste"})
+			"knap", "retouch", "abrade", "fiber":
+				# Alpha 1.8: Ergebnis an der Geometrie des Produkts messen (ProblemSolver bewertet, Gedächtnis mit Erfolgsrate)
+				var ev := ProblemSolver.evaluate_step(cr, r, e, d, ctx)
+				if not ev.is_empty():
+					r.perceived_results.append({"t": float(e["t"]), "text": str(ev["text"])})
+					if str(ev.get("key", "")) != "":
+						ProceduralKnowledge.record_own(ctx, cr, str(ev["key"]), bool(ev["ok"]), ev.get("materials", []), r.id, str(ev["text"]))
+						r.procedure_key = str(ev["key"])
+					res["success"] = bool(ev["ok"]) or bool(res["success"])
+					res["outcome"] = str(ev["text"])
+					res["uncertainty"] = 0.3 if bool(ev["ok"]) else 0.6
 	if r.status == "fehlgeschlagen" and not res["success"] and res["outcome"] == "":
 		res["outcome"] = "fehlgeschlagen: " + (str(r.failures[-1]["message"]) if not r.failures.is_empty() else "?")
 	return res
@@ -838,6 +866,8 @@ func candidates(cr: Creature, ctx: LifeContext) -> Array:
 				"steps": [{"op": "release"}, {"op": "heat", "obj": crucible, "heater": heater_id}, {"op": "wait_molten", "obj": crucible}, {"op": "pour", "obj": crucible, "mold": mold}],
 				"source": "eigene Idee" if lv3 == "" else "Verfahren (Wiederholung/Abwandlung)"},
 				"novelty": 1.0 if lv3 == "" else 0.2, "risk": 0.5, "need": 0.0})
+	# 4b Alpha 1.8: Problemlöse-Schleife – Bedarf → Hindernis → Ideen → Versuch (nur vorhandene Handlungen)
+	out.append_array(ProblemSolver.candidates(cr, ctx))
 	# 5 Ungeprüfte Hypothesen (eigene oder vom Modell vorgeschlagene) – nur Vorschlag, Versuch liefert Evidenz
 	for h in cr.tech["hypotheses"]:
 		if str(h["status"]) != "ungeprüft":

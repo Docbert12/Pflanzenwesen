@@ -3,7 +3,8 @@ extends ActionImpl
 ## Alpha 1.8: Materialabtrag (AbrasionSystem). params.op: "cut" (Schneiden), "scrape" (Schaben), "drill" (Bohren) –
 ## das Wesen hält das Werkzeug, das Ziel ist das Werkstück am Boden; "grind" (Schleifen) – das Wesen hält das
 ## Werkstück und reibt es auf dem Ziel (Sandhaufen oder Stein). Weitere params: pos (Schnittstelle 0..1), end (Schaben
-## am Stabende), edge (Kante des Werkstücks beim Schleifen), water (mit Wasser in der Nähe schleifen), max_s (Dauer).
+## am Stabende), edge (Kante des Werkstücks beim Schleifen), water (mit Wasser in der Nähe schleifen), max_s (Dauer),
+## until (aufhören, sobald das Werkstück diese Funktion aus seiner Geometrie hat, z. B. „stechen“).
 ## Andruck aus abrasion.force_n × Greiffähigkeit. Jeder Schritt wirkt sofort; Abbruch behält den Zwischenstand.
 
 func estimate_s(a: GameAction, _ctx: LifeContext) -> float:
@@ -52,8 +53,15 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 	if not r.get("ok", false):
 		return ActionResult.fail("no_effect", str(r.get("message", "")))
 	a.params["_removed_kg"] = float(a.params.get("_removed_kg", 0.0)) + float(r.get("removed_kg", 0.0))
+	a.consumed = {"op": str(a.params.get("op", "cut")), "removed_kg": a.params["_removed_kg"], "finished": bool(r.get("done", false)), "piece": pp[1].id if ctx.material_pieces.has(pp[1].id) else 0,
+		"tool_material": pp[0].material_id, "work_material": pp[1].material_id, "tip_deg": float(r.get("tip_deg", 0.0)), "split": r.get("split", {}).get("ids", [])}
 	var max_s := float(a.params.get("max_s", 120.0))
 	a.progress = clampf(a.elapsed_s / maxf(1.0, max_s), 0.0, 1.0)
+	# params.until: aufhören, sobald das Werkstück diese Funktion hat (z. B. „stechen“ beim Anspitzen)
+	var until := str(a.params.get("until", ""))
+	if until != "" and ctx.material_pieces.has(pp[1].id) and LithicForm.can(pp[1], until, ctx):
+		a.consumed["finished"] = true
+		return ActionResult.success("fertig: %s" % until, {"done": true, "removed_kg": a.params["_removed_kg"], "last": r})
 	if r.get("done", false) or a.elapsed_s >= max_s:
 		return ActionResult.success(str(r.get("message", "")), {"done": true, "removed_kg": a.params["_removed_kg"], "last": r})
 	return ActionResult.success()

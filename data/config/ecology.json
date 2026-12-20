@@ -1200,7 +1200,9 @@
       0.35
     ],
     "see_water_m": 30.0,
-    "weight": 0.85
+    "weight": 0.85,
+    "spear_factor": 1.8,
+    "_note_spear": "Alpha 1.8: wer beim Fischen eine Spitze hält (Geometrie „stechen“), fängt mit spear_factor × Geschick (Annahme)."
   },
   "stores": {
     "_note": "Alpha 1.5.1 (Plan F6): Vorrat – Wesen tragen im Sommer und Herbst haltbare Nahrung (Verderb ≤ max_spoil_per_bioday) in Vorratsplätze beim Lebensbaum, bis der Vorrat target_kj_per_creature je lebendem Wesen erreicht; Verderb je Biotag und Nahrung für alle Portionen am Boden. Werte Annahme (Größenordnung: Beeren und Fisch verderben in Tagen, Knollen in Wochen, trockene Körner halten Monate)",

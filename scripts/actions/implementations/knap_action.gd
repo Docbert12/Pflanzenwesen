@@ -61,6 +61,12 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 	var results: Array = a.params.get("_results", [])
 	results.append(str(r.get("result", "")))
 	a.params["_results"] = results
+	var flakes: Array = a.consumed.get("flakes", [])
+	if int(r.get("flake_id", 0)) != 0:
+		flakes.append(int(r["flake_id"]))
+	var ham: MaterialPiece = ctx.material_pieces.get(cr.held_object_id, null)
+	a.consumed = {"mode": str(a.params.get("mode", "strike")), "results": results, "flakes": flakes, "target": a.target_id,
+		"hammer_material": ham.material_id if ham != null else "", "target_material": t.material_id if ctx.material_pieces.has(a.target_id) else "", "last_message": str(r.get("message", ""))}
 	if done >= _n(a) or not ctx.material_pieces.has(a.target_id):
 		return ActionResult.success(str(r.get("message", "")), {"done": true, "results": results, "last": r})
 	return ActionResult.success(str(r.get("message", "")))

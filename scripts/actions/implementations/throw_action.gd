@@ -34,6 +34,7 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 	var r := ThrowSystem.throw(ctx, cr, tp, a.target_id)
 	if not r.get("ok", false):
 		return ActionResult.fail("failed", str(r.get("message", "")))
+	a.consumed = {"hit": int(r.get("hit", 0)), "impact_j": float(r.get("impact_j", 0.0)), "object": int(r.get("object", 0)), "spear": bool(r.get("spear", false))}
 	return ActionResult.success(str(r["message"]), {"done": true, "result": r})
 
 

@@ -67,11 +67,19 @@ static func describe_key(key: String) -> String:
 			return "Stiel (%s) und Kopf (%s) mit Fasern umwickeln" % [_mat(hh[0]), _mat(hh[1]) if hh.size() > 1 else "?"]
 		"giessen":
 			return "%s im Tiegel erhitzen und in eine Form gießen" % _mat(p[1])
+		"abschlagen":
+			var ab := p[1].split(">")
+			return "Mit %s Abschläge von %s lösen" % [_mat(ab[0]), _mat(ab[1]) if ab.size() > 1 else "?"]
+		"anspitzen":
+			var an := p[1].split(">")
+			return "Mit einer Schneide aus %s %s anspitzen" % [_mat(an[0]), _mat(an[1]) if an.size() > 1 else "?"]
+		"flechten":
+			return "Fasern sammeln und zu einem %s flechten" % {"korb": "Korb", "matte": "Matte", "netz": "Netz"}.get(p[1], p[1])
 	return key
 
 
 static func _mat(m: String) -> String:
-	return {"stone": "Stein", "wood": "Holz", "copper": "Kupfer", "plant_fiber": "Fasern", "plant_tissue": "Pflanzengewebe", "ceramic": "Keramik", "Hand": "bloßer Hand", "soil": "Erde"}.get(m, m)
+	return {"stone": "Stein", "wood": "Holz", "copper": "Kupfer", "plant_fiber": "Fasern", "plant_tissue": "Pflanzengewebe", "ceramic": "Keramik", "Hand": "bloßer Hand", "soil": "Erde", "flint": "Feuerstein"}.get(m, m)
 
 
 ## Schrittvorlage (Rollen statt IDs) je Verfahrensart.
@@ -236,6 +244,15 @@ static func see_object(ctx: LifeContext, cr: Creature, id: int, d: float) -> voi
 		e["aussehen"] = mp.material_id
 		e["form"] = mp.shape
 		e["groesse_m"] = snappedf(mp.size_m, 0.01)
+		# Alpha 1.8: sichtbare Geometrie (Kanten, Spitze) → wahrgenommene Funktionen; keine verborgenen Werte
+		var fs: Array = []
+		for f in LithicForm.functions(mp, ctx):
+			if not str(f["function"]) in fs:
+				fs.append(str(f["function"]))
+		if not fs.is_empty():
+			e["funktionen"] = fs
+		elif e.has("funktionen"):
+			e.erase("funktionen")
 	else:
 		e["aussehen"] = "Verbund"
 		e["form"] = "Verbund"

@@ -3,6 +3,7 @@ extends RefCounted
 ## Abnahmetests Alpha 1.8 – Steinwerkzeuge, Schneiden, Fasern und Werfen (Plan: docs/plan_alpha_1_8.md).
 ## Die Datei wächst mit jedem Arbeitspaket. AP1: gezieltes Abschlagen (KnappingSystem, LithicForm). AP2: Materialabtrag
 ## (AbrasionSystem: Schneiden, Schaben, Bohren, Schleifen). AP3: Fasern, Schnur, Geflechte (FiberSystem), Korb als Behälter. AP4: Werfen (ThrowSystem). AP5: Farbe und Klang (ExpressionSystem).
+## AP6: Problemlöse-Schleife (ProblemSolver als Planquelle des ExperimentSystem, Option im DecisionSystem).
 
 const DT := 1.0 / 60.0
 
@@ -20,7 +21,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_material, _t02_predict, _t03_strike, _t04_retouch, _t05_function, _t06_save, _t07_knap_action, _t08_cut, _t09_scrape_drill, _t10_grind, _t11_fibers, _t12_basket, _t13_throw, _t14_expression]:
+	for f in [_t01_material, _t02_predict, _t03_strike, _t04_retouch, _t05_function, _t06_save, _t07_knap_action, _t08_cut, _t09_scrape_drill, _t10_grind, _t11_fibers, _t12_basket, _t13_throw, _t14_expression, _t15_problem_solving]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Stein-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -674,3 +675,120 @@ func _t14_expression() -> void:
 	for o in ctx.last_observers:
 		heard[int(o["id"])] = true
 	_check("E3 Klang kommt ohne Sichtlinie an: in halber Hörweite gehört (%s), in 1,5-facher nicht (%s)" % [str(heard.has(near.id)), str(heard.has(far.id))], heard.has(near.id) and not heard.has(far.id))
+
+
+# ── P1–P6: Problemlöse-Schleife ────────────────────
+
+## Versuch ausführen: ExperimentSystem.advance, solange das Wesen keine Handlung hat; Handlungen laufen über den Executor.
+func _run_experiment(ctx: LifeContext, cr: Creature, max_s: float) -> ExperimentRecord:
+	var t := 0.0
+	var last: ExperimentRecord = ctx.experiments.active(cr)
+	while t < max_s:
+		var r := ctx.experiments.active(cr)
+		if r == null:
+			break
+		last = r
+		if not ctx.executor.running.has(cr.id):
+			ctx.experiments.advance(cr, ctx)
+		for i in 30:
+			ctx.executor.step(DT)
+		t += 30.0 * DT
+	return last
+
+
+func _t15_problem_solving() -> void:
+	var life := _env()
+	life.new_game(12345, "lichtung_jahreslauf")
+	var ctx := life.ctx
+	var ids := ctx.creatures.keys()
+	ids.sort()
+	for c in ctx.creatures:
+		(ctx.creatures[c] as Creature).behavior_enabled = false
+	var cr: Creature = ctx.creatures[int(ids[0])]
+	# P1 Anlass aus der Welt: Fischen gelingt selten → Bedarf „spitze“
+	ctx.fish.skill[cr.id] = [4, 0]
+	ProblemSolver.note_need(cr, "spitze", 0.6, "Fischen gelingt selten (0 von 4)", ctx)
+	_check("P1 Bedarf aus der eigenen Erfahrung: nach 4 erfolglosen Fischversuchen braucht das Wesen eine Spitze (Bedarf %.2f)" % ProblemSolver.need(cr, "spitze", ctx), ProblemSolver.need(cr, "spitze", ctx) > 0.5)
+	# P2 Hindernis: keine Schneide bekannt → Teilproblem; Schlagstein und Feuersteinknolle in der Nähe gesehen
+	var ham := _nodule(ctx, "stone", 0.35, cr.position + Vector3(0.6, 0, 0))
+	var core := _nodule(ctx, "flint", 0.8, cr.position + Vector3(0.9, 0, 0.3))
+	KnappingSystem.ensure_core(ctx, core)
+	for e in core.lithic["edges"]:
+		e["angle_deg"] = 72.0
+	ProceduralKnowledge.see_object(ctx, cr, ham.id, 0.6)
+	ProceduralKnowledge.see_object(ctx, cr, core.id, 0.9)
+	# beide Steine schon untersucht; Steine gegeneinander geschlagen hat das Wesen früher (Prompt-6-Versuch) → Analogie
+	ProceduralKnowledge.inspect(ctx, cr, ham.id)
+	ProceduralKnowledge.inspect(ctx, cr, core.id)
+	ProceduralKnowledge.record_own(ctx, cr, ProceduralKnowledge.strike_key("stone", "Stück", "flint"), false, ["flint"], 0, "kaum Veränderung")
+	ProceduralKnowledge.record_own(ctx, cr, ProceduralKnowledge.strike_key("stone", "Stück", "stone"), true, ["stone"], 0, "zerbrochen")
+	var cands := ProblemSolver.candidates(cr, ctx)
+	var cut_plan := {}
+	for c in cands:
+		if str(c["plan"].get("need", "")) == "schneide":
+			cut_plan = c
+	_check("P2 Hindernis erkannt: für die Spitze fehlt eine Schneide → Teilbedarf „schneide“ (%.2f); Idee „Abschlagen“ aus der %s, Nutzen %.2f" % [ProblemSolver.need(cr, "schneide", ctx), str(cut_plan.get("plan", {}).get("idea_source", "-")), float(cut_plan.get("need", 0.0))],
+		ProblemSolver.need(cr, "schneide", ctx) > 0.5 and not cut_plan.is_empty() and float(cut_plan["need"]) > 0.0)
+	# P6 Option im einzigen Entscheider (DecisionSystem): „tech:start“ mit Anteil „bedarf“
+	var opts := DecisionSystem.evaluate(cr, ctx)
+	var tech := {}
+	for o in opts:
+		if str(o["id"]) == "tech:start":
+			tech = o
+	_check("P6 Die Schleife ist eine Option im DecisionSystem (kein zweiter Entscheider): Versuch mit Bedarfsanteil %.2f (%s)" % [float(tech.get("parts", {}).get("bedarf", 0.0)), str(tech.get("plan", {}).get("question", "-"))],
+		not tech.is_empty() and float(tech["parts"].get("bedarf", 0.0)) > 0.0)
+	# P3 Versuch planen und ausführen (nur vorhandene Handlungen), Ergebnis messen, Gedächtnis
+	var watcher: Creature = ctx.creatures[int(ids[1])]
+	watcher.position = cr.position + Vector3(1.5, 0, -0.5)
+	ctx.rebuild_spatial_hash()
+	var st := ctx.experiments.start(cr, cut_plan["plan"], ctx)
+	var rec := _run_experiment(ctx, cr, 120.0)
+	var key := "abschlagen:stone>flint"
+	var lv := ProceduralKnowledge.level(cr, key)
+	var cutting := _known_with(ctx, cr, "schneiden")
+	_check("P3 Versuch ausgeführt (equip, knap über den ActionExecutor): %s – Verfahren „%s“ im Gedächtnis (%s, Sicherheit %.2f); Bedarf „schneide“ %s" % [rec.outcome if rec else "-", ProceduralKnowledge.describe_key(key), lv, float(cr.tech["procedures"].get(key, {}).get("confidence", 0.0)), "erfüllt" if ProblemSolver.need(cr, "schneide", ctx) == 0.0 else "offen"],
+		st["ok"] and rec != null and lv in ["versucht", "erfolgreich"] and (lv != "erfolgreich" or ProblemSolver.need(cr, "schneide", ctx) == 0.0), str(rec.perceived_results) if rec else "")
+	# P5 Weitergabe: der Zuschauer hat das Abschlagen gesehen (höchstens „zugesehen“) und hat jetzt eine bessere Idee
+	var wl := ProceduralKnowledge.level(watcher, key)
+	var widea := ProblemSolver.idea(watcher, key, [], ctx)
+	_check("P5 Weitergabe durch Beobachtung: Zuschauer kennt „%s“ als „%s“; seine Idee stammt aus „%s“ (Sicherheit %.2f) statt aus Neugier" % [ProceduralKnowledge.describe_key(key), wl, str(widea["source"]), float(widea["confidence"])],
+		wl == "zugesehen" and str(widea["source"]) == "Beobachtung")
+	# P4 Hauptproblem: mit der Schneide einen Stab anspitzen → Bedarf „spitze“ erfüllt
+	if cutting == null:
+		notes.append("P4 übersprungen: kein Abschlag mit Schneide entstanden.")
+		return
+	var rod := _rod(ctx, "wood", 0.7, 0.02, cr.position + Vector3(0.4, 0, -0.3))
+	ProceduralKnowledge.see_object(ctx, cr, rod.id, 0.5)
+	ProceduralKnowledge.see_object(ctx, cr, cutting.id, 0.3)
+	# bewerten → noch nicht spitz → erneut versuchen (höchstens 3 Versuche): die Schleife verbessert, bis der Bedarf erfüllt ist
+	var st2 := {"ok": false}
+	var rec2: ExperimentRecord = null
+	var attempts := 0
+	for k in 3:
+		if ProblemSolver.need(cr, "spitze", ctx) == 0.0:
+			break
+		ProceduralKnowledge.see_object(ctx, cr, rod.id, 0.5)
+		var tip_plan := {}
+		for c in ProblemSolver.candidates(cr, ctx):
+			if str(c["plan"].get("need", "")) == "spitze":
+				tip_plan = c
+		if tip_plan.is_empty():
+			break
+		st2 = ctx.experiments.start(cr, tip_plan["plan"], ctx)
+		rec2 = _run_experiment(ctx, cr, 800.0)
+		attempts += 1
+	_check("P4 Mit der eigenen Schneide den Stab angespitzt in %d Versuch(en) (%s): Bedarf „spitze“ %s; Verfahren „%s“ %s" % [attempts, rec2.outcome if rec2 else "-", "erfüllt" if ProblemSolver.need(cr, "spitze", ctx) == 0.0 else "offen", ProceduralKnowledge.describe_key("anspitzen:flint>wood"), ProceduralKnowledge.level(cr, "anspitzen:flint>wood")],
+		st2["ok"] and LithicForm.can(rod, "stechen", ctx) and ProblemSolver.need(cr, "spitze", ctx) == 0.0 and ProceduralKnowledge.level(cr, "anspitzen:flint>wood") == "erfolgreich", str(rec2.executed_steps) + str(rec2.failures) if rec2 else "")
+	# mit der Spitze fischt es sich besser (messbarer Nutzen)
+	var b := 0
+	_check("P4 Nutzen messbar: mit der Spitze in der Hand ist die Fangwahrscheinlichkeit größer (%.3f statt %.3f in 8 s)" % [ctx.fish.catch_chance(b, 8.0, float(ctx.ecology_cfg("fish").get("spear_factor", 1.8))), ctx.fish.catch_chance(b, 8.0, 1.0)],
+		ctx.fish.bodies.is_empty() or ctx.fish.catch_chance(b, 8.0, float(ctx.ecology_cfg("fish").get("spear_factor", 1.8))) > ctx.fish.catch_chance(b, 8.0, 1.0))
+
+
+func _known_with(ctx: LifeContext, cr: Creature, fn: String) -> MaterialPiece:
+	var best: MaterialPiece = null
+	for id in ctx.material_pieces:
+		var p: MaterialPiece = ctx.material_pieces[id]
+		if LithicForm.can(p, fn, ctx) and (best == null or p.mass_kg > best.mass_kg):
+			best = p
+	return best

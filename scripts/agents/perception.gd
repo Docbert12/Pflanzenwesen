@@ -163,3 +163,4 @@ static func broadcast(ctx: LifeContext, ev: Dictionary) -> void:
 		stats["observations"] = int(stats.get("observations", 0)) + 1
 		ctx.last_observers.append({"id": oid, "q": snappedf(q, 0.01)})
 		LearningSystem.on_observation(cr, o, ctx)
+		ProblemSolver.on_observation(cr, o, ctx)

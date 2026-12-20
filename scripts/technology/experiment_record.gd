@@ -32,6 +32,7 @@ var started_t: float = 0.0
 var ended_t: float = -1.0
 var heater_j_start: float = 0.0
 var waits: int = 0
+var need_id: String = ""             # Alpha 1.8: Bedarf der Problemlöse-Schleife ("" = kein Problemversuch)
 
 
 func is_running() -> bool:
@@ -45,7 +46,7 @@ func to_dict() -> Dictionary:
 		"proposed_steps": proposed_steps.duplicate(true), "executed_steps": executed_steps.duplicate(true), "step_i": step_i,
 		"effort": effort.duplicate(), "sim_results": sim_results.duplicate(true), "perceived_results": perceived_results.duplicate(true),
 		"failures": failures.duplicate(true), "uncertainty": uncertainty, "status": status, "outcome": outcome,
-		"started_t": started_t, "ended_t": ended_t, "heater_j_start": heater_j_start, "waits": waits}
+		"started_t": started_t, "ended_t": ended_t, "heater_j_start": heater_j_start, "waits": waits}.merged({"need_id": need_id} if need_id != "" else {})
 
 
 static func _keys_to_str(d: Dictionary) -> Dictionary:
@@ -65,6 +66,7 @@ static func from_dict(d: Dictionary) -> ExperimentRecord:
 	e.source = str(d.get("source", ""))
 	e.hypothesis_id = int(d.get("hypothesis_id", 0))
 	e.procedure_key = str(d.get("procedure_key", ""))
+	e.need_id = str(d.get("need_id", ""))
 	e.learner_id = int(d.get("learner_id", 0))
 	e.items = d.get("items", []).duplicate(true)
 	for k in d.get("sim_initial", {}):

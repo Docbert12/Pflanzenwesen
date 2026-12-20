@@ -122,7 +122,7 @@ static func work(ctx: LifeContext, op: String, tool: MaterialPiece, piece: Mater
 		var ei := int(params.get("tool_edge", -1))
 		for e in tool.lithic.get("edges", []):
 			if ei < 0 or e == tool.lithic["edges"][ei]:
-				e["angle_deg"] = snappedf(float(e["angle_deg"]) + tw * float(c.get("dull_deg_per_m3", 2.0e6)), 0.0001)
+				e["angle_deg"] = float(e["angle_deg"]) + tw * float(c.get("dull_deg_per_m3", 2.0e6))   # nicht runden: kleine Schritte summieren sich
 	var w: Dictionary = piece.lithic if not piece.lithic.is_empty() else {"kind": "worked"}
 	match op:
 		"cut":
@@ -145,7 +145,7 @@ static func work(ctx: LifeContext, op: String, tool: MaterialPiece, piece: Mater
 			piece.lithic = w
 			if bool(params.get("end", false)) and piece.shape == "rod":
 				var tip := float(w.get("tip_deg", 180.0))
-				w["tip_deg"] = snappedf(maxf(float(oc.get("tip_min_deg", 25.0)), tip - kg / maxf(1e-9, piece.mass_kg) * float(oc.get("tip_deg_per_frac", 900.0))), 0.01)
+				w["tip_deg"] = maxf(float(oc.get("tip_min_deg", 25.0)), tip - kg / maxf(1e-9, piece.mass_kg) * float(oc.get("tip_deg_per_frac", 900.0)))
 				res["tip_deg"] = w["tip_deg"]
 				res["message"] = "Spitze %.0f°" % float(w["tip_deg"])
 			else:
@@ -174,7 +174,7 @@ static func work(ctx: LifeContext, op: String, tool: MaterialPiece, piece: Mater
 				var e2: Dictionary = edges[ei2]
 				var a := float(e2["angle_deg"])
 				var step := kg / maxf(1e-9, piece.mass_kg) * float(oc.get("deg_per_frac", 300.0))
-				e2["angle_deg"] = snappedf(a + clampf(target - a, -step, step), 0.01)
+				e2["angle_deg"] = a + clampf(target - a, -step, step)
 				e2["ground"] = true
 				res["angle_deg"] = e2["angle_deg"]
 			piece.lithic = w

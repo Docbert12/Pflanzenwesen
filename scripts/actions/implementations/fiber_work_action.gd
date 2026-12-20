@@ -27,7 +27,7 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 			if b == null or b.material_id != "plant_fiber" or b.shape != "bundle":
 				return ActionResult.fail("no_fiber", "Kein Faserbündel in der Hand.")
 		"weave":
-			var parts: Array = a.params.get("parts", [])
+			var parts: Array = _weave_ids(a, ctx, cr)
 			if parts.is_empty():
 				return ActionResult.fail("no_parts", "Keine Fasern zum Flechten angegeben.")
 			for id in parts:
@@ -65,13 +65,28 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 			r = FiberSystem.twist_cord(ctx, ctx.material_pieces[cr.held_object_id], float(a.params.get("diameter_m", 0.004)), care, cr.id)
 		"weave":
 			var parts: Array = []
-			for id in a.params.get("parts", []):
+			for id in _weave_ids(a, ctx, cr):
 				parts.append(ctx.material_pieces.get(int(id), null))
 			r = FiberSystem.weave(ctx, parts, str(a.params.get("kind", "basket")), cr.position + Vector3(0.3, 0, 0), cr.id)
 	if not r.get("ok", false):
 		return ActionResult.fail("failed", str(r.get("message", "")))
+	a.consumed = {"op": str(a.params.get("op", "")), "piece": int(r.get("piece_id", 0)), "kind": str(a.params.get("kind", "")), "kg": float(r.get("kg", 0.0))}
 	return ActionResult.success(str(r.get("message", "")), {"done": true, "result": r})
 
 
 func power_w(_a: GameAction, _ctx: LifeContext) -> float:
 	return 4.0
+
+
+## Teile zum Flechten: params.parts, oder mit params.auto alle freien Faserbündel in Reichweite (eigene Vorbereitung).
+func _weave_ids(a: GameAction, ctx: LifeContext, cr: Creature) -> Array:
+	if not bool(a.params.get("auto", false)):
+		return a.params.get("parts", [])
+	var out: Array = []
+	var reach := float(ctx.tc("fiber").get("reach_m", 1.2))
+	for id in ctx.material_pieces:
+		var p: MaterialPiece = ctx.material_pieces[id]
+		if p.material_id == "plant_fiber" and p.shape == "bundle" and (p.carrier_id == 0 or p.carrier_id == cr.id) and p.container_id == 0 and ctx.distance_xz(cr.position, p.position) <= reach:
+			out.append(int(id))
+	out.sort()
+	return out

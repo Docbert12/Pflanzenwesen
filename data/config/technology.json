@@ -405,5 +405,31 @@
       "copper": 0.8,
       "ceramic": 0.6
     }
+  },
+  "problems": {
+    "_note": "Alpha 1.8 (ProblemSolver, Roadmap 9.2): Bedarfe mit Stärke 0..1, Halbwertszeit half_life_s; Nutzen eines Problemversuchs = weight · Bedarf · Sicherheit der Idee (eigenes Wissen = Verfahrenssicherheit, mindestens min_conf_<Stufe>; Analogie analogy_conf; Modellvorschlag model_conf; Neugier curiosity_conf · (0,5 + Neugier)). Anlässe: Fischen gelingt selten (fish_tries_need Versuche, Erfolgsrate unter fish_rate_need) → spitze; store_trips_need Gänge zum Vorrat in einer Jahreszeit → behaelter; zerbrochener Feuerstein gesehen → schneide. Spielwerte.",
+    "weight": 0.8,
+    "half_life_s": 3000.0,
+    "analogy_conf": 0.3,
+    "model_conf": 0.35,
+    "curiosity_conf": 0.15,
+    "min_conf_erfolgreich": 0.5,
+    "min_conf_versucht": 0.25,
+    "min_conf_zugesehen": 0.35,
+    "min_conf_gehört": 0.2,
+    "depth_m": 0.005,
+    "strikes": 3,
+    "scrape_s": 600.0,
+    "fiber_radius_m": 12.0,
+    "fiber_plants": 3,
+    "fiber_kg": 0.06,
+    "fiber_min_leaf_kg": 0.02,
+    "fish_tries_need": 3,
+    "fish_rate_need": 0.34,
+    "fish_need": 0.6,
+    "store_trips_need": 4,
+    "store_need": 0.5,
+    "fracture_seen_need": 0.3,
+    "observe_quality_min": 0.3
   }
 }
