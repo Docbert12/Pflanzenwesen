@@ -42,6 +42,8 @@ Zwischenläufe auf Kopien (4.7.2): Stand AP1 959/959, AP3 995/1.003 (acht Prüfu
 
 **Gezielt geprüft, nicht entdeckt:** Abbau, Bau, Einsturz und Wasser werden in den Prüfungen gezielt aufgebaut. Die autonomen Erdarbeiten (Freigraben, Erdwall) sind echte Entscheidungen der Wesen; ob sie in langen Läufen sinnvoll oft vorkommen, ist **nicht beobachtet**.
 
+**Lieferpakete:** `Pflanzenwesen_alpha-1.4.zip` (33,5 MB; frisch entpackt, importiert, alle Skripte ohne Fehler, Stichprobe `_t02` 9/9) und `Pflanzenwesen_alpha-1.4_windows.zip` (39,7 MB, Export „Windows Desktop“ mit Godot 4.7.2 aus dem entpackten ZIP, ohne Fehler; unter Windows **nicht gestartet**).
+
 **Nicht geprüft in Alpha 1.4:** Aussehen von Gelände, Haufen, Balken und Hinweis auf einer Grafikkarte (alle Bilder aus Software-Rendering); Windows; Bedienung von Hand (Mauszeiger auf Blöcken, Göttermenü „Block entfernen/setzen“).
 
 ## Gesamtergebnis (Alpha 1.3 – Zeit, Himmel und Klima, 19.12.2026)
