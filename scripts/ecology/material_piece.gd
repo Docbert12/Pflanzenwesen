@@ -11,7 +11,9 @@ extends PhysicalObject
 ## Bei der Erzeugung gilt Masse = Dichte · Formvolumen. Verformung erhält das Volumen (nur dims ändern sich).
 ## Ein Stück ist ENTWEDER einzeln ODER Bauteil eines Verbunds (assembly_id ≠ 0) – nie beides.
 
-const SHAPES := ["block", "rod", "lump", "bundle", "cup", "mold", "ingot", "heap", "flake"]
+const SHAPES := ["block", "rod", "lump", "bundle", "cup", "mold", "ingot", "heap", "flake", "cord", "basket", "mat", "net"]
+## Alpha 1.8: "cord" = Schnur (wie Stab: x Länge, y = z Durchmesser), "basket" = Korb (wie Tiegel: Außenmaße − Hohlraum),
+## "mat" = Matte und "net" = Netz (flach: x · y · z).
 ## Alpha 1.8: "flake" = Abschlag (linsenförmig dünn): Volumen ½ · x · y · z (x Länge, y Dicke, z Breite).
 ## Alpha 1.4: "heap" = Haufen Schüttgut (abgebautes Material). Sein Volumen ist das SCHÜTTVOLUMEN:
 ## Masse / (Dichte / (1 + Auflockerung des Materials)); Form: Kegel mit dem Böschungswinkel (dims_m = Durchmesser,
@@ -74,11 +76,11 @@ static func make(materials: MaterialRegistry, material_id: String, p_shape: Stri
 
 static func volume_of(p_shape: String, d: Vector3, cavity: float) -> float:
 	match p_shape:
-		"rod":
+		"rod", "cord":
 			return PI * 0.25 * d.y * d.z * d.x
 		"lump":
 			return PI / 6.0 * d.x * d.y * d.z
-		"cup", "mold":
+		"cup", "mold", "basket":
 			return d.x * d.y * d.z - cavity
 		"heap":
 			return PI / 12.0 * d.x * d.z * d.y   # Kegel: Grundfläche π/4·d², Höhe h
@@ -102,7 +104,7 @@ func rescale_to_mass() -> void:
 	var cur := shape_volume_m3()
 	if cur <= 0.0 or target <= 0.0:
 		return
-	if shape in ["cup", "mold"]:
+	if shape in ["cup", "mold", "basket"]:
 		return   # Behälter werden nicht skaliert
 	var f := pow(target / cur, 1.0 / 3.0)
 	dims_m *= f
@@ -171,7 +173,7 @@ func add_history(t: float, what: String) -> void:
 
 
 func shape_label() -> String:
-	return {"block": "Block", "rod": "Stab", "lump": "Klumpen", "bundle": "Bündel", "cup": "Tiegel", "mold": "Gussform", "ingot": "Gussstück", "heap": "Haufen", "flake": "Abschlag"}.get(shape, shape)
+	return {"block": "Block", "rod": "Stab", "lump": "Klumpen", "bundle": "Bündel", "cup": "Tiegel", "mold": "Gussform", "ingot": "Gussstück", "heap": "Haufen", "flake": "Abschlag", "cord": "Schnur", "basket": "Korb", "mat": "Matte", "net": "Netz"}.get(shape, shape)
 
 
 func to_dict() -> Dictionary:

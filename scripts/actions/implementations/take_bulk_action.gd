@@ -19,6 +19,23 @@ func _load(a: GameAction, ctx: LifeContext) -> Dictionary:
 		return {"ok": false, "code": "not_free", "message": "Der Haufen ist nicht frei."}
 	if ew.heap_distance(cr, heap) > float(ew.c("carry").get("reach_m", 0.8)):
 		return {"ok": false, "code": "out_of_reach", "message": "Zu weit vom Haufen weg (%.1f m bis zum Rand)." % ew.heap_distance(cr, heap)}
+	# Alpha 1.8: wer einen Korb hält, füllt den Korb (begrenzt durch freien Hohlraum, Traglast des Korbs und Tragegrenze)
+	var basket: MaterialPiece = ctx.material_pieces.get(cr.held_object_id, null) if cr.held_object_id != 0 else null
+	if basket != null and basket.shape == "basket":
+		var mat0 := heap.material()
+		var bulk_rho := mat0.density / (1.0 + float(mat0.raw.get("ground", {}).get("bulking_factor", {}).get("value", 0.0)) if mat0.raw.get("ground", {}).get("bulking_factor", {}) is Dictionary else 0.0)
+		var by_vol := FiberSystem.free_volume_m3(ctx, basket) * bulk_rho
+		var inside := 0.0
+		for q in FiberSystem.contents(ctx, basket):
+			inside += (q as MaterialPiece).mass_kg
+		var by_carry := ToolUseSystem.carry_limit_two_kg(cr, ctx) - basket.mass_kg - inside
+		var by_strength := float(basket.lithic.get("carry_n", 0.0)) / 9.81 - inside
+		var kgb := minf(minf(by_vol, by_carry), minf(by_strength, heap.mass_kg))
+		if a.params.has("kg"):
+			kgb = minf(kgb, float(a.params["kg"]))
+		if kgb < float(ew.c("carry").get("min_load_kg", 0.05)) and kgb < heap.mass_kg:
+			return {"ok": false, "code": "basket_full", "message": "Der Korb ist voll (frei %.1f l, Traglast noch %.2f kg)." % [FiberSystem.free_volume_m3(ctx, basket) * 1000.0, by_strength]}
+		return {"ok": true, "code": "ok", "message": "", "kg": kgb, "mode": cr.hold_mode, "limit": kgb, "basket": basket.id}
 	if cr.held_object_id != 0:
 		return {"ok": false, "code": "hands_full", "message": "Hält schon #%d – erst ablegen." % cr.held_object_id}
 	var lim := ew.load_limit(cr)
@@ -78,7 +95,12 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 		var p := ew.take_load(heap, float(l["kg"]))
 		if p == null:
 			return ActionResult.fail("target_lost", "Vom Haufen ließ sich nichts nehmen.")
-		ToolUseSystem.hold(ctx, cr, p.id, str(l["mode"]))
+		if l.has("basket"):
+			p.container_id = int(l["basket"])          # liegt im Korb, wird mit ihm getragen
+			p.carrier_id = cr.id
+			p.position = cr.position
+		else:
+			ToolUseSystem.hold(ctx, cr, p.id, str(l["mode"]))
 		a.state["taken"] = true
 		a.state["load"] = p.id
 		a.consumed = {"load": p.id, "kg": p.mass_kg, "material_id": mid, "mode": cr.hold_mode, "heap": a.target_id}

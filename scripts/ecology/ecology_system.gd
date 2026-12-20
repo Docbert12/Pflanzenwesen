@@ -42,7 +42,7 @@ const PARTS := ["leaf", "wood", "root", "reserve"]
 const PART_LABEL := {"leaf": "Blätter", "wood": "Holz", "root": "Wurzel", "reserve": "Reserve", "fruit": "Frucht"}
 const BOOK_KEYS := ["fixed", "respired", "decomposed", "harvested_dm", "added_dm", "to_litter_dm", "fruit_grown_dm",
 	"n_dep", "n_leach", "n_harvested", "n_added", "n_uptake", "n_mineral", "respired_fungi", "fungal_uptake",
-	"seed_dm", "seed_lost_dm", "exported_dm", "n_exported", "germinated", "runners", "died", "n_fix", "n_to_tree", "n_from_tree"]
+	"seed_dm", "seed_lost_dm", "exported_dm", "n_exported", "germinated", "runners", "died", "n_fix", "n_to_tree", "n_from_tree", "fiber_dm"]
 const PHASES := {"austrieb": "Austrieb", "bluete": "Blüte", "frucht": "Frucht", "laubfall": "Laubfall", "ruhe": "Winterruhe", "wachstum": "Wachstum",
 	"myzel": "nur Myzel", "fruchtkoerper": "Fruchtkörper"}
 const KIND_PLANT := "pflanze"

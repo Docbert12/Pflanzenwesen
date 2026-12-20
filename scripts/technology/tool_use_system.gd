@@ -244,8 +244,20 @@ static func release(ctx: LifeContext, cr: Creature, reason: String) -> int:
 	elif ctx.material_pieces.has(top):
 		(ctx.material_pieces[top] as MaterialPiece).position = ground + Vector3(0, 0.02, 0)
 	ConstructionSystem.sync_positions(ctx)
+	_basket_follows(ctx, top)
 	ctx.log_event("object_released", [cr.id, top], {"reason": reason})
 	return top
+
+
+## Alpha 1.8: der Inhalt eines abgelegten Korbs liegt mit ihm am selben Ort (nicht mehr getragen).
+static func _basket_follows(ctx: LifeContext, top: int) -> void:
+	var b: MaterialPiece = ctx.material_pieces.get(top, null)
+	if b == null or b.shape != "basket":
+		return
+	for q in FiberSystem.contents(ctx, b):
+		var mp: MaterialPiece = q
+		mp.carrier_id = 0
+		mp.position = b.position
 
 
 ## Prompt 6B: gehaltenen Gegenstand GENAU an pos ablegen (Lagerplatz, Bauplatz, Boden vor dem Wesen).
@@ -262,6 +274,7 @@ static func release_at(ctx: LifeContext, cr: Creature, pos: Vector3, reason: Str
 	elif ctx.material_pieces.has(top):
 		(ctx.material_pieces[top] as MaterialPiece).position = pos
 	ConstructionSystem.sync_positions(ctx)
+	_basket_follows(ctx, top)
 	ctx.log_event("object_released", [cr.id, top], {"reason": reason, "position": [snappedf(pos.x, 0.01), snappedf(pos.y, 0.01), snappedf(pos.z, 0.01)]})
 	return top
 

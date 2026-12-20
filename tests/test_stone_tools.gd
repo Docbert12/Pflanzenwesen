@@ -2,7 +2,7 @@ class_name TestStoneTools
 extends RefCounted
 ## Abnahmetests Alpha 1.8 – Steinwerkzeuge, Schneiden, Fasern und Werfen (Plan: docs/plan_alpha_1_8.md).
 ## Die Datei wächst mit jedem Arbeitspaket. AP1: gezieltes Abschlagen (KnappingSystem, LithicForm). AP2: Materialabtrag
-## (AbrasionSystem: Schneiden, Schaben, Bohren, Schleifen).
+## (AbrasionSystem: Schneiden, Schaben, Bohren, Schleifen). AP3: Fasern, Schnur, Geflechte (FiberSystem), Korb als Behälter.
 
 const DT := 1.0 / 60.0
 
@@ -20,7 +20,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_material, _t02_predict, _t03_strike, _t04_retouch, _t05_function, _t06_save, _t07_knap_action, _t08_cut, _t09_scrape_drill, _t10_grind]:
+	for f in [_t01_material, _t02_predict, _t03_strike, _t04_retouch, _t05_function, _t06_save, _t07_knap_action, _t08_cut, _t09_scrape_drill, _t10_grind, _t11_fibers, _t12_basket]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Stein-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -420,3 +420,127 @@ func _t10_grind() -> void:
 	var dr := m2 - stone_dry.mass_kg
 	_check("A4 Mit Wasser in der Nähe schleift es schneller: Granit am Ufer %.2f g, ohne Wasser %.2f g in 5 min (Faktor %.2f)" % [wr * 1000.0, dr * 1000.0, wr / maxf(1e-12, dr)],
 		wr > dr * 1.4 and absf(_mass_of(ctx, "stone") + 0.0 - _mass_of(ctx, "stone")) < 1e-12)
+
+
+# ── F1/F2: Fasern und Schnur ───────────────────────
+
+func _fiber_plant(ctx: LifeContext) -> Plant:
+	var best: Plant = null
+	for id in SaveManager.sorted_keys(ctx.ecology.plants):
+		var pl: Plant = ctx.ecology.plants[id]
+		if not FiberSystem.fiber_of(ctx, pl.species).is_empty() and pl.leaf > 0.01:
+			if best == null or pl.leaf > best.leaf:
+				best = pl
+	return best
+
+
+func _t11_fibers() -> void:
+	var life := _env()
+	life.new_game(12345, "lichtung_jahreslauf")
+	var ctx := life.ctx
+	var pl := _fiber_plant(ctx)
+	if pl == null:
+		_check("F1 Pflanze mit Fasern auf „Lichtung im Jahreslauf“", false)
+		return
+	var leaf0 := pl.leaf
+	var b0: Dictionary = ctx.ecology.balance(ctx.foods)
+	var r := FiberSystem.gather(ctx, pl, 0.05, pl.position)
+	var bundle: MaterialPiece = ctx.material_pieces.get(int(r.get("piece_id", 0)), null)
+	var b1: Dictionary = ctx.ecology.balance(ctx.foods)
+	_check("F1 Fasern von %s: %.0f g Blätter genommen (%.3f → %.3f kg) – als Abfuhr im Ökosystem gebucht, beide Bilanzen geschlossen (TM %s, N %s)" % [pl.species, float(r.get("kg", 0.0)) * 1000.0, leaf0, pl.leaf, str(snappedf(float(b1["dm_err"]), 1e-9)), str(snappedf(float(b1["n_err"]), 1e-12))],
+		r.get("ok", false) and bundle != null and absf(leaf0 - pl.leaf - bundle.mass_kg) < 1e-12 and absf(float(b1["dm_err"]) - float(b0["dm_err"])) < 1e-9 and absf(float(b1["n_err"]) - float(b0["n_err"])) < 1e-12, str(r))
+	var granite_plant_species := "P007"
+	_check("F1 Ein Beerenstrauch hat keine Fasern („fiber“ fehlt in ecology.json)", FiberSystem.fiber_of(ctx, granite_plant_species).is_empty())
+	if bundle == null:
+		return
+	var m := bundle.mass_kg
+	var rc := FiberSystem.twist_cord(ctx, bundle, 0.004, 0.8)
+	var fb := float(rc.get("break_n", 0.0))
+	_check("F2 Schnur gedreht: %.2f m, 4 mm, Reißkraft %.0f N aus Querschnitt, Packung, Drall und Faserqualität; Masse unverändert" % [float(rc.get("length_m", 0.0)), fb],
+		rc.get("ok", false) and bundle.shape == "cord" and fb > 10.0 and absf(bundle.mass_kg - m) < 1e-15 and LithicForm.can(bundle, "binden", ctx))
+	var hold := FiberSystem.load_cord(ctx, bundle, fb * 0.9)
+	var brk := FiberSystem.load_cord(ctx, bundle, fb * 1.1)
+	var tot := 0.0
+	for id in brk.get("ids", []):
+		tot += (ctx.material_pieces[id] as MaterialPiece).mass_kg
+	_check("F2 Schnur hält 90 %% der Reißkraft (%s) und reißt bei 110 %% (%s) – zwei Faserreste, zusammen die Masse der Schnur" % [str(hold.get("message", "")), str(brk.get("message", ""))],
+		not hold.get("broken", true) and brk.get("broken", false) and absf(tot - m) < 1e-12 and not ctx.material_pieces.has(bundle.id))
+	var weak := MaterialPiece.make(ctx.sim.materials, "plant_fiber", "bundle", Vector3(0.3, 0.02, 0.02), 293.15, [])
+	ConstructionSystem.add_piece(ctx, weak)
+	weak.lithic = {"kind": "fiber", "quality": 0.5}
+	var strong := MaterialPiece.make(ctx.sim.materials, "plant_fiber", "bundle", Vector3(0.3, 0.02, 0.02), 293.15, [])
+	ConstructionSystem.add_piece(ctx, strong)
+	strong.lithic = {"kind": "fiber", "quality": 0.5}
+	var rw := FiberSystem.twist_cord(ctx, weak, 0.004, 0.0)
+	var rs := FiberSystem.twist_cord(ctx, strong, 0.004, 1.0)
+	_check("F2 Sorgfältig gedreht hält mehr: %.0f N statt %.0f N (Drall-Wirkungsgrad)" % [float(rs["break_n"]), float(rw["break_n"])], float(rs["break_n"]) > float(rw["break_n"]) * 1.5)
+
+
+# ── F3: Geflechte und Korb ─────────────────────────
+
+func _t12_basket() -> void:
+	var life := _env()
+	life.new_game(12345, "weite_landschaft")
+	var ctx := life.ctx
+	var ids := ctx.creatures.keys()
+	ids.sort()
+	var cr: Creature = ctx.creatures[int(ids[0])]
+	for c in ctx.creatures:
+		(ctx.creatures[c] as Creature).behavior_enabled = false
+	var parts: Array = []
+	for k in 4:
+		var f := MaterialPiece.make(ctx.sim.materials, "plant_fiber", "bundle", Vector3(0.3, 0.03, 0.03), 293.15, [])
+		f.position = cr.position + Vector3(0.3, 0, 0.1 * k)
+		f.lithic = {"kind": "fiber", "quality": 0.55}
+		ConstructionSystem.add_piece(ctx, f)
+		parts.append(f)
+	var kg := 0.0
+	for p in parts:
+		kg += (p as MaterialPiece).mass_kg
+	var r := FiberSystem.weave(ctx, parts, "basket", cr.position + Vector3(0.3, 0, 0))
+	var basket: MaterialPiece = ctx.material_pieces.get(int(r.get("piece_id", 0)), null)
+	_check("F3 Korb aus %.0f g Fasern geflochten: Hohlraum %.1f l, trägt %.0f N; die Fasern sind verbraucht (Masse gleich)" % [kg * 1000.0, basket.cavity_m3 * 1000.0 if basket else 0.0, float(basket.lithic.get("carry_n", 0.0)) if basket else 0.0],
+		basket != null and basket.shape == "basket" and absf(basket.mass_kg - kg) < 1e-12 and LithicForm.can(basket, "behälter", ctx) and not ctx.material_pieces.has((parts[0] as MaterialPiece).id))
+	var small: Array = [MaterialPiece.make(ctx.sim.materials, "plant_fiber", "bundle", Vector3(0.05, 0.01, 0.01), 293.15, [])]
+	ConstructionSystem.add_piece(ctx, small[0])
+	var rr := FiberSystem.weave(ctx, small, "basket", cr.position)
+	_check("F3 Zu wenig Fasern für einen Korb: %s" % str(rr.get("message", "")), not rr.get("ok", true))
+	if basket == null or ctx.earthworks == null:
+		return
+	# Korb als Behälter für Schüttgut: Sandhaufen, Korb in der Hand, aufnehmen, ausschütten
+	var errs: Array = []
+	var heap: MaterialPiece = ctx.earthworks.dump_piece(MaterialPiece.make(ctx.sim.materials, "sand", "lump", Vector3(0.25, 0.25, 0.25), 293.15, errs), cr.position + Vector3(0.6, 0, 0))
+	if heap.id == 0:
+		ConstructionSystem.add_piece(ctx, heap)
+	var sand0 := _mass_of(ctx, "sand")
+	ToolUseSystem.hold(ctx, cr, basket.id, "two")
+	var req := ctx.executor.request(cr.id, "take_bulk", heap.id)
+	for i in 5 * 60:
+		ctx.executor.step(DT)
+		if not ctx.executor.running.has(cr.id):
+			break
+	var inside := FiberSystem.contents(ctx, basket)
+	var in_kg := 0.0
+	for q in inside:
+		in_kg += (q as MaterialPiece).mass_kg
+	_check("F3 Mit dem Korb in der Hand nimmt das Wesen Sand auf: %.2f kg liegen im Korb (begrenzt durch Hohlraum %.1f l, Traglast und Tragegrenze); der Korb bleibt in der Hand" % [in_kg, basket.cavity_m3 * 1000.0],
+		req["result"].ok and inside.size() == 1 and in_kg > 0.05 and cr.held_object_id == basket.id and absf(_mass_of(ctx, "sand") - sand0) < 1e-9, req["result"].message)
+	var req2 := ctx.executor.request(cr.id, "dump_bulk", 0)
+	for i in 5 * 60:
+		ctx.executor.step(DT)
+		if not ctx.executor.running.has(cr.id):
+			break
+	_check("F3 Korb ausschütten: der Sand liegt wieder auf einem Haufen, der Korb ist leer und noch in der Hand; Sand gesamt gleich (%.4f kg)" % _mass_of(ctx, "sand"),
+		req2["result"].ok and FiberSystem.contents(ctx, basket).is_empty() and cr.held_object_id == basket.id and absf(_mass_of(ctx, "sand") - sand0) < 1e-9, req2["result"].message)
+	var mats: Array = []
+	for k in 3:
+		var f2 := MaterialPiece.make(ctx.sim.materials, "plant_fiber", "bundle", Vector3(0.4, 0.04, 0.04), 293.15, [])
+		f2.position = cr.position
+		ConstructionSystem.add_piece(ctx, f2)
+		mats.append(f2)
+	var rm := FiberSystem.weave(ctx, mats.slice(0, 2), "mat", cr.position)
+	var rn := FiberSystem.weave(ctx, mats.slice(2, 3), "net", cr.position)
+	var mat_p: MaterialPiece = ctx.material_pieces.get(int(rm.get("piece_id", 0)), null)
+	var net_p: MaterialPiece = ctx.material_pieces.get(int(rn.get("piece_id", 0)), null)
+	_check("F4 Matte (%s) und Netz (%s): Funktion aus der Fläche – abdecken bzw. fangen" % [LithicForm.summary(mat_p, ctx) if mat_p else "-", LithicForm.summary(net_p, ctx) if net_p else "-"],
+		mat_p != null and net_p != null and LithicForm.can(mat_p, "abdecken", ctx) and LithicForm.can(net_p, "fangen", ctx))

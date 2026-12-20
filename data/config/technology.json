@@ -331,5 +331,42 @@
         "polish_per_frac": 20.0
       }
     }
+  },
+  "fiber": {
+    "_note": "Alpha 1.8 (FiberSystem): Fasern von Pflanzen mit \"fiber\" (ecology.json) – im Ökosystem als Abfuhr gebucht. Schnur: Reißkraft F = sigma_pa · A · packing · Drall-Wirkungsgrad (twist_eff je nach Sorgfalt) · Faserqualität; A = Masse ÷ Dichte ÷ Länge. sigma_pa ist eine Annahme in der Größenordnung von Grasfasern (Pflanzenfasern streuen von rund 100 MPa bis über 500 MPa bei Flachs). Geflechte: Korb mit cavity_m3_per_kg Hohlraum je kg Fasern (5 l aus 250 g), Matte kg_per_m2, Netz kg_per_m2 und Maschenweite.",
+    "min_kg": 0.005,
+    "bundle_packing": 0.4,
+    "default_quality": 0.5,
+    "sigma_pa": 100000000.0,
+    "packing": 0.5,
+    "twist_eff": [
+      0.4,
+      0.8
+    ],
+    "cord_d_min_m": 0.002,
+    "cord_d_max_m": 0.015,
+    "weave": {
+      "basket": {
+        "min_kg": 0.08,
+        "cavity_m3_per_kg": 0.02,
+        "carry_n_per_kg": 600.0
+      },
+      "mat": {
+        "min_kg": 0.1,
+        "kg_per_m2": 0.8,
+        "thickness_m": 0.008
+      },
+      "net": {
+        "min_kg": 0.05,
+        "kg_per_m2": 0.15,
+        "mesh_m": 0.03
+      }
+    },
+    "reach_m": 1.2,
+    "durations_s": {
+      "gather": 20.0,
+      "twist": 90.0,
+      "weave": 600.0
+    }
   }
 }

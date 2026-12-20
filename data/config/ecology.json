@@ -553,7 +553,15 @@
     },
     "P011": {
       "form": "gras",
-      "_note": "Grasbüschel (Excel): Modell „grass“; growth_rate 2,0 → Lichtnutzung × 2"
+      "_note": "Grasbüschel (Excel): Modell „grass“; growth_rate 2,0 → Lichtnutzung × 2",
+      "fiber": {
+        "part": "leaf",
+        "max_frac": 0.6,
+        "quality": 0.5,
+        "length_m": 0.35,
+        "label": "Grashalme",
+        "_note": "Alpha 1.8: Grasblätter als Faser für Schnur und Geflecht (Annahme)."
+      }
     },
     "P012": {
       "form": "kraut",
@@ -804,7 +812,15 @@
       "water_wilt": 0.1,
       "water_crit": 0.35,
       "_note_ap4": "AP4: Kornertrag höher (höchster Ernteteil 0,1 statt 0,04 kg TM je Pflanze, rund 33 statt 13 kg Körner auf der „Lichtung im Jahreslauf“) und langsamerer Kornausfall im Herbst (1,2 % statt 3 % je Biotag). Begründung: Wildgetreidebestände sind ergiebig – Harlan (1967, Archaeology 20:197–201) erntete in Südostanatolien von Hand rund 1 kg Korn je Stunde. Die Werte selbst bleiben Annahmen (unverified).",
-      "unverified": true
+      "unverified": true,
+      "fiber": {
+        "part": "leaf",
+        "max_frac": 0.5,
+        "quality": 0.55,
+        "length_m": 0.5,
+        "label": "Getreidehalme",
+        "_note": "Alpha 1.8: Halme des Wildgetreides als Faser (Annahme)."
+      }
     },
     "W002": {
       "form": "kraut",

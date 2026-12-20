@@ -1,0 +1,77 @@
+class_name FiberWorkAction
+extends ActionImpl
+## Alpha 1.8: Faserarbeit (FiberSystem). params.op:
+##   "gather" – Fasern von einer Pflanze mit Fasern nehmen (params.plant = ID im Ökosystem, in Reichweite; params.kg)
+##   "twist"  – das gehaltene Faserbündel zur Schnur drehen (params.diameter_m, Sorgfalt aus der Geschicklichkeit)
+##   "weave"  – aus Faser- und Schnurstücken in Reichweite flechten (params.kind basket|mat|net, params.parts = IDs)
+## Dauer je Vorgang aus fiber.durations_s (Spielwerte); das Ergebnis entsteht am Ende.
+
+func estimate_s(a: GameAction, ctx: LifeContext) -> float:
+	return float(ctx.tc("fiber").get("durations_s", {}).get(str(a.params.get("op", "twist")), 30.0))
+
+
+func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
+	var cr := ctx.creature(a.actor_id)
+	var op := str(a.params.get("op", ""))
+	match op:
+		"gather":
+			if ctx.ecology == null or not ctx.ecology.plants.has(int(a.params.get("plant", 0))):
+				return ActionResult.fail("no_plant", "Keine solche Pflanze.")
+			var pl: Plant = ctx.ecology.plants[int(a.params["plant"])]
+			if ctx.distance_xz(cr.position, pl.position) > float(ctx.tc("fiber").get("reach_m", 1.2)):
+				return ActionResult.fail("out_of_reach", "Die Pflanze ist zu weit weg.")
+			if FiberSystem.fiber_of(ctx, pl.species).is_empty():
+				return ActionResult.fail("no_fiber", "Diese Pflanze hat keine brauchbaren Fasern.")
+		"twist":
+			var b: MaterialPiece = ctx.material_pieces.get(cr.held_object_id, null)
+			if b == null or b.material_id != "plant_fiber" or b.shape != "bundle":
+				return ActionResult.fail("no_fiber", "Kein Faserbündel in der Hand.")
+		"weave":
+			var parts: Array = a.params.get("parts", [])
+			if parts.is_empty():
+				return ActionResult.fail("no_parts", "Keine Fasern zum Flechten angegeben.")
+			for id in parts:
+				var p: MaterialPiece = ctx.material_pieces.get(int(id), null)
+				if p == null or p.material_id != "plant_fiber":
+					return ActionResult.fail("no_fiber", "#%d ist keine Faser oder Schnur." % int(id))
+				if p.carrier_id != 0 and p.carrier_id != cr.id:
+					return ActionResult.fail("held_by_other", "#%d hält jemand anderes." % int(id))
+				if p.carrier_id == 0 and ctx.distance_xz(cr.position, p.position) > float(ctx.tc("fiber").get("reach_m", 1.2)):
+					return ActionResult.fail("out_of_reach", "#%d liegt zu weit weg." % int(id))
+		_:
+			return ActionResult.fail("bad_op", "Unbekannte Faserarbeit „%s“." % op)
+	if float(cr.caps.get("grasp", 0.0)) <= 0.0:
+		return ActionResult.fail("cannot_grasp", "Kann nicht greifen.")
+	return ActionResult.success()
+
+
+func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
+	var d := estimate_s(a, ctx)
+	a.progress = clampf(a.elapsed_s / d, 0.0, 1.0)
+	if a.elapsed_s < d:
+		return ActionResult.success()
+	var cr := ctx.creature(a.actor_id)
+	var r: Dictionary
+	match str(a.params.get("op", "")):
+		"gather":
+			r = FiberSystem.gather(ctx, ctx.ecology.plants.get(int(a.params.get("plant", 0)), null), float(a.params.get("kg", 0.05)), cr.position + Vector3(0.2, 0, 0.1), cr.id)
+		"twist":
+			# Sorgfalt: Übung im Drehen (Anzahl gedrehter Schnüre im praktischen Wissen) und Beharrlichkeit
+			var done_n := int(cr.tech.get("fiber_counts", {}).get("twist", 0))
+			var care := clampf(0.3 + 0.1 * float(mini(done_n, 5)) + 0.2 * cr.personality.v("beharrlichkeit"), 0.0, 1.0)
+			var fc: Dictionary = cr.tech.get("fiber_counts", {})
+			fc["twist"] = done_n + 1
+			cr.tech["fiber_counts"] = fc
+			r = FiberSystem.twist_cord(ctx, ctx.material_pieces[cr.held_object_id], float(a.params.get("diameter_m", 0.004)), care, cr.id)
+		"weave":
+			var parts: Array = []
+			for id in a.params.get("parts", []):
+				parts.append(ctx.material_pieces.get(int(id), null))
+			r = FiberSystem.weave(ctx, parts, str(a.params.get("kind", "basket")), cr.position + Vector3(0.3, 0, 0), cr.id)
+	if not r.get("ok", false):
+		return ActionResult.fail("failed", str(r.get("message", "")))
+	return ActionResult.success(str(r.get("message", "")), {"done": true, "result": r})
+
+
+func power_w(_a: GameAction, _ctx: LifeContext) -> float:
+	return 4.0

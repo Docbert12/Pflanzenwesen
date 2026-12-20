@@ -20,6 +20,22 @@ static func functions(mp: MaterialPiece, ctx: LifeContext = null) -> Array:
 	if mp == null or mp.lithic.is_empty():
 		return out
 	var fc := _fc(ctx)
+	# Alpha 1.8 AP3: Schnur und Geflechte – Funktion aus Reißkraft, Hohlraum und Fläche
+	match str(mp.lithic.get("kind", "")):
+		"cord":
+			out.append({"function": "binden", "quality": snappedf(float(mp.lithic.get("break_n", 0.0)) / 100.0, 0.001), "edge": -1, "why": "Schnur %.2f m, hält %.0f N" % [float(mp.lithic.get("length_m", 0.0)), float(mp.lithic.get("break_n", 0.0))]})
+			return out
+		"basket":
+			out.append({"function": "behälter", "quality": snappedf(mp.cavity_m3 * 1000.0, 0.001), "edge": -1, "why": "Hohlraum %.1f l, trägt %.0f N" % [mp.cavity_m3 * 1000.0, float(mp.lithic.get("carry_n", 0.0))]})
+			return out
+		"mat":
+			out.append({"function": "abdecken", "quality": snappedf(float(mp.lithic.get("area_m2", 0.0)), 0.001), "edge": -1, "why": "Matte %.2f m²" % float(mp.lithic.get("area_m2", 0.0))})
+			return out
+		"net":
+			out.append({"function": "fangen", "quality": snappedf(float(mp.lithic.get("area_m2", 0.0)), 0.001), "edge": -1, "why": "Netz %.2f m², Maschen %.0f mm" % [float(mp.lithic.get("area_m2", 0.0)), float(mp.lithic.get("mesh_m", 0.0)) * 1000.0]})
+			return out
+		"fiber":
+			return out
 	var edges: Array = mp.lithic.get("edges", [])
 	var cut_len := float(fc.get("cut_min_len_m", 0.03))
 	var cut_deg := float(fc.get("cut_max_deg", 45.0))
@@ -76,6 +92,12 @@ static func longest_edge(mp: MaterialPiece) -> Dictionary:
 static func summary(mp: MaterialPiece, ctx: LifeContext = null) -> String:
 	if mp == null or mp.lithic.is_empty():
 		return "keine Steinbearbeitung"
+	var kind0 := str(mp.lithic.get("kind", ""))
+	if kind0 in ["cord", "basket", "mat", "net", "fiber", "worked"]:
+		var parts: Array = []
+		for f in functions(mp, ctx):
+			parts.append("%s (%s)" % [str(f["function"]), str(f["why"])])
+		return "%s %.3f kg%s" % [mp.label if mp.label != "" else mp.shape_label(), mp.mass_kg, (", " + "; ".join(parts)) if not parts.is_empty() else ", keine Werkzeugfunktion"]
 	var fs: Array = []
 	for f in functions(mp, ctx):
 		if not str(f["function"]) in fs:

@@ -53,7 +53,7 @@ static func build_piece(mp: MaterialPiece, materials: MaterialRegistry) -> Node3
 	var rng := RandomNumberGenerator.new()
 	rng.seed = mp.id * 7919 + 3
 	match mp.shape:
-		"rod":
+		"rod", "cord":
 			var r := ny * 0.5
 			for x in nx:
 				for y in ny:
@@ -77,7 +77,7 @@ static func build_piece(mp: MaterialPiece, materials: MaterialRegistry) -> Node3
 					for z in nz:
 						if rng.randf() < 0.55:
 							vm.set_v(x, y, z, 1 if (z + y) % 3 != 0 else 2)
-		"cup", "mold":
+		"cup", "mold", "basket":
 			# Wandstärke je Richtung (Form: Innenraum 60 % × 60 % der Außenmaße, wie MaterialPiece.inner_floor_m)
 			var f := 0.17 if mp.shape == "cup" else 0.2
 			var wall := maxi(1, int(round(nx * f)))

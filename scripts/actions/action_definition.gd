@@ -92,6 +92,8 @@ const TYPES := {
 		"description": "Mit einem Schlagstein auf ein Steinstück schlagen: Abschlag vom Kern oder Retusche einer Kante (jeder Schlag wirkt sofort)."},
 	"abrade": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": true, "on_load": "cancel",
 		"description": "Material abtragen: schneiden, schaben, bohren (Werkzeug in der Hand) oder schleifen (Werkstück in der Hand auf Sand oder Stein)."},
+	"fiber_work": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Faserarbeit: Fasern von einer Pflanze nehmen, ein Faserbündel zur Schnur drehen oder Fasern zu Korb, Matte oder Netz flechten."},
 	# ── Alpha 1.7: Vererbung ──
 	"deposit_biological_part": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Einen biologischen Körperteil eines toten Wesens ins Wurzelbeet eines nahen Lebensbaums geben (überträgt nur die Merkmale dieses Teils; Prothesen nie)."},

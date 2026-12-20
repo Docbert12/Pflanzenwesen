@@ -19,6 +19,17 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 	var p := _piece(a, ctx)
 	if p == null:
 		return ActionResult.fail("nothing_held", "Trägt kein Schüttgut.")
+	if p.shape == "basket":
+		# Alpha 1.8: Korb ausschütten – der Inhalt (Schüttgut) geht auf den Haufen, der Korb bleibt in der Hand
+		var bulk := 0
+		for q in FiberSystem.contents(ctx, p):
+			if ctx.earthworks.is_bulk_piece(q):
+				bulk += 1
+		if bulk == 0:
+			return ActionResult.fail("basket_empty", "Im Korb ist kein Schüttgut.")
+		a.state["basket"] = p.id
+		a.target_id = p.id
+		return ActionResult.success()
 	if not ctx.earthworks.is_bulk_piece(p):
 		return ActionResult.fail("not_bulk", "#%d ist kein Schüttgut (loser Klumpen aus Boden oder Gestein)." % p.id)
 	a.target_id = p.id
@@ -48,6 +59,24 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 	var pos := Vector3(float(pa[0]), float(pa[1]), float(pa[2]))
 	WorkMotion.set_anim(a, "put_down_two" if bool(a.state["two"]) else "put_down", str(ph["phase"]), float(ph["u"]), pos + Vector3(0, 0.08, 0), {"object": a.target_id})
 	a.progress = clampf(a.elapsed_s / (work_s + float(mc.get("prepare_s", 0.25)) + float(mc.get("recover_s", 0.3))), 0.0, 1.0)
+	if str(ph["phase"]) == "recover" and not a.state.get("dumped", false) and a.state.has("basket"):
+		var b: MaterialPiece = ctx.material_pieces[int(a.state["basket"])]
+		var kg_b := 0.0
+		var hid := 0
+		var mid_b := ""
+		for q in FiberSystem.contents(ctx, b):
+			var c: MaterialPiece = q
+			if not ew.is_bulk_piece(c):
+				continue
+			kg_b += c.mass_kg
+			mid_b = c.material_id
+			c.container_id = 0
+			c.carrier_id = 0
+			var hh := ew.dump_piece(c, pos)
+			if hh != null:
+				hid = hh.id
+		a.state["dumped"] = true
+		a.consumed = {"kg": kg_b, "material_id": mid_b, "heap": hid, "from_basket": b.id}
 	if str(ph["phase"]) == "recover" and not a.state.get("dumped", false):
 		var p: MaterialPiece = ctx.material_pieces[a.target_id]
 		var kg := p.mass_kg
