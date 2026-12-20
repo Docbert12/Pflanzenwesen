@@ -736,6 +736,7 @@ Jede Version hat denselben Aufbau. **Muss** ist der Lieferumfang. **Nicht** gren
 - **Zweiteilige Gussformen**, Kaltverfestigen, Glühen.
 - **Metallwerkzeuge:** Beil, Meißel, Messer, **Pickel**. Der Pickel baut hartes Gestein physikalisch schneller ab als Geweih (Härte, Schneide; 1.4).
 - **Bergbau** mit Stollen und Abstützung (1.4), Feuersetzen (1.10).
+- **Mehrstöckige Wegsuche** (aus 1.8 hierher verschoben, Plan 1.8 S13): mehrere Standhöhen je Spalte, Stollen und Tunnel begehbar, kleine Tunnel für große Körper unpassierbar; Leiterwege (1.8) und Treppen (1.4) bleiben Verbindungen zwischen Standhöhen.
 
 **Abnahme:**
 - Stoff- und Massenbilanz der Verhüttung;
