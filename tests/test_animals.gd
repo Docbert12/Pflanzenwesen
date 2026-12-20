@@ -814,7 +814,7 @@ func _t20_herds() -> void:
 	for a in herd:
 		if (a as Animal).herd_id != 0:
 			in_herd += 1
-	var eco_b := ctx.ecology.balance(ctx.foods)
+	var eco_b: Dictionary = ctx.ecology.balance(ctx.foods)
 	var b1 := sys.balance()
 	_check("Z20 Fern von der Kamera (Zone C): %d Tiere einer Art bilden eine Herde (%d Herde(n)), weiden gemeinsam (%.0f g gebucht), Bilanzen geschlossen (Tiere %.1e, Ökosystem %.1e)" % [in_herd, sys.herds.size(), float(sys.book["grazed_dm"]) * 1000.0, float(b1["mass_err"]), float(eco_b["dm_err"])],
 		in_herd == 4 and sys.herds.size() == 1 and absf(float(b1["mass_err"])) < 1e-6 and absf(float(eco_b["dm_err"])) < 1e-6)
