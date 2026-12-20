@@ -169,6 +169,11 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 		var so := FoodStoreSystem.option_store(cr, ctx, hunger, free)
 		if not so.is_empty():
 			options.append(so)
+	# ── Alpha 1.6: Lebensbaum versorgen (wartender Keimling sichtbar) bzw. begonnenes Versorgen beenden ──
+	if ctx.life_trees != null and ctx.life_trees.enabled and not critical:
+		var tf := TreeFeeding.option(cr, ctx, hunger, free)
+		if not tf.is_empty():
+			options.append(tf)
 	# ── Für andere sammeln ──
 	if not carried and cr.carried_item_id == 0 and hunger < 0.3 and pers.v("hilfsbereitschaft") > 0.55 and float(cr.caps.get("grasp", 0.0)) > 0.0:
 		if BasicBehavior.nearest_known_food_dist(cr, ctx) < 6.0:
@@ -265,6 +270,8 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			var f := BasicBehavior.pursue_food(cr, ctx, "eat")
 			f["reason"] = "Hunger %.0f %% → %s %s" % [hunger * 100, f["reason"], why]
 			return f
+		"feed_tree":
+			return TreeFeeding.execute(cr, o, ctx)
 		"store_food":
 			return FoodStoreSystem.execute_store(cr, o, ctx, ctx.tree_center())
 		"fetch_store":

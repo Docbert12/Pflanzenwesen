@@ -43,6 +43,7 @@ var explore_attempts: int = 0
 var behavior_enabled: bool = true    # Entwicklermodus/Tests: Verhalten anhalten (Handlungen laufen weiter)
 var stats := {"distance_m": 0.0, "eaten_kg": 0.0, "decisions": 0, "light_j": 0.0}
 var body_version: int = 0            # erhöht sich bei jeder Körperänderung (Darstellung neu bauen)
+var growth: float = 1.0               # Alpha 1.6: Jugendzeit (Fortbewegung und Greifen × growth, wächst auf 1); 1 = erwachsen
 
 # ── Geist (Prompt 4) – strikt getrennt vom Weltzustand ──
 var personality := Personality.new()
@@ -78,6 +79,11 @@ func ai_eligible(share: float) -> bool:
 ## Fähigkeiten, Masse und Speicherkapazität nach Körperänderung neu ableiten.
 func refresh_body(ctx: LifeContext) -> void:
 	caps = BodyCapabilities.compute(plan, health, ctx.cfg)
+	if growth < 1.0:
+		# Alpha 1.6: altersabhängige Fähigkeiten eines Jungwesens
+		for k in ["locomotion", "grasp"]:
+			if caps.has(k):
+				caps[k] = float(caps[k]) * growth
 	mass_kg = plan.total_mass(ctx.sim.materials)
 	metabolism.update_capacity(mass_kg, ctx.cfg)
 	body_version += 1
@@ -165,7 +171,7 @@ func to_dict() -> Dictionary:
 			"learning": learning.duplicate(true), "goal_state": goal_state.duplicate(true), "decision": decision.duplicate(true),
 			"social": _social_to_dict(), "interventions_seen": interventions_seen.duplicate(true), "suggestions": suggestions.duplicate(true),
 			"mind_since_t": mind_since_t, "next_learning_t": next_learning_t, "ai": _ai_to_dict(),
-			"tech": ProceduralKnowledge.to_save(tech)}}
+			"tech": ProceduralKnowledge.to_save(tech)}}.merged({"growth": growth} if growth < 1.0 else {})
 
 
 ## Speicherbare Modell-/Gesprächsdaten. Offene Anfragen werden NICHT gespeichert (beim Laden ungültig).
@@ -280,6 +286,7 @@ static func from_dict(d: Dictionary, materials: MaterialRegistry) -> Dictionary:
 	c.next_perception_t = float(d.get("next_perception_t", 0.0))
 	c.explore_attempts = int(d.get("explore_attempts", 0))
 	c.behavior_enabled = bool(d.get("behavior_enabled", true))
+	c.growth = float(d.get("growth", 1.0))
 	for k in d.get("stats", {}):
 		c.stats[k] = d["stats"][k]
 	var md: Dictionary = d.get("mind", {})

@@ -80,6 +80,13 @@ const TYPES := {
 		"description": "Am Ufer mit der Hand fischen (Ziel: Wasserspalte eines Gewässers in Reichweite); ein Fang nimmt reale Masse aus dem Fischbestand und wird eine getragene Portion."},
 	"deposit_food": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Getragene Portion in einen Vorratsplatz legen (Kapazität geprüft); sie bleibt dort am Boden liegen, bis jemand sie aufnimmt."},
+	# ── Alpha 1.6: Lebensbaum und Nachwuchs ──
+	"bring_biomass_to_bed": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Getragene Portion ins Wurzelbeet eines nahen Lebensbaums legen (nur biologische Nahrung; sie wird dort verarbeitet und nährt den Nachwuchs)."},
+	"contribute_to_founding": {"capabilities": [], "target": "none", "interruptible": false, "reserves": false, "on_load": "cancel",
+		"description": "Sich ausdrücklich einem Gründungsprojekt für einen weiteren Lebensbaum geben (zählt einmal und nur für dieses Projekt; das Wesen stirbt). Nie aus eigenem Verhalten."},
+	"inspect_tree": {"capabilities": [], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Einen nahen Lebensbaum ansehen (sichtbare Keimlinge, arbeitendes Beet)."},
 }
 
 

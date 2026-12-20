@@ -199,6 +199,10 @@ static func after_pick_up(cr: Creature) -> void:
 	if cr.social.get("store_intent", false) and cr.carried_item_id != 0:
 		cr.social["store_item"] = cr.carried_item_id
 	cr.social.erase("store_intent")
+	# Alpha 1.6: Aufnehmen für das Wurzelbeet (TreeFeeding)
+	if cr.social.get("tree_intent", false) and cr.carried_item_id != 0:
+		cr.social["tree_item"] = cr.carried_item_id
+	cr.social.erase("tree_intent")
 
 
 static func _target_store(cr: Creature, ctx: LifeContext, center: Vector3, kg: float) -> StoragePlace:

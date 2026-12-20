@@ -1,0 +1,455 @@
+class_name LifeTreeModule
+extends SimModule
+## Alpha 1.6 (Plan docs/plan_alpha_1_6.md, docs/reproduction_and_trees.md): Lebensbaum und Nachwuchs (Prompt 7, Teil 1).
+## Nur im Ökosystem-Profil „kreislauf“ (Plan L1): auf der „Lichtung“ (statisch) tut das Modul nichts und schreibt nur
+## {"tree_on": false} – Gleichheitsnachweis. Ein Spielstand ohne diesen Abschnitt lädt ohne Nachwuchs.
+## Je Spielstunde: Licht der Krone → Vorrat, Erhaltung, Stickstoff aus dem Boden unter der Krone, Entwicklung der
+## Keimlinge, Freigabe fertiger Jungwesen, Start neuer Keime (wenn Vorrat, Jahreszeit, Nahrung und Grenze es erlauben),
+## Jugendzeit der Jungwesen. Das Wurzelbeet verarbeitet eingebrachte Biomasse fortlaufend.
+
+var trees: Array = []                  # LifeTree; [0] = Baum der Karte
+var lineage := LineageRegistry.new()
+var projects: Array = []               # Gründungsprojekte (TreeFounding)
+var next_project: int = 1
+var enabled: bool = false
+var done_h: int = -1
+var born: int = 0                      # Zähler für Namen der Jungwesen
+var _cfg: Dictionary = {}
+var _armed: bool = false
+var _founders_done: bool = false
+
+
+func _init() -> void:
+	id = "bio.tree"
+	title = "Lebensbaum und Nachwuchs"
+	depends_on = ["ecology.fish"]
+	has_section = true
+	section_optional = true
+	load_order = 14
+
+
+func setup(p_life, p_ctx: LifeContext) -> void:
+	super.setup(p_life, p_ctx)
+	ctx.life_trees = self
+
+
+func on_world_built() -> void:
+	_cfg = life.db.config("life_tree")
+	trees.clear()
+	projects.clear()
+	lineage = LineageRegistry.new()
+	next_project = 1
+	enabled = false
+	done_h = -1
+	born = 0
+	_founders_done = false
+	_armed = true
+
+
+func hour_s() -> float:
+	return ctx.day_night.day_length_s / 24.0
+
+
+func bio_per_hour() -> float:
+	var eco: EcologySystem = ctx.ecology
+	return eco.bio_per_day / 24.0 if eco != null else 365.0 / 32.0 / 24.0
+
+
+func on_new_game() -> void:
+	if not _armed:
+		return
+	_armed = false
+	if ctx.ecology == null or not ctx.ecology.enabled() or _cfg.is_empty():
+		return
+	var t := LifeTree.new()
+	t.id = 1
+	t.label = "Lebensbaum"
+	t.position = life.tree_node.position if life.tree_node != null else ctx.tree_center()
+	_set_crown(t, ctx.shade_cols.keys())
+	var pc: Dictionary = _cfg.get("pool", {})
+	t.bio_dm = float(pc.get("start_dm_kg", 2.0))
+	t.n_kg = float(pc.get("start_n_kg", 0.06))
+	t.start_dm = t.bio_dm
+	t.start_n = t.n_kg
+	t.created_t = ctx.now()
+	for i in int(_cfg.get("slots", 3)):
+		t.slots.append({})
+	trees.append(t)
+	enabled = true
+	done_h = int(floor(ctx.now() / hour_s()))
+	ctx.log_event("tree_start", [], {"crown_m2": t.crown_m2, "cells": t.crown_cells.size(), "dm": t.bio_dm})
+
+
+func _set_crown(t: LifeTree, cols: Array) -> void:
+	var cs := ctx.terrain.cell_size()
+	var eco: EcologySystem = ctx.ecology
+	var cells := {}
+	for c in cols:
+		var cc: Vector2i = c
+		cells[eco.cell_of(Vector3((cc.x + 0.5) * cs, 0, (cc.y + 0.5) * cs))] = true
+	var keys := cells.keys()
+	keys.sort()
+	t.crown_cells = PackedInt32Array(keys)
+	t.crown_m2 = maxf(4.0, float(cols.size()) * cs * cs)
+
+
+func generation_of(t: LifeTree) -> int:
+	var g := 1
+	var cur := t
+	var guard := 0
+	while cur.founded_by != 0 and guard < 50:
+		guard += 1
+		var p := TreeFounding.find(projects, cur.founded_by)
+		if p.is_empty():
+			break
+		g += 1
+		cur = tree_by_id(int(p["tree"]))
+		if cur == null:
+			break
+	return g
+
+
+func tree_by_id(tid: int) -> LifeTree:
+	for t in trees:
+		if (t as LifeTree).id == tid:
+			return t
+	return null
+
+
+func tick(dt: float, _zone: int) -> void:
+	if not enabled:
+		return
+	if not _founders_done:
+		lineage.ensure_founders(ctx.creatures, 1)
+		_founders_done = true
+	for t in trees:
+		var tr: LifeTree = t
+		if not tr.bed.is_empty():
+			_return_n(tr, RootBed.process(tr, dt, _cfg))
+	var h := int(floor(ctx.now() / hour_s()))
+	while done_h < h:
+		done_h += 1
+		_hour()
+
+
+## Ein Stundenschritt aller Bäume.
+func _hour() -> void:
+	var bio := bio_per_hour()
+	var alive := 0
+	for cid in ctx.creatures:
+		if (ctx.creatures[cid] as Creature).alive:
+			alive += 1
+	var food_kj := available_food_kj()
+	var season: int = ctx.day_night.calendar.season_index(ctx.now()) if ctx.day_night.seasons else 1
+	for t in trees:
+		var tr: LifeTree = t
+		_light_and_upkeep(tr, bio)
+		_soil_n(tr, bio)
+		var ready := DevelopmentSystem.step(tr, bio, _cfg)
+		for slot in ready:
+			born += 1
+			var cr := ReproductionSystem.release(tr, int(slot), ctx, _cfg, lineage, generation_of(tr), 50 + born)
+			if cr == null:
+				born -= 1
+			else:
+				alive += 1
+		var why := ReproductionSystem.start_blocker(tr, ctx, _cfg, alive, food_kj, season)
+		tr.status_text = why
+		if why == "":
+			var rng: RandomNumberGenerator = ctx.rng_streams.stream("bio.tree")
+			ReproductionSystem.start(tr, ctx, _cfg, int(life.world.world_seed) * 31 + 900000 + int(tr.book["seedlings"]) * 7919 + tr.id * 104729 + rng.randi_range(0, 9999))
+	_juvenile_growth()
+
+
+## Licht der Krone (gebucht als „gebunden“), Anteil in den Vorrat; Erhaltung des Vorrats (veratmet).
+func _light_and_upkeep(t: LifeTree, bio: float) -> void:
+	var lc: Dictionary = _cfg.get("light", {})
+	var eco: EcologySystem = ctx.ecology
+	var light: float = ctx.day_night.light(ctx.now() - hour_s() * 0.5)
+	var par_mj: float = float(eco.p.get("par_max_w_m2", 450.0)) * light * 3600.0 * eco.bio_per_day / 1.0e6
+	var t_c: float = float(ctx.climate.air_c(t.position)) if ctx.climate != null else 15.0
+	var f_t := _temp_factor(t_c, lc)
+	var moist: float = eco.env_moist.call(t.position) if eco.env_moist.is_valid() else 0.6
+	var f_w := clampf((moist - float(lc.get("water_wilt", 0.2))) / maxf(1e-6, float(lc.get("water_crit", 0.5)) - float(lc.get("water_wilt", 0.2))), 0.0, 1.0)
+	var gross := float(lc.get("lue_kg_per_mj", 0.0025)) * par_mj * t.crown_m2 * f_t * f_w
+	var pc: Dictionary = _cfg.get("pool", {})
+	var to_pool := minf(gross * float(lc.get("alloc_to_pool", 0.25)), maxf(0.0, float(pc.get("dm_max_kg", 40.0)) - t.bio_dm))
+	var maint := minf(t.bio_dm + to_pool, t.bio_dm * float(pc.get("rm_per_bioday", 0.002)) * bio)
+	t.bio_dm += to_pool - maint
+	t.book["fixed"] += to_pool
+	t.book["respired"] += maint
+
+
+static func _temp_factor(t_c: float, lc: Dictionary) -> float:
+	var lo := float(lc.get("t_min_c", 3.0))
+	var opt := float(lc.get("t_opt_c", 20.0))
+	var hi := float(lc.get("t_max_c", 35.0))
+	if t_c <= lo or t_c >= hi:
+		return 0.0
+	return (t_c - lo) / (opt - lo) if t_c < opt else (hi - t_c) / (hi - opt)
+
+
+## Stickstoff aus den Rasterzellen unter der Krone (Abfuhr in der Stickstoffbilanz des Ökosystems).
+func _soil_n(t: LifeTree, bio: float) -> void:
+	var pc: Dictionary = _cfg.get("pool", {})
+	var eco: EcologySystem = ctx.ecology
+	var room := maxf(0.0, float(pc.get("n_max_kg", 1.2)) - t.n_kg)
+	var frac := minf(1.0, float(pc.get("n_uptake_per_bioday", 0.01)) * bio)
+	for c in t.crown_cells:
+		if room <= 0.0:
+			break
+		var u := minf(room, maxf(0.0, eco.soil_n[c]) * frac)
+		if u <= 0.0:
+			continue
+		eco.soil_n[c] -= u
+		eco.book["n_to_tree"] += u
+		t.n_kg += u
+		t.book["n_soil"] += u
+		room -= u
+
+
+## Stickstoff aus Verlusten des Beets zurück in den Boden unter der Krone (Zufuhr in der Bilanz des Ökosystems).
+func _return_n(t: LifeTree, n: float) -> void:
+	if n <= 0.0 or t.crown_cells.is_empty():
+		return
+	var eco: EcologySystem = ctx.ecology
+	var each := n / float(t.crown_cells.size())
+	for c in t.crown_cells:
+		eco.soil_n[c] += each
+	eco.book["n_from_tree"] += n
+
+
+## Jugendzeit: Fähigkeiten der Jungwesen wachsen linear auf 1.
+func _juvenile_growth() -> void:
+	var jc: Dictionary = _cfg.get("juvenile", {})
+	var days := maxf(0.01, float(jc.get("days", 4.0)))
+	var g0 := float(jc.get("growth_start", 0.6))
+	for cid in lineage.records:
+		var cr: Creature = ctx.creatures.get(int(cid), null)
+		if cr == null or not cr.alive or cr.growth >= 1.0:
+			continue
+		var age_d := (ctx.now() - float(lineage.records[cid]["born_t"])) / ctx.day_night.day_length_s
+		var g := clampf(g0 + (1.0 - g0) * age_d / days, g0, 1.0)
+		if g >= 0.999:
+			g = 1.0
+		if absf(g - cr.growth) > 0.02 or g == 1.0:
+			cr.growth = g
+			cr.refresh_body(ctx)
+
+
+## Nahrung der Karte [kJ]: Quellen + Vorräte + Fische (für „Nachwuchs nur, wenn die Nahrung reicht“).
+func available_food_kj() -> float:
+	var e := 0.0
+	for fid in ctx.foods:
+		var f: FoodSource = ctx.foods[fid]
+		e += f.amount_kg * f.energy_j_per_kg / 1000.0
+	e += FoodStoreSystem.stock_kj(ctx)
+	if ctx.fish != null and ctx.fish.enabled:
+		var fd: Dictionary = life.db.config("ecology").get("foods", {}).get("F004", {})
+		e += ctx.fish.total_kg() * float(fd.get("nutrition", 24.0)) * 3.0
+	return e
+
+
+## Wasser und Stickstoffanteil einer Nahrung fürs Beet.
+func food_props(food_id: String) -> Dictionary:
+	var pm = life.modules.get_module("ecology.plants")
+	var fd: Dictionary = pm.food_def(food_id) if pm != null else {}
+	var nb: Dictionary = _cfg.get("bed", {}).get("n_frac_of_dm", {})
+	return {"water": float(fd.get("water_content", 0.5)), "n_frac": float(nb.get(food_id, nb.get("default", 0.02)))}
+
+
+## Nächster Baum mit Wurzelbeet in Reichweite (null = keiner).
+func tree_near(pos: Vector3, reach: float) -> LifeTree:
+	var best: LifeTree = null
+	var bd := INF
+	for t in trees:
+		var d := ctx.distance_xz(pos, (t as LifeTree).position)
+		if d <= reach and d < bd:
+			bd = d
+			best = t
+	return best
+
+
+# ── Gründungsprojekte (Plan L7) ─────────────────
+
+## Standortprüfung: auf der Karte, begehbar, trocken, Abstand zu allen Bäumen. "" = in Ordnung.
+func site_problem(site: Vector3) -> String:
+	var col := ctx.nav.world_to_col(site)
+	if not ctx.nav.in_bounds(col):
+		return "außerhalb der Karte"
+	if ctx.terrain.water_depth_m(col.x, col.y) > 0.0:
+		return "im Wasser"
+	if not ctx.nav.is_walkable(col):
+		return "nicht begehbar"
+	var md := float(_cfg.get("founding", {}).get("min_dist_m", 12.0))
+	for t in trees:
+		if ctx.distance_xz(site, (t as LifeTree).position) < md:
+			return "zu nah an %s (%.1f m, mindestens %.0f m)" % [(t as LifeTree).label, ctx.distance_xz(site, (t as LifeTree).position), md]
+	return ""
+
+
+func create_project(tree_id: int, site: Vector3, test: bool) -> Dictionary:
+	var p := TreeFounding.new_project(projects, next_project, tree_id, site, ctx.now(), test)
+	next_project += 1
+	ctx.log_event("founding_project", [], {"id": p["id"], "test": test, "site": p["site"]}, "warning" if test else "info")
+	return p
+
+
+## Gründung prüfen und – nur wenn alles erfüllt ist – atomar ausführen. Rückgabe {ok, missing, tree}.
+func try_found(pid: int) -> Dictionary:
+	var p := TreeFounding.find(projects, pid)
+	if p.is_empty():
+		return {"ok": false, "missing": ["kein Projekt"], "tree": 0}
+	if str(p["status"]) == "gegründet":
+		return {"ok": false, "missing": ["schon gegründet (Baum %d)" % int(p["result_tree"])], "tree": int(p["result_tree"])}
+	var site := Vector3(float(p["site"][0]), float(p["site"][1]), float(p["site"][2]))
+	var miss := TreeFounding.missing(p, _cfg, site_problem(site))
+	p["missing"] = miss
+	if not miss.is_empty():
+		p["status"] = "fehlt" if (p["victims"] as Array).size() >= int(_cfg.get("founding", {}).get("victims", 50)) else "sammelt"
+		return {"ok": false, "missing": miss, "tree": 0}
+	# atomar: ein Baum, Ressourcen einmal
+	var t := LifeTree.new()
+	t.id = 1 + _max_tree_id()
+	t.label = "Lebensbaum %d" % t.id
+	t.position = Vector3(site.x, ctx.nav.ground_y(ctx.nav.world_to_col(site)), site.z)
+	t.founded_by = pid
+	t.created_t = ctx.now()
+	var fc: Dictionary = _cfg.get("founding", {})
+	var r := sqrt(float(fc.get("crown_m2", 20.0)) / PI)
+	var cols: Array = []
+	var cs := ctx.terrain.cell_size()
+	var c0 := ctx.nav.world_to_col(t.position)
+	var rc := int(ceil(r / cs))
+	for dz in range(-rc, rc + 1):
+		for dx in range(-rc, rc + 1):
+			if Vector2(dx, dz).length() * cs <= r and ctx.nav.in_bounds(Vector2i(c0.x + dx, c0.y + dz)):
+				cols.append(Vector2i(c0.x + dx, c0.y + dz))
+	_set_crown(t, cols)
+	t.bio_dm = float(p["dm"])
+	t.n_kg = float(p["n"])
+	t.start_dm = t.bio_dm
+	t.start_n = t.n_kg
+	p["dm"] = 0.0
+	p["n"] = 0.0
+	for i in int(_cfg.get("slots", 3)):
+		t.slots.append({})
+	trees.append(t)
+	p["status"] = "gegründet"
+	p["result_tree"] = t.id
+	p["missing"] = []
+	ctx.log_event("tree_founded", [], {"project": pid, "tree": t.id, "test": bool(p["test"])}, "warning" if bool(p["test"]) else "info")
+	return {"ok": true, "missing": [], "tree": t.id}
+
+
+func _max_tree_id() -> int:
+	var m := 0
+	for t in trees:
+		m = maxi(m, (t as LifeTree).id)
+	return m
+
+
+## GEKENNZEICHNETE TESTAUSFÜHRUNG (Prompt 7 §12): registriert die angegebenen Wesen als Opfer ohne Handlung –
+## nur für Tests und den Entwicklermodus, Ereignis „founding_test_victim“ als Warnung. Jedes Wesen stirbt mit der
+## Ursache „Opfer (Gründungsprojekt #n, Test)“.
+func test_register(pid: int, cids: Array) -> Array:
+	var out: Array = []
+	for cid in cids:
+		var cr: Creature = ctx.creatures.get(int(cid), null)
+		if cr == null or not cr.alive:
+			out.append({"ok": false, "code": "not_alive", "message": "Wesen #%d lebt nicht." % int(cid)})
+			continue
+		var r := TreeFounding.register(projects, pid, int(cid), _cfg)
+		if r["ok"]:
+			_sacrifice(cr, pid, true)
+		out.append(r)
+	return out
+
+
+## Ein registriertes Opfer stirbt (Körper bleibt als Leiche, zählt nicht als Biomasse des Projekts).
+func _sacrifice(cr: Creature, pid: int, test: bool) -> void:
+	ctx.executor.cancel(cr.id, "founding", "Gründungsprojekt")
+	cr.alive = false
+	cr.death = {"cause": "Opfer (Gründungsprojekt #%d%s)" % [pid, ", Test" if test else ""], "t": snappedf(ctx.now(), 0.1), "project": pid}
+	ctx.log_event("founding_test_victim" if test else "founding_victim", [cr.id], {"project": pid}, "warning" if test else "info")
+	lineage.note_change(cr.id, ctx.now(), "Opfer für Gründungsprojekt #%d" % pid)
+
+
+func save_section() -> Dictionary:
+	if not enabled:
+		return {"tree_on": false}
+	var tl: Array = []
+	for t in trees:
+		tl.append((t as LifeTree).to_dict())
+	return {"tree_on": true, "tree_trees": tl, "tree_lineage": lineage.to_dict(), "tree_projects": projects.duplicate(true),
+		"tree_next_project": next_project, "tree_done_h": done_h, "tree_born": born, "tree_founders": _founders_done}
+
+
+func load_section(d: Dictionary) -> Dictionary:
+	_armed = false
+	if not bool(d.get("tree_on", false)):
+		return {"ok": true}
+	trees.clear()
+	for td in d.get("tree_trees", []):
+		trees.append(LifeTree.from_dict(td))
+	lineage.from_list(d.get("tree_lineage", []))
+	projects = (d.get("tree_projects", []) as Array).duplicate(true)
+	for p in projects:
+		var v: Array = []
+		for c in p["victims"]:
+			v.append(int(c))
+		p["victims"] = v
+	next_project = int(d.get("tree_next_project", 1))
+	done_h = int(d.get("tree_done_h", -1))
+	born = int(d.get("tree_born", 0))
+	_founders_done = bool(d.get("tree_founders", false))
+	enabled = true
+	for t in trees:
+		var b := (t as LifeTree).balance()
+		if absf(float(b["dm_err"])) > 1e-6 or absf(float(b["n_err"])) > 1e-8:
+			return {"ok": false, "code": "invalid", "message": "Abschnitt bio.tree: Bilanz von Baum %d weicht ab." % (t as LifeTree).id}
+	return {"ok": true}
+
+
+func after_load() -> Array:
+	_armed = false
+	return []
+
+
+func metrics() -> Dictionary:
+	if not enabled:
+		return {"aktiv": false}
+	var t: LifeTree = trees[0]
+	var growing := 0
+	for tr in trees:
+		growing += (tr as LifeTree).busy_slots()
+	return {"aktiv": true, "baeume": trees.size(), "vorrat_tm_kg": t.bio_dm, "vorrat_n_kg": t.n_kg, "keimlinge": growing,
+		"geboren": int(t.book["released"]), "grund": t.status_text, "projekte": projects.size()}
+
+
+func audit() -> Array:
+	var problems: Array = []
+	if not enabled:
+		return problems
+	for t in trees:
+		var tr: LifeTree = t
+		var b := tr.balance()
+		var sc := maxf(1.0, tr.start_dm + float(tr.book["fixed"]) + float(tr.book["bed_dm"]))
+		if absf(float(b["dm_err"])) > 1e-9 * sc:
+			problems.append("Lebensbaum %d: Trockenmasse – Buchungsfehler %s kg" % [tr.id, str(b["dm_err"])])
+		if absf(float(b["n_err"])) > 1e-9 * maxf(0.01, tr.start_n + float(tr.book["n_soil"]) + float(tr.book["bed_n"])):
+			problems.append("Lebensbaum %d: Stickstoff – Buchungsfehler %s kg" % [tr.id, str(b["n_err"])])
+		if tr.bio_dm < -1e-12 or tr.n_kg < -1e-12:
+			problems.append("Lebensbaum %d: negativer Vorrat" % tr.id)
+	var seen := {}
+	for p in projects:
+		for c in p["victims"]:
+			if seen.has(c):
+				problems.append("Opfer #%d zählt für zwei Projekte" % int(c))
+			seen[c] = true
+	return problems
+
+
+func dispose() -> void:
+	if ctx != null and ctx.life_trees == self:
+		ctx.life_trees = null
