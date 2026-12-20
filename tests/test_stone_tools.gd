@@ -2,7 +2,7 @@ class_name TestStoneTools
 extends RefCounted
 ## Abnahmetests Alpha 1.8 – Steinwerkzeuge, Schneiden, Fasern und Werfen (Plan: docs/plan_alpha_1_8.md).
 ## Die Datei wächst mit jedem Arbeitspaket. AP1: gezieltes Abschlagen (KnappingSystem, LithicForm). AP2: Materialabtrag
-## (AbrasionSystem: Schneiden, Schaben, Bohren, Schleifen). AP3: Fasern, Schnur, Geflechte (FiberSystem), Korb als Behälter.
+## (AbrasionSystem: Schneiden, Schaben, Bohren, Schleifen). AP3: Fasern, Schnur, Geflechte (FiberSystem), Korb als Behälter. AP4: Werfen (ThrowSystem).
 
 const DT := 1.0 / 60.0
 
@@ -20,7 +20,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_material, _t02_predict, _t03_strike, _t04_retouch, _t05_function, _t06_save, _t07_knap_action, _t08_cut, _t09_scrape_drill, _t10_grind, _t11_fibers, _t12_basket]:
+	for f in [_t01_material, _t02_predict, _t03_strike, _t04_retouch, _t05_function, _t06_save, _t07_knap_action, _t08_cut, _t09_scrape_drill, _t10_grind, _t11_fibers, _t12_basket, _t13_throw]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Stein-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -544,3 +544,73 @@ func _t12_basket() -> void:
 	var net_p: MaterialPiece = ctx.material_pieces.get(int(rn.get("piece_id", 0)), null)
 	_check("F4 Matte (%s) und Netz (%s): Funktion aus der Fläche – abdecken bzw. fangen" % [LithicForm.summary(mat_p, ctx) if mat_p else "-", LithicForm.summary(net_p, ctx) if net_p else "-"],
 		mat_p != null and net_p != null and LithicForm.can(mat_p, "abdecken", ctx) and LithicForm.can(net_p, "fangen", ctx))
+
+
+# ── W1–W4: Werfen ──────────────────────────────────
+
+func _t13_throw() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var ids := ctx.creatures.keys()
+	ids.sort()
+	var cr: Creature = ctx.creatures[int(ids[0])]
+	var stone := _nodule(ctx, "stone", 0.2, cr.position)
+	ToolUseSystem.hold(ctx, cr, stone.id, "one")
+	var rs := ThrowSystem.release_speed(ctx, cr)
+	var v := float(rs.get("v", 0.0))
+	var rmax := ThrowSystem.max_range(v, 9.81)
+	_check("W1 Abwurf aus dem Schwung: Stein 0,2 kg verlässt die Hand mit %.1f m/s (Schwungenergie %.2f J) – Reichweite bei 45° auf ebenem Boden %.1f m" % [v, float(rs.get("energy_j", 0.0)), rmax],
+		rs.get("ok", false) and v > 1.0 and absf(0.5 * 0.2 * v * v - float(rs["energy_j"])) < 1e-6)
+	# Ziel in Reichweite, geübtes Wesen (kleine Streuung)
+	cr.tech["throw_count"] = 2000
+	var tgt := _nodule(ctx, "wood", 0.3, cr.position + Vector3(rmax * 0.6, 0, 0))
+	tgt.position.y = ctx.nav.ground_y(ctx.nav.world_to_col(tgt.position))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var r := ThrowSystem.throw(ctx, cr, tgt.position + Vector3(0, 0.1, 0), tgt.id, rng)
+	var y0 := cr.position.y + 0.6
+	var land: Vector3 = r.get("land", Vector3.ZERO)
+	var e_expect := 0.5 * 0.2 * v * v + 0.2 * 9.81 * (y0 - land.y)
+	_check("W2 Wurf auf ein Ziel in %.1f m: %s – Wucht %.2f J = Abwurfenergie + Höhenunterschied (%.2f J, Abweichung %.1f %% durch die Zeitschritte)" % [rmax * 0.6, str(r.get("message", "")), float(r.get("impact_j", 0.0)), e_expect, 100.0 * absf(float(r.get("impact_j", 0.0)) - e_expect) / maxf(1e-9, e_expect)],
+		int(r.get("hit", 0)) == tgt.id and absf(float(r.get("impact_j", 0.0)) - e_expect) / e_expect < 0.05 and not cr.held_object_id == stone.id, "%s | start %s ziel %s" % [str(r), str(cr.position), str(tgt.position)])
+	# außer Reichweite: der Stein fällt kurz
+	ToolUseSystem.hold(ctx, cr, stone.id, "one")
+	var far := cr.position + Vector3(0, 0, rmax * 3.0)
+	var r2 := ThrowSystem.throw(ctx, cr, far, 0, rng)
+	var dist2 := Vector2(r2["land"].x - cr.position.x, r2["land"].z - cr.position.z).length()
+	_check("W3 Ziel außer Reichweite (%.1f m): Wurf mit 45° landet nach %.1f m (Reichweite %.1f m) – kein Treffer" % [rmax * 3.0, dist2, rmax],
+		not bool(r2.get("in_range", true)) and int(r2.get("hit", 1)) == 0 and dist2 < rmax * 1.5)
+	# ungeübt streut mehr
+	var cr2: Creature = ctx.creatures[int(ids[1])]
+	var hits_new := 0
+	var hits_old := 0
+	var errs: Array = []
+	for k in 20:
+		for who in [cr2, cr]:
+			var st := _nodule(ctx, "stone", 0.2, who.position)
+			ToolUseSystem.hold(ctx, who, st.id, "one")
+			var vv := float(ThrowSystem.release_speed(ctx, who)["v"])
+			var tg := _nodule(ctx, "wood", 0.3, who.position + Vector3(ThrowSystem.max_range(vv, 9.81) * 0.6, 0, 0))
+			tg.position.y = ctx.nav.ground_y(ctx.nav.world_to_col(tg.position))
+			var rr := ThrowSystem.throw(ctx, who, tg.position + Vector3(0, 0.1, 0), tg.id, rng)
+			if int(rr["hit"]) == tg.id:
+				if who == cr:
+					hits_old += 1
+				else:
+					hits_new += 1
+			ConstructionSystem.remove_piece(ctx, tg.id)
+			ConstructionSystem.remove_piece(ctx, st.id)
+		if k == 0:
+			cr2.tech["throw_count"] = 0
+	_check("W3 Übung zählt: geübtes Wesen trifft %d von 20, ungeübtes (Streuung sinkt mit jedem Wurf) %d von 20" % [hits_old, hits_new], hits_old >= hits_new and hits_old >= 12)
+	# Speer (angespitzter Stock) gegen Stein: gleiche Wucht → mehr Schaden
+	var spear := _rod(ctx, "wood", 0.8, 0.02, cr.position)
+	spear.lithic = {"kind": "worked", "tip_deg": 30.0}
+	_check("W4 Ein Stock mit Spitze zählt als Speer (Geometrie „stechen“), ein Stein nicht", ThrowSystem._is_spear(ctx, spear.id) and not ThrowSystem._is_spear(ctx, stone.id))
+	var victim: Creature = ctx.creatures[int(ids[2])]
+	victim.position = cr.position + Vector3(1.2, 0, 0)
+	var dmg0 := victim.health.damage_of("torso")
+	ToolUseSystem.hold(ctx, cr, spear.id, "one")
+	var rsp := ThrowSystem.throw(ctx, cr, victim.position + Vector3(0, 0.4, 0), victim.id, rng)
+	_check("W4 Speerwurf auf ein Wesen in 1,2 m: %s, Schaden %.3f am Rumpf (Wucht × %.2f × Speerfaktor %.0f)" % [str(rsp.get("message", "")), victim.health.damage_of("torso") - dmg0, float(ctx.tc("throw").get("damage_per_j", 0.01)), float(ctx.tc("throw").get("spear_factor", 3.0))],
+		int(rsp.get("hit", 0)) == victim.id and absf(victim.health.damage_of("torso") - dmg0 - float(rsp.get("damage", -1.0))) < 1e-9 and bool(rsp.get("spear", false)))

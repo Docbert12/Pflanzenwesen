@@ -92,6 +92,8 @@ const TYPES := {
 		"description": "Mit einem Schlagstein auf ein Steinstück schlagen: Abschlag vom Kern oder Retusche einer Kante (jeder Schlag wirkt sofort)."},
 	"abrade": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": true, "on_load": "cancel",
 		"description": "Material abtragen: schneiden, schaben, bohren (Werkzeug in der Hand) oder schleifen (Werkstück in der Hand auf Sand oder Stein)."},
+	"throw": {"capabilities": ["grasp"], "target": "entity_or_position", "interruptible": false, "reserves": false, "on_load": "cancel",
+		"description": "Den gehaltenen Gegenstand auf ein Ziel werfen (Wurfparabel, Wucht aus dem Schwung)."},
 	"fiber_work": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Faserarbeit: Fasern von einer Pflanze nehmen, ein Faserbündel zur Schnur drehen oder Fasern zu Korb, Matte oder Netz flechten."},
 	# ── Alpha 1.7: Vererbung ──

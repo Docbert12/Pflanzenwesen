@@ -368,5 +368,19 @@
       "twist": 90.0,
       "weave": 600.0
     }
+  },
+  "throw": {
+    "_note": "Alpha 1.8 (ThrowSystem): Abwurf mit dem Schwung des Schlagmodells (Anteil throw_efficiency der Schwungenergie), Wurfparabel ohne Luftwiderstand in Schritten von step_s, Treffer in hit_radius_m. Zielfehler angle_error_deg (Standardabweichung) sinkt mit der Übung: ÷ √(1 + Würfe · practice_gain). Schaden an Wesen = Wucht · damage_per_j (Speer mit Spitze × spear_factor). Spielwerte.",
+    "throw_efficiency": 0.8,
+    "max_speed_m_s": 25.0,
+    "release_height_m": 0.6,
+    "step_s": 0.01,
+    "max_flight_s": 6.0,
+    "hit_radius_m": 0.35,
+    "angle_error_deg": 6.0,
+    "practice_gain": 0.3,
+    "damage_per_j": 0.01,
+    "spear_factor": 3.0,
+    "duration_s": 0.9
   }
 }
