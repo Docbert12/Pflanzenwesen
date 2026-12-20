@@ -2,6 +2,8 @@ extends SceneTree
 ## Alpha 1.5: Ökosystem über ein Spieljahr beobachten (Messwerkzeug, keine Prüfung).
 ## godot --headless --path . -s res://tools/oekologie_jahr.gd -- [karte=lichtung_jahreslauf] [tage=32] [wesen=0] [dt=1.0] [csv=""]
 ## Mit wesen=0 laufen nur Welt, Klima und Pflanzen (schnell); dt > 1/60 nur für Beobachtungen ohne Wesen.
+## Alpha 1.5.1: 7. Argument ernte=1 – Messung der nachwachsenden Nahrung ohne Wesen: alle 30 s Spielzeit wird jede
+## verfügbare Menge vollständig „gegessen“ (in der Nahrungsbilanz als gegessen gebucht) und ihre Energie gezählt.
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -15,9 +17,13 @@ func _run() -> void:
 	var dt := float(a[3]) if a.size() > 3 else 1.0
 	var csv_path := str(a[4]) if a.size() > 4 else ""
 	var dump_path := str(a[5]) if a.size() > 5 else ""
+	var harvest := a.size() > 6 and str(a[6]) == "1"
+	var harvest_kj := 0.0
+	var harvest_next := 0.0
+	var harvest_day := {}
 	var csv: FileAccess = FileAccess.open(csv_path, FileAccess.WRITE) if csv_path != "" else null
 	if csv != null:
-		csv.store_line("tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher;arten;wesen_lebend;wesen_tot;hunger;gegessen_kg;nahrung_frei_kg;todesursachen")
+		csv.store_line("tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher;arten;wesen_lebend;wesen_tot;hunger;gegessen_kg;nahrung_frei_kg;todesursachen;nahrung_kj;ernteteile_kg")
 	var db := DefinitionDB.new()
 	db.load_all()
 	var sim := Simulation.new()
@@ -45,6 +51,17 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	while life.ctx.now() < days * day_s:
 		life.step(dt)
+		if harvest and life.ctx.now() >= harvest_next:
+			harvest_next += 30.0
+			for fid in life.ctx.foods:
+				var hf: FoodSource = life.ctx.foods[fid]
+				var kg := hf.available_kg()
+				if kg > 0.0:
+					hf.amount_kg -= kg
+					life.ctx.ledger.eaten_kg += kg
+					harvest_kj += kg * hf.energy_j_per_kg / 1000.0
+					var dk := int(floor(life.ctx.now() / day_s))
+					harvest_day[dk] = float(harvest_day.get(dk, 0.0)) + kg * hf.energy_j_per_kg / 1000.0
 		if life.ctx.now() >= next_report:
 			next_report += day_s * (0.25 if csv != null else 0.5)
 			var m := pm.metrics()
@@ -81,11 +98,12 @@ func _run() -> void:
 			if csv != null:
 				csv.store_line(";".join([str(snappedf(life.ctx.now() / day_s, 0.01)), dn.season_name(life.ctx.now()), str(snappedf(life.ctx.climate.base_air_c(), 0.01)), str(snappedf(pm._moist(Vector3(10, 0, 10)), 0.001)),
 					str(int(m.get("lebend", 0))), str(leaf), str(wood), str(root_kg), str(res), str(food), str(m.get("streu_tm_kg", 0.0)), str(m.get("boden_n_kg", 0.0)),
-					str(m.get("gebunden_kg", 0.0)), str(m.get("veratmet_kg", 0.0)), str(m.get("zersetzt_kg", 0.0)), str(life.ctx.ledger.grown_kg), str(life.ctx.ledger.to_litter_kg), str(fungi), str(mycel), str(shrooms), str(pm.eco.book["respired_fungi"]), str(pm.eco.totals(life.ctx.foods)["seeds_dm"]), str(pm.eco.book["germinated"]), str(pm.eco.book["died"]), str(int(m.get("lebend", 0)) - fungi), _species_counts(pm)] + _creature_cols(life)))
-			print("Tag %5.1f %-9s %5.1f°C feucht %.2f | lebend %d Blatt %.2f Holz %.1f Res %.2f Beeren %.2f kg | Streu %.1f N %.3f | geb %.2f vera %.2f zers %.2f | Fehler TM %s N %s | Pilze %d Myzel %.2f Fruchtk. %.2f kg | Samen %.3f kg gekeimt %d tot %d | max Schaden %.2f %s" % [
+					str(m.get("gebunden_kg", 0.0)), str(m.get("veratmet_kg", 0.0)), str(m.get("zersetzt_kg", 0.0)), str(life.ctx.ledger.grown_kg), str(life.ctx.ledger.to_litter_kg), str(fungi), str(mycel), str(shrooms), str(pm.eco.book["respired_fungi"]), str(pm.eco.totals(life.ctx.foods)["seeds_dm"]), str(pm.eco.book["germinated"]), str(pm.eco.book["died"]), str(int(m.get("lebend", 0)) - fungi), _species_counts(pm)] + _creature_cols(life) + [str(snappedf(_food_kj(life), 0.1)), _harvest_by_species(life)]))
+				csv.flush()
+			print("Tag %5.1f %-9s %5.1f°C feucht %.2f | lebend %d Blatt %.2f Holz %.1f Res %.2f Beeren %.2f kg | Streu %.1f N %.3f | geb %.2f vera %.2f zers %.2f | Fehler TM %s N %s | Pilze %d Myzel %.2f Fruchtk. %.2f kg | Samen %.3f kg gekeimt %d tot %d | max Schaden %.2f %s | Nahrung %.0f kJ %s" % [
 				life.ctx.now() / day_s, dn.season_name(life.ctx.now()), life.ctx.climate.base_air_c(), pm._moist(Vector3(10, 0, 10)), int(m.get("lebend", 0)), leaf, wood, res, food,
 				float(m.get("streu_tm_kg", 0.0)), float(m.get("boden_n_kg", 0.0)), float(m.get("gebunden_kg", 0.0)), float(m.get("veratmet_kg", 0.0)), float(m.get("zersetzt_kg", 0.0)),
-				str(snappedf(float(m.get("bilanzfehler_tm_kg", 0.0)), 1e-12)), str(snappedf(float(m.get("bilanzfehler_n_kg", 0.0)), 1e-14)), fungi, mycel, shrooms, float(pm.eco.totals(life.ctx.foods)["seeds_dm"]), int(pm.eco.book["germinated"]), int(pm.eco.book["died"]), dmg, str(phases)])
+				str(snappedf(float(m.get("bilanzfehler_tm_kg", 0.0)), 1e-12)), str(snappedf(float(m.get("bilanzfehler_n_kg", 0.0)), 1e-14)), fungi, mycel, shrooms, float(pm.eco.totals(life.ctx.foods)["seeds_dm"]), int(pm.eco.book["germinated"]), int(pm.eco.book["died"]), dmg, str(phases), _food_kj(life), _harvest_by_species(life)])
 	if csv != null:
 		csv.close()
 	if dump_path != "":
@@ -101,6 +119,12 @@ func _run() -> void:
 		df.store_string(JSON.stringify({"gw": pm.eco.gw, "gh": pm.eco.gh, "grid_m": pm.eco.grid_m, "pflanzen": pls, "samen": bank,
 			"streu": Array(pm.eco.litter), "land": Array(pm.eco.land), "tag": life.ctx.now() / day_s, "gekeimt": pm.eco.book["germinated"], "gestorben": pm.eco.died_by}))
 		df.close()
+	if harvest:
+		var line := ""
+		for dk in range(int(days)):
+			line += "%d:%.0f " % [dk, float(harvest_day.get(dk, 0.0))]
+		print("Geerntet je Spieltag [kJ]: " + line)
+		print("Geerntet gesamt: %.0f kJ" % harvest_kj)
 	print("Laufzeit %.1f s, Nahrungsbilanz %s, Prüfung %s" % [(Time.get_ticks_msec() - t0) / 1000.0, str(life.ctx.ledger.balance_error(life.ctx)), str(life.modules.audit_all())])
 	life.dispose()
 	quit(0)
@@ -135,3 +159,26 @@ func _species_counts(pm: PlantsModule) -> String:
 		parts.append("%s:%d" % [k, c[k]])
 	return ",".join(parts)
 
+
+
+## Alpha 1.5.1: verfügbare Nahrungsenergie aller Quellen [kJ] (Menge × Energie je kg; ohne Fische und Vorrat).
+func _food_kj(life: LifeSimulation) -> float:
+	var e := 0.0
+	for fid in life.ctx.foods:
+		var f: FoodSource = life.ctx.foods[fid]
+		e += f.amount_kg * f.energy_j_per_kg / 1000.0
+	return e
+
+
+## Alpha 1.5.1: Ernteteile je Art (kg frisch) als „P007:1.2,W001:3.4,…“.
+func _harvest_by_species(life: LifeSimulation) -> String:
+	var c := {}
+	for fid in life.ctx.foods:
+		var f: FoodSource = life.ctx.foods[fid]
+		c[f.kind] = float(c.get(f.kind, 0.0)) + f.amount_kg
+	var keys := c.keys()
+	keys.sort()
+	var parts: Array = []
+	for k in keys:
+		parts.append("%s:%.1f" % [k, c[k]])
+	return ",".join(parts)

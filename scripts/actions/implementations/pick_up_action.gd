@@ -82,11 +82,13 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 		ctx.ledger.taken_from_sources_kg += kg
 		a.consumed = {"taken_kg": kg, "item_id": it.id, "source_remaining_kg": f.amount_kg}
 		ctx.publish({"type": "food_taken", "actor": cr.id, "position": f.position, "consequences": {"kg": kg, "source": f.id, "item": it.id, "remaining_kg": f.amount_kg}})
+		FoodStoreSystem.after_pick_up(cr)      # Alpha 1.5.1: Aufnehmen mit Vorratsabsicht → Portion fürs Einlagern
 	else:
 		var it2: FoodItem = ctx.items[a.target_id]
 		it2.carrier_id = cr.id
 		it2.reserved_by = 0
 		cr.carried_item_id = it2.id
+		FoodStoreSystem.forget_item(ctx, it2.id)   # Alpha 1.5.1: aus einem Vorrat entnommen
 		a.consumed = {"picked_item_kg": it2.mass_kg}
 		ctx.publish({"type": "food_taken", "actor": cr.id, "position": cr.position, "consequences": {"kg": it2.mass_kg, "item": it2.id, "vom_boden": true}})
 	return ActionResult.success("", {"done": true})

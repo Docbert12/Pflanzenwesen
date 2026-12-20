@@ -14,8 +14,21 @@ func _init() -> void:
 	load_order = 40
 
 
+var _spoil_h: int = -1           # Alpha 1.5.1: zuletzt gerechnete Spielstunde des Verderbs (nicht gespeichert: Stundenraster)
+
+
 func tick(_dt: float, _zone: int) -> void:
 	_radius = float(ctx.c("perception").get("radius_m", 10.0))
+	# Alpha 1.5.1 (Plan F6): Verderb der Portionen am Boden je Spielstunde – nur im Ökosystem-Profil „kreislauf“
+	if FoodStoreSystem.active(ctx):
+		var hour_s: float = ctx.day_night.day_length_s / 24.0
+		var h := int(floor(ctx.now() / hour_s))
+		if _spoil_h < 0:
+			_spoil_h = h
+		if h > _spoil_h:
+			var bio: float = (ctx.ecology as EcologySystem).bio_per_day * float(h - _spoil_h) / 24.0
+			_spoil_h = h
+			FoodStoreSystem.spoil(ctx, bio)
 
 
 func actor_tick(cr: Creature, _dt: float) -> void:
@@ -51,8 +64,13 @@ func load_section(d: Dictionary) -> Dictionary:
 
 
 func audit() -> Array:
-	return StorageSystem.audit(ctx) + StructureSystem.audit(ctx)
+	return StorageSystem.audit(ctx) + StructureSystem.audit(ctx) + FoodStoreSystem.audit(ctx)
 
 
 func metrics() -> Dictionary:
-	return {"lager": ctx.storages.size(), "bauwerke": ctx.structures.size()}
+	var m := {"lager": ctx.storages.size(), "bauwerke": ctx.structures.size()}
+	if FoodStoreSystem.active(ctx):
+		m["vorraete"] = FoodStoreSystem.stores(ctx).size()
+		m["vorrat_kj"] = FoodStoreSystem.stock_kj(ctx)
+		m["verdorben_kg"] = ctx.ledger.spoiled_kg
+	return m

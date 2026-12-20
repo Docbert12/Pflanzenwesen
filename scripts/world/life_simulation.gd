@@ -93,7 +93,7 @@ func _register_modules(extra: Array = []) -> bool:
 	for m in [CoreModule.new(), ZonesModule.new(), TimeModule.new(), ClimateModule.new(), ActorsModule.new(), ActionsModule.new(), ToolUseModule.new(), LifeModule.new(),
 			PerceptionModule.new(), TechPerceptionModule.new(), SettlementModule.new(), DecisionModule.new(), SocialModule.new(),
 			GodModule.new(), TechnologyModule.new(), WorkModule.new(), CommunicationModule.new(), FoodModule.new(),
-			ExplorationModule.new(), SkyAwarenessModule.new(), WaterModule.new(), EarthworksModule.new(), PlantsModule.new()] + extra:
+			ExplorationModule.new(), SkyAwarenessModule.new(), WaterModule.new(), EarthworksModule.new(), PlantsModule.new(), FishModule.new()] + extra:
 		modules.register(m)
 	if not modules.errors.is_empty() or not modules.resolve():
 		errors.append_array(modules.errors)
@@ -468,7 +468,7 @@ func audit() -> Array:
 	var p: Array = ctx.executor.audit()
 	var err := ctx.ledger.balance_error(ctx)
 	if absf(err) > 1e-6:
-		p.append("Nahrungsbilanz weicht um %.3e kg ab" % err)
+		p.append("Nahrungsbilanz weicht um %s kg ab" % str(err))
 	for id in ctx.creatures:
 		var cr: Creature = ctx.creatures[id]
 		var eb := cr.metabolism.energy_balance_error()

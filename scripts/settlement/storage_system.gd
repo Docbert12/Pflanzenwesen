@@ -45,6 +45,8 @@ static func used(ctx: LifeContext, s: StoragePlace) -> Dictionary:
 
 ## Prüft, ob ein (gehaltenes) Stück eingelagert werden kann. Ohne Seiteneffekte.
 static func check_accept(ctx: LifeContext, s: StoragePlace, piece_id: int) -> ActionResult:
+	if s.kind == FoodStoreSystem.KIND:
+		return ActionResult.fail("wrong_storage", "Lager #%d ist ein Vorrat für Nahrung." % s.id)
 	if ctx.assemblies.has(piece_id):
 		return ActionResult.fail("unsupported_item", "Zusammengesetzte Gegenstände werden in diesem Stand nicht eingelagert (nur einzelne Stücke).")
 	var p: MaterialPiece = ctx.material_pieces.get(piece_id, null)
@@ -122,6 +124,8 @@ static func audit(ctx: LifeContext) -> Array:
 		var s: StoragePlace = ctx.storages[sid]
 		if not ctx.sim.registry.has_id(sid):
 			p.append("Lager #%d nicht registriert" % sid)
+		if s.kind == FoodStoreSystem.KIND:
+			continue        # Vorrat (Alpha 1.5.1): eigene Prüfung in FoodStoreSystem.audit
 		for pid in s.contents:
 			if seen.has(pid):
 				p.append("Stück #%d liegt in zwei Lagern" % pid)
@@ -153,9 +157,16 @@ static func perceive(cr: Creature, ctx: LifeContext, radius: float) -> void:
 		var d := ctx.distance_xz(cr.position, s.position)
 		if d > radius:
 			continue
-		var u := used(ctx, s)
 		var objs: Dictionary = cr.tech["objects"]
 		var e: Dictionary = objs.get(sid, {})
+		if s.kind == FoodStoreSystem.KIND:
+			# Vorrat (Alpha 1.5.1): kein Lager für Stücke, aber bekannt als Ort mit Nahrung
+			var fu := FoodStoreSystem.used(ctx, s)
+			e.merge({"id": sid, "seen_t": ctx.now(), "d": snappedf(d, 0.1), "aussehen": "Vorratsplatz", "form": "Vorrat", "lager": false, "vorrat": true,
+				"inhalt_sichtbar": int(fu["count"]), "platz_frei": float(fu["kg"]) < s.capacity_kg * 0.98}, true)
+			objs[sid] = e
+			continue
+		var u := used(ctx, s)
 		e.merge({"id": sid, "seen_t": ctx.now(), "d": snappedf(d, 0.1), "aussehen": "Lagerplatz", "form": "Lager", "lager": true,
 			"inhalt_sichtbar": int(u["count"]), "platz_frei": check_free_hint(ctx, s)}, true)
 		objs[sid] = e

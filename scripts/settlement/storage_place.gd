@@ -16,6 +16,7 @@ var created_by: int = 0            # 0 = Testaufbau
 var origin: String = "test_equipment"
 var created_t: float = 0.0
 var history: Array = []
+var kind: String = "material"      # Alpha 1.5.1: "material" (Prompt 6B, Stücke) oder "nahrung" (Vorrat, Portionen)
 
 
 func add_history(t: float, what: String) -> void:
@@ -27,7 +28,7 @@ func add_history(t: float, what: String) -> void:
 func to_dict() -> Dictionary:
 	return {"id": id, "label": label, "position": [position.x, position.y, position.z], "size_m": [size_m.x, size_m.y],
 		"capacity_kg": capacity_kg, "capacity_m3": capacity_m3, "contents": contents.duplicate(), "created_by": created_by,
-		"origin": origin, "created_t": created_t, "history": history.duplicate(true)}
+		"origin": origin, "created_t": created_t, "history": history.duplicate(true)}.merged({"kind": kind} if kind != "material" else {})
 
 
 static func from_dict(d: Dictionary) -> StoragePlace:
@@ -46,4 +47,5 @@ static func from_dict(d: Dictionary) -> StoragePlace:
 	s.origin = str(d.get("origin", "test_equipment"))
 	s.created_t = float(d.get("created_t", 0.0))
 	s.history = d.get("history", []).duplicate(true)
+	s.kind = str(d.get("kind", "material"))
 	return s

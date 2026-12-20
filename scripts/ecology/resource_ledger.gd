@@ -1,11 +1,13 @@
 class_name ResourceLedger
 extends RefCounted
 ## Weltweite Nahrungsbilanz [kg]:
-##   Anfangsmenge + Testauffüllung + göttliche Gaben + gewachsen = Σ Quellen + Σ Gegenstände + gegessen + zu Streu
+##   Anfangsmenge + Testauffüllung + göttliche Gaben + gewachsen + gefangen = Σ Quellen + Σ Gegenstände + gegessen + zu Streu + verdorben
 ##   gegessen = assimiliert + Abfall (Abfall wird nur bilanziert, nicht als Weltobjekt erzeugt)
 ## Alpha 1.5 (Ökosystem, Profil „kreislauf“): „gewachsen“ = Frucht, die Pflanzen aus ihrem Biomassehaushalt gebildet
 ## haben; „zu Streu“ = abgefallene Frucht. Beide werden nur gespeichert, wenn sie nicht 0 sind (Profil „statisch“
 ## schreibt dieselbe Bilanz wie bis Alpha 1.4).
+## Alpha 1.5.1: „gefangen“ = Fische aus dem Bestand der Gewässer (Modul ecology.fish), „verdorben“ = Verderb im Vorrat;
+## beide ebenso nur gespeichert, wenn nicht 0.
 
 var initial_kg: float = 0.0
 var refill_kg: float = 0.0
@@ -17,6 +19,8 @@ var waste_kg: float = 0.0
 var digest_efficiency: float = 0.8
 var grown_kg: float = 0.0        # Alpha 1.5: von Pflanzen gebildete Frucht
 var to_litter_kg: float = 0.0    # Alpha 1.5: abgefallene Frucht (Streu)
+var caught_kg: float = 0.0       # Alpha 1.5.1: gefangene Fische (Portionen aus dem Fischbestand)
+var spoiled_kg: float = 0.0      # Alpha 1.5.1: im Vorrat verdorbene Nahrung
 
 
 func balance_error(ctx: LifeContext) -> float:
@@ -25,7 +29,7 @@ func balance_error(ctx: LifeContext) -> float:
 		s += ctx.foods[id].amount_kg
 	for id in ctx.items:
 		s += ctx.items[id].mass_kg
-	return (initial_kg + refill_kg + god_kg + grown_kg) - (s + eaten_kg + to_litter_kg)
+	return (initial_kg + refill_kg + god_kg + grown_kg + caught_kg) - (s + eaten_kg + to_litter_kg + spoiled_kg)
 
 
 func sources_total(ctx: LifeContext) -> float:
@@ -42,6 +46,10 @@ func to_dict() -> Dictionary:
 		d["grown_kg"] = grown_kg
 	if to_litter_kg != 0.0:
 		d["to_litter_kg"] = to_litter_kg
+	if caught_kg != 0.0:
+		d["caught_kg"] = caught_kg
+	if spoiled_kg != 0.0:
+		d["spoiled_kg"] = spoiled_kg
 	return d
 
 

@@ -22,6 +22,8 @@ var zones                             # Alpha 1.2 (AP9): ZonesModule (Simulation
 var climate                           # Alpha 1.3 (AP4): ClimateModule (Temperatur an jedem Ort); untypisiert gegen Typzyklen
 var earthworks                        # Alpha 1.4 (AP3): EarthworksSystem (Abbau, Schüttgut, Funde); untypisiert gegen Typzyklen
 var ecology                           # Alpha 1.5 (AP8): EcologySystem (Profil, Pflanzen); untypisiert gegen Typzyklen
+var fish                              # Alpha 1.5.1 (AP2): FishSystem (Fische je Gewässer); untypisiert gegen Typzyklen
+var fish_module                       # Alpha 1.5.1 (AP2): FishModule (Fang → Portion)
 var day_night: DayNightSystem
 var executor: ActionExecutor
 var ledger: ResourceLedger
@@ -42,6 +44,9 @@ var work: WorkSystem                   # Arbeitsketten aus eigenem Bedarf (Promp
 var tech_cfg: Dictionary = {}          # data/config/technology.json
 var last_observers: Array = []          # Diagnose: Beobachter des zuletzt verteilten Ereignisses
 var observation_stats: Dictionary = {}  # Zähler: verteilte Ereignisse, Sichtprüfungen, Beobachtungen
+var food_grid: Dictionary = {}          # Alpha 1.5.1: Raster 4 m → IDs der Nahrungsquellen (Quellen stehen fest; Wahrnehmung)
+var food_grid_n: int = -1               # Anzahl der Quellen beim letzten Aufbau (−1 = nie gebaut)
+var food_grid_t: float = -1.0e9         # Zeitpunkt des letzten Aufbaus
 
 
 func now() -> float:
@@ -120,6 +125,20 @@ func creature(id: int) -> Creature:
 
 
 ## Neuen Gegenstand (Nahrungsportion) anlegen und registrieren.
+## Alpha 1.5.1: Mitte des Lebensbaums am Boden (Ort für Vorräte; ohne Welt der Nullpunkt).
+func tree_center() -> Vector3:
+	if world != null and world.generated.has("tree_cell"):
+		var tc: Vector3i = world.generated["tree_cell"]
+		var cs := terrain.cell_size()
+		return Vector3((float(tc.x) + 0.5) * cs, float(tc.y) * cs, (float(tc.z) + 0.5) * cs)
+	return Vector3.ZERO
+
+
+## Alpha 1.5.1: Abschnitt der Ökosystem-Konfiguration (data/config/ecology.json), z. B. "fish" oder "stores".
+func ecology_cfg(section: String) -> Dictionary:
+	return db.config("ecology").get(section, {}) if db != null else {}
+
+
 func create_item(food_props: Dictionary, mass_kg: float, carrier_id: int, pos: Vector3, source_id: int) -> FoodItem:
 	var it := FoodItem.new()
 	it.food_id = str(food_props.get("food_id", ""))
@@ -138,6 +157,7 @@ func create_item(food_props: Dictionary, mass_kg: float, carrier_id: int, pos: V
 func remove_item(id: int, reason: String) -> void:
 	if not items.has(id):
 		return
+	FoodStoreSystem.forget_item(self, id)     # Alpha 1.5.1: Vorrat führt die Portion nicht mehr
 	items.erase(id)
 	sim.remove_object(id)
 	log_event("item_removed", [id], {"reason": reason})

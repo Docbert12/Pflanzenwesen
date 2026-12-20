@@ -75,6 +75,11 @@ const TYPES := {
 		"description": "Aus dem Schüttgut eines Haufens eine feste Geländezelle stampfen (verbraucht die Masse einer Zelle; das lose Volumen schrumpft auf das Zellvolumen)."},
 	"place_prop": {"capabilities": ["grasp"], "target": "position", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Den gehaltenen Holzstab als Stütze unter eine Decke stellen (trägt die Zelle über sich wie fester Boden)."},
+	# ── Alpha 1.5.1: Nahrung reicht ──
+	"fish": {"capabilities": ["grasp"], "target": "position", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Am Ufer mit der Hand fischen (Ziel: Wasserspalte eines Gewässers in Reichweite); ein Fang nimmt reale Masse aus dem Fischbestand und wird eine getragene Portion."},
+	"deposit_food": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Getragene Portion in einen Vorratsplatz legen (Kapazität geprüft); sie bleibt dort am Boden liegen, bis jemand sie aufnimmt."},
 }
 
 

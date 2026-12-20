@@ -115,7 +115,9 @@ static func load_config() -> Dictionary:
 
 
 ## Prüft die Konfiguration (Pflichtwerte, Formen, Arten). Rückgabe: Fehlertexte.
-static func check(cfg: Dictionary, excel_plants: Dictionary = {}) -> Array:
+## Alpha 1.5.1 (Plan F2): eine Art ohne Excel-Eintrag ist nur als eigene Art erlaubt („own“: true, mit Namen); ihre Nahrung
+## muss es in der Excel (excel_foods) oder unter „foods“ der Konfiguration geben.
+static func check(cfg: Dictionary, excel_plants: Dictionary = {}, excel_foods: Dictionary = {}) -> Array:
 	var errs: Array = []
 	for k in ["grid_m", "step_h", "decomp_step_h", "par_max_w_m2"]:
 		if float(cfg.get(k, 0.0)) <= 0.0:
@@ -153,8 +155,22 @@ static func check(cfg: Dictionary, excel_plants: Dictionary = {}) -> Array:
 		var sp: Dictionary = cfg["species"][sid]
 		if not forms.has(str(sp.get("form", ""))):
 			errs.append("ecology.json: Art '%s' hat die unbekannte Form '%s'." % [sid, str(sp.get("form", ""))])
-		if not excel_plants.is_empty() and not excel_plants.has(str(sid)):
+		var own := bool(sp.get("own", false))
+		if not excel_plants.is_empty() and not excel_plants.has(str(sid)) and not own:
 			errs.append("ecology.json: Art '%s' gibt es in den Excel-Pflanzen nicht." % sid)
+		if own and (str(sp.get("name", "")) == "" or excel_plants.has(str(sid))):
+			errs.append("ecology.json: eigene Art '%s' braucht einen Namen und darf keine Excel-Nummer tragen." % sid)
+		var fid := str(sp.get("food_id", ""))
+		if fid != "" and not excel_foods.is_empty() and not excel_foods.has(fid) and not (cfg.get("foods", {}) as Dictionary).has(fid):
+			errs.append("ecology.json: Art '%s' nennt die unbekannte Nahrung '%s'." % [sid, fid])
+	for fid in cfg.get("foods", {}):
+		if str(fid).begins_with("_"):
+			continue
+		var fd: Dictionary = cfg["foods"][fid]
+		if excel_foods.has(str(fid)):
+			errs.append("ecology.json: eigene Nahrung '%s' trägt eine Excel-Nummer." % fid)
+		if str(fd.get("name", "")) == "" or float(fd.get("nutrition", -1.0)) < 0.0 or float(fd.get("water_content", -1.0)) < 0.0 or float(fd.get("water_content", 1.0)) >= 1.0:
+			errs.append("ecology.json: eigene Nahrung '%s' braucht Namen, Nährwert ≥ 0 und Wassergehalt in [0, 1)." % fid)
 	return errs
 
 
@@ -196,6 +212,24 @@ static func overview(cfg: Dictionary, excel_plants: Dictionary) -> Array:
 		out.append({"id": sid, "name": str(e.get("name", sid)), "typ": str(e.get("type", "")), "importiert": true, "darstellbar": shown,
 			"spielbar": playable, "form": str(spc[sid].get("form", "")) if playable else "",
 			"grund": str(spc[sid].get("_note", "")) if playable else str(np.get(sid, "nicht in der Artentabelle"))})
+	return out
+
+
+## Alpha 1.5.1 (Plan F2): Übersicht der eigenen Arten ohne Excel-Eintrag (Wildgetreide, Wildkohl, Frühkraut) – gleiche Spalten
+## wie overview(), „importiert“ = nein (eigene Art), Modell aus der Artentabelle („model“).
+static func own_overview(cfg: Dictionary, excel_plants: Dictionary) -> Array:
+	var out: Array = []
+	var spc: Dictionary = cfg.get("species", {})
+	var own_ids: Array = []
+	for sid in spc:
+		if bool((spc[sid] as Dictionary).get("own", false)) and not excel_plants.has(sid):
+			own_ids.append(sid)
+	own_ids.sort()
+	for sid in own_ids:
+		var sp: Dictionary = spc[sid]
+		out.append({"id": sid, "name": str(sp.get("name", sid)), "typ": "eigene Art", "importiert": false,
+			"darstellbar": "Modell „%s“ (ersatzweise)" % str(sp.get("model", "")) if str(sp.get("model", "")) != "" else "",
+			"spielbar": true, "form": str(sp.get("form", "")), "grund": str(sp.get("_note", ""))})
 	return out
 
 
@@ -730,6 +764,27 @@ func _grow(pl: Plant, bio: float, par_mj: float, sname: String, sfrac: float, fo
 		pl.reserve -= mv
 		pl.leaf += mv * (1.0 - gr0)
 		book["respired"] += mv * gr0
+	# Alpha 1.5.1 (Plan F3): Geophyten (Frühkraut) bilden im Frühling essbare junge Blätter aus der Reserve
+	var hfr := float(sp.get("harvest_from_reserve", {}).get(sname, 0.0))
+	if hfr > 0.0 and pl.stage == "reif" and pl.reserve > 0.0 and t_c > float(sp.get("t_min_c", 3.0)) and str(sp.get("food_id", "")) != "":
+		var fh: FoodSource = foods.get(pl.food_id, null) if pl.food_id != 0 else null
+		if fh == null:
+			fh = _make_food(pl, foods)
+		if fh != null:
+			var gr1 := float(sp.get("growth_resp", 0.25))
+			var room_h := maxf(0.0, float(sp.get("fruit_max_kg_dm", 0.0)) - fh.amount_kg / fresh_per_dm(sp))
+			var keep := float(mat.get("reserve", 0.0)) * 0.25
+			var mv1 := minf(minf(maxf(0.0, pl.reserve - keep) * minf(1.0, hfr * bio), room_h / (1.0 - gr1)), pl.n / maxf(1e-9, (1.0 - gr1) * float(nf.get("fruit", 0.0))) if float(nf.get("fruit", 0.0)) > 0.0 else INF)
+			if mv1 > 0.0:
+				var dmh := mv1 * (1.0 - gr1)
+				pl.reserve -= mv1
+				pl.n -= dmh * float(nf.get("fruit", 0.0))
+				var fresh_h := dmh * fresh_per_dm(sp)
+				fh.amount_kg += fresh_h
+				pl.fruit_seen_kg = fh.amount_kg
+				ledger.grown_kg += fresh_h
+				book["fruit_grown_dm"] += dmh
+				book["respired"] += mv1 * gr1
 	var net := gross - maint
 	if net >= 0.0:
 		_allocate(pl, sp, net, gross, maint, bio, sname, foods, ledger)

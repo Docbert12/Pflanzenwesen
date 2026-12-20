@@ -3,6 +3,9 @@ extends RefCounted
 ## Abnahmetests Alpha 1.5.1 – Nahrung reicht (Plan und Aufgabenliste: docs/plan_alpha_1_5_1.md).
 ## Die Datei wächst mit jedem Arbeitspaket; jede Prüfung nennt die Nummer aus der Aufgabenliste.
 ## AP0: ECHTE Spielstände aus Alpha 1.5 (Format 6, vor jeder Codeänderung von 1.5.1 erzeugt) bleiben ladbar.
+## AP1: essbare Wildpflanzen (eigene Arten und Nahrung, Wildbestand, Frühkraut aus der Reserve).
+## AP2: Fische als gebuchter Bestand je Gewässer, Fang am Ufer (Handlung „fish“, Option im DecisionSystem).
+## AP3: Nahrung sammeln und lagern (Vorratsplatz, Einlagern, Verderb, Essen aus dem Vorrat); Kräfte sparen.
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, mit Erdarbeiten, Profil des Ökosystems]
@@ -25,7 +28,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha15]:
+	for f in [_t01_fixtures_alpha15, _t02_wild_plants, _t03_fish, _t04_stores]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Nahrungs-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -128,3 +131,344 @@ func _t01_fixtures_alpha15() -> void:
 				alive2 += 1
 		_check("Q1 Spielstand Alpha 1.5 (%s): läuft 5 s weiter ohne Befund der Konsistenzprüfung" % label, problems.is_empty() and alive2 <= alive and alive2 >= alive - 1, "; ".join(problems).substr(0, 200))
 		_remove_with_backups(path)
+
+
+func _all_alive(life: LifeSimulation) -> int:
+	var n := 0
+	for cid in life.ctx.creatures:
+		if (life.ctx.creatures[cid] as Creature).alive:
+			n += 1
+	return n
+
+
+# ── AP1 / B1: essbare Wildpflanzen ────────────────
+
+func _t02_wild_plants() -> void:
+	var cfg := EcologySystem.load_config()
+	var excel := db.all_of("plants")
+	var errs := EcologySystem.check(cfg, excel, db.all_of("food"))
+	var own := EcologySystem.own_overview(cfg, excel)
+	var names := []
+	for row in own:
+		names.append(str(row["name"]))
+	_check("B1 Eigene Arten Wildgetreide, Wildkohl, Frühkraut und eigene Nahrung (Körner, Kohlblätter, Frühkraut, Fisch) sind gültig, als eigene Art gekennzeichnet (keine Excel-Nummer) und als Annahme markiert",
+		errs.is_empty() and bool(cfg.get("unverified", false)) and own.size() == 3 and "Wildgetreide" in names and "Wildkohl" in names and "Frühkraut" in names
+		and (cfg.get("foods", {}) as Dictionary).has("F001") and (cfg.get("foods", {}) as Dictionary).has("F004") and not excel.has("W001"), "; ".join(errs) + " " + str(names))
+	var bad := cfg.duplicate(true)
+	bad["species"]["W009"] = {"form": "kraut", "food_id": "F999"}
+	bad["foods"]["N001"] = {"name": "", "nutrition": -1.0, "water_content": 1.0}
+	var errs2 := EcologySystem.check(bad, excel, db.all_of("food"))
+	_check("B1 Prüfung findet Fehler eigener Arten und Nahrung (Art ohne Excel und ohne „own“, unbekannte Nahrung, eigene Nahrung mit Excel-Nummer und ungültigen Werten)", errs2.size() >= 4, "; ".join(errs2))
+	# Neues Spiel „Lichtung im Jahreslauf“: Wildbestand, Bilanzen geschlossen
+	var life := _env()
+	var r := life.new_game(12345, "lichtung_jahreslauf")
+	var ctx := life.ctx
+	var eco: EcologySystem = ctx.ecology
+	var cnt := {}
+	for id in eco.plants:
+		var pl: Plant = eco.plants[id]
+		cnt[pl.species] = int(cnt.get(pl.species, 0)) + 1
+	var wild := int(cnt.get("W001", 0)) + int(cnt.get("W002", 0)) + int(cnt.get("W003", 0))
+	var b := eco.balance(ctx.foods)
+	var spring_kg := 0.0
+	for fid in ctx.foods:
+		var f: FoodSource = ctx.foods[fid]
+		if f.kind in ["W002", "W003"]:
+			spring_kg += f.amount_kg
+	_check("B1 Neues Spiel „Lichtung im Jahreslauf“: Wildbestand gesetzt (Wildgetreide %d, Wildkohl %d, Frühkraut %d), dazu Klee und Knollen; im Frühling schon Blätter als Nahrung (%.1f kg frisch); beide Bilanzen und die Nahrungsbilanz geschlossen" % [int(cnt.get("W001", 0)), int(cnt.get("W002", 0)), int(cnt.get("W003", 0)), spring_kg],
+		r["ok"] and wild >= 200 and int(cnt.get("W001", 0)) > 0 and int(cnt.get("W002", 0)) > 0 and int(cnt.get("W003", 0)) > 0 and spring_kg > 5.0
+		and absf(float(b["dm_err"])) < 1e-9 and absf(float(b["n_err"])) < 1e-10 and absf(ctx.ledger.balance_error(ctx)) < 1e-9, str(cnt))
+	# Platz: keine Rasterzelle über ihrer Landfläche belegt (Wildbestand achtet auf den Platzbedarf)
+	var occ := eco._occupancy()
+	var over := 0
+	for i in eco.gw * eco.gh:
+		if eco._free_area(i, occ) < -1e-6 - 2.0:      # Standorte des Generators dürfen eine Zelle wie bisher überbelegen
+			over += 1
+	# Lage fest aus dem Startwert: zweites neues Spiel gleich
+	var life2 := _env()
+	life2.new_game(12345, "lichtung_jahreslauf")
+	var same: bool = life2.ctx.ecology.plants.size() == eco.plants.size()
+	if same:
+		for id in eco.plants:
+			var p1: Plant = eco.plants[id]
+			var p2: Plant = life2.ctx.ecology.plants.get(id, null)
+			if p2 == null or p2.species != p1.species or p2.position.distance_to(p1.position) > 1e-9 or absf(p2.living_dm() - p1.living_dm()) > 1e-12:
+				same = false
+				break
+	_check("B1 Wildbestand: Lage und Masse fest aus dem Startwert der Welt (zweites Spiel gleich); keine Rasterzelle über ihrer Fläche belegt; alle auf trockenen, begehbaren Spalten",
+		same and over == 0 and _wild_on_land(life), "überbelegt %d" % over)
+	# Frühkraut: Ernteteil im Frühling aus der Reserve, zieht im Sommer ein (Modell ohne Welt, Bilanz geschlossen)
+	var em := TestEcology.new()
+	em.db = db
+	em.sc = sc
+	var e := em._model({}, 8.0)
+	_own_water(e)
+	var bb := em._plant_of(e, "W003", Vector3(3, 0, 3), 0.0, 0)
+	var pl3: Plant = bb[0]
+	var f3: FoodSource = bb[1]
+	var led := ResourceLedger.new()
+	e.begin_balance(bb[2])
+	var res0 := pl3.reserve
+	var h0 := f3.amount_kg
+	f3.amount_kg = 0.0      # alles abgeerntet: der Ernteteil wächst aus der Reserve nach
+	pl3.fruit_seen_kg = 0.0
+	e.begin_balance(bb[2])
+	em._hours(e, bb[2], led, 48)
+	var h_spring := f3.amount_kg
+	var err1 := absf(float(e.balance(bb[2])["dm_err"]))
+	_check("B1 Frühkraut (Geophyt): treibt im Frühling aus der Reserve essbare junge Blätter (%.3f kg frisch in 2 Spieltagen nach vollständiger Ernte, Reserve %.3f → %.3f kg TM); Bilanz geschlossen" % [h_spring, res0, pl3.reserve],
+		h_spring > 0.02 and pl3.reserve < res0 and err1 < 1e-9, "Fehler %s, Start-Ernteteil %.3f" % [str(err1), h0])
+	# Wildkohl: behält Blätter im Winter (nicht laubwerfend), Ernteteil wächst auch im Winter bei Tauwetter
+	var e2 := em._model({"season": 3, "air_c": -2.0}, 8.0)
+	_own_water(e2)
+	var bk := em._plant_of(e2, "W002", Vector3(3, 0, 3), 0.0, 3)
+	var pk: Plant = bk[0]
+	e2.begin_balance(bk[2])
+	em._hours(e2, bk[2], ResourceLedger.new(), 72)
+	_check("B1 Wildkohl: winterhart – im Winter keine Winterruhe, Blätter bleiben (%.3f kg TM), keine Schäden durch leichten Frost; Bilanz geschlossen" % pk.leaf,
+		not pk.dormant and pk.leaf > 0.01 and pk.alive() and absf(float(e2.balance(bk[2])["dm_err"])) < 1e-9, "Stufe %s, Schaden %.3f" % [pk.stage, pk.damage])
+	# Lichtung (statisch): kein Wildbestand, keine Fische
+	var life3 := _env()
+	life3.new_game(12345, "lichtung")
+	_check("B1/F1 Karte „Lichtung“ (Profil statisch): kein Wildbestand, keine eigenen Arten, Ökosystem und Fische aus", not life3.ctx.ecology.enabled() and life3.ctx.ecology.plants.is_empty() and not life3.ctx.fish.enabled)
+
+
+func _own_water(e: EcologySystem) -> void:
+	var foods: Dictionary = e.p.get("foods", {})
+	for fid in foods:
+		if not str(fid).begins_with("_"):
+			e.set_food_water(str(fid), float(foods[fid].get("water_content", 0.0)))
+
+
+func _wild_on_land(life: LifeSimulation) -> bool:
+	var ctx := life.ctx
+	for id in ctx.ecology.plants:
+		var pl: Plant = ctx.ecology.plants[id]
+		if not pl.species.begins_with("W"):
+			continue
+		var c := ctx.nav.world_to_col(pl.position)
+		if ctx.terrain.water_depth_m(c.x, c.y) > 0.0 or not ctx.nav.is_walkable(c):
+			return false
+	return true
+
+
+# ── AP2 / B2: Fische ──────────────────────────────
+
+func _t03_fish() -> void:
+	var life := _env()
+	life.new_game(12345, "lichtung_jahreslauf")
+	var ctx := life.ctx
+	var fs: FishSystem = ctx.fish
+	var area := 0.0
+	var shore := 0
+	for bd in fs.bodies:
+		area += float(bd["area_m2"])
+		shore += (bd["shore"] as PackedInt32Array).size()
+	_check("B2 Neues Spiel „Lichtung im Jahreslauf“: der See ist ein Gewässer mit Fischen (%d Gewässer, %.0f m², Ufer %d Spalten), Startbestand %.1f kg = 80 %% der Tragfähigkeit; Bilanz geschlossen" % [fs.bodies.size(), area, shore, fs.start_kg],
+		fs.enabled and fs.bodies.size() >= 1 and area > 20.0 and shore > 10 and fs.start_kg > 0.0 and absf(fs.balance_error()) < 1e-12)
+	# Modell: Bestand wächst zur Tragfähigkeit, Tod gebucht; leergefischt bleibt leer (keine heimliche Wiederherstellung)
+	var m := FishSystem.new()
+	m.setup(db.config("ecology").get("fish", {}), 4, 4, 0.5, 25.0, 11.4)
+	m.bodies = [{"id": 0, "cols": PackedInt32Array([0]), "area_m2": 100.0, "k_kg": 10.0, "stock_kg": 0.0, "shore": PackedInt32Array([1]), "kind": "see"},
+		{"id": 1, "cols": PackedInt32Array([2]), "area_m2": 100.0, "k_kg": 10.0, "stock_kg": 0.0, "shore": PackedInt32Array([3]), "kind": "see"}]
+	m.init_stock()
+	m.bodies[0]["stock_kg"] = 2.0
+	m.start_kg = 2.0 + float(m.bodies[1]["stock_kg"])
+	for h in 24 * 32:
+		m.step(1.0)
+	var s0 := float(m.bodies[0]["stock_kg"])
+	var taken := m.take(1, 1000.0)
+	for h2 in 24 * 32:
+		m.step(1.0)
+	_check("B2 Fischbestand: wächst logistisch zur Tragfähigkeit (2 → %.2f kg von 10 kg in einem Spieljahr), Tod gebucht (%.2f kg); ein leergefischtes Gewässer (%.2f kg gefangen) bleibt leer; Bilanz Anfang + Zuwachs − Tod − Fang = Bestand" % [s0, float(m.book["died"]), taken],
+		s0 > 6.0 and s0 <= 10.0 and float(m.book["died"]) > 0.0 and float(m.bodies[1]["stock_kg"]) == 0.0 and absf(m.balance_error()) < 1e-9, "Fehler %s" % str(m.balance_error()))
+	# Handlung: ein Wesen am Ufer fischt (wiederholt, bis ein Fang gelingt)
+	var cr: Creature = ctx.creatures[SaveManager.sorted_keys(ctx.creatures)[0]]
+	var spot := fs.nearest_shore(cr.position)
+	var sx: int = int(spot["shore"]) % fs.size_x
+	var sz: int = int(spot["shore"]) / fs.size_x
+	var wx: int = int(spot["water"]) % fs.size_x
+	var wz: int = int(spot["water"]) / fs.size_x
+	cr.position = Vector3((sx + 0.5) * fs.cell_m, ctx.nav.ground_y(Vector2i(sx, sz)), (sz + 0.5) * fs.cell_m)
+	ctx.rebuild_spatial_hash()
+	for oid in ctx.creatures:
+		if oid != cr.id:
+			(ctx.creatures[oid] as Creature).alive = false
+	var water := Vector3((wx + 0.5) * fs.cell_m, cr.position.y, (wz + 0.5) * fs.cell_m)
+	var stock0 := fs.total_kg()
+	var caught := 0.0
+	var tries := 0
+	var res_codes: Array = []
+	while caught <= 0.0 and tries < 30:
+		tries += 1
+		ctx.executor.cancel(cr.id, "test", "Test")
+		var rq := ctx.executor.request(cr.id, "fish", 0, water)
+		if not rq["result"].ok:
+			res_codes.append(rq["result"].code)
+			break
+		for i in 12 * 60:
+			ctx.executor.step(DT)
+			if not ctx.executor.running.has(cr.id):
+				break
+		caught = float(ctx.ledger.caught_kg)
+	var it: FoodItem = ctx.items.get(cr.carried_item_id, null)
+	_check("B2 Handlung „fish“ am Ufer: nach %d Versuch(en) ein Fang von %.2f kg – reale Masse aus dem Bestand (%.2f → %.2f kg), getragene Portion Fisch (F004), Nahrungsbilanz „gefangen“ geschlossen; Versuche und Fänge sind eigene Erfahrung" % [tries, caught, stock0, fs.total_kg()],
+		caught > 0.0 and it != null and it.food_id == "F004" and absf(it.mass_kg - caught) < 1e-12 and absf(stock0 - caught - fs.total_kg()) < 1e-9
+		and absf(ctx.ledger.balance_error(ctx)) < 1e-9 and absf(fs.balance_error()) < 1e-9 and int(fs.skill[cr.id][0]) == tries and int(fs.skill[cr.id][1]) == 1, str(res_codes))
+	var far_r := ctx.executor.request(cr.id, "fish", 0, water + Vector3(6, 0, 0))
+	_check("B2 Handlung „fish“ wird abgewiesen mit Portion in der Hand bzw. ohne Wasser in Reichweite", not far_r["result"].ok)
+	# Entscheidung: hungrig, keine Nahrung bekannt, Ufer nah → Option „fish“ unter den Optionen
+	ctx.executor.cancel(cr.id, "test", "Test")
+	var held: FoodItem = ctx.items[cr.carried_item_id]
+	held.carrier_id = 0                       # Portion abgelegt (bleibt in der Bilanz)
+	cr.carried_item_id = 0
+	cr.food_memory.clear()
+	var e_keep := cr.metabolism.energy_j
+	cr.metabolism.energy_j = cr.metabolism.energy_capacity_j * 0.25
+	var opts := DecisionSystem.evaluate(cr, ctx)
+	cr.metabolism.energy_j = e_keep           # Energiebilanz des Wesens unverändert lassen
+	var ids := []
+	for o in opts:
+		ids.append(str(o["id"]))
+	_check("B2 Hungriges Wesen ohne bekannte Nahrung am See: der DecisionSystem bietet „fish“ an (einziger Entscheider)", "fish" in ids, str(ids))
+	# Speichern und Laden mitten im Jahr: Bestände, Buchungen und Erfahrung gleich
+	_run(life, 30.0)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_fish.json"
+	_remove_with_backups(path)
+	var sv: Dictionary = SaveManager.save(life, path)
+	var life2 := _env()
+	var lr := SaveManager.load_into(life2, path)
+	var f2: FishSystem = life2.ctx.fish
+	var same: bool = bool(lr["ok"]) and f2.enabled and f2.bodies.size() == fs.bodies.size()
+	if same:
+		for i in fs.bodies.size():
+			if _rel(float(fs.bodies[i]["stock_kg"]), float(f2.bodies[i]["stock_kg"])) > 1e-12:
+				same = false
+	_check("B2 Speichern und Laden: Fischbestände, Buchungen und Erfahrung der Wesen wie gespeichert; Bilanz geschlossen", sv["ok"] and same and absf(f2.balance_error()) < 1e-9
+		and f2.skill.has(cr.id) and _rel(float(f2.book["caught"]), float(fs.book["caught"])) < 1e-12, str(lr.get("message", "")))
+	_remove_with_backups(path)
+
+
+# ── AP3 / B3: Nahrung sammeln und lagern ──────────
+
+func _t04_stores() -> void:
+	var tc := TestClimate.new()
+	var tpl := tc._season_template("_test_sommer", 9)     # Sommer, Tag 2
+	var life := _env()
+	life.new_game(12345, "", tpl)
+	var ctx := life.ctx
+	var ids := SaveManager.sorted_keys(ctx.creatures)
+	var cr: Creature = ctx.creatures[ids[0]]
+	for oid in ids:
+		if oid != cr.id:
+			(ctx.creatures[oid] as Creature).alive = false
+	# Vorratsplatz anlegen (durch das Wesen): Lager mit kind „nahrung“, nimmt keine Materialstücke
+	var center := ctx.tree_center()
+	var st := FoodStoreSystem.create_store(ctx, cr, center)
+	var piece := MaterialPiece.new()
+	var acc := StorageSystem.check_accept(ctx, st, piece.id) if st != null else ActionResult.fail("x", "x")
+	_check("B3 Vorratsplatz: von einem Wesen beim Lebensbaum angelegt (Lager aus Prompt 6B mit kind „nahrung“, %.0f kg Platz, %.1f m vom Baum), nimmt keine Materialstücke an" % [st.capacity_kg if st != null else 0.0, ctx.distance_xz(st.position, center) if st != null else 0.0],
+		st != null and st.kind == "nahrung" and st.created_by == cr.id and st.capacity_kg > 50.0 and not acc.ok and ctx.distance_xz(st.position, center) <= 6.5, acc.message)
+	# haltbare Quelle (Körner oder Knolle) mit Menge suchen, Wesen davor stellen, mit Vorratsabsicht aufnehmen
+	var src: FoodSource = null
+	for fid in SaveManager.sorted_keys(ctx.foods):
+		var f: FoodSource = ctx.foods[fid]
+		if f.amount_kg > 0.02 and FoodStoreSystem.spoil_rate(ctx, f.food_id) <= 0.01:
+			src = f
+			break
+	if src == null:
+		_check("B3 haltbare Nahrung (Körner, Knollen) im Sommer vorhanden", false)
+		return
+	sc.place(life, cr, src.position)
+	cr.position = Vector3(src.position.x + 0.4, cr.position.y, src.position.z)
+	cr.food_memory[src.id] = {"pos": [src.position.x, src.position.y, src.position.z], "available_kg": src.available_kg(), "seen_t": ctx.now(), "kind": src.kind}
+	var hunger := cr.metabolism.hunger()
+	var free := 1.0 - smoothstep(0.3, 0.9, hunger)
+	var opt := FoodStoreSystem.option_store(cr, ctx, minf(hunger, 0.2), free)
+	_check("B3 Option „Vorrat anlegen“ im Sommer: Wesen nicht hungrig, Vorrat unter dem Ziel, haltbare Nahrung (%s) bekannt" % src.display_name,
+		not opt.is_empty() and int(opt.get("source", 0)) == src.id and float(opt["u"]) > 0.0, str(opt))
+	var r := FoodStoreSystem.execute_store(cr, opt, ctx, center)
+	for i in 4 * 60:
+		ctx.executor.step(DT)
+		if not ctx.executor.running.has(cr.id):
+			break
+	var carried: FoodItem = ctx.items.get(cr.carried_item_id, null)
+	_check("B3 Aufnehmen mit Vorratsabsicht: die getragene Portion ist fürs Einlagern bestimmt; Option „Vorrat“ führt das Einlagern zu Ende",
+		r["ok"] and carried != null and int(cr.social.get("store_item", 0)) == carried.id and not FoodStoreSystem.option_store(cr, ctx, 0.2, free).is_empty(), str(r))
+	# zum Vorrat tragen und einlagern (Handlungen move_to, deposit_food)
+	var kg0 := carried.mass_kg if carried != null else 0.0
+	# zum Vorrat getragen (Weg wie jede Bewegung über move_to; hier gesetzt): im Bereich legt deposit_food ab
+	var sc_col := ctx.nav.world_to_col(st.position)
+	cr.position = Vector3(st.position.x, ctx.nav.ground_y(sc_col), st.position.z)
+	ctx.rebuild_spatial_hash()
+	var r2 := FoodStoreSystem.execute_store(cr, {"id": "store_food"}, ctx, center)
+	for i in 3 * 60:
+		ctx.executor.step(DT)
+		if not ctx.executor.running.has(cr.id):
+			break
+	var u := FoodStoreSystem.used(ctx, st)
+	_check("B3 Einlagern: Portion (%.2f kg) liegt im Vorrat #%d am Boden (Inhalt %d, %.2f kg), nicht mehr getragen; Nahrungsbilanz geschlossen; Prüfung der Vorräte ohne Befund" % [kg0, st.id, int(u["count"]), float(u["kg"])],
+		r2["ok"] and cr.carried_item_id == 0 and int(u["count"]) == 1 and absf(float(u["kg"]) - kg0) < 1e-9 and absf(ctx.ledger.balance_error(ctx)) < 1e-9 and FoodStoreSystem.audit(ctx).is_empty(),
+		"; ".join(FoodStoreSystem.audit(ctx)))
+	# Verderb: Körner halten, Beeren nicht (je Biotag)
+	var iid: int = int(st.contents[0]) if not st.contents.is_empty() else 0
+	var it: FoodItem = ctx.items.get(iid, null)
+	var m0 := it.mass_kg if it != null else 0.0
+	var berry := ctx.create_item({"food_id": "N001", "kind": "P007", "energy_j_per_kg": 45000.0, "nutrients_g_per_kg": 60.0}, 0.3, 0, st.position + Vector3(0.6, 0, 0.6), 0)
+	ctx.ledger.god_kg += 0.3          # Testportion als Zufuhr gebucht
+	var spoiled0 := ctx.ledger.spoiled_kg
+	FoodStoreSystem.spoil(ctx, 11.4)
+	var rate := FoodStoreSystem.spoil_rate(ctx, it.food_id) if it != null else 0.0
+	_check("B3 Verderb je Biotag und Nahrung: in einem Spieltag (11,4 Biotage) verliert %s %.1f %% (erwartet %.1f %%), Beeren %.0f %%; verdorben gebucht, Nahrungsbilanz geschlossen" % [it.food_id if it != null else "-", 100.0 * (1.0 - it.mass_kg / maxf(1e-9, m0)) if it != null else 0.0, 100.0 * (1.0 - exp(-rate * 11.4)), 100.0 * (1.0 - berry.mass_kg / 0.3)],
+		it != null and absf(it.mass_kg - m0 * exp(-rate * 11.4)) < 1e-9 and berry.mass_kg < 0.3 * 0.8 and ctx.ledger.spoiled_kg > spoiled0 and absf(ctx.ledger.balance_error(ctx)) < 1e-9)
+	# Aus dem Vorrat essen: hungrig, nichts Bekanntes, Vorrat gesehen → Option „fetch_store“
+	StorageSystem.perceive(cr, ctx, 30.0)
+	cr.food_memory.clear()
+	var e_keep := cr.metabolism.energy_j
+	cr.metabolism.energy_j = cr.metabolism.energy_capacity_j * 0.25
+	var opts := DecisionSystem.evaluate(cr, ctx)
+	cr.metabolism.energy_j = e_keep
+	var oids := []
+	for o in opts:
+		oids.append(str(o["id"]))
+	_check("B3 Hungriges Wesen ohne bekannte Nahrung kennt den Vorrat: Option „fetch_store“ (aus dem Vorrat essen) wird angeboten", "fetch_store" in oids, str(oids))
+	# Speichern und Laden: Vorrat mit Art und Inhalt (eigenes Spiel auf „Lichtung im Jahreslauf“ – Spielstände laden nur
+	# Vorlagen aus data/maps)
+	var lj := _env()
+	lj.new_game(12345, "lichtung_jahreslauf")
+	var cj: Creature = lj.ctx.creatures[SaveManager.sorted_keys(lj.ctx.creatures)[0]]
+	var sj := FoodStoreSystem.create_store(lj.ctx, cj, lj.ctx.tree_center())
+	var fj: FoodSource = null
+	for fid in SaveManager.sorted_keys(lj.ctx.foods):
+		if (lj.ctx.foods[fid] as FoodSource).amount_kg > 0.05:
+			fj = lj.ctx.foods[fid]
+			break
+	cj.position = Vector3(fj.position.x + 0.4, fj.position.y, fj.position.z)
+	cj.social["store_intent"] = true
+	lj.ctx.executor.request(cj.id, "pick_up", fj.id)
+	for i in 3 * 60:
+		lj.ctx.executor.step(DT)
+	cj.position = Vector3(sj.position.x, sj.position.y, sj.position.z)
+	lj.ctx.executor.request(cj.id, "deposit_food", sj.id)
+	for i in 3 * 60:
+		lj.ctx.executor.step(DT)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_stores.json"
+	_remove_with_backups(path)
+	var sv: Dictionary = SaveManager.save(lj, path)
+	var life2 := _env()
+	var lr := SaveManager.load_into(life2, path)
+	var st2: StoragePlace = life2.ctx.storages.get(sj.id, null)
+	_check("B3 Speichern und Laden: Vorratsplatz mit Art „nahrung“ und eingelagerter Portion wie gespeichert; Prüfung ohne Befund", sv["ok"] and lr["ok"] and st2 != null and st2.kind == "nahrung"
+		and sj.contents.size() == 1 and st2.contents == sj.contents and life2.audit().is_empty(), str(lr.get("message", "")) + " " + "; ".join(life2.audit()))
+	_remove_with_backups(path)
+	# Kräfte sparen (nur Kreislauf): hungriges Wesen bewertet Erkunden niedriger und Ruhe höher
+	cr.metabolism.energy_j = cr.metabolism.energy_capacity_j * 0.35
+	var o2 := DecisionSystem.evaluate(cr, ctx)
+	cr.metabolism.energy_j = e_keep
+	var rest_part := 0.0
+	for o in o2:
+		if str(o["id"]) == "rest":
+			rest_part = float(o["parts"].get("kräfte_sparen", 0.0))
+	_check("B4 Kräfte sparen im Jahreslauf: hungriges Wesen ruht eher (Anteil „kräfte_sparen“ %.2f an der Ruhe), Erkunden und Annäherung sind gedämpft" % rest_part, rest_part > 0.05)

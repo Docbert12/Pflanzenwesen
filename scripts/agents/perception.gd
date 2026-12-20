@@ -14,11 +14,9 @@ static func scan(cr: Creature, ctx: LifeContext) -> void:
 	var eye := cr.position + Vector3(0, float(pc.get("eye_height_m", 0.75)), 0)
 	var now := ctx.now()
 	cr.visible_food.clear()
-	for fid in ctx.foods:
+	for fid in food_candidates(ctx, eye, radius, int(pc.get("max_food_seen", 40))):
 		var f: FoodSource = ctx.foods[fid]
 		var dist := eye.distance_to(f.position + Vector3(0, 0.3, 0))
-		if dist > radius:
-			continue
 		if not _line_of_sight(ctx, eye, f.position + Vector3(0, 0.3, 0), dist):
 			continue
 		cr.visible_food.append(fid)
@@ -62,6 +60,49 @@ static func scan(cr: Creature, ctx: LifeContext) -> void:
 	for k in cr.unreachable.keys():
 		if now > float(cr.unreachable[k]):
 			cr.unreachable.erase(k)
+
+
+## Alpha 1.5.1: Nahrungsquellen im Umkreis (Abstand vom Auge zur Quelle ≤ radius) in derselben Reihenfolge wie ctx.foods
+## (aufsteigende ID). Raster 4 m, weil Quellen fest stehen; neu gebaut, wenn Quellen dazukommen, sonst alle 60 s.
+## Aufmerksamkeit: sind es mehr als max_seen, zählen nur die nächsten max_seen (perception.max_food_seen) – auf großen
+## Beständen (Wildbestand, Alpha 1.5.1) prüft ein Wesen also nicht hunderte Quellen je Blick.
+static func food_candidates(ctx: LifeContext, eye: Vector3, radius: float, max_seen: int = 40) -> Array:
+	var cell := 4.0
+	if ctx.food_grid_n != ctx.foods.size() or ctx.now() - ctx.food_grid_t > 60.0:
+		ctx.food_grid.clear()
+		for fid in ctx.foods:
+			var fp: Vector3 = (ctx.foods[fid] as FoodSource).position
+			var k := Vector2i(int(floor(fp.x / cell)), int(floor(fp.z / cell)))
+			if not ctx.food_grid.has(k):
+				ctx.food_grid[k] = []
+			(ctx.food_grid[k] as Array).append(fid)
+		ctx.food_grid_n = ctx.foods.size()
+		ctx.food_grid_t = ctx.now()
+	var x0 := int(floor((eye.x - radius) / cell))
+	var x1 := int(floor((eye.x + radius) / cell))
+	var z0 := int(floor((eye.z - radius) / cell))
+	var z1 := int(floor((eye.z + radius) / cell))
+	var cand: Array = []
+	for gz in range(z0, z1 + 1):
+		for gx in range(x0, x1 + 1):
+			var b = ctx.food_grid.get(Vector2i(gx, gz), null)
+			if b == null:
+				continue
+			for fid in b:
+				var f: FoodSource = ctx.foods.get(fid, null)
+				if f == null:
+					continue
+				var d := eye.distance_to(f.position + Vector3(0, 0.3, 0))
+				if d <= radius:
+					cand.append([fid, d])
+	if cand.size() > max_seen and max_seen > 0:
+		cand.sort_custom(func(a, b): return a[1] < b[1] if a[1] != b[1] else a[0] < b[0])
+		cand.resize(max_seen)
+	cand.sort_custom(func(a, b): return a[0] < b[0])
+	var out: Array = []
+	for c in cand:
+		out.append(c[0])
+	return out
 
 
 static func _line_of_sight(ctx: LifeContext, from: Vector3, to: Vector3, dist: float) -> bool:

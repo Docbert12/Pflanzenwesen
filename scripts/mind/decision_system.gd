@@ -91,6 +91,16 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 				"weg": -minf(float(dc.get("walk_cost_max", 0.3)), float(dc.get("walk_cost_per_m", 0.015)) * dist_food)}))
 		elif cr.explore_attempts < int(bc.get("explore_attempts", 3)):
 			options.append(_opt("search_food", "food", {"bedarf": food_u * 0.6, "überleben": surv * 0.8}))
+		# Alpha 1.5.1 (Plan F5): am Ufer eines bekannten Gewässers fischen (nur im Profil „kreislauf“)
+		if ctx.fish != null and ctx.fish.enabled:
+			var fo := FishingBehavior.option(cr, ctx, food_u, surv)
+			if not fo.is_empty():
+				options.append(fo)
+		# Alpha 1.5.1 (Plan F6): zu einem bekannten Vorrat gehen und daraus essen (nur im Profil „kreislauf“)
+		if not known and FoodStoreSystem.active(ctx):
+			var fe := FoodStoreSystem.option_fetch(cr, ctx, food_u, surv)
+			if not fe.is_empty():
+				options.append(fe)
 		# Um Nahrung bitten: sichtbares Wesen, das etwas trägt
 		if now >= float(cr.social.get("next_request_t", 0.0)) and cr.social.get("pending_request", {}).is_empty():
 			var best := {}
@@ -154,6 +164,11 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 	# ── Alpha 1.4 (AP8): eingeschlossen – Treppe hinausgraben (auch bei großem Hunger) ──
 	if ctx.work != null:
 		options.append_array(ctx.work.escape_options(cr, ctx, food_u, surv))
+	# ── Alpha 1.5.1 (Plan F6): Vorrat anlegen (Sommer, Herbst) bzw. begonnenes Einlagern beenden ──
+	if FoodStoreSystem.active(ctx) and not critical:
+		var so := FoodStoreSystem.option_store(cr, ctx, hunger, free)
+		if not so.is_empty():
+			options.append(so)
 	# ── Für andere sammeln ──
 	if not carried and cr.carried_item_id == 0 and hunger < 0.3 and pers.v("hilfsbereitschaft") > 0.55 and float(cr.caps.get("grasp", 0.0)) > 0.0:
 		if BasicBehavior.nearest_known_food_dist(cr, ctx) < 6.0:
@@ -200,6 +215,27 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 				"unsicherheit": -float(dc.get("caution_uncertainty_penalty", 0.5)) * caution * (1.0 - conf) * 0.2},
 				{"action": str(h["subject"]), "est": est}))
 	options.append(_opt("rest", "rest", {"ruhe": float(dc.get("rest_base", 0.15)) + 0.05 * (1.0 - pers.v("neugier"))}))
+	# Alpha 1.5.1 (Plan F7, D17 d): Kräfte sparen bei knapper Nahrung – im Jahreslauf (Profil „kreislauf“) laufen hungrige
+	# Wesen weniger zum Erkunden und zu anderen Wesen und ruhen mehr (Bewegung ist der größte Posten ihres Energiebedarfs).
+	if ctx.ecology != null and ctx.ecology.enabled():
+		var bh: Dictionary = ctx.ecology_cfg("behavior")
+		var save := smoothstep(float(bh.get("save_from_hunger", 0.3)), float(bh.get("save_full_hunger", 0.7)), hunger)
+		if save > 0.0:
+			for o in options:
+				var cut := 0.0
+				match str(o["id"]):
+					"explore":
+						cut = float(bh.get("explore_cut", 0.8))
+					"approach":
+						cut = float(bh.get("approach_cut", 0.7))
+					"rest":
+						o["parts"]["kräfte_sparen"] = float(bh.get("rest_bonus", 0.25)) * save
+						o["u"] = float(o["u"]) + float(o["parts"]["kräfte_sparen"])
+				if cut > 0.0:
+					var f := 1.0 - cut * save
+					for k in o["parts"]:
+						o["parts"][k] = float(o["parts"][k]) * f
+					o["u"] = float(o["u"]) * f
 	# Bindung und externe Vorschläge
 	for o in options:
 		var bb := GoalManager.binding_bonus(cr, o["goal"], ctx)
@@ -229,6 +265,18 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			var f := BasicBehavior.pursue_food(cr, ctx, "eat")
 			f["reason"] = "Hunger %.0f %% → %s %s" % [hunger * 100, f["reason"], why]
 			return f
+		"store_food":
+			return FoodStoreSystem.execute_store(cr, o, ctx, ctx.tree_center())
+		"fetch_store":
+			cr.explore_attempts = 0
+			var fs2 := FoodStoreSystem.execute_fetch(cr, o, ctx)
+			fs2["reason"] = "Hunger %.0f %% → %s %s" % [hunger * 100, fs2["reason"], why]
+			return fs2
+		"fish":
+			cr.explore_attempts = 0
+			var fr := FishingBehavior.execute(cr, o, ctx)
+			fr["reason"] = "Hunger %.0f %% → %s %s" % [hunger * 100, fr["reason"], why]
+			return fr
 		"search_food":
 			var e := BasicBehavior.explore(cr, ctx, float(bc.get("explore_radius_m", 8.0)), "food")
 			if e["ok"]:

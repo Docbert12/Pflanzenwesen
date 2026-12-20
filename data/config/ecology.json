@@ -710,6 +710,252 @@
       "food_id": "N004",
       "height_m": 0.5,
       "_note": "Giftpflanze (Excel, Biom Wald): Blätter als Ernteteil (N004 Blätter); Giftwirkung mit AP8"
+    },
+    "W001": {
+      "form": "gras",
+      "own": true,
+      "name": "Wildgetreide",
+      "model": "grass",
+      "food_id": "F001",
+      "harvest_label": "Körner",
+      "height_m": 0.6,
+      "space_m2": 0.5,
+      "crown_m2": 0.3,
+      "lue_kg_per_mj": 0.003,
+      "fruit_max_kg_dm": 0.04,
+      "mature": {
+        "leaf": 0.03,
+        "wood": 0.0,
+        "root": 0.04,
+        "reserve": 0.02
+      },
+      "alloc": {
+        "Frühling": {
+          "leaf": 0.55,
+          "wood": 0.0,
+          "root": 0.2,
+          "reserve": 0.15,
+          "fruit": 0.1,
+          "seed": 0.0
+        },
+        "Sommer": {
+          "leaf": 0.15,
+          "wood": 0.0,
+          "root": 0.1,
+          "reserve": 0.1,
+          "fruit": 0.65,
+          "seed": 0.0
+        },
+        "Herbst": {
+          "leaf": 0.05,
+          "wood": 0.0,
+          "root": 0.25,
+          "reserve": 0.5,
+          "fruit": 0.2,
+          "seed": 0.0
+        },
+        "Winter": {
+          "leaf": 0.0,
+          "wood": 0.0,
+          "root": 0.0,
+          "reserve": 1.0,
+          "fruit": 0.0,
+          "seed": 0.0
+        }
+      },
+      "fruit_drop_per_bioday": {
+        "Frühling": 0.004,
+        "Sommer": 0.006,
+        "Herbst": 0.03,
+        "Winter": 0.08
+      },
+      "seed": {
+        "from": "fruit",
+        "frac_of_fruit": 0.25,
+        "kg": 4e-05,
+        "loss_per_y": 0.3,
+        "disperse": {
+          "mode": "fallen",
+          "radius_cells": 1,
+          "stay": 0.6
+        },
+        "germ_seasons": {
+          "Frühling": 1.0,
+          "Sommer": 0.2,
+          "Herbst": 0.6,
+          "Winter": 0.0
+        },
+        "germ_per_bioday": 0.004,
+        "germ_t_min_c": 5.0,
+        "germ_moist": 0.35
+      },
+      "runner": {
+        "per_bioday": 0.006,
+        "kg": 0.004,
+        "seasons": {
+          "Frühling": 1.0,
+          "Sommer": 0.5,
+          "Herbst": 0.2,
+          "Winter": 0.0
+        }
+      },
+      "_note": "Wildgetreide (eigene Art, keine Excel-Pflanze; Plan F2): mehrjähriges Gras mit essbaren Körnern als Ernteteil. Körner reifen im Sommer, fallen im Herbst aus (ein Viertel der ausfallenden Körner bleibt keimfähig in der Samenbank). Werte Annahme"
+    },
+    "W002": {
+      "form": "kraut",
+      "own": true,
+      "name": "Wildkohl",
+      "model": "fern",
+      "food_id": "F002",
+      "harvest_label": "Blätter",
+      "deciduous": false,
+      "height_m": 0.5,
+      "space_m2": 0.7,
+      "crown_m2": 0.4,
+      "lue_kg_per_mj": 0.0024,
+      "t_min_c": 1.0,
+      "t_opt_c": 16.0,
+      "t_max_c": 30.0,
+      "frost_c": -15.0,
+      "winter_rm_factor": 0.5,
+      "fruit_max_kg_dm": 0.08,
+      "mature": {
+        "leaf": 0.05,
+        "wood": 0.0,
+        "root": 0.06,
+        "reserve": 0.04
+      },
+      "start_leaf_by_season": {
+        "Frühling": 0.7,
+        "Sommer": 1.0,
+        "Herbst": 0.9,
+        "Winter": 0.6
+      },
+      "alloc": {
+        "Frühling": {
+          "leaf": 0.3,
+          "wood": 0.0,
+          "root": 0.15,
+          "reserve": 0.1,
+          "fruit": 0.45,
+          "seed": 0.0
+        },
+        "Sommer": {
+          "leaf": 0.2,
+          "wood": 0.0,
+          "root": 0.1,
+          "reserve": 0.1,
+          "fruit": 0.5,
+          "seed": 0.1
+        },
+        "Herbst": {
+          "leaf": 0.15,
+          "wood": 0.0,
+          "root": 0.2,
+          "reserve": 0.2,
+          "fruit": 0.45,
+          "seed": 0.0
+        },
+        "Winter": {
+          "leaf": 0.1,
+          "wood": 0.0,
+          "root": 0.0,
+          "reserve": 0.5,
+          "fruit": 0.4,
+          "seed": 0.0
+        }
+      },
+      "leaf_fall_per_bioday": {
+        "Frühling": 0.0,
+        "Sommer": 0.0,
+        "Herbst": 0.0,
+        "Winter": 0.0
+      },
+      "fruit_drop_per_bioday": {
+        "Frühling": 0.008,
+        "Sommer": 0.01,
+        "Herbst": 0.012,
+        "Winter": 0.015
+      },
+      "_note": "Wildkohl (eigene Art, keine Excel-Pflanze; Plan F2): winterharte Blattrosette – behält Blätter im Winter (nicht laubwerfend, Frost bis −15 °C), wächst schon ab 1 °C; Ernteteil sind die Blätter fast das ganze Jahr. Modell „fern“ ersatzweise. Werte Annahme"
+    },
+    "W003": {
+      "form": "kraut",
+      "own": true,
+      "name": "Frühkraut",
+      "model": "grass",
+      "food_id": "F003",
+      "harvest_label": "Blätter",
+      "height_m": 0.3,
+      "space_m2": 0.4,
+      "crown_m2": 0.25,
+      "t_min_c": 1.0,
+      "t_opt_c": 14.0,
+      "t_max_c": 28.0,
+      "fruit_max_kg_dm": 0.05,
+      "reserve_max_factor": 2.0,
+      "harvest_from_reserve": {
+        "Frühling": 0.05
+      },
+      "mature": {
+        "leaf": 0.02,
+        "wood": 0.0,
+        "root": 0.03,
+        "reserve": 0.06
+      },
+      "start_leaf_by_season": {
+        "Frühling": 0.5,
+        "Sommer": 0.2,
+        "Herbst": 0.0,
+        "Winter": 0.0
+      },
+      "alloc": {
+        "Frühling": {
+          "leaf": 0.3,
+          "wood": 0.0,
+          "root": 0.1,
+          "reserve": 0.2,
+          "fruit": 0.4,
+          "seed": 0.0
+        },
+        "Sommer": {
+          "leaf": 0.0,
+          "wood": 0.0,
+          "root": 0.15,
+          "reserve": 0.8,
+          "fruit": 0.0,
+          "seed": 0.05
+        },
+        "Herbst": {
+          "leaf": 0.0,
+          "wood": 0.0,
+          "root": 0.2,
+          "reserve": 0.8,
+          "fruit": 0.0,
+          "seed": 0.0
+        },
+        "Winter": {
+          "leaf": 0.0,
+          "wood": 0.0,
+          "root": 0.0,
+          "reserve": 1.0,
+          "fruit": 0.0,
+          "seed": 0.0
+        }
+      },
+      "leaf_fall_per_bioday": {
+        "Frühling": 0.0,
+        "Sommer": 0.06,
+        "Herbst": 0.3,
+        "Winter": 0.5
+      },
+      "fruit_drop_per_bioday": {
+        "Frühling": 0.01,
+        "Sommer": 0.15,
+        "Herbst": 0.3,
+        "Winter": 0.3
+      },
+      "_note": "Frühkraut (eigene Art, keine Excel-Pflanze; Plan F2): Zwiebel- bzw. Knollenpflanze des Frühjahrs (Geophyt, wie Bärlauch) – treibt im Frühling aus der Reserve aus und bildet daraus essbare junge Blätter (harvest_from_reserve), zieht im Sommer ein. Werte Annahme"
     }
   },
   "excel_modifiers": {
@@ -745,12 +991,23 @@
         "Wiese": {
           "P012": 0.15,
           "P018": 0.08,
-          "P017": 0.08
+          "P017": 0.08,
+          "W001": 0.2,
+          "W002": 0.08,
+          "W003": 0.06
         },
         "-": {
           "P012": 0.15,
           "P018": 0.08,
-          "P017": 0.08
+          "P017": 0.08,
+          "W001": 0.2,
+          "W002": 0.08,
+          "W003": 0.06
+        },
+        "Seeufer": {
+          "P012": 0.1,
+          "W001": 0.15,
+          "W002": 0.1
         }
       }
     },
@@ -822,5 +1079,145 @@
       "eco_soil": 0.002,
       "eco_litter": 0.5
     }
+  },
+  "foods": {
+    "_note": "Alpha 1.5.1 (Plan F2): eigene Nahrung ohne Excel-Eintrag – Annahmen (unverified). Wassergehalt nach Größenordnung gängiger Nährwerttabellen; Nährwert (Excel-Skala, Energie = Nährwert × 3000 J/kg Frischmasse) so gewählt, dass die Energie je kg Trockenmasse im Bereich der Excel-Nahrung liegt (Beeren 75, Blätter 34, Wurzel 72, Pilz 150 kJ/kg TM).",
+    "F001": {
+      "name": "Körner",
+      "type": "Pflanze",
+      "nutrition": 26.0,
+      "water_content": 0.14,
+      "_note": "Körner des Wildgetreides: wasserarm, energiereich – 78 kJ/kg frisch, 91 kJ/kg TM (Annahme)"
+    },
+    "F002": {
+      "name": "Kohlblätter",
+      "type": "Pflanze",
+      "nutrition": 3.0,
+      "water_content": 0.85,
+      "_note": "Blätter des Wildkohls: wasserreich – 9 kJ/kg frisch, 60 kJ/kg TM (Annahme; je kg Trockenmasse etwa zwei Drittel der Körner wie bei Blattgemüse gegenüber Getreide)"
+    },
+    "F003": {
+      "name": "Frühkraut",
+      "type": "Pflanze",
+      "nutrition": 3.0,
+      "water_content": 0.85,
+      "_note": "junge Blätter des Frühkrauts: wie Kohlblätter, 9 kJ/kg frisch, 60 kJ/kg TM (Annahme)"
+    },
+    "F004": {
+      "name": "Fisch",
+      "type": "Tier",
+      "nutrition": 24.0,
+      "water_content": 0.78,
+      "_note": "Fisch: 72 kJ/kg frisch, 330 kJ/kg TM – fett- und eiweißreich (Annahme; Brennwert etwa 1,7-mal Beeren je kg frisch)"
+    }
+  },
+  "wild_stand": {
+    "_note": "Alpha 1.5.1 (Plan F3): Wildbestand essbarer Kräuter und Gräser beim neuen Spiel im Profil Kreislauf – zusätzlich zu den Standorten des Kartengenerators (die „Lichtung“ hat keine Gras-Standorte). Dichte = Pflanzen je m² Land je Biom; gesetzt reif, fest aus dem Startwert der Welt, nur wo Platz ist, in Rasterzellen nach Entfernung vom Lebensbaum, höchstens max_plants. Gebucht im Anfangsbestand wie die Standort-Pflanzen. Werte Annahme",
+    "max_plants": 1200,
+    "min_land": 0.5,
+    "by_biome": {
+      "Wiese": {
+        "W001": 0.3,
+        "W002": 0.25,
+        "W003": 0.2,
+        "P012": 0.05,
+        "P017": 0.18
+      },
+      "Seeufer": {
+        "W001": 0.15,
+        "W002": 0.15,
+        "W003": 0.05,
+        "P017": 0.1
+      },
+      "Wald": {
+        "W003": 0.2,
+        "W002": 0.05,
+        "P017": 0.05
+      },
+      "Pilzwald": {
+        "W003": 0.15,
+        "P017": 0.04
+      },
+      "Berg": {
+        "W001": 0.06,
+        "W002": 0.04
+      },
+      "Strand": {
+        "W002": 0.06
+      },
+      "-": {
+        "W001": 0.3,
+        "W002": 0.2,
+        "W003": 0.15,
+        "P017": 0.15
+      }
+    }
+  },
+  "fish": {
+    "_note": "Alpha 1.5.1 (Plan F4): Fische als gebuchter Bestand je Gewässer (Seen, Bäche, Meer der Ausgangslage ab min_depth_m). Tragfähigkeit k_kg_m2 je Gewässerart, logistischer Zuwachs r und natürlicher Tod m je Biotag; Fang mit der Hand am Ufer. Alles Annahmen (Größenordnung: stehende Fischbestände natürlicher Gewässer einige zehn g/m², im Spiel höher angesetzt)",
+    "food_id": "F004",
+    "min_depth_m": 0.25,
+    "min_area_m2": 4.0,
+    "lake_min_area_m2": 30.0,
+    "k_kg_m2": {
+      "see": 0.12,
+      "tuempel": 0.06,
+      "meer": 0.05
+    },
+    "max_k_kg": 400.0,
+    "start_fraction": 0.8,
+    "r_per_bioday": 0.012,
+    "m_per_bioday": 0.003,
+    "min_kg": 0.05,
+    "fish_s": 8.0,
+    "reach_m": 1.3,
+    "q_per_s": 0.05,
+    "catch_kg": [
+      0.15,
+      0.35
+    ],
+    "see_water_m": 30.0,
+    "weight": 0.85
+  },
+  "stores": {
+    "_note": "Alpha 1.5.1 (Plan F6): Vorrat – Wesen tragen im Sommer und Herbst haltbare Nahrung (Verderb ≤ max_spoil_per_bioday) in Vorratsplätze beim Lebensbaum, bis der Vorrat target_kj_per_creature je lebendem Wesen erreicht; Verderb je Biotag und Nahrung für alle Portionen am Boden. Werte Annahme (Größenordnung: Beeren und Fisch verderben in Tagen, Knollen in Wochen, trockene Körner halten Monate)",
+    "seasons": [
+      1,
+      2
+    ],
+    "max_hunger": 0.4,
+    "weight": 0.5,
+    "finish_weight": 0.7,
+    "fetch_weight": 0.9,
+    "target_kj_per_creature": 2000.0,
+    "max_spoil_per_bioday": 0.01,
+    "size_m": 2.0,
+    "capacity_kg": 120.0,
+    "max_stores": 4,
+    "place_ring_m": [
+      3.0,
+      6.0
+    ],
+    "deposit_s": 1.0,
+    "min_item_kg": 0.002,
+    "spoil_per_bioday": {
+      "default": 0.03,
+      "N001": 0.03,
+      "N002": 0.05,
+      "N004": 0.03,
+      "N005": 0.003,
+      "F001": 0.0005,
+      "F002": 0.025,
+      "F003": 0.03,
+      "F004": 0.08
+    }
+  },
+  "behavior": {
+    "_note": "Alpha 1.5.1 (Plan F7, D17 d): Kräfte sparen – im Profil Kreislauf senken hungrige Wesen Erkunden und Annäherung und ruhen mehr; Stärke steigt mit dem Hunger von save_from_hunger bis save_full_hunger. Grund: Messung tools/energie_haushalt.gd – Bewegung ist rund zwei Drittel des Energiebedarfs. Werte Annahme",
+    "save_from_hunger": 0.3,
+    "save_full_hunger": 0.7,
+    "explore_cut": 0.8,
+    "approach_cut": 0.7,
+    "rest_bonus": 0.25
   }
 }

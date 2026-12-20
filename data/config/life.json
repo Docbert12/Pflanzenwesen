@@ -20,7 +20,9 @@
     "interval_s": 1.0,
     "memory_s": 120.0,
     "eye_height_m": 0.75,
-    "unreachable_blacklist_s": 60.0
+    "unreachable_blacklist_s": 60.0,
+    "max_food_seen": 40,
+    "_max_food_seen_note": "Alpha 1.5.1: Aufmerksamkeit – je Blick zählen höchstens die nächsten 40 Nahrungsquellen im Umkreis (große Wildbestände); auf der Lichtung sind es nie so viele"
   },
   "behavior": {
     "decision_interval_s": 0.5,

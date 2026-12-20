@@ -53,6 +53,14 @@ func _bind_spots(e: EcologySystem) -> void:
 			spot_nodes[id] = n
 
 
+## Modell einer Art: feste Zuordnung der Excel-Arten, sonst „model“ der Artentabelle (eigene Arten, Alpha 1.5.1).
+static func kind_of(e: EcologySystem, sid: String) -> String:
+	if KIND_OF.has(sid):
+		return str(KIND_OF[sid])
+	var m := str(e.species(sid).get("model", "")) if e != null else ""
+	return m if PlantGenerator.KINDS.has(m) else ""
+
+
 static func _key(p: Vector3) -> String:
 	return "%d_%d" % [int(round(p.x * 100.0)), int(round(p.z * 100.0))]
 
@@ -87,7 +95,7 @@ func refresh(cam_target: Vector3) -> Dictionary:
 		if n == null:
 			n = nodes.get(id, null)
 		if n == null:
-			if nodes.size() >= max_nodes or not KIND_OF.has(pl.species):
+			if nodes.size() >= max_nodes or kind_of(e, pl.species) == "":
 				continue
 			if Vector2(pl.position.x - cam_target.x, pl.position.z - cam_target.z).length() > view_radius_m:
 				continue
@@ -99,7 +107,7 @@ func refresh(cam_target: Vector3) -> Dictionary:
 
 
 func _make_node(pl: Plant, cs: float) -> Node3D:
-	var kind: String = KIND_OF[pl.species]
+	var kind: String = kind_of(eco(), pl.species)
 	var var_i := pl.id % VARIANTS
 	var mk := "%s:%d" % [kind, var_i]
 	if not _meshes.has(mk):
