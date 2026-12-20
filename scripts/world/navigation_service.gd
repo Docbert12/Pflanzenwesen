@@ -225,7 +225,58 @@ func why_not_walkable(c: Vector2i) -> String:
 
 func can_step(a: Vector2i, b: Vector2i) -> bool:
 	var dh := ground[b.x + w * b.y] - ground[a.x + w * a.y]
-	return dh <= max_up and -dh <= max_drop
+	if dh <= max_up and -dh <= max_drop:
+		return true
+	return not links.is_empty() and has_link(a, b)
+
+
+# ── Alpha 1.8 (D16): Leitern als senkrechte Wege zwischen benachbarten Spalten ──
+## links[i_von][i_nach] = {"ladder": Verbund-ID, "dh_cells": Höhenunterschied}. Ohne Leitern leer – dann ist die
+## Wegsuche genau wie bisher (Gleichheitsnachweis „Lichtung“).
+var links: Dictionary = {}
+
+
+func has_link(a: Vector2i, b: Vector2i) -> bool:
+	var la: Dictionary = links.get(a.x + w * a.y, {})
+	return la.has(b.x + w * b.y)
+
+
+func add_link(a: Vector2i, b: Vector2i, ladder_id: int) -> void:
+	var ia := a.x + w * a.y
+	var ib := b.x + w * b.y
+	var dh := absi(ground[ib] - ground[ia])
+	for pair in [[ia, ib], [ib, ia]]:
+		var m: Dictionary = links.get(pair[0], {})
+		m[pair[1]] = {"ladder": ladder_id, "dh_cells": dh}
+		links[pair[0]] = m
+	version += 1
+	invalidate_cols([ia, ib])
+
+
+func remove_links_of(ladder_id: int) -> Array:
+	var cols: Array = []
+	for ia in links.keys():
+		var m: Dictionary = links[ia]
+		for ib in m.keys():
+			if int(m[ib]["ladder"]) == ladder_id:
+				m.erase(ib)
+				cols.append(int(ia))
+		if m.is_empty():
+			links.erase(ia)
+	if not cols.is_empty():
+		version += 1
+		invalidate_cols(cols)
+	return cols
+
+
+## Zusatzkosten eines Leiterschritts (Klettern ist langsamer als Gehen): Höhe × ladder_cost_per_cell.
+func link_cost(a: Vector2i, b: Vector2i) -> float:
+	var la: Dictionary = links.get(a.x + w * a.y, {})
+	var e: Dictionary = la.get(b.x + w * b.y, {})
+	return float(e.get("dh_cells", 0)) * ladder_cost_per_cell if not e.is_empty() else 0.0
+
+
+var ladder_cost_per_cell: float = 1.5
 
 
 ## Diagonaler Schritt a → b („mittel“): beide Ecken begehbar und von a aus erreichbar; mit symmetric_diag
@@ -295,6 +346,8 @@ func _find_path_flat(from: Vector2i, to: Vector2i, arrive_radius_m: float = 0.0)
 					continue
 				var step_cost := 1.41421 if dx != 0 and dz != 0 else 1.0
 				step_cost += 0.5 * absi(ground[ni] - ground[cur])
+				if not links.is_empty():
+					step_cost += link_cost(cc, n)
 				var tentative: float = g_score[cur] + step_cost
 				if tentative < float(g_score.get(ni, INF)):
 					g_score[ni] = tentative
@@ -350,13 +403,17 @@ func walkable_k(c: Vector2i, k: Dictionary) -> bool:
 
 func step_ok_k(a: Vector2i, b: Vector2i, k: Dictionary) -> bool:
 	var dh := foot_ground(b, k) - foot_ground(a, k)
-	return dh <= int(k["max_step_up_cells"]) and -dh <= int(k["max_drop_cells"])
+	if dh <= int(k["max_step_up_cells"]) and -dh <= int(k["max_drop_cells"]):
+		return true
+	return not links.is_empty() and int(k["width_cols"]) <= 1 and has_link(a, b)
 
 
 ## Kosten eines Schritts a → b: Grundschritt + Steigung + Wasser (nur bei hierarchischer Suche).
 func step_cost_k(a: Vector2i, b: Vector2i, diag: bool, k: Dictionary) -> float:
 	var c := 1.41421 if diag else 1.0
 	c += slope_cost * absi(foot_ground(b, k) - foot_ground(a, k))
+	if not links.is_empty():
+		c += link_cost(a, b)
 	if water_cost > 0.0:
 		c += water_cost * world.water.depth_m(b.x + w * b.y)
 	return c

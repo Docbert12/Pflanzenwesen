@@ -43,6 +43,18 @@ static func step(cr: Creature, ctx: LifeContext, dt: float) -> Dictionary:
 				res["blocked"] = true
 				res["reason"] = "Stufe zu hoch zwischen %s und %s" % [str(cur), str(col)]
 				break
+		# Alpha 1.8: über eine Leiter klettern – erst die Höhe überwinden (langsam), dann hinübertreten
+		if col != cur and not nav.links.is_empty() and nav.has_link(cur, col):
+			var gy2 := nav.ground_y(col)
+			if gy2 > cr.position.y + 0.05:     # hinauf: erst klettern, dann hinübertreten (hinab: erst hinüber, dann langsam hinunter)
+				var climb := float(ctx.c("locomotion").get("ladder_climb_m_s", 0.3)) * speed / maxf(0.01, float(ctx.c("locomotion").get("base_speed_m_s", 1.0)))
+				var dy := minf(absf(gy2 - cr.position.y), climb * remaining / maxf(0.01, speed))
+				cr.position.y += signf(gy2 - cr.position.y) * dy
+				cr.stats["climbed_m"] = float(cr.stats.get("climbed_m", 0.0)) + dy
+				cr.tick_moved_m += dy
+				res["climbing"] = true
+				remaining = 0.0
+				break
 		var tp := nav.col_center(col)
 		if cr.path_i == cr.path.size() - 1 and cr.path_target != null and nav.world_to_col(cr.path_target) == col:
 			tp = Vector3(cr.path_target.x, tp.y, cr.path_target.z)
@@ -65,8 +77,15 @@ static func step(cr: Creature, ctx: LifeContext, dt: float) -> Dictionary:
 	if cr.path_i >= cr.path.size():
 		res["arrived_path_end"] = true
 	_avoid(cr, ctx, dt)
-	var gy := nav.ground_y(nav.world_to_col(cr.position))
-	cr.position.y = move_toward(cr.position.y, gy, maxf(2.5 * dt, absf(gy - cr.position.y) * 0.25))
+	if not res.has("climbing"):
+		var here := nav.world_to_col(cr.position)
+		var gy := nav.ground_y(here)
+		if not nav.links.is_empty() and nav.links.has(here.x + nav.w * here.y) and cr.position.y - gy > 0.3:
+			# an einer Leiter hinunter: mit Klettergeschwindigkeit statt zu fallen
+			cr.position.y = move_toward(cr.position.y, gy, float(ctx.c("locomotion").get("ladder_climb_m_s", 0.3)) * dt)
+			res["climbing"] = true
+		else:
+			cr.position.y = move_toward(cr.position.y, gy, maxf(2.5 * dt, absf(gy - cr.position.y) * 0.25))
 	res["moved_m"] = moved
 	cr.tick_moved_m += moved
 	cr.speed_now = moved / maxf(dt, 1e-9)

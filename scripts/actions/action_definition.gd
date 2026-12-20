@@ -98,6 +98,10 @@ const TYPES := {
 		"description": "Farbpulver (Ocker) auf einen Gegenstand oder einen Körper auftragen – Ausdruck ohne vorgegebene Bedeutung."},
 	"drum": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Mit dem gehaltenen Gegenstand auf Holz schlagen (Klang, hörbar ohne Sichtlinie) – ohne vorgegebene Bedeutung."},
+	"build_ladder": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Aus zwei Holmen, Sprossen und Bindungen eine Leiter binden (Verbund)."},
+	"place_ladder": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Die gehaltene Leiter an eine Wand stellen: verbindet zwei benachbarte Spalten senkrecht (Wegsuche)."},
 	"fiber_work": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Faserarbeit: Fasern von einer Pflanze nehmen, ein Faserbündel zur Schnur drehen oder Fasern zu Korb, Matte oder Netz flechten."},
 	# ── Alpha 1.7: Vererbung ──

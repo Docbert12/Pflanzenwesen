@@ -432,5 +432,17 @@
     "fracture_seen_need": 0.3,
     "observe_quality_min": 0.3,
     "model_hints_max": 3
+  },
+  "ladder": {
+    "_note": "Alpha 1.8 (LadderSystem, D16): Leiter = zwei Holme (Stäbe ≥ min_length_m, Längenunterschied ≤ rail_tolerance_m) und ≥ min_rungs Sprossen (Abstand ≤ rung_spacing_max_m), je Sprosse binding_kg_per_rung Bindung; Haltekraft = Reißkraft der schwächsten Bindung × wraps_factor (mehrfach gewickelt). Erreichbare Höhe ≤ reach_frac × Länge (Anstellwinkel). Klettern: locomotion.ladder_climb_m_s; Wegkosten navigation.ladder_cost_per_cell je Block. Spielwerte.",
+    "min_length_m": 1.0,
+    "rail_tolerance_m": 0.15,
+    "min_rungs": 3,
+    "rung_spacing_max_m": 0.4,
+    "binding_kg_per_rung": 0.01,
+    "wraps_factor": 2.0,
+    "reach_frac": 0.9,
+    "build_s": 900.0,
+    "place_s": 6.0
   }
 }

@@ -40,6 +40,7 @@ var assemblies: Dictionary = {}        # id -> Assembly (zusammengesetzte Gegens
 var heaters: Dictionary = {}           # id -> TestHeater (nur Testausrüstung)
 var experiments: ExperimentSystem      # Versuche, Verfahrenswissen-Verbuchung (Prompt 6)
 var chronicle: InventionChronicle      # Alpha 1.8: Erfindungs-Chronik (Spielerwissen)
+var ladders: Dictionary = {}           # Alpha 1.8: aufgestellte Leitern (Verbund-ID → {low, high, pos})
 var storages: Dictionary = {}          # id -> StoragePlace (Prompt 6B: reale Lagerplätze)
 var structures: Dictionary = {}        # id -> Structure (Prompt 6B: Baustellen/Einzelbauwerke)
 var work: WorkSystem                   # Arbeitsketten aus eigenem Bedarf (Prompt 6B)

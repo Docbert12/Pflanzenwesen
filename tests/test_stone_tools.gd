@@ -4,7 +4,7 @@ extends RefCounted
 ## Die Datei wächst mit jedem Arbeitspaket. AP1: gezieltes Abschlagen (KnappingSystem, LithicForm). AP2: Materialabtrag
 ## (AbrasionSystem: Schneiden, Schaben, Bohren, Schleifen). AP3: Fasern, Schnur, Geflechte (FiberSystem), Korb als Behälter. AP4: Werfen (ThrowSystem). AP5: Farbe und Klang (ExpressionSystem).
 ## AP6: Problemlöse-Schleife (ProblemSolver als Planquelle des ExperimentSystem, Option im DecisionSystem).
-## AP7: Erfindungs-Chronik und Ideenkatalog (InventionChronicle, IdeaCatalog).
+## AP7: Erfindungs-Chronik und Ideenkatalog (InventionChronicle, IdeaCatalog). AP8: Leiter (LadderSystem, senkrechte Wege).
 
 const DT := 1.0 / 60.0
 
@@ -22,7 +22,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_material, _t02_predict, _t03_strike, _t04_retouch, _t05_function, _t06_save, _t07_knap_action, _t08_cut, _t09_scrape_drill, _t10_grind, _t11_fibers, _t12_basket, _t13_throw, _t14_expression, _t15_problem_solving, _t16_chronicle]:
+	for f in [_t01_material, _t02_predict, _t03_strike, _t04_retouch, _t05_function, _t06_save, _t07_knap_action, _t08_cut, _t09_scrape_drill, _t10_grind, _t11_fibers, _t12_basket, _t13_throw, _t14_expression, _t15_problem_solving, _t16_chronicle, _t17_ladder]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Stein-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -877,3 +877,76 @@ func _t16_chronicle() -> void:
 	notes.append("C7 Kontext für das Modell: Hinweise %s" % str(tc["context"].get("ideen_aus_dem_katalog", [])))
 	_check("C7 Der Versuchskontext für das Modell enthält Katalog-Hinweise nur zum offenen Bedarf (%d Hinweise) und die neuen Vorgänge (knap, retouch, abrade)" % (tc["context"].get("ideen_aus_dem_katalog", []) as Array).size(),
 		not (tc["context"].get("ideen_aus_dem_katalog", []) as Array).is_empty() and "knap" in tc["context"]["erlaubte_vorgaenge"])
+
+
+# ── L1–L4: Leiter ──────────────────────────────────
+
+func _ladder_parts(ctx: LifeContext, at: Vector3, cord_n: float) -> Dictionary:
+	var rails := [_rod(ctx, "wood", 2.4, 0.03, at), _rod(ctx, "wood", 2.4, 0.03, at + Vector3(0.3, 0, 0))]
+	var rungs: Array = []
+	for k in 7:
+		rungs.append(_rod(ctx, "wood", 0.35, 0.02, at + Vector3(0.15, 0, 0.1 * k)))
+	var cords: Array = []
+	for k in 2:
+		var f := MaterialPiece.make(ctx.sim.materials, "plant_fiber", "bundle", Vector3(0.3, 0.02, 0.02), 293.15, [])
+		f.position = at
+		ConstructionSystem.add_piece(ctx, f)
+		f.lithic = {"kind": "fiber", "quality": 0.5}
+		FiberSystem.twist_cord(ctx, f, 0.004, 0.8)
+		f.lithic["break_n"] = cord_n
+		cords.append(f)
+	return {"rails": rails.map(func(p): return p.id), "rungs": rungs.map(func(p): return p.id), "bindings": cords.map(func(p): return p.id)}
+
+
+func _t17_ladder() -> void:
+	var life := _env()
+	life.new_game(12345, "weite_landschaft")
+	var ctx := life.ctx
+	for c in ctx.creatures:
+		(ctx.creatures[c] as Creature).behavior_enabled = false
+	var ids := ctx.creatures.keys()
+	ids.sort()
+	var cr: Creature = ctx.creatures[int(ids[0])]
+	var parts := _ladder_parts(ctx, cr.position + Vector3(0.3, 0, 0), 200.0)
+	var r := LadderSystem.build(ctx, cr.id, parts["rails"], parts["rungs"], parts["bindings"])
+	var chk: Dictionary = r.get("check", {})
+	_check("L1 Leiter gebunden (Verbund, Teile behalten ihre Masse): %s" % str(chk.get("why", r.get("message", ""))), r.get("ok", false) and chk.get("ok", false) and float(chk["length_m"]) >= 1.5)
+	var p2 := _ladder_parts(ctx, cr.position + Vector3(-0.5, 0, 0), 200.0)
+	var r2 := LadderSystem.build(ctx, cr.id, p2["rails"], (p2["rungs"] as Array).slice(0, 2), p2["bindings"])
+	_check("L1 Mit zwei Sprossen ist es keine Leiter (%s) – erkannt an der Geometrie, nicht am Namen" % str(r2.get("check", {}).get("why", r2.get("message", ""))), not r2.get("check", {}).get("ok", true))
+	# Schacht neben dem Wesen: 5 Blöcke tief (mehr als die Grab- und Gehgrenze)
+	var nav := ctx.nav
+	var top := nav.world_to_col(cr.position)
+	var shaft := top + Vector2i(1, 0)
+	var g0 := int(nav.ground[shaft.x + nav.w * shaft.y])
+	for dy in 4:
+		var res := ctx.world.set_voxel(Vector3i(shaft.x, g0 - 1 - dy, shaft.y), 0)
+		nav.on_terrain_changed(Vector3i(shaft.x, g0 - 1 - dy, shaft.y))
+	nav.invalidate_cols([shaft.x + nav.w * shaft.y, top.x + nav.w * top.y])
+	var depth := nav.ground_y(top) - nav.ground_y(shaft)
+	var no_way := nav.find_path(shaft, top)
+	_check("L2 Schacht %.1f m tief (4 Blöcke): ohne Leiter kein Weg vom Grund nach oben (%s)" % [depth, str(no_way.get("reason", ""))], depth > 1.2 and not no_way["ok"])
+	ToolUseSystem.hold(ctx, cr, int(r["id"]), "two")
+	var pl := LadderSystem.place(ctx, cr, int(r["id"]), shaft, top)
+	var way := nav.find_path(shaft, top)
+	_check("L2 Leiter aufgestellt (%s): jetzt führt ein Weg hinauf (%d Schritte), mit Kletterkosten" % [str(pl.get("message", "")), (way.get("path", []) as Array).size()], pl.get("ok", false) and way["ok"])
+	# ein Wesen im Schacht klettert hinaus (move_to über den Executor)
+	var c2: Creature = ctx.creatures[int(ids[1])]
+	c2.position = nav.col_center(shaft)
+	ctx.rebuild_spatial_hash()
+	var mv := ctx.executor.request(c2.id, "move_to", 0, nav.col_center(top) + Vector3(0.0, 0, 0.0), {"arrive_radius_m": 0.2})
+	var t := 0.0
+	while t < 60.0 and ctx.executor.running.has(c2.id):
+		ctx.executor.step(DT)
+		t += DT
+	_check("L2 Wesen klettert hinaus: nach %.1f s oben (Höhe %.2f m, geklettert %.2f m) – Klettern dauert länger als Gehen" % [t, c2.position.y - nav.ground_y(shaft), float(c2.stats.get("climbed_m", 0.0))],
+		mv["result"].ok and nav.world_to_col(c2.position) == top and float(c2.stats.get("climbed_m", 0.0)) > 1.0 and t > depth / 0.4)
+	# Leiter aufnehmen → Weg weg
+	ToolUseSystem.hold(ctx, cr, int(r["id"]), "two")
+	LadderSystem.audit(ctx)
+	_check("L3 Leiter wieder aufgenommen: der senkrechte Weg ist weg (%s)" % str(nav.find_path(shaft, top).get("reason", "")), not nav.find_path(shaft, top)["ok"] and ctx.ladders.is_empty())
+	# schwache Bindung reißt unter dem Gewicht eines Wesens
+	var p3 := _ladder_parts(ctx, cr.position + Vector3(0.5, 0, 0.5), 30.0)
+	var r3 := LadderSystem.build(ctx, cr.id, p3["rails"], p3["rungs"], p3["bindings"])
+	var lt := LadderSystem.load_test(ctx, int(r3["id"]), c2.mass_kg * 9.81)
+	_check("L3 Schwache Bindung (Schnur 30 N, doppelt gewickelt) unter einem Wesen von %.1f kg: %s" % [c2.mass_kg, str(lt.get("message", ""))], lt.get("broken", false))

@@ -12,8 +12,16 @@ func _init() -> void:
 	after_load_order = 20
 
 
-func tick(_dt: float, _zone: int) -> void:
+var _ladder_t: float = 0.0
+
+
+func tick(dt: float, _zone: int) -> void:
 	ctx.experiments.tick(ctx)
+	if not ctx.ladders.is_empty():
+		_ladder_t += dt
+		if _ladder_t >= 1.0:
+			_ladder_t = 0.0
+			LadderSystem.audit(ctx)
 
 
 func save_section() -> Dictionary:
@@ -30,7 +38,7 @@ func save_section() -> Dictionary:
 	return {"material_pieces": pieces, "assemblies": assemblies, "heaters": heaters, "experiments": ctx.experiments.to_dict(),
 		"thermal": {"environment_energy_j": th.environment_energy_j, "body_energy_j": th.body_energy_j,
 			"contacts": th.contacts.duplicate(true), "heaters": th.heaters.duplicate(true),
-			"_note": "Kontakte/Heizungen der Lebenswelt (Prompt 6: Tiegel, Guss, Testheizung). Weltmassen haben keine."}}.merged({"chronicle": ctx.chronicle.to_dict()} if ctx.chronicle != null and not ctx.chronicle.entries.is_empty() else {})
+			"_note": "Kontakte/Heizungen der Lebenswelt (Prompt 6: Tiegel, Guss, Testheizung). Weltmassen haben keine."}}.merged({"chronicle": ctx.chronicle.to_dict()} if ctx.chronicle != null and not ctx.chronicle.entries.is_empty() else {}).merged({"ladders": _ladders_out()} if not ctx.ladders.is_empty() else {})
 
 
 func load_section(d: Dictionary) -> Dictionary:
@@ -56,7 +64,20 @@ func load_section(d: Dictionary) -> Dictionary:
 	ctx.experiments = ExperimentSystem.from_dict(d.get("experiments", {}))
 	ctx.chronicle = InventionChronicle.from_dict(d.get("chronicle", {}))
 	ctx.chronicle.load_catalog()
+	ctx.ladders.clear()
+	for lr in d.get("ladders", []):
+		ctx.ladders[int(lr["id"])] = {"low": lr["low"], "high": lr["high"], "pos": lr["pos"]}
 	return {"ok": true}
+
+
+func _ladders_out() -> Array:
+	var out: Array = []
+	var ids := ctx.ladders.keys()
+	ids.sort()
+	for id in ids:
+		var r: Dictionary = ctx.ladders[id]
+		out.append({"id": int(id), "low": r["low"], "high": r["high"], "pos": r["pos"]})
+	return out
 
 
 var _thermal: Dictionary = {}
@@ -77,6 +98,8 @@ func after_load() -> Array:
 		h2["target_id"] = int(h2["target_id"])
 		th.heaters[str(n)] = h2
 	_thermal = {}
+	if not ctx.ladders.is_empty() and ctx.nav != null:
+		LadderSystem.restore(ctx)          # Alpha 1.8: Leiterwege der Wegsuche wiederherstellen
 	return ctx.experiments.after_load(ctx)
 
 
