@@ -6,6 +6,8 @@ extends RefCounted
 ## AP1: essbare Wildpflanzen (eigene Arten und Nahrung, Wildbestand, Frühkraut aus der Reserve).
 ## AP2: Fische als gebuchter Bestand je Gewässer, Fang am Ufer (Handlung „fish“, Option im DecisionSystem).
 ## AP3: Nahrung sammeln und lagern (Vorratsplatz, Einlagern, Verderb, Essen aus dem Vorrat); Kräfte sparen.
+## AP4: Plan 1.5 O8 (Speichern in der ersten Spielminute); die Abnahme A1/A2 (50 Wesen ein Spieljahr) ist ein
+## Beobachtungslauf (tools/oekologie_jahr.gd), keine Prüfung dieser Datei.
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, mit Erdarbeiten, Profil des Ökosystems]
@@ -28,7 +30,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha15, _t02_wild_plants, _t03_fish, _t04_stores]:
+	for f in [_t01_fixtures_alpha15, _t02_wild_plants, _t03_fish, _t04_stores, _t05_save_first_minute]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Nahrungs-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -472,3 +474,23 @@ func _t04_stores() -> void:
 		if str(o["id"]) == "rest":
 			rest_part = float(o["parts"].get("kräfte_sparen", 0.0))
 	_check("B4 Kräfte sparen im Jahreslauf: hungriges Wesen ruht eher (Anteil „kräfte_sparen“ %.2f an der Ruhe), Erkunden und Annäherung sind gedämpft" % rest_part, rest_part > 0.05)
+
+
+# ── AP4 / A7: Plan 1.5, O8 ─────────────────────────
+
+func _t05_save_first_minute() -> void:
+	var life := _env()
+	life.new_game(12345, "lichtung_jahreslauf")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_o8.json"
+	_remove_with_backups(path)
+	var sv: Dictionary = SaveManager.save(life, path)
+	var txt := FileAccess.get_file_as_string(path)
+	var doc: Dictionary = JSON.parse_string(txt.substr(txt.find("\n") + 1))
+	var sec: Dictionary = doc["modules"]["ecology.plants"]
+	var life2 := _env()
+	var lr := SaveManager.load_into(life2, path)
+	_run(life2, 2.0)
+	_check("A7 Plan 1.5 O8: Speichern vor dem ersten gerechneten Abschnitt schreibt den leeren Nahbereich als \"\" (keine Meldung „Condition ret.is_empty()“); der Spielstand lädt und rechnet weiter ohne Befund",
+		sv["ok"] and str(sec.get("eco_near_b64", "x")) == "" and lr["ok"] and life2.audit().is_empty(), "%s %s" % [str(sec.get("eco_near_b64", "x")).substr(0, 20), "; ".join(life2.audit())])
+	_remove_with_backups(path)
