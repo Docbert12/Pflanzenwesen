@@ -2,70 +2,70 @@
  "_note": "Alpha 1.9 (Plan 1.9 T2–T14): Wildtiere. Namen, Stufen und je Stufe Größe, Tempo, Lebenspunkte, Angriff, Verteidigung, Tragkraft und Erfahrungspunkte aus der Excel (Blatt 06_Kreaturen, eine Spielart je Familie). Körperbau, Stoffwechsel, Verhalten, Fortpflanzung, Kadaveranteile und Startbestand sind Annahmen (Spielwerte).",
  "unverified": true,
  "maps": {
-  "_note": "Karten mit Tieren (nur Profil „kreislauf“): Startbestand je Art und Hektar Land je Biom. Andere Karten haben keine Tiere – die Karte „Lichtung“ bleibt unverändert.",
+  "_note": "Karten mit Tieren (nur Profil „kreislauf“): Startbestand je Art und Hektar Land je Biom (Spielwerte für die kleinen Karten von 1–7 ha; höher als in der Natur, damit Nahrungsketten sichtbar werden). Andere Karten haben keine Tiere – die Karte „Lichtung“ bleibt unverändert.",
   "seenland": {
    "grasfresser": {
-    "Wiese": 3.0,
-    "Seeufer": 1.5
+    "Wiese": 20.0,
+    "Seeufer": 8.0
    },
    "blattkauer": {
-    "Wald": 2.0
+    "Wald": 15.0
    },
    "beerenesser": {
-    "Wald": 1.0,
-    "Wiese": 0.5
+    "Wald": 6.0,
+    "Wiese": 3.0
    },
    "waldlaeufer": {
-    "Wald": 0.6
+    "Wald": 5.0
    },
    "schattenwolf": {
-    "Wald": 0.25,
-    "Wiese": 0.1
+    "Wald": 2.0,
+    "Wiese": 1.0
    }
   },
   "weite_landschaft": {
    "grasfresser": {
-    "Wiese": 3.0
+    "Wiese": 15.0
    },
    "blattkauer": {
-    "Wald": 2.0
+    "Wald": 10.0
    },
    "wurzelfresser": {
-    "Wiese": 1.0
+    "Wiese": 4.0
    },
    "waldlaeufer": {
-    "Wald": 0.6
+    "Wald": 3.0
    },
    "schattenwolf": {
-    "Wald": 0.2
+    "Wald": 1.0
    }
   },
   "huegelland": {
    "grasfresser": {
-    "Wiese": 2.5
+    "Wiese": 15.0
    },
    "blattkauer": {
-    "Wald": 1.5
+    "Wald": 10.0
    },
    "sammler": {
-    "Wald": 0.5
+    "Wald": 3.0
    },
    "dornenkatze": {
-    "Wald": 0.2
+    "Wald": 1.0
    }
   },
   "waldtal": {
    "blattkauer": {
-    "Wald": 2.5
+    "Wald": 15.0
    },
    "pilzfresser": {
-    "Pilzwald": 1.5
+    "Pilzwald": 8.0
    },
    "waldlaeufer": {
-    "Wald": 0.8
+    "Wald": 4.0
    },
    "nachtjaeger": {
-    "Wald": 0.2
+    "Wald": 1.0
    }
   }
  },
@@ -2267,5 +2267,48 @@
   "mutation_sigma": 0.05,
   "mutation_chance": 0.3,
   "_note": "Jungtier: Mittelwert der Eltern, mit mutation_chance eine Normalabweichung σ = mutation_sigma × Bereich (Spielwerte)."
+ },
+ "creatures": {
+  "_note": "Pflanzenwesen und Tiere (Plan T15, AnimalEncounter): Gefahr, Flucht, Jagd, Zerlegen. Spielwerte.",
+  "sight_m": 14.0,
+  "danger_m": 8.0,
+  "danger_mass_frac": 0.5,
+  "threat_memory_s": 600.0,
+  "flee_weight": 3.0,
+  "flee_dist_m": 10.0,
+  "hunt_weight": 0.7,
+  "hunt_max_mass_frac": 1.0,
+  "throw_range_frac": 0.6,
+  "melee_m": 1.1,
+  "attack_s": 1.0,
+  "butcher_weight": 0.6,
+  "butcher_s": 40.0,
+  "portion_kg": 0.3
+ },
+ "craft": {
+  "_note": "Tierische Werkstoffe (Plan T16, AnimalCraft): Spielwerte. clean_frac = abzuschabender Anteil der Hautmasse; thread_per_seam_m = Schnur je m Naht; warmth_factor skaliert die Erwärmung durch die Körperhülle.",
+  "clean_frac": 0.05,
+  "thread_per_seam_m": 1.5,
+  "warmth_factor": 1.0,
+  "split_s": 20.0,
+  "sew_s": 120.0,
+  "wear_s": 10.0,
+  "scrape_s": 60.0
+ },
+ "uptake": {
+  "_note": "Merkmale von Tieren über das Wurzelbeet (Plan T18, Prompt 8 §16): je Tierteil höchstens ein Merkmal der Pflanzenwesen. Wert = Bereich des Merkmals, Mitte bis oberes Ende nach der Stufe des Tieres im Bereich seiner Art (Annahme). Nicht unterstützt = gemeldet, nie aktiviert.",
+  "hide": {
+   "trait": "widerstandsfaehigkeit",
+   "from": "defense"
+  },
+  "bone": {
+   "unsupported": "Knochen: die Pflanzenwesen haben kein Skelett – kein passendes Merkmal"
+  },
+  "sinew": {
+   "unsupported": "Sehne: kein Merkmal der Pflanzenwesen (Kraft der Gliedmaßen ist nicht vererbbar modelliert)"
+  },
+  "horn": {
+   "unsupported": "Horn/Geweih: kein Körperteil der Pflanzenwesen – nicht unterstützt"
+  }
  }
 }

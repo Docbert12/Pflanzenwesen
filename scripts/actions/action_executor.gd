@@ -34,7 +34,9 @@ func _init(p_ctx: LifeContext) -> void:
 		"place_prop": PlacePropAction.new(), "fish": FishAction.new(), "deposit_food": DepositFoodAction.new(),
 		"bring_biomass_to_bed": BringBiomassAction.new(), "contribute_to_founding": ContributeFoundingAction.new(), "inspect_tree": InspectTreeAction.new(),
 		"deposit_biological_part": DepositPartAction.new(), "knap": KnapAction.new(), "abrade": AbradeAction.new(), "fiber_work": FiberWorkAction.new(), "throw": ThrowAction.new(), "paint": ExpressAction.new(), "drum": ExpressAction.new(),
-		"build_ladder": LadderAction.new(), "place_ladder": LadderAction.new()}
+		"build_ladder": LadderAction.new(), "place_ladder": LadderAction.new(),
+		"graze": GrazeAction.new(), "feed": FeedAction.new(), "bite": BiteAction.new(),
+		"attack_animal": AttackAnimalAction.new(), "butcher": ButcherAction.new(), "hide_work": HideWorkAction.new(), "bow": BowAction.new()}
 
 
 ## Fordert eine Handlung an. Rückgabe {"result": ActionResult, "action": GameAction}.

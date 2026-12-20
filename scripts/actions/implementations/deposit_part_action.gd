@@ -27,6 +27,18 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 	if ctx.life_trees == null or not ctx.life_trees.enabled:
 		return ActionResult.fail("no_tree", "Kein Lebensbaum mit Wurzelbeet (Profil „statisch“).")
 	var cr := ctx.creature(a.actor_id)
+	# Alpha 1.9: ein Teil eines Tieres (Werkstoff-Stück aus dem Zerlegen)
+	var mp: MaterialPiece = ctx.material_pieces.get(a.target_id, null)
+	if mp != null:
+		if str(mp.lithic.get("kind", "")) != "tierisch":
+			return ActionResult.fail("not_biological", "#%d ist kein Teil eines Tieres." % mp.id)
+		if mp.assembly_id != 0:
+			return ActionResult.fail("in_assembly", "#%d ist verbaut." % mp.id)
+		if ConstructionSystem.carrier_of(ctx, mp.id) != cr.id and ctx.distance_xz(cr.position, mp.position) > 1.5:
+			return ActionResult.fail("out_of_reach", "#%d ist zu weit weg." % mp.id)
+		if ctx.life_trees.tree_near(cr.position, float(ctx.db.config("life_tree").get("bed", {}).get("reach_m", 2.5)) + 2.0) == null:
+			return ActionResult.fail("out_of_reach", "Kein Wurzelbeet in Reichweite.")
+		return ActionResult.success()
 	var corpse := ctx.creature(a.target_id)
 	if corpse == null:
 		return ActionResult.fail("target_lost", "Kein Wesen #%d." % a.target_id)
@@ -57,6 +69,12 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 	var corpse := ctx.creature(a.target_id)
 	var reach := float(ctx.db.config("life_tree").get("bed", {}).get("reach_m", 2.5)) + 2.0
 	var t: LifeTree = ctx.life_trees.tree_near(cr.position, reach)
+	var mp2: MaterialPiece = ctx.material_pieces.get(a.target_id, null)
+	if mp2 != null and t != null:
+		if ConstructionSystem.carrier_of(ctx, mp2.id) == cr.id:
+			ToolUseSystem.release(ctx, cr, "ins Wurzelbeet")
+		var r2: Dictionary = ctx.life_trees.take_animal_piece(t, mp2)
+		return ActionResult.success(str(r2["message"]), {"done": true, "traits": r2["traits"]})
 	var pid := str(a.params.get("part", ""))
 	if t == null or corpse == null or corpse.alive or not corpse.plan.is_present(pid):
 		return ActionResult.fail("target_lost", "Teil oder Baum nicht mehr erreichbar.")

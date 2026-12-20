@@ -13,6 +13,7 @@ var mass_kg: float = 0.0
 var parts: Dictionary = {}
 var start_parts: Dictionary = {}
 var butchered: bool = false
+var stage: int = 0
 
 
 func remaining_kg() -> float:
@@ -24,7 +25,7 @@ func remaining_kg() -> float:
 
 func to_dict() -> Dictionary:
 	return {"id": id, "species": species, "from": from_animal, "position": [position.x, position.y, position.z], "died_t": died_t,
-		"mass_kg": mass_kg, "parts": parts.duplicate(), "start_parts": start_parts.duplicate(), "butchered": butchered}
+		"mass_kg": mass_kg, "parts": parts.duplicate(), "start_parts": start_parts.duplicate(), "butchered": butchered, "stage": stage}
 
 
 static func from_dict(d: Dictionary) -> Carcass:
@@ -41,4 +42,5 @@ static func from_dict(d: Dictionary) -> Carcass:
 	for k in d.get("start_parts", {}):
 		c.start_parts[k] = float(d["start_parts"][k])
 	c.butchered = bool(d.get("butchered", false))
+	c.stage = int(d.get("stage", 0))
 	return c

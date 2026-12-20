@@ -9,7 +9,7 @@
     "density_kg_m3": {
       "value": 1100.0,
       "unit": "kg/m³",
-      "kind": "measured",
+      "kind": "reference",
       "source": "S3",
       "note": "Haut nach ICRU 44 (Fell nicht eingerechnet)."
     },

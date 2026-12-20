@@ -11,6 +11,8 @@ extends RefCounted
 const METHODS := {
 	"lashing": {"label": "Umwickeln mit Pflanzenfasern", "binding_material": "plant_fiber", "creature_usable": true},
 	"test_fixture": {"label": "Fest montiert (Testausrüstung)", "binding_material": "", "creature_usable": false},
+	"bogensehne": {"label": "Bogensehne (Schnur an den Enden des Bogenstabs)", "binding_material": "", "creature_usable": true},
+	"naht": {"label": "Naht (Häute mit Schnur genäht)", "binding_material": "", "creature_usable": true},
 	"ladder_binding": {"label": "Leiterbindung (Holme und Sprossen mit Schnur)", "binding_material": "plant_fiber", "creature_usable": true},
 }
 

@@ -26,6 +26,8 @@ func actor_tick(cr: Creature, dt: float) -> void:
 	if _climate_on:
 		# Kälte bremst Photosynthese und Stoffwechsel, Hitze treibt den Verbrauch an (docs/climate.md Abschnitt 9)
 		var air_c: float = ctx.climate.air_c(cr.position)
+		if cr.tech.has("worn"):
+			air_c = AnimalCraft.body_temp_c(ctx, cr, air_c)    # Alpha 1.9: Körperhülle (Vereinfachung: wärmt das ganze Wesen)
 		lw *= float(ctx.climate.photosynthesis_factor_c(air_c))
 		cr.metabolism.rate_factor = float(ctx.climate.metabolic_factor_c(air_c))
 	var aw := 0.0

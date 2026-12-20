@@ -9,7 +9,7 @@
     "density_kg_m3": {
       "value": 1850.0,
       "unit": "kg/m³",
-      "kind": "measured",
+      "kind": "reference",
       "source": "S2",
       "note": "Bone, Compact (ICRU) nach NIST."
     },

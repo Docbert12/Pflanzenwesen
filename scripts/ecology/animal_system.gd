@@ -470,6 +470,7 @@ func on_death(a: Animal, cause: String) -> void:
 	c.position = a.position
 	c.died_t = ctx.now()
 	c.mass_kg = a.mass_kg
+	c.stage = a.stage
 	var horn := 0.0
 	for pid in a.plan.parts:
 		if str(a.plan.parts[pid].get("type", "")) == "horn" and a.plan.is_present(pid):

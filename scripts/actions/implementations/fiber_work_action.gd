@@ -2,7 +2,7 @@ class_name FiberWorkAction
 extends ActionImpl
 ## Alpha 1.8: Faserarbeit (FiberSystem). params.op:
 ##   "gather" – Fasern von einer Pflanze mit Fasern nehmen (params.plant = ID im Ökosystem, in Reichweite; params.kg)
-##   "twist"  – das gehaltene Faserbündel zur Schnur drehen (params.diameter_m, Sorgfalt aus der Geschicklichkeit)
+##   "twist"  – das gehaltene Faser- oder (Alpha 1.9) Sehnenbündel zur Schnur drehen (params.diameter_m, Sorgfalt aus der Geschicklichkeit)
 ##   "weave"  – aus Faser- und Schnurstücken in Reichweite flechten (params.kind basket|mat|net, params.parts = IDs)
 ## Dauer je Vorgang aus fiber.durations_s (Spielwerte); das Ergebnis entsteht am Ende.
 
@@ -24,8 +24,8 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 				return ActionResult.fail("no_fiber", "Diese Pflanze hat keine brauchbaren Fasern.")
 		"twist":
 			var b: MaterialPiece = ctx.material_pieces.get(cr.held_object_id, null)
-			if b == null or b.material_id != "plant_fiber" or b.shape != "bundle":
-				return ActionResult.fail("no_fiber", "Kein Faserbündel in der Hand.")
+			if b == null or not b.material_id in ["plant_fiber", "sinew"] or b.shape != "bundle":
+				return ActionResult.fail("no_fiber", "Kein Faser- oder Sehnenbündel in der Hand.")
 		"weave":
 			var parts: Array = _weave_ids(a, ctx, cr)
 			if parts.is_empty():
@@ -62,7 +62,11 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 			var fc: Dictionary = cr.tech.get("fiber_counts", {})
 			fc["twist"] = done_n + 1
 			cr.tech["fiber_counts"] = fc
-			r = FiberSystem.twist_cord(ctx, ctx.material_pieces[cr.held_object_id], float(a.params.get("diameter_m", 0.004)), care, cr.id)
+			var bundle: MaterialPiece = ctx.material_pieces[cr.held_object_id]
+			if bundle.material_id == "sinew":
+				r = AnimalCraft.twist_sinew(ctx, bundle, float(a.params.get("diameter_m", 0.003)), care, cr.id)   # Alpha 1.9
+			else:
+				r = FiberSystem.twist_cord(ctx, bundle, float(a.params.get("diameter_m", 0.004)), care, cr.id)
 		"weave":
 			var parts: Array = []
 			for id in _weave_ids(a, ctx, cr):

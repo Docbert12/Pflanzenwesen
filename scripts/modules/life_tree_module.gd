@@ -327,6 +327,51 @@ func take_part(t: LifeTree, corpse: Creature, pid: String) -> Dictionary:
 	return {"message": "Teil „%s“ (%.2f kg) im Wurzelbeet; Merkmale: %s" % [pid, mass, ", ".join(got) if not got.is_empty() else "keine"], "traits": got, "kg": mass}
 
 
+## Alpha 1.9 (Roadmap Muss 10, Plan T18, Prompt 8 §16): ein Teil eines Tieres (Werkstoff-Stück aus dem Zerlegen) ins
+## Wurzelbeet. Masse wie Biomasse (dm_frac), das Stück verschwindet (nicht verdoppelt). Merkmale nur nach der Zuordnung
+## animals.json → uptake (z. B. Haut → Widerstandsfähigkeit, Wert aus der Verteidigung der Tierstufe im Bereich des
+## Merkmals); nicht unterstützte Merkmale werden mit Grund gemeldet, aber nie aktiviert. Herkunft „Tier“.
+func take_animal_piece(t: LifeTree, mp: MaterialPiece) -> Dictionary:
+	var gcfg: Dictionary = life.db.config("genetics")
+	var uc: Dictionary = gcfg.get("uptake", {})
+	var acfg: Dictionary = life.db.config("animals")
+	var part := str(mp.lithic.get("part", ""))
+	var sp_key := str(mp.lithic.get("from", ""))
+	var mass := mp.mass_kg
+	var dm := mass * float(uc.get("dm_frac", 0.25))
+	var n := dm * float(uc.get("n_frac_of_dm", 0.03))
+	t.bed.append({"food": "tierteil:" + part, "fresh_kg": mass, "dm": dm, "n": n, "left_s": float(_cfg.get("bed", {}).get("process_s_per_kg", 60.0)) * mass, "t": snappedf(ctx.now(), 0.1)})
+	t.book["bed_dm"] += dm
+	t.book["bed_n"] += n
+	var rule: Dictionary = acfg.get("uptake", {}).get(part, {})
+	var got: Array = []
+	var shown: Array = []
+	var defs: Dictionary = TraitDefinition.load_all(life.db)
+	var tid := str(rule.get("trait", ""))
+	if tid != "" and defs.has(tid) and tid in TraitDefinition.supported(defs):
+		var td: Dictionary = defs[tid]
+		var rg: Array = td.get("range", [1.0, 1.0])
+		var st: Array = acfg.get("species", {}).get(sp_key, {}).get("stages", [])
+		var stage := clampi(int(mp.lithic.get("stage", 0)), 0, maxi(0, st.size() - 1))
+		var lo := 1e9
+		var hi := -1e9
+		for sd in st:
+			lo = minf(lo, float(sd.get(str(rule.get("from", "defense")), 0.0)))
+			hi = maxf(hi, float(sd.get(str(rule.get("from", "defense")), 0.0)))
+		var f := 0.5 if st.is_empty() or hi <= lo else (float(st[stage].get(str(rule.get("from", "defense")), lo)) - lo) / (hi - lo)
+		var v := snappedf(lerpf(float(rg[0]), float(rg[1]), clampf(0.5 + 0.5 * f, 0.0, 1.0)), 0.001)
+		t.traits.append({"trait": tid, "value": v, "source": "Tier %s (%s, Kadaver %s)" % [str(acfg.get("species", {}).get(sp_key, {}).get("name", sp_key)), part, mp.origin], "part": part, "t": snappedf(ctx.now(), 0.1), "origin": "tier"})
+		got.append(tid)
+	elif str(rule.get("unsupported", "")) != "":
+		shown.append(str(rule["unsupported"]))
+	while t.traits.size() > int(uc.get("max_traits", 12)):
+		t.traits.pop_front()
+	ConstructionSystem.remove_piece(ctx, mp.id)
+	ctx.log_event("animal_part_to_bed", [mp.id], {"tree": t.id, "part": part, "species": sp_key, "kg": mass, "traits": got, "not_supported": shown})
+	return {"message": "Tierteil „%s“ (%.2f kg) im Wurzelbeet; Merkmale: %s%s" % [part, mass, ", ".join(got) if not got.is_empty() else "keine", (" – nicht unterstützt: " + "; ".join(shown)) if not shown.is_empty() else ""],
+		"traits": got, "not_supported": shown, "kg": mass}
+
+
 # ── Gründungsprojekte (Plan L7) ─────────────────
 
 ## Standortprüfung: auf der Karte, begehbar, trocken, Abstand zu allen Bäumen. "" = in Ordnung.

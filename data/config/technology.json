@@ -444,5 +444,19 @@
     "reach_frac": 0.9,
     "build_s": 900.0,
     "place_s": 6.0
+  },
+  "bow": {
+    "_note": "Alpha 1.9 (BowSystem): Federmodell des Bogens. wood_e_pa = Elastizitätsmodul des Holzes (Größenordnung 10 GPa, Annahme, nicht nachgeprüft); Auszug höchstens draw_frac × Stablänge und höchstens Zugkraft (pull_n_per_kg × Körpermasse × Greifen) ÷ k; efficiency = Anteil der Spannenergie im Pfeil; virtual_mass_frac = mitbeschleunigte Bogenmasse. Spielwerte.",
+    "wood_e_pa": 10000000000.0,
+    "min_len_m": 0.8,
+    "string_frac": 0.9,
+    "draw_frac": 0.35,
+    "pull_n_per_kg": 6.0,
+    "efficiency": 0.7,
+    "virtual_mass_frac": 0.1,
+    "arrow_max_kg": 0.15,
+    "max_speed_m_s": 60.0,
+    "duration_s": 1.5,
+    "build_s": 300.0
   }
 }

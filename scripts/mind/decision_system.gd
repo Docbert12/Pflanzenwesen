@@ -241,6 +241,9 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 					for k in o["parts"]:
 						o["parts"][k] = float(o["parts"][k]) * f
 					o["u"] = float(o["u"]) * f
+	# Alpha 1.9 (Plan T15): Tiere – Flucht, Jagd, Zerlegen (nur wenn Tiere aktiv sind)
+	if ctx.animals_sys != null and ctx.animals_sys.enabled:
+		options.append_array(AnimalEncounter.options(cr, ctx, food_u, surv, hungry))
 	# Bindung und externe Vorschläge
 	for o in options:
 		var bb := GoalManager.binding_bonus(cr, o["goal"], ctx)
@@ -279,6 +282,10 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			var fs2 := FoodStoreSystem.execute_fetch(cr, o, ctx)
 			fs2["reason"] = "Hunger %.0f %% → %s %s" % [hunger * 100, fs2["reason"], why]
 			return fs2
+		"flee_animal", "hunt_animal", "butcher":
+			var ar := AnimalEncounter.execute(cr, o, ctx)
+			ar["reason"] = "%s. %s" % [str(ar.get("reason", "")), why]
+			return ar
 		"fish":
 			cr.explore_attempts = 0
 			var fr := FishingBehavior.execute(cr, o, ctx)

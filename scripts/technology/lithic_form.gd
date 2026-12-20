@@ -36,6 +36,9 @@ static func functions(mp: MaterialPiece, ctx: LifeContext = null) -> Array:
 			return out
 		"fiber":
 			return out
+		"garment":
+			out.append({"function": "kleiden", "quality": snappedf(float(mp.lithic.get("coverage", 0.0)), 0.001), "edge": -1, "why": "Körperhülle, deckt %.0f %% des Körpers, Dämmung %.3f K·m²/W" % [float(mp.lithic.get("coverage", 0.0)) * 100.0, float(mp.lithic.get("insulation", 0.0))]})
+			return out
 	var edges: Array = mp.lithic.get("edges", [])
 	var cut_len := float(fc.get("cut_min_len_m", 0.03))
 	var cut_deg := float(fc.get("cut_max_deg", 45.0))
@@ -58,6 +61,15 @@ static func functions(mp: MaterialPiece, ctx: LifeContext = null) -> Array:
 	if tip > 0.0 and tip <= float(fc.get("point_max_deg", 60.0)) and mp.size_m >= float(fc.get("point_min_len_m", 0.03)):
 		out.append({"function": "stechen", "quality": snappedf((1.0 - tip / 90.0) * mp.size_m * 10.0, 0.001), "edge": -1, "why": "Spitze %.0f°" % tip})
 		out.append({"function": "bohren", "quality": snappedf((1.0 - tip / 90.0) * 0.5, 0.001), "edge": -1, "why": "Spitze %.0f° zum Drehen" % tip})
+		# Alpha 1.9 (Plan T16): dünne Spitze mit Öhr = Nadel (nähen); kräftige Spitze aus Geweih/Knochen = Picke (picken)
+		var dmin := minf(mp.dims_m.y, mp.dims_m.z) if mp.shape == "rod" else mp.size_m
+		if int(mp.lithic.get("holes", 0)) >= 1 and dmin <= float(fc.get("needle_max_d_m", 0.006)) and tip <= float(fc.get("needle_max_tip_deg", 35.0)):
+			out.append({"function": "nähen", "quality": snappedf((1.0 - tip / 90.0) * (0.006 / maxf(0.001, dmin)), 0.001), "edge": -1, "why": "Nadel: Spitze %.0f°, %.1f mm dünn, mit Öhr" % [tip, dmin * 1000.0]})
+		if mp.material_id in ["antler", "bone"] and mp.mass_kg >= float(fc.get("pick_min_kg", 0.1)) and mp.size_m >= float(fc.get("pick_min_len_m", 0.15)):
+			out.append({"function": "picken", "quality": snappedf((1.0 - tip / 90.0) * mp.mass_kg * 2.0, 0.001), "edge": -1, "why": "Picke: Spitze %.0f° an %.2f kg %s" % [tip, mp.mass_kg, "Geweih" if mp.material_id == "antler" else "Knochen"]})
+	# Alpha 1.9: geschabte Haut und genähte Körperhülle
+	if str(mp.lithic.get("part", "")) == "hide" and bool(mp.lithic.get("clean", false)):
+		out.append({"function": "haut", "quality": snappedf(mp.mass_kg, 0.001), "edge": -1, "why": "geschabte Haut %.2f m²" % (mp.dims_m.x * mp.dims_m.z)})
 	out.sort_custom(func(x, y): return float(x["quality"]) > float(y["quality"]))
 	return out
 

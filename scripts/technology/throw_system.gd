@@ -46,14 +46,19 @@ static func max_range(v: float, g: float) -> float:
 ## Wurf ausführen. target: Zielpunkt; target_id: Wesen oder Gegenstand (0 = Punkt). Rückgabe {"ok", "hit", "land",
 ## "impact_j", "flight_s", "message", ...}. Der Gegenstand liegt danach am Landepunkt (nicht mehr gehalten).
 static func throw(ctx: LifeContext, cr: Creature, target: Vector3, target_id: int = 0, rng: RandomNumberGenerator = null) -> Dictionary:
-	var c := cfg(ctx)
 	var rs := release_speed(ctx, cr)
 	if not rs["ok"]:
 		return {"ok": false, "message": str(rs["message"])}
+	return launch(ctx, cr, cr.held_object_id, float(rs["v"]), float(rs["mass_kg"]), target, target_id, rng, "throw_count", "Wurf")
+
+
+## Alpha 1.9: Flug eines Geschosses mit Abwurfgeschwindigkeit v (Wurf aus der Hand oder Pfeil vom Bogen, BowSystem).
+## Übung je practice_key; das Geschoss liegt danach am Landepunkt (gehaltenes wird losgelassen).
+static func launch(ctx: LifeContext, cr: Creature, top: int, v: float, m: float, target: Vector3, target_id: int, rng: RandomNumberGenerator, practice_key: String, how: String) -> Dictionary:
+	var c := cfg(ctx)
 	if rng == null:
 		rng = ctx.rng_streams.stream("throw")
 	var g := 9.81
-	var v := float(rs["v"])
 	var start := cr.position + Vector3(0, float(c.get("release_height_m", 0.6)), 0)
 	var d := target - start
 	var dxz := Vector2(d.x, d.z)
@@ -62,11 +67,11 @@ static func throw(ctx: LifeContext, cr: Creature, target: Vector3, target_id: in
 	var in_range := not is_nan(ang)
 	if not in_range:
 		ang = deg_to_rad(45.0)
-	var practice := int(cr.tech.get("throw_count", 0))
+	var practice := int(cr.tech.get(practice_key, 0))
 	var err_deg := float(c.get("angle_error_deg", 6.0)) / sqrt(1.0 + float(practice) * float(c.get("practice_gain", 0.3)))
 	ang += deg_to_rad(rng.randfn(0.0, err_deg))
 	var head := atan2(dxz.y, dxz.x) + deg_to_rad(rng.randfn(0.0, err_deg))
-	cr.tech["throw_count"] = practice + 1
+	cr.tech[practice_key] = practice + 1
 	var dir := Vector3(cos(head) * cos(ang), sin(ang), sin(head) * cos(ang))
 	var vel := dir * v
 	var pos := start
@@ -97,10 +102,16 @@ static func throw(ctx: LifeContext, cr: Creature, target: Vector3, target_id: in
 		pos = np
 		land = np
 	var v_imp := vel.length()
-	var m := float(rs["mass_kg"])
 	var e_imp := 0.5 * m * v_imp * v_imp
-	var top := cr.held_object_id
-	ToolUseSystem.release_at(ctx, cr, Vector3(land.x, ctx.nav.ground_y(ctx.nav.world_to_col(land)) if ctx.nav.in_bounds(ctx.nav.world_to_col(land)) else land.y, land.z), "geworfen")
+	var land_g := Vector3(land.x, ctx.nav.ground_y(ctx.nav.world_to_col(land)) if ctx.nav.in_bounds(ctx.nav.world_to_col(land)) else land.y, land.z)
+	if top == cr.held_object_id:
+		ToolUseSystem.release_at(ctx, cr, land_g, "geworfen")
+	else:
+		ConstructionSystem.set_carrier(ctx, top, 0)
+		var pobj = ctx.material_pieces.get(top, ctx.assemblies.get(top, null))
+		if pobj != null:
+			pobj.position = land_g
+		ConstructionSystem.sync_positions(ctx)
 	var pointed := _is_spear(ctx, top)
 	var res := {"ok": true, "hit": hit, "land": land, "impact_j": e_imp, "flight_s": t, "release_m_s": v, "angle_deg": rad_to_deg(ang), "in_range": in_range, "spear": pointed, "object": top}
 	if hit != 0 and ctx.creatures.has(hit):
@@ -108,9 +119,13 @@ static func throw(ctx: LifeContext, cr: Creature, target: Vector3, target_id: in
 		if victim.alive:
 			var dmg := e_imp * float(c.get("damage_per_j", 0.01)) * (float(c.get("spear_factor", 3.0)) if pointed else 1.0)
 			var part := "torso" if victim.plan.is_present("torso") else str(victim.plan.parts.keys()[0])
-			victim.health.damage_part(victim.plan, part, dmg, "Wurf von #%d" % cr.id, ctx.now())
+			victim.health.damage_part(victim.plan, part, dmg, "%s von #%d" % [how, cr.id], ctx.now())
 			victim.refresh_body(ctx)
 			res["damage"] = dmg
+	elif hit != 0 and not ctx.animals.is_empty() and ctx.animals.has(hit):
+		# Alpha 1.9: Wurf auf ein Tier – dasselbe Schadensmodell, Verteidigung der Stufe dämpft (AnimalEncounter.hurt)
+		var dmg2 := e_imp * float(c.get("damage_per_j", 0.01)) * (float(c.get("spear_factor", 3.0)) if pointed else 1.0)
+		res["damage"] = AnimalEncounter.hurt(ctx, ctx.animals[hit], cr, dmg2, how)
 	ctx.publish({"type": "object_thrown", "actor": cr.id, "target": hit, "position": land,
 		"consequences": {"object": top, "hit": hit, "impact_j": snappedf(e_imp, 0.01), "flight_s": snappedf(t, 0.01), "distance_m": snappedf(Vector2(land.x - start.x, land.z - start.z).length(), 0.01)},
 		"visibility_m": 12.0}, "warning" if hit != 0 and ctx.creatures.has(hit) else "info")
@@ -123,6 +138,8 @@ static func _hit_test(ctx: LifeContext, thrower: Creature, p: Vector3, r: float,
 		var tp = ctx.position_of(target_id)
 		if tp != null:
 			var h := 0.8 if ctx.creatures.has(target_id) else 0.3
+			if not ctx.animals.is_empty() and ctx.animals.has(target_id):
+				h = AnimalBody.height_m((ctx.animals[target_id] as Animal).plan)
 			if Vector2(p.x - tp.x, p.z - tp.z).length() <= r and p.y >= tp.y - 0.05 and p.y <= tp.y + h:
 				return target_id
 		return 0
@@ -132,6 +149,11 @@ static func _hit_test(ctx: LifeContext, thrower: Creature, p: Vector3, r: float,
 		var c: Creature = ctx.creatures[id]
 		if Vector2(p.x - c.position.x, p.z - c.position.z).length() <= r and p.y >= c.position.y and p.y <= c.position.y + 0.8:
 			return id
+	if ctx.animals_sys != null and not ctx.animals.is_empty():
+		for aid in ctx.animals_sys.nearby_animals(p, r + 0.5):
+			var an: Animal = ctx.animals[aid]
+			if Vector2(p.x - an.position.x, p.z - an.position.z).length() <= r + 0.15 and p.y >= an.position.y and p.y <= an.position.y + AnimalBody.height_m(an.plan):
+				return aid
 	return 0
 
 

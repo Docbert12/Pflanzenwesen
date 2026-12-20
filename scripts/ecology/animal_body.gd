@@ -58,6 +58,14 @@ static func build(species_key: String, sp: Dictionary, sd: Dictionary, size: flo
 	return bp
 
 
+## Höhe des Rumpfrückens über dem Boden [m] (Treffer, Sicht).
+static func height_m(plan: BodyPlan) -> float:
+	if not plan.parts.has("torso"):
+		return 0.5
+	var t: Dictionary = plan.parts["torso"]
+	return float((t["attach"] as Array)[1]) + float((t["size"] as Array)[1]) * 0.5
+
+
 ## Neue Maße bei Wachstum: Teile behalten ihre IDs und ihren Zustand, nur Größen und Anschlüsse werden skaliert.
 static func rescale(plan: BodyPlan, factor: float) -> void:
 	for pid in plan.parts:

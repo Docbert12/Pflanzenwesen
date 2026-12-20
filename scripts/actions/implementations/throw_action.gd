@@ -31,6 +31,8 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 	var tp: Vector3 = ctx.position_of(a.target_id) if a.target_id != 0 else a.target_pos
 	if a.target_id != 0 and ctx.creatures.has(a.target_id):
 		tp += Vector3(0, 0.4, 0)
+	elif a.target_id != 0 and not ctx.animals.is_empty() and ctx.animals.has(a.target_id):
+		tp += Vector3(0, AnimalBody.height_m((ctx.animals[a.target_id] as Animal).plan) * 0.7, 0)   # Alpha 1.9
 	var r := ThrowSystem.throw(ctx, cr, tp, a.target_id)
 	if not r.get("ok", false):
 		return ActionResult.fail("failed", str(r.get("message", "")))
