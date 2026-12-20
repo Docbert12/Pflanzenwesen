@@ -257,7 +257,7 @@ func _plant_wild_stand(season: int) -> int:
 					pl0.position = pos
 					f = _make_food(pl0)
 					if f != null:
-						f.amount_kg = 0.0 if season == 3 else snappedf(0.5 * float(sp.get("fruit_max_kg_dm", 0.0)) * eco.fresh_per_dm(sp), 0.0001)
+						f.amount_kg = 0.0 if season == 3 else snappedf(float(sp.get("harvest_start_frac", 0.5)) * float(sp.get("fruit_max_kg_dm", 0.0)) * eco.fresh_per_dm(sp), 0.0001)
 						f.initial_kg = maxf(f.initial_kg, f.amount_kg)
 						ctx.ledger.initial_kg += f.amount_kg
 				var prng := RandomNumberGenerator.new()
@@ -329,7 +329,7 @@ func _start_food(sid: String, spot: Dictionary, season: int) -> FoodSource:
 	var sp := eco.species(sid)
 	f.plant_seed = int(spot["spot"]["seed"])
 	f.plant_kind = str(spot["kind"])
-	f.amount_kg = 0.0 if season == 3 else snappedf(0.5 * float(sp.get("fruit_max_kg_dm", 0.0)) * eco.fresh_per_dm(sp), 0.0001)
+	f.amount_kg = 0.0 if season == 3 else snappedf(float(sp.get("harvest_start_frac", 0.5)) * float(sp.get("fruit_max_kg_dm", 0.0)) * eco.fresh_per_dm(sp), 0.0001)
 	ctx.ledger.initial_kg += f.amount_kg
 	return f
 

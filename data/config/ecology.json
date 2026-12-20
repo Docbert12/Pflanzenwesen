@@ -697,7 +697,8 @@
           "Winter": 0.0
         }
       },
-      "_note": "Wurzelknolle (Excel, Nahrung N005 Wurzel): Knolle als Ernteteil, wächst im Sommer und Herbst, fault langsam; Tochterknollen als Ausläufer"
+      "_note": "Wurzelknolle (Excel, Nahrung N005 Wurzel): Knolle als Ernteteil, wächst im Sommer und Herbst, fault langsam; Tochterknollen als Ausläufer; beim Spielstart (Frühling) sind die Knollen fast voll (überwintert, harvest_start_frac 0,9)",
+      "harvest_start_frac": 0.9
     },
     "P018": {
       "form": "kraut",
@@ -731,11 +732,11 @@
       },
       "alloc": {
         "Frühling": {
-          "leaf": 0.55,
+          "leaf": 0.45,
           "wood": 0.0,
-          "root": 0.2,
+          "root": 0.15,
           "reserve": 0.15,
-          "fruit": 0.1,
+          "fruit": 0.25,
           "seed": 0.0
         },
         "Sommer": {
@@ -799,7 +800,9 @@
           "Winter": 0.0
         }
       },
-      "_note": "Wildgetreide (eigene Art, keine Excel-Pflanze; Plan F2): mehrjähriges Gras mit essbaren Körnern als Ernteteil. Körner reifen im Sommer, fallen im Herbst aus (ein Viertel der ausfallenden Körner bleibt keimfähig in der Samenbank). Werte Annahme"
+      "_note": "Wildgetreide (eigene Art, keine Excel-Pflanze; Plan F2): mehrjähriges Gras mit essbaren Körnern als Ernteteil. Körner reifen im Sommer, fallen im Herbst aus (ein Viertel der ausfallenden Körner bleibt keimfähig in der Samenbank). Werte Annahme; trockenheitsverträglich wie Wildgetreide der Steppen (Welkepunkt 0,1, volle Versorgung ab 0,35); Körner beginnen schon im späten Frühling",
+      "water_wilt": 0.1,
+      "water_crit": 0.35
     },
     "W002": {
       "form": "kraut",
@@ -872,12 +875,14 @@
         "Winter": 0.0
       },
       "fruit_drop_per_bioday": {
-        "Frühling": 0.008,
-        "Sommer": 0.01,
-        "Herbst": 0.012,
-        "Winter": 0.015
+        "Frühling": 0.004,
+        "Sommer": 0.004,
+        "Herbst": 0.006,
+        "Winter": 0.008
       },
-      "_note": "Wildkohl (eigene Art, keine Excel-Pflanze; Plan F2): winterharte Blattrosette – behält Blätter im Winter (nicht laubwerfend, Frost bis −15 °C), wächst schon ab 1 °C; Ernteteil sind die Blätter fast das ganze Jahr. Modell „fern“ ersatzweise. Werte Annahme"
+      "_note": "Wildkohl (eigene Art, keine Excel-Pflanze; Plan F2): winterharte Blattrosette – behält Blätter im Winter (nicht laubwerfend, Frost bis −15 °C), wächst schon ab 1 °C; Ernteteil sind die Blätter fast das ganze Jahr. Modell „fern“ ersatzweise. Werte Annahme; trockenheitsverträglich (Pfahlwurzel; wilder Kohl wächst auf trockenen Felsküsten): Welkepunkt 0,1, volle Versorgung ab 0,35",
+      "water_wilt": 0.1,
+      "water_crit": 0.35
     },
     "W003": {
       "form": "kraut",
@@ -1214,10 +1219,10 @@
   },
   "behavior": {
     "_note": "Alpha 1.5.1 (Plan F7, D17 d): Kräfte sparen – im Profil Kreislauf senken hungrige Wesen Erkunden und Annäherung und ruhen mehr; Stärke steigt mit dem Hunger von save_from_hunger bis save_full_hunger. Grund: Messung tools/energie_haushalt.gd – Bewegung ist rund zwei Drittel des Energiebedarfs. Werte Annahme",
-    "save_from_hunger": 0.3,
+    "save_from_hunger": 0.25,
     "save_full_hunger": 0.7,
-    "explore_cut": 0.8,
-    "approach_cut": 0.7,
-    "rest_bonus": 0.25
+    "explore_cut": 0.9,
+    "approach_cut": 0.85,
+    "rest_bonus": 0.35
   }
 }
