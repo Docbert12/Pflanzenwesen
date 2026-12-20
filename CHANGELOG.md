@@ -1,5 +1,9 @@
 # Changelog
 
+## Alpha 1.5.1 – Nahrung reicht (in Arbeit)
+Nachbesserung nach Entscheidung D17 des Nutzers; gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.5.1`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_5_1.md`.
+- **AP0:** Prüflinge Format 6 aus unverändertem Alpha-1.5-Spielcode (`tests/fixtures/save_v6_alpha15*.json`: Lichtung mit Göttermenü-Material, Lichtung im Jahreslauf mitten im Wachstum, Weite Landschaft mit Blockeingriffen und laufendem Erdwall, Insel), Ladeprüfung `TestFoodSupply._t01_fixtures_alpha15` (neue Prüfdatei `tests/test_food_supply.gd`, eigener Starter `tools/run_food_tests.gd`, eingehängt in `tests/run_tests.gd`). Entscheidung D18 („alle Updates bis 1.20“) in der Roadmap. Prüfsummen „Lichtung“ gleich.
+
 ## Alpha 1.5 – Ökosystem I: Pflanzen und Pilze (20.12.2026)
 Gebaut im Chat (D11) auf dem Zweig `wip/alpha-1.5`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_5.md`.
 - **AP0:** Prüflinge Format 6 aus unverändertem Alpha-1.4-Spielcode (`tests/fixtures/save_v6_alpha14*.json`: Lichtung mit Göttermenü-Material, Weite Landschaft mit zwei Blockeingriffen und laufendem Erdwall, Insel mit Gezeiten); Werkzeug `tools/make_save_fixture.gd` mit neuer Option `--mit-erdarbeit`. Neue Prüfdatei `tests/test_ecology.gd` mit Einzelstart `tools/run_ecology_tests.gd`, eingebunden in `tests/run_tests.gd`; `_t01_fixtures_alpha14` 10/10. Plan `docs/plan_alpha_1_5.md`.
