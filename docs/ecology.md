@@ -1,8 +1,11 @@
-# Ökosystem I – Pflanzen und Pilze (Alpha 1.5)
+# Ökosystem I – Pflanzen und Pilze (Alpha 1.5), Nahrung reicht (Alpha 1.5.1)
 
 Fachdokument zu `scripts/ecology/ecology_system.gd` (Modell), `scripts/ecology/plant.gd` (Pflanzendatensatz),
 `scripts/modules/plants_module.gd` (Modul `ecology.plants`) und `data/config/ecology.json` (Arten und Spielwerte).
 Plan und Aufgabenliste: `docs/plan_alpha_1_5.md`. Tests: `tests/test_ecology.gd` (`tools/run_ecology_tests.gd`).
+**Alpha 1.5.1 – Nahrung reicht** (Abschnitte 4b, 12–14): essbare Wildpflanzen und Wildbestand, Fische je Gewässer
+(`scripts/ecology/fish_system.gd`, Modul `ecology.fish`), Vorrat und Verderb (`scripts/settlement/food_store_system.gd`),
+Kräfte sparen. Plan `docs/plan_alpha_1_5_1.md`, Tests `tests/test_food_supply.gd` (`tools/run_food_tests.gd`).
 
 **Alle Zahlen in `ecology.json` sind Spielwerte** – Annahmen, an Größenordnungen aus Lehrbüchern angelehnt, aber aus
 keiner bestimmten Quelle übernommen. Die Datei trägt deshalb `"unverified": true`. Wo ein Wert aus den Excel-Daten der
@@ -132,6 +135,35 @@ Standorts. Kräuter mit Ernteteil bekommen ihre Nahrungsquelle beim Spielstart (
 | P018 | Heilkraut | Kraut | ja | Modell „grass“ (ersatzweise) | ja (kraut) | Heilkraut (Excel): junge Blätter als Ernteteil (N004 Blätter); Heilwirkung mit AP8 |
 | P019 | Giftpflanze | Kraut | ja | Modell „fern“ (ersatzweise) | ja (kraut) | Giftpflanze (Excel, Biom Wald): Blätter als Ernteteil (N004 Blätter); Giftwirkung mit AP8 |
 | P020 | Leuchtmoos | Moos | ja | – | nein | Leuchtmoos (Biom Höhle): Höhlen gibt es noch nicht (Stollen ab 1.8) |
+
+## 4b. Essbare Wildpflanzen und Wildbestand (Alpha 1.5.1, Plan F2/F3)
+
+**Eigene Arten** ohne Excel-Eintrag (`"own": true`, Name und `_note` in `ecology.json`; die Original-Excel bleibt
+unverändert; Übersicht `EcologySystem.own_overview`). Alle Werte sind Annahmen:
+
+| Nr | Art | Form | Ernteteil (Nahrung) | Besonderheit |
+|---|---|---|---|---|
+| W001 | Wildgetreide | `gras` | Körner (F001) | mehrjährig; Körner reifen im Sommer, fallen im Herbst aus, ein Viertel davon bleibt als Samen keimfähig; Modell „grass“ |
+| W002 | Wildkohl | `kraut` | Blätter (F002) | winterhart: behält die Blattrosette im Winter (nicht laubwerfend, Frost bis −15 °C), wächst ab 1 °C; Blätter fast das ganze Jahr; Modell „fern“ ersatzweise |
+| W003 | Frühkraut | `kraut` | Blätter (F003) | Geophyt wie Bärlauch: bildet im Frühling junge Blätter **aus der Reserve** (`harvest_from_reserve`, gebucht: Reserve → Ernteteil mit Wachstumsatmung), zieht im Sommer ein; Modell „grass“ |
+
+**Eigene Nahrung** (`ecology.json` → `foods`, Energie = Nährwert × 3000 J je kg Frischmasse wie bei der Excel-Nahrung):
+Körner F001 (Wasser 14 %, 78 kJ/kg frisch), Kohlblätter F002 und Frühkraut F003 (Wasser 85 %, 9 kJ/kg frisch,
+60 kJ/kg Trockenmasse), Fisch F004 (Wasser 78 %, 72 kJ/kg frisch). Bezug: je kg Trockenmasse im Bereich der
+Excel-Nahrung; Blattgemüse etwa zwei Drittel von Getreide.
+
+**Wildbestand beim neuen Spiel** (`wild_stand`, nur Profil „kreislauf“): zusätzlich zu den Standorten des Generators
+(die „Lichtung“ hat keine Gras-Standorte) je Biom eine Dichte in Pflanzen je m² Land (Wiese: Wildgetreide 0,3,
+Wildkohl 0,25, Frühkraut 0,2, Knolle 0,18, Klee 0,05; Wald vor allem Frühkraut). Rasterzellen nach Entfernung vom
+Lebensbaum, höchstens `max_plants` (1.200), Lage fest aus dem Startwert der Welt, nur auf trockenen, begehbaren
+Spalten und nur, wo die ausgewachsene Pflanze Platz hat. Gebucht im Anfangsbestand wie die Standort-Pflanzen; Kräuter
+mit Ernteteil bekommen ihre Nahrungsquelle wie beim Spielstart (halber höchster Ernteteil, im Winter keiner). Auf den
+Landschaftskarten werden außerdem Anteile der Gras-Standorte über `spot_species` zu den neuen Arten.
+
+**Messung** (`tools/oekologie_jahr.gd -- lichtung_jahreslauf 32 0 1.0 "" "" 1`: ohne Wesen, alle 30 s Spielzeit alles
+abgeerntet): nachwachsende Nahrung im Jahr 3.411 kJ in Alpha 1.5 → 13.812 kJ in Alpha 1.5.1 (dazu Startbestand
+1.851 → 3.843 kJ). Im Frühling 160–550 kJ je Spieltag, im Sommer bis 1.700 kJ, im Winter fast nichts – der Überschuss
+des Sommers muss in den Vorrat (Abschnitt 13). Bild `docs/bilder/alpha151_nahrungsangebot.png`.
 
 ## 5. Frucht = Nahrungsquelle (Plan E4, Muss 7)
 
@@ -292,6 +324,55 @@ Protokoll (`eco_sandbox`, `eco_sandbox_log`) und die Summen der Eingriffe (`inte
 je eingeschaltet war. Grenzen und Vorgaben: `data/config/ecology.json` → `sandbox`.
 
 Bildschirmfoto: `tools/capture_sandbox_ui.gd` → `docs/bilder/alpha15_sandbox.png`.
+
+## 12. Fische (Alpha 1.5.1, Plan F4/F5)
+
+`FishSystem` (`scripts/ecology/fish_system.gd`), Modul `ecology.fish` (nach `ecology.plants`, optionaler Abschnitt;
+im Profil „statisch“ nur `{"fish_on": false}`), Werte `ecology.json` → `fish` (Annahmen).
+
+- **Gewässer** = zusammenhängende Wasserspalten der Ausgangslage ab 0,25 m Tiefe (4 Nachbarn), mindestens 4 m²;
+  Art „meer“ (berührt auf einer Karte mit Meer den Rand), „see“ (ab 30 m²) oder „tümpel“. Ufer = begehbare
+  Landspalten neben dem Gewässer. „Lichtung im Jahreslauf“: ein See mit 69 m².
+- **Bestand** je Gewässer in kg Frischmasse, Tragfähigkeit K = Dichte × Fläche (See 0,12, Tümpel 0,06, Meer
+  0,05 kg/m², höchstens 400 kg); Start 80 % von K. Je Spielstunde Zuwachs (r·B·(1 − B/K) + m·B)·bio aus der
+  Produktion des Gewässers (Zufuhr, gebucht), natürlicher Tod m·B·bio (gebucht), Fang (gebucht); unter 50 g bricht
+  ein Bestand zusammen. **Bilanz:** Bestand = Anfang + Zuwachs − Tod − Fang − Zusammenbruch (Konsistenzprüfung).
+  Keine heimliche Wiederherstellung: ein leergefischtes Gewässer bleibt leer.
+- **Fang:** Handlung `fish` (`FishAction`): das Wesen steht am Ufer, das Ziel ist eine Wasserspalte in 1,3 m, eine
+  Hand frei. Nach 8 s (/ Greiffähigkeit) gelingt ein Fang mit Wahrscheinlichkeit 1 − e^(−0,05 · Dichte/K-Dichte · Dauer)
+  (Zufall aus dem Strom „ecology.fish“); ein Fang nimmt 0,15–0,35 kg aus dem Bestand und wird eine getragene Portion
+  (Nahrung F004). Nahrungsbilanz: Posten **„gefangen“**.
+- **Entscheidung:** Option `fish` im `DecisionSystem` (hungrig, Hände frei, Greifhand, Ufer im Umkreis von 30 m oder
+  ein erinnerter Wasserort): Nutzwert nach Bedarf × 0,85 × (0,4 + eigene Erfolgsrate) − Weg. Die Erfolgsrate ist
+  **eigene Erfahrung** je Wesen (Laplace aus Versuchen und Fängen, im Spielstand), kein Wissen über den Bestand.
+
+## 13. Sammeln und Lagern (Alpha 1.5.1, Plan F6)
+
+`FoodStoreSystem` (`scripts/settlement/food_store_system.gd`), Werte `ecology.json` → `stores` (Annahmen); nur Profil
+„kreislauf“.
+
+- **Vorratsplatz** = Lager aus Prompt 6B (`StoragePlace`) mit `kind = "nahrung"` (2 × 2 m, 120 kg), von einem Wesen
+  3–6 m vom Lebensbaum angelegt, wenn es etwas einlagern will und kein Vorrat Platz hat (höchstens 4). Inhalt sind
+  Portionen (`FoodItem`), die am Boden im Bereich liegen; Materialstücke nimmt ein Vorrat nicht an, und für die Ketten
+  aus 6B ist er kein Lager. Wesen kennen Vorräte, die sie gesehen haben (`cr.tech["objects"]`, `vorrat: true`).
+- **Vorrat anlegen** (Option `store_food`): im Sommer und Herbst, Hunger unter 0,4, Vorrat unter 2.000 kJ je
+  lebendem Wesen, eine bekannte **haltbare** Nahrung (Verderb ≤ 0,01 je Biotag: Körner, Knollen). Ablauf mit den
+  vorhandenen Handlungen: hingehen, `pick_up` mit Vorratsabsicht, zum Vorrat tragen (`move_to`), **`deposit_food`**.
+  Vorsichtige Wesen sammeln eher.
+- **Aus dem Vorrat essen** (Option `fetch_store`): hungrig, keine Nahrung bekannt, ein bekannter Vorrat mit Inhalt –
+  hingehen, die nächste Portion aufnehmen und essen.
+- **Verderb:** jede Portion am Boden (im Vorrat oder nicht) verliert je Spielstunde den Anteil 1 − e^(−k·bio); k je
+  Nahrung und Biotag: Beeren und Blätter 0,03, Pilze 0,05, Fisch 0,08, Kohl 0,025, Knolle 0,003, Körner 0,0005.
+  Nahrungsbilanz: Posten **„verdorben“**. Getragene Portionen verderben nicht (sie werden bald gegessen).
+
+## 14. Kräfte sparen (Alpha 1.5.1, Plan F7, D17 d)
+
+Messung `tools/energie_haushalt.gd` (Lichtung im Jahreslauf, 120 s, 50 Wesen): je Wesen und Spieltag Grundumsatz
+3.957 J, Bewegung **7.577 J**, Blätter 133 J, Handlungen 28 J; Licht 1.120 J. Die Bewegung war also rund zwei
+Drittel des Bedarfs. Im Profil „kreislauf“ dämpft der `DecisionSystem` deshalb bei Hunger (ab 0,3, voll bei 0,7)
+Erkunden (bis −80 %) und Annäherung (bis −70 %) und gibt der Ruhe einen Anteil „kräfte_sparen“ (bis +0,25).
+Danach: Bewegung 2.543 J je Wesen und Spieltag, Bedarf an Nahrung rund 345 kJ je Spieltag für 50 Wesen statt 660 kJ.
+Auf der „Lichtung“ (Profil „statisch“) bleibt die Entscheidung unverändert (Gleichheitsnachweis).
 
 ## 11. Grenzen (Stand Lieferung Alpha 1.5)
 

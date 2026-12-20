@@ -10,7 +10,7 @@ var _outside_model: Dictionary = {} # id -> bool
 
 
 func update(registry: EntityRegistry, event_log: EventLog) -> void:
-	for id in registry.ids():
+	for id in registry.physical_ids():
 		var obj: PhysicalObject = registry.get_entity(id) as PhysicalObject
 		if obj == null:
 			continue  # andere Entitätsarten (z. B. Wesen) haben keinen Phasenzustand

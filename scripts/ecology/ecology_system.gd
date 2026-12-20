@@ -1432,7 +1432,7 @@ func to_dict() -> Dictionary:
 	return {"eco_profile": profile, "eco_grid": [gw, gh, grid_m], "eco_soil_n_b64": Marshalls.raw_to_base64(soil_n.to_byte_array()),
 		"eco_litter_b64": Marshalls.raw_to_base64(litter.to_byte_array()), "eco_litter_n_b64": Marshalls.raw_to_base64(litter_n.to_byte_array()),
 		"eco_plants": pls, "eco_next_id": next_id, "eco_done_slot": done_slot, "eco_steps": steps, "eco_far_steps": far_steps,
-		"eco_near_b64": Marshalls.raw_to_base64(near),
+		"eco_near_b64": Marshalls.raw_to_base64(near) if not near.is_empty() else "",   # Alpha 1.5.1 (Plan 1.5 O8): leer → "" (keine Konsolenmeldung)
 		"eco_book": book.duplicate(), "eco_start": {"dm": start_dm, "n": start_n}, "eco_seeds": _seeds_list(),
 		"eco_rng": SaveManager.rng_to_dict(rng), "eco_died_by": died_by.duplicate()}.merged(_sandbox_dict())
 
@@ -1485,7 +1485,8 @@ func from_dict(d: Dictionary) -> Array:
 	done_slot = int(d.get("eco_done_slot", -1))
 	steps = int(d.get("eco_steps", 0))
 	far_steps = int(d.get("eco_far_steps", 0))
-	near = Marshalls.base64_to_raw(str(d.get("eco_near_b64", "")))
+	var nb64 := str(d.get("eco_near_b64", ""))
+	near = Marshalls.base64_to_raw(nb64) if nb64 != "" else PackedByteArray()
 	if not near.is_empty() and near.size() != nbw * nbh:
 		return ["Ökosystem: Nahbereich hat die falsche Größe."]
 	_idx_dirty = true

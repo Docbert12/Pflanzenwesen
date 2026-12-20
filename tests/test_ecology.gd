@@ -468,7 +468,7 @@ func _t05_world_cycle() -> void:
 		if int(food_bound[fid]) != 1:
 			all_foods_once = false
 	_check("M2/M7 „Lichtung im Jahreslauf“ (Profil Kreislauf): jeder Standort des Generators ist ein Datensatz seiner Art (%d), jede Nahrungsquelle gehört genau einer Pflanze bzw. einem Pilz (%d Sträucher, %d Pilze, %d Kräuter mit Ernteteil); Bodenraster %d × %d" % [spots, bushes, shrooms, ctx.foods.size() - bushes - shrooms, pm.eco.gw, pm.eco.gh],
-		r["ok"] and pm.eco.profile == "kreislauf" and bushes > 0 and shrooms > 0 and pm.eco.plants.size() == spots and all_foods_once and food_species_ok and bound == ctx.foods.size()
+		r["ok"] and pm.eco.profile == "kreislauf" and bushes > 0 and shrooms > 0 and _spot_plants(life, pm) == spots and all_foods_once and food_species_ok and bound == ctx.foods.size()
 		and pm.eco.gw == int(ceil(life.map.size_m.x / 2.0)) and pm.eco.gh == int(ceil(life.map.size_m.z / 2.0)), "Pflanzen %d, gebunden %d, Quellen %d" % [pm.eco.plants.size(), bound, ctx.foods.size()])
 	_run(life, 4.0 * pm.eco.hour_s + 1.0)
 	var m := pm.metrics()
@@ -1009,7 +1009,7 @@ func _t09_species() -> void:
 			if fx == null or fx.kind != "P008" or not fx.display_name.contains("Himbeer"):
 				wald_bush_ok = false
 	_check("M2 Weite Landschaft: jeder Standort wird ein Datensatz seiner Art – Sträucher im Wald sind Himbeersträucher, unter den Gräsern der Wiese wachsen Klee, Heilkraut und Wurzelknolle, unter den Farnen im Wald Giftpflanzen (%s); Konsistenzprüfung ohne Befund" % str(by),
-		r["ok"] and pm.eco.plants.size() == life._plants_from_objects().size() and wald_bush_ok and int(by.get("P008", 0)) > 0 and int(by.get("P012", 0)) > 0 and int(by.get("P018", 0)) > 0
+		r["ok"] and _spot_plants(life, pm) == life._plants_from_objects().size() and wald_bush_ok and int(by.get("P008", 0)) > 0 and int(by.get("P012", 0)) > 0 and int(by.get("P018", 0)) > 0
 		and int(by.get("P017", 0)) > 0 and int(by.get("P019", 0)) > 0 and int(by.get("P011", 0)) > 0 and int(by.get("P013", 0)) > 0 and life.audit().is_empty() and absf(life.ctx.ledger.balance_error(life.ctx)) < 1e-9,
 		str(life.audit()))
 	_run(life, 3.5 * pm.eco.hour_s)
@@ -1505,3 +1505,23 @@ func _t13_sandbox() -> void:
 	_check("M11 Oberfläche: das Göttermenü führt die vier Sandbox-Ergänzungen mit Wahl der Art und Menge; der Schalter „Sandbox-Modus“ ist auf Kreislauf-Karten sichtbar und schaltet ausdrücklich",
 		listed == 4 and sp_vis and str(cmd.get("species", "")) != "" and float(cmd.get("amount_kg", 0.0)) > 0.0 and sb_vis and on_after, str(cmd))
 	pm.set_sandbox(false)
+
+
+## Alpha 1.5.1 (Geänderte Prüfung): Pflanzendatensätze an den Standorten des Generators. Seit dem Wildbestand (Plan 1.5.1
+## F3) gibt es zusätzlich Pflanzen ohne Standort; „jeder Standort ist ein Datensatz“ zählt deshalb die Datensätze an
+## Standorten (Lage des Standorts oder seiner Nahrungsquelle) statt aller Datensätze.
+func _spot_plants(life: LifeSimulation, pm: PlantsModule) -> int:
+	var keys := {}
+	var by_seed := {}
+	for fid in life.ctx.foods:
+		by_seed[(life.ctx.foods[fid] as FoodSource).plant_seed] = life.ctx.foods[fid]
+	for spot in life._plants_from_objects():
+		keys[PlantViews._key(spot["position"])] = true
+		var f: FoodSource = by_seed.get(int(spot["spot"]["seed"]), null)
+		if f != null:
+			keys[PlantViews._key(f.position)] = true
+	var n := 0
+	for id in pm.eco.plants:
+		if keys.has(PlantViews._key((pm.eco.plants[id] as Plant).position)):
+			n += 1
+	return n

@@ -192,7 +192,7 @@ func step(dt: float, registry: EntityRegistry) -> void:
 	for k in keys:
 		_apply_contact(contacts[k], dt, registry)
 	if environment_enabled:
-		for id in registry.ids():
+		for id in registry.physical_ids():
 			# Nur physikalische Objekte tauschen Wärme aus (Wesen/Weltobjekte sind eigene Entitäten).
 			var e = registry.get_entity(id)
 			if e is PhysicalObject:

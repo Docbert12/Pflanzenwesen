@@ -16,7 +16,7 @@ const TINTS := {"autumn": Color(1.0, 0.78, 0.42), "winter": Color(0.62, 0.52, 0.
 var life: LifeSimulation
 var root: Node3D
 var view_radius_m: float = 45.0
-var max_nodes: int = 700
+var max_nodes: int = 2400        # Alpha 1.5.1: 700 → 2400 (Wildbestand: auf der Lichtung bis rund 1.700 Pflanzen)
 var nodes: Dictionary = {}          # Pflanzen-ID → Node3D (eigene, neu erzeugte)
 var spot_nodes: Dictionary = {}     # Pflanzen-ID → Node3D (Standort des Generators)
 var _meshes: Dictionary = {}        # "kind:variante" → Mesh

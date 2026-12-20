@@ -8,6 +8,8 @@ signal entity_unregistered(id: int)
 
 var _next_id: int = 1
 var _entities: Dictionary = {}
+var _physical: Array = []        # Alpha 1.5.1: IDs der physikalischen Objekte (Wärme, Phasen) – aufsteigend
+var _phys_dirty: bool = false
 
 
 func allocate_id() -> int:
@@ -31,6 +33,9 @@ func register(entity: Object) -> int:
 		push_error("EntityRegistry: doppelte ID %d abgewiesen." % entity.id)
 		return -1
 	_entities[entity.id] = entity
+	if entity is PhysicalObject:
+		_physical.append(entity.id)
+		_phys_dirty = true
 	if entity.id >= _next_id:
 		_next_id = entity.id + 1
 	entity_registered.emit(entity.id)
@@ -50,6 +55,8 @@ func next_id() -> int:
 func unregister(id: int) -> bool:
 	if not _entities.has(id):
 		return false
+	if _entities[id] is PhysicalObject:
+		_physical.erase(id)
 	_entities.erase(id)
 	entity_unregistered.emit(id)
 	return true
@@ -67,6 +74,15 @@ func ids() -> Array:
 	var result := _entities.keys()
 	result.sort()
 	return result
+
+
+## Alpha 1.5.1: nur die physikalischen Objekte, aufsteigend nach ID (gleiche Reihenfolge wie ids(), ohne die vielen
+## übrigen Entitäten wie Nahrungsquellen) – für Wärme und Phasen in jedem Takt. Nicht verändern.
+func physical_ids() -> Array:
+	if _phys_dirty:
+		_physical.sort()
+		_phys_dirty = false
+	return _physical
 
 
 func count() -> int:
