@@ -51,7 +51,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | M5 | Zersetzung: tote Biomasse → Bodennährstoffe; Pilze auf Substrat | **erledigt** (AP3, AP4) | `_t04_decomposition`, `_t06_fungi`; Bild `docs/bilder/alpha15_pilze.png` | AP3, AP4 |
 | M6 | Konkurrenz und Dichte, Verarmung möglich | **erledigt** (AP6) | `_t08_competition` (6 Prüfungen); `docs/ecology.md` Abschnitt 8; Bild `docs/bilder/alpha15_konkurrenz.png` | AP6 |
 | M7 | Nahrung an echte Pflanzenteile gebunden, keine Doppelernte, nie zugleich Baumressource | **erledigt** (Strauch AP2, Pilze AP3) | Frucht = Menge der FoodSource (E4); `_t03` A3/M7, `_t05` M2/M7, `_t06` A3/M7 | AP2, AP3 |
-| M8 | Wirkstoffe: Heilkraut heilt, Giftpflanze schadet; Lernen aus eigener Erfahrung und Weitergabe | offen | – | AP8 |
+| M8 | Wirkstoffe: Heilkraut heilt, Giftpflanze schadet; Lernen aus eigener Erfahrung und Weitergabe | **erledigt** (AP8) | `_t10_effects` (8 Prüfungen); `docs/ecology.md` Abschnitt 6a; Bild `docs/bilder/alpha15_wirkstoffe.png` | AP8 |
 | M9 | Fernsimulation mit gleicher Bilanz, deterministisch | offen | – | AP9 |
 | M10 | Oberfläche: Ökosystem-Übersicht, Pflanzeninspektor | offen | – | AP10 |
 | M11 | Sandbox-Modus nur ausdrücklich, sichtbar und protokolliert | offen | – | AP11 |
@@ -103,7 +103,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | AP5 | **Vermehrung** (M4): Samenbank, Verbreitung, Keimung, Ausläufer, Sporen | AP2 | **erledigt** (20.12.2026) | Ausläufer als Mechanismus (Beerenstrauch ohne) |
 | AP6 | **Konkurrenz und Dichte** (M6, A6): Licht, Nährstoff, Platz; Verarmung | AP5 | **erledigt** (20.12.2026) | – |
 | AP7 | **Weitere Arten** (M2): Artentabelle für alle kompatiblen Excel-Arten, Übersicht importiert/darstellbar/spielbar | AP6 | **erledigt** (20.12.2026) | Gras, Kräuter, Himbeerstrauch |
-| AP8 | **Wirkstoffe** (M8): Heilkraut, Giftpflanze, Lernen | AP7 | offen | – |
+| AP8 | **Wirkstoffe** (M8): Heilkraut, Giftpflanze, Lernen | AP7 | **erledigt** (20.12.2026) | dazu Pilz rot teils giftig |
 | AP9 | **Fernsimulation** (M9) | AP7 | offen | – |
 | AP10 | **Oberfläche** (M10): Übersicht, Pflanzeninspektor, sichtbare Stufen | AP2 | offen | – |
 | AP11 | **Sandbox** (M11) | AP7 | offen | – |
@@ -128,6 +128,7 @@ Sollwerte unverändert aus Plan 1.3 Abschnitt 5 (`tools/state_hash.gd -- 120 spi
 | E16 | **Platz statt Höchstzahl:** je Art ein ausgewachsener Platzbedarf (`space_m2`); gekeimt wird nur, wo Platz für eine ausgewachsene Pflanze bleibt. Licht: Beer-Lambert innerhalb der Rasterzelle nach Höhe; Stickstoff: Reihenfolge nach Wurzelmasse | ersetzt das vorläufige `max_per_cell` aus AP5; verschiedene Arten (AP7) teilen sich eine Zelle nach ihrer Größe |
 | E17 | **Ernteteil statt Frucht allein:** essbare Blätter und Knollen sind wie die Frucht ein eigener Teil der Pflanze (die Menge der Nahrungsquelle); Kräuter und Gräser als Form ohne Holz (`herb`); Arten ohne Weltmodell (Bäume, Moose, Wasserpflanzen) importiert, nicht spielbar, mit Grund | Muss 7 (Nahrung an Früchte, Knollen, Blätter, Pilze gebunden) mit einem Mechanismus; keine unsichtbaren Arten |
 | E18 | **Standorte des Generators → Arten** beim neuen Spiel (Kreislauf): Sträucher im Wald werden Himbeersträucher, ein fester Anteil der Gräser Klee/Heilkraut/Wurzelknolle, der Farne im Wald Giftpflanzen | ohne Änderung am Kartengenerator (Prüfsummen und Prüflinge bleiben) |
+| E19 | **Wirkstoffe nur im Kreislauf;** Lernen über das vorhandene Überzeugungsmodell (eigene Erfahrung 1, Zusehen 0,5, Hörensagen 0,35 × Vertrauen); Nahrungswahl meidet bzw. bevorzugt nach Überzeugung | „Lichtung“ bleibt gleich (Pilz rot wäre dort sonst giftig); keine neue Lernmaschine, sondern dieselben Wege wie bei Nahrungsorten und Vermutungen |
 | E14 | **Speichern und Laden:** gleich bis auf Rundung (relativ 10⁻¹²) – Godot liest 17-stellige JSON-Zahlen nicht immer bitgenau zurück | gleiche Regel wie Wasserkreislauf und Gelände; Raster bleiben bitgenau (Base64) |
 
 ## 7. Offene Punkte

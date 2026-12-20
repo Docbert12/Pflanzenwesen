@@ -22,6 +22,11 @@ func _init() -> void:
 	load_order = 12
 
 
+func setup(p_life, p_ctx: LifeContext) -> void:
+	super.setup(p_life, p_ctx)
+	ctx.ecology = eco
+
+
 func on_world_built() -> void:
 	_cfg = life.db.config("ecology")
 	_setup(EcologySystem.STATIC)
@@ -289,6 +294,8 @@ func audit() -> Array:
 
 
 func dispose() -> void:
+	if ctx != null and ctx.ecology == eco:
+		ctx.ecology = null
 	eco.env_light = Callable()
 	eco.env_season = Callable()
 	eco.env_season_frac = Callable()

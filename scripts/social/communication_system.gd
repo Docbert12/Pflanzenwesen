@@ -88,6 +88,19 @@ func topics(s: Creature, listener_id: int, ctx: LifeContext) -> Array:
 			"eigene_sicherheit": snappedf(conf, 0.01),
 			"statement": {"type": "guess", "key": str(h["key"]), "id": 0, "subject": str(h["subject"]), "p": snappedf(s.beliefs.p(str(h["key"])), 0.01), "confidence": snappedf(conf, 0.01)},
 			"source": {"kind": "vermutung", "creature": s.id, "t": float(h["updated_t"]), "chain": []}})
+	# Alpha 1.5 (AP8): Vermutungen über Wirkstoffe von Pflanzen (eigene Erfahrung oder gesehen), höchstens eine
+	for kb in [PlantEffects.HARM, PlantEffects.HEAL]:
+		var shared := false
+		for h2 in s.beliefs.of_kind(kb):
+			if shared or str(h2.get("scope", "self")) == "heard" or s.beliefs.p(str(h2["key"])) < 0.6:
+				continue
+			shared = true
+			var conf2 := s.beliefs.confidence(str(h2["key"]), ctx.mind_cfg)
+			out.append({"absicht": "share_guess", "about": "Vermutung: %s (Häufigkeit %.2f, Konfidenz %.2f)" % [PlantEffects.statement(h2, ctx), s.beliefs.p(str(h2["key"])), conf2],
+				"eigene_sicherheit": snappedf(conf2, 0.01),
+				"statement": {"type": "plant_effect", "key": str(h2["key"]), "id": 0, "subject": str(h2["subject"]), "name": PlantEffects._name(ctx, str(h2["subject"])),
+					"p": snappedf(s.beliefs.p(str(h2["key"])), 0.01), "confidence": snappedf(conf2, 0.01)},
+				"source": {"kind": "vermutung", "creature": s.id, "t": float(h2["updated_t"]), "chain": []}})
 	# Praktisches Wissen erklären (Prompt 6) – strukturiert, wirkt beim Zuhörer höchstens als „gehört“
 	out.append_array(TeachingSystem.explain_topics(s, listener_id, ctx).slice(0, 1))
 	out = out.slice(0, int(cc.get("topics_max", 5)) + 1)
@@ -230,6 +243,9 @@ static func template_text(u: Dictionary) -> String:
 		"offer_demo":
 			return "„Schau zu – ich zeige dir: %s.“" % ProceduralKnowledge.describe_key(str(st.get("key", "")))
 		"share_guess":
+			if str(st.get("type", "")) == "plant_effect":
+				var pe := ("%s macht krank" if str(st.get("key", "")).begins_with(PlantEffects.HARM) else "%s heilt Verletzungen") % str(st.get("name", st.get("subject", "")))
+				return "„%s – glaube ich.“ (%s, Häufigkeit %.0f %%, Sicherheit %s)" % [pe, how, float(st.get("p", 0.0)) * 100.0, cert]
 			return "„Nach „%s“ kam manchmal etwas Auffälliges – ich bin nicht sicher.“ (%s, Häufigkeit %.0f %%, Sicherheit %s)" % [ActionDefinition.label(str(st.get("subject", ""))), how, float(st.get("p", 0.0)) * 100.0, cert]
 	return "–"
 

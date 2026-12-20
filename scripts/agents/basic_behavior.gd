@@ -47,6 +47,14 @@ static func choose_food(cr: Creature, ctx: LifeContext, max_dist: float = INF) -
 			continue
 		var p := Vector3(m["pos"][0], m["pos"][1], m["pos"][2])
 		var score := ctx.distance_xz(cr.position, p)
+		# Alpha 1.5 (AP8): gelernte Wirkstoffe – gemiedene Arten auslassen, Heilpflanzen bei Verletzung bevorzugen
+		# (Überzeugungen gibt es nur im Profil „kreislauf“; die Art erkennt das Wesen am Aussehen der Pflanze)
+		if not cr.beliefs.items.is_empty() and ctx.foods.has(fid):
+			var kind := (ctx.foods[fid] as FoodSource).kind
+			if PlantEffects.avoids(cr, ctx, kind):
+				continue
+			if PlantEffects.seeks(cr, ctx, kind):
+				score *= 0.4
 		if score < best_score and score <= max_dist:
 			best_score = score
 			best = fid

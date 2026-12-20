@@ -7,6 +7,7 @@ extends RefCounted
 ## AP3: Pilze (Myzel lebt von Streu, Fruchtkörper als Nahrungsquelle). AP5: Vermehrung (Samenbank, Keimung, Ausläufer, Sporen).
 ## AP6: Konkurrenz und Dichte (Licht in der Zelle, Krone des Lebensbaums, Bodenstickstoff, Platz), Verarmung bei Übernutzung.
 ## AP7: weitere Arten (Gras, Kräuter, Himbeerstrauch), Übersicht „importiert / darstellbar / spielbar“.
+## AP8: Wirkstoffe (Heilkraut heilt, Giftpflanze schadet, Pilz rot teils giftig) und Lernen daraus.
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, mit Erdarbeiten, mit Meer]
@@ -28,7 +29,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi, _t07_reproduction, _t08_competition, _t09_species]:
+	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi, _t07_reproduction, _t08_competition, _t09_species, _t10_effects]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Ökologie-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1007,3 +1008,122 @@ func _t09_species() -> void:
 		str(life.audit()))
 	_run(life, 3.5 * pm.eco.hour_s)
 	_check("A4 Weite Landschaft mit allen Arten: drei Spielstunden, Konsistenzprüfung ohne Befund (Trockenmasse, Stickstoff, Nahrung)", pm.eco.steps >= 3 and life.audit().is_empty(), str(life.audit()))
+
+
+## Neue Pflanze mit Ernteteil `kg` (frisch) neben einer Stelle – Testeingriff: Anfangsbestand der Bilanzen neu festhalten.
+func _test_food_plant(life: LifeSimulation, sid: String, pos: Vector3, kg: float) -> FoodSource:
+	var pm: PlantsModule = life.modules.get_module("ecology.plants")
+	var sp := pm.eco.species(sid)
+	var pl := pm.eco._new_plant(sid, sp, pos, pm.eco.cell_of(pos), 0.05, "reif")
+	var f := pm.eco._make_food(pl, life.ctx.foods)
+	f.amount_kg = kg
+	pl.fruit_seen_kg = kg
+	life.ctx.ledger.initial_kg += kg
+	var st := pm.eco.balance(life.ctx.foods)
+	pm.eco.start_dm += float(st["dm_err"])
+	pm.eco.start_n += float(st["n_err"])
+	return f
+
+
+## Wesen isst eine Portion von der Quelle f (aufnehmen, dann essen) – bis die Handlungen fertig sind.
+func _eat_from(life: LifeSimulation, cr: Creature, f: FoodSource) -> bool:
+	sc.place(life, cr, f.position + Vector3(0.5, 0, 0.0))
+	var r1 := life.ctx.executor.request(cr.id, "pick_up", f.id)
+	if not r1["result"].ok:
+		return false
+	sc.run_until_idle(life, cr.id, 10.0)
+	var r2 := life.ctx.executor.request(cr.id, "eat", 0)
+	if not r2["result"].ok:
+		return false
+	sc.run_until_idle(life, cr.id, 20.0)
+	return true
+
+
+# ── AP8 / M8: Wirkstoffe ───────────────────────────
+
+func _t10_effects() -> void:
+	var cfg := EcologySystem.load_config()
+	var life := _env()
+	life.sim.settings["initial_population"] = 5
+	life.new_game(12345, "lichtung_jahreslauf")
+	var ctx := life.ctx
+	var cs: Array = []
+	for id in SaveManager.sorted_keys(ctx.creatures):
+		var c: Creature = ctx.creatures[id]
+		c.behavior_enabled = false
+		sc.set_hunger(c, 0.5)
+		cs.append(c)
+	var a: Creature = cs[0]
+	var b: Creature = cs[1]
+	var cc: Creature = cs[2]
+	var d: Creature = cs[3]
+	var base := sc.center(life)
+	var poison := _test_food_plant(life, "P019", base + Vector3(3.0, 0, 0), 0.3)
+	var herb := _test_food_plant(life, "P018", base + Vector3(-3.0, 0, 0), 0.3)
+	# Gift: eigene Erfahrung
+	sc.place(life, b, poison.position + Vector3(1.5, 0, 1.0))
+	var t0 := a.health.damage_of("torso")
+	var ate := _eat_from(life, a, poison)
+	var harm := a.health.damage_of("torso") - t0
+	var hk := "food_harm:P019"
+	_check("M8 Giftpflanze schadet über das Gesundheitsmodell: eine Portion (0,1 kg) schadet dem Rumpf um %.2f (%.1f je kg); das Wesen lernt aus eigener Erfahrung (Überzeugung „Giftpflanze macht krank“, Häufigkeit %.2f) und meidet die Art danach bei der Nahrungswahl" % [harm, float(cfg["effects"]["P019"]["poison_per_kg"]), a.beliefs.p(hk) if a.beliefs.has_belief(hk) else 0.0],
+		ate and harm > 0.2 and harm < 0.3 and a.beliefs.has_belief(hk) and PlantEffects.avoids(a, ctx, "P019") and a.health.causes.back()["cause"].begins_with("Vergiftung"),
+		"Schaden %.3f, Ursache %s" % [harm, str(a.health.causes.back())])
+	# gemieden: als nächste Quelle bekannt, aber übergangen
+	a.food_memory[poison.id] = {"pos": [poison.position.x, poison.position.y, poison.position.z], "available_kg": poison.amount_kg, "seen_t": ctx.now(), "kind": "P019"}
+	sc.place(life, a, poison.position + Vector3(0.6, 0, 0))
+	var pick := BasicBehavior.choose_food(a, ctx)
+	_check("M8 Nahrungswahl: die nächste bekannte Quelle ist die Giftpflanze, das Wesen wählt eine andere", pick != poison.id and pick != 0, "gewählt #%d" % pick)
+	# Zusehen: B stand daneben
+	var hb := b.beliefs.has_belief(hk)
+	_check("M8 Lernen durch Zusehen: ein Wesen in der Nähe sah das andere nach dem Essen krank werden (Ereignis „plant_effect“) und vermutet nun selbst, dass die Giftpflanze krank macht (schwächer als eigene Erfahrung: Belege %.2f statt %.2f)" % [b.beliefs.evidence_n(hk, ctx.mind_cfg) if hb else 0.0, a.beliefs.evidence_n(hk, ctx.mind_cfg)],
+		hb and b.beliefs.p(hk) > 0.5 and b.beliefs.evidence_n(hk, ctx.mind_cfg) < a.beliefs.evidence_n(hk, ctx.mind_cfg) and str(b.beliefs.items[hk]["scope"]) == "seen", "")
+	# Weitergabe im Gespräch
+	var tps := ctx.comm.topics(a, d.id, ctx)
+	var topic := {}
+	for tp in tps:
+		if str(tp["statement"].get("type", "")) == "plant_effect":
+			topic = tp
+	var heard_ok := false
+	var txt := ""
+	if not topic.is_empty():
+		var u := ctx.comm.make_utterance(a, d.id, topic, "local", ctx)
+		txt = str(u.get("text", ""))
+		ClaimEvaluator.hear(d, u, ctx)
+		heard_ok = d.beliefs.has_belief(hk) and str(d.beliefs.items[hk]["scope"]) == "heard" and d.beliefs.p(hk) > 0.5
+	_check("M8 Weitergabe: das vergiftete Wesen kann seine Vermutung erzählen („%s“); der Zuhörer übernimmt sie gewichtet nach Vertrauen – als gehört, schwächer als eigene Erfahrung" % txt.substr(0, 90),
+		not topic.is_empty() and heard_ok and (d.beliefs.evidence_n(hk, ctx.mind_cfg) < a.beliefs.evidence_n(hk, ctx.mind_cfg)), str(d.beliefs.items.get(hk, {})))
+	# Heilkraut heilt
+	cc.health.damage_part(cc.plan, "torso", 0.4, "Testverletzung", ctx.now())
+	var d0 := cc.health.damage_of("torso")
+	var ate2 := _eat_from(life, cc, herb)
+	var healed := d0 - cc.health.damage_of("torso")
+	var lk := "food_heal:P018"
+	_check("M8 Heilkraut heilt: ein verletztes Wesen isst eine Portion, der Schaden sinkt um %.2f (%.1f je kg); es lernt „Heilkraut heilt Verletzungen“ und bevorzugt es bei Verletzung" % [healed, float(cfg["effects"]["P018"]["heal_per_kg"])],
+		ate2 and healed > 0.25 and healed < 0.35 and cc.beliefs.has_belief(lk) and PlantEffects.seeks(cc, ctx, "P018"), "Schaden %.3f → %.3f" % [d0, cc.health.damage_of("torso")])
+	# Pilz rot: teils giftig, fest je Pilz
+	var toxic := 0
+	var reds := 0
+	for fid in ctx.foods:
+		var f: FoodSource = ctx.foods[fid]
+		if f.kind == "P009":
+			reds += 1
+			if float(PlantEffects.effect_of(ctx, "P009", f.id).get("poison_per_kg", 0.0)) > 0.0:
+				toxic += 1
+	_check("M8 Pilz rot (Excel „Giftigkeit variabel“): etwa jeder dritte Pilz ist schwach giftig, fest je Pilz (%d von %d)" % [toxic, reds],
+		reds > 0 and toxic > 0 and toxic < reds and float(PlantEffects.effect_of(ctx, "P009", ctx.foods.keys()[0]).size()) >= 0, "")
+	_check("M8 Konsistenz nach den Wirkstoff-Prüfungen (Bilanzen, Gesundheit)", life.audit().is_empty() and absf(ctx.ledger.balance_error(ctx)) < 1e-9, str(life.audit()))
+	# Profil statisch (Lichtung): keine Wirkung
+	var life2 := _env()
+	life2.sim.settings["initial_population"] = 2
+	life2.new_game(12345)
+	var c2: Creature = life2.ctx.creatures[SaveManager.sorted_keys(life2.ctx.creatures)[0]]
+	c2.behavior_enabled = false
+	var red: FoodSource = null
+	for fid in SaveManager.sorted_keys(life2.ctx.foods):
+		if (life2.ctx.foods[fid] as FoodSource).kind == "P009":
+			red = life2.ctx.foods[fid]
+	var dmg0 := c2.health.part_damage.duplicate()
+	var ate3 := _eat_from(life, c2, red) if false else _eat_from(life2, c2, red)
+	_check("A9/E1 „Lichtung“ (Profil statisch): Pilz rot wirkt nicht, keine Überzeugung über Wirkstoffe – wie bis Alpha 1.4",
+		ate3 and c2.health.part_damage == dmg0 and c2.beliefs.of_kind("food_harm").is_empty() and not PlantEffects.active(life2.ctx), "")

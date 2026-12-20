@@ -147,6 +147,34 @@ Nachbarn (`forage_cells` = 1 → 3 × 3 Zellen = 36 m²). Je Spielstunde:
 
 Die Trockenmassenbilanz hat dafür den Posten „Pilzatmung“ (`respired_fungi`). Neue Pilze entstehen aus Sporen (Abschnitt 7).
 
+## 6a. Wirkstoffe und Lernen (Muss 8, AP8)
+
+`scripts/ecology/plant_effects.gd`, Werte in `ecology.json` → `effects` und `learning`. **Nur im Profil „kreislauf“** –
+auf der „Lichtung“ wirkt nichts (Gleichheitsnachweis).
+
+| Art | Wirkung je kg gegessener Frischmasse | über das Gesundheitsmodell |
+|---|---|---|
+| Heilkraut P018 | heilt 3,0 Schaden | auf die verletzten Körperteile verteilt, größter Schaden zuerst – wie die Heilung durch einen Eingriff |
+| Giftpflanze P019 | schadet dem Rumpf um 2,5 | `Health.damage_part`, Ursache „Vergiftung (Giftpflanze)“; zu viel Gift tötet |
+| Pilz rot P009 | schadet dem Rumpf um 0,8 – nur bei etwa jedem dritten Pilz (fest je Pilz) | Excel „Giftigkeit variabel“, Nahrung „Energie + / Risiko“ |
+
+Eine Portion (0,1 kg) Giftpflanze schadet also um 0,25, eine Portion Heilkraut heilt 0,3. Die Wirkung tritt beim Essen
+ein (je Bissen), aufsummiert über die Mahlzeit.
+
+**Lernen** (Überzeugungen `food_harm:<Art>` und `food_heal:<Art>` im vorhandenen Überzeugungsmodell):
+
+1. **Eigene Erfahrung** nach jeder Mahlzeit: „hat geschadet“ ja/nein (Gewicht 1); „hat geheilt“ nur, wenn das Wesen vorher
+   verletzt war.
+2. **Zusehen:** schadet oder heilt eine Mahlzeit, sehen Wesen in der Nähe das Ereignis `plant_effect` (das Wesen krümmt
+   sich bzw. wird sichtbar gesund) – Gewicht `seen_weight` (0,5) × Sichtgüte.
+3. **Weitergabe:** ein Wesen erzählt eine eigene oder gesehene Vermutung („Giftpflanze macht krank – glaube ich.“); der
+   Zuhörer übernimmt sie als „gehört“ mit Gewicht `heard_weight` (0,35) × Vertrauen × Häufigkeit des Sprechers.
+   Gehörtes wird nicht weitererzählt.
+
+**Wirkung aufs Verhalten:** eine Art mit Häufigkeit „schadet“ ab 0,6 und Belegen ab 0,9 wird bei der Nahrungswahl
+übergangen – nach einer eigenen schlechten Erfahrung sofort, nach Zusehen oder Hörensagen erst mit mehr Belegen. Ein
+verletztes Wesen bevorzugt Arten, von denen es glaubt, dass sie heilen (Entfernung zählt dann nur 40 %).
+
 ## 7. Vermehrung (Plan E7, Muss 4)
 
 **Samen und Sporen sind reale Masse** in einer Samenbank je Rasterzelle (Art → kg Trockenmasse; Stickstoff mit dem
@@ -213,5 +241,6 @@ Gelände. Die Raster stehen bitgenau im Spielstand (Base64).
 - Samen werden nicht von Tieren oder Wesen verbreitet (Tiere 1.9, Landwirtschaft 1.11).
 - Kräuter mit Ernteteil werden ersatzweise mit den Modellen „grass“ und „fern“ dargestellt.
 - Bäume, Moose und Wasserpflanzen sind importiert, aber nicht spielbar (Übersicht in Abschnitt 4a).
-- Wirkstoffe, Fernsimulation, Oberfläche: folgende Arbeitspakete.
+- Wirkstoffe nur Heilen und Schaden am Rumpf; keine Dosis-Wirkungs-Kurve, keine Gewöhnung, kein Gegengift.
+- Fernsimulation, Oberfläche: folgende Arbeitspakete.
 - Die Frucht eines Strauchs ist eine Nahrungsquelle; einzelne Beeren gibt es nicht.

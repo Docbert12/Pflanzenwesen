@@ -95,6 +95,15 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 		ctx.ledger.taken_from_sources_kg += kg
 		props = f.props()
 	cr.metabolism.ingest(kg, props, ctx.ledger)
+	if PlantEffects.active(ctx):
+		# Alpha 1.5 (AP8): Wirkstoffe der Pflanze (nur Profil „kreislauf“); Wirkung der Mahlzeit aufsummiert
+		if not a.state.has("eff_injured"):
+			a.state["eff_injured"] = not cr.health.part_damage.is_empty()
+		var src := int(a.target_id) if a.state["mode"] != "carried" else int((ctx.items[a.target_id] as FoodItem).source_id)
+		var eff := PlantEffects.apply(ctx, cr, str(props.get("kind", "")), src, kg)
+		a.state["eff_harm"] = float(a.state.get("eff_harm", 0.0)) + float(eff["harm"])
+		a.state["eff_heal"] = float(a.state.get("eff_heal", 0.0)) + float(eff["heal"])
+		a.state["eff_kind"] = str(props.get("kind", ""))
 	eaten += kg
 	a.state["eaten_kg"] = eaten
 	a.consumed = {"eaten_kg": eaten}
@@ -109,3 +118,13 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 		ctx.publish({"type": "food_eaten", "actor": cr.id, "position": cr.position, "consequences": {"kg": eaten, "direkt_an_quelle": true}})
 		return ActionResult.success("", {"done": true})
 	return ActionResult.success()
+
+
+## Alpha 1.5 (AP8): nach der Mahlzeit (auch abgebrochen) die eigene Erfahrung mit den Wirkstoffen verbuchen.
+func cleanup(a: GameAction, ctx: LifeContext) -> void:
+	if not a.state.has("eff_kind") or not PlantEffects.active(ctx):
+		return
+	var cr := ctx.creature(a.actor_id)
+	if cr == null or not cr.alive:
+		return
+	PlantEffects.learn_own(ctx, cr, str(a.state["eff_kind"]), {"harm": float(a.state.get("eff_harm", 0.0)), "heal": float(a.state.get("eff_heal", 0.0))}, bool(a.state.get("eff_injured", false)))

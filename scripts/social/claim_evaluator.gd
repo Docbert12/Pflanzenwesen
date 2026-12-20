@@ -77,6 +77,9 @@ static func hear(listener: Creature, u: Dictionary, ctx: LifeContext) -> Diction
 			listener.relations.trust_update(speaker, false, float(hc.get("trust_contradict_weight", 0.4)), ctx.mind_cfg)
 	else:
 		claim["status"] = "nicht_prüfbar"
+		if str(st.get("type", "")) == "plant_effect":
+			PlantEffects.learn_heard(listener, st, speaker, ctx)     # Alpha 1.5 (AP8): Weitergabe, schwächer als eigene Erfahrung
+			claim["note"] = "Hinweis zu einer Pflanze übernommen (Gewicht nach Vertrauen)"
 		if str(st.get("type", "")) == "guess":
 			var own_b: Dictionary = listener.beliefs.items.get(str(st.get("key", "")), {})
 			claim["note"] = "eigene Vermutung dazu: p=%.2f" % listener.beliefs.p(str(st.get("key", ""))) if not own_b.is_empty() else "keine eigene Erfahrung dazu"

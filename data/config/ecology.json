@@ -769,5 +769,31 @@
     "mushroom_brown": {
       "default": "P010"
     }
+  },
+  "effects": {
+    "_note": "Wirkstoffe je Art (AP8): Heilung bzw. Schaden je kg gegessener Frischmasse, über das Gesundheitsmodell (Schaden je Körperteil 0…1). Nur im Profil „kreislauf“. Spielwerte (Annahme).",
+    "P018": {
+      "heal_per_kg": 3.0,
+      "_note": "Heilkraut: 0,1 kg Blätter heilen 0,3 Schaden (größter Schaden zuerst, wie die Heilung durch einen Eingriff)"
+    },
+    "P019": {
+      "poison_per_kg": 2.5,
+      "part": "torso",
+      "_note": "Giftpflanze: 0,1 kg Blätter schaden dem Rumpf um 0,25"
+    },
+    "P009": {
+      "poison_per_kg": 0.8,
+      "part": "torso",
+      "poison_chance": 0.3,
+      "_note": "Pilz rot (Excel „Giftigkeit variabel“, Nahrung „Energie + / Risiko“): etwa jeder dritte Pilz ist schwach giftig – fest je Pilz"
+    }
+  },
+  "learning": {
+    "_note": "Lernen über Wirkstoffe: eigene Erfahrung Gewicht 1; gesehen seen_weight × Sichtgüte; gehört heard_weight × Vertrauen × Häufigkeit des Sprechers. Gemieden wird eine Art ab Häufigkeit avoid_p und Belegen avoid_evidence; Heilpflanzen werden bei Verletzung bevorzugt ab heal_p",
+    "seen_weight": 0.5,
+    "heard_weight": 0.35,
+    "avoid_p": 0.6,
+    "avoid_evidence": 0.9,
+    "heal_p": 0.6
   }
 }

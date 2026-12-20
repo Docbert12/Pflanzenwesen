@@ -39,6 +39,8 @@ static func significance(cr: Creature, obs: Observation, ctx: LifeContext) -> fl
 			base = float(s.get("injury_seen", 0.4))
 		"food_eaten":
 			base = float(s.get("food_eaten_seen", 0.1))
+		"plant_effect":
+			base = float(s.get("plant_effect_seen", 0.35))   # Alpha 1.5 (AP8): Wesen krümmt sich nach dem Essen bzw. wird gesund
 		"food_taken":
 			base = float(s.get("food_taken_seen", 0.08))
 		"raise_arms":
@@ -73,6 +75,8 @@ static func on_observation(cr: Creature, obs: Observation, ctx: LifeContext) -> 
 			if obs.involves(cr.id):
 				gain = float(rc.get("familiarity_gain_interaction", 0.08))
 			cr.relations.touch(pid, gain, now, mcfg)
+	if obs.event_type == "plant_effect":
+		PlantEffects.learn_seen(cr, obs, ctx)
 	match obs.event_type:
 		"food_given":
 			if obs.target_id == cr.id and obs.actor_id != 0:
