@@ -30,7 +30,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha15, _t02_wild_plants, _t03_fish, _t04_stores, _t05_save_first_minute]:
+	for f in [_t01_fixtures_alpha15, _t02_wild_plants, _t03_fish, _t04_stores, _t05_save_first_minute, _t06_carrying]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Nahrungs-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -494,3 +494,27 @@ func _t05_save_first_minute() -> void:
 	_check("A7 Plan 1.5 O8: Speichern vor dem ersten gerechneten Abschnitt schreibt den leeren Nahbereich als \"\" (keine Meldung „Condition ret.is_empty()“); der Spielstand lädt und rechnet weiter ohne Befund",
 		sv["ok"] and str(sec.get("eco_near_b64", "x")) == "" and lr["ok"] and life2.audit().is_empty(), "%s %s" % [str(sec.get("eco_near_b64", "x")).substr(0, 20), "; ".join(life2.audit())])
 	_remove_with_backups(path)
+
+
+# ── B4 / Plan F9: Startbevölkerung an die Tragfähigkeit gekoppelt ──
+
+func _t06_carrying() -> void:
+	var carrying: Dictionary = db.config("ecology").get("carrying", {})
+	var need := float(carrying.get("need_kj_per_creature_year", 0.0))
+	var small := PopulationSpawner.start_count(50, "testkarte", EcologySystem.CYCLE, {"need_kj_per_creature_year": need, "measured_supply_kj_year": {"testkarte": need * 20.5}})
+	var stat := PopulationSpawner.start_count(50, "testkarte", EcologySystem.STATIC, {"need_kj_per_creature_year": need, "measured_supply_kj_year": {"testkarte": need * 20.5}})
+	var none := PopulationSpawner.start_count(50, "unbekannt", EcologySystem.CYCLE, carrying)
+	_check("B4 Tragfähigkeit: Karte mit gemessenem Angebot für 20,5 Wesen startet mit %d Wesen (Profil kreislauf); im Profil statisch und ohne Messung bleibt es bei 50 (Bedarf %.0f kJ je Wesen und Jahr aus dem gemessenen Energiehaushalt)" % [int(small["count"]), need],
+		need > 0.0 and int(small["count"]) == 20 and int(small["capacity"]) == 20 and int(stat["count"]) == 50 and int(stat["capacity"]) == -1 and int(none["count"]) == 50)
+	var lj := PopulationSpawner.start_count(50, "lichtung_jahreslauf", EcologySystem.CYCLE, carrying)
+	var life := _env()
+	life.new_game(12345, "lichtung_jahreslauf")
+	_check("B4 „Lichtung im Jahreslauf“: gemessenes Angebot %.0f kJ im Jahr trägt %d Wesen → Startbevölkerung %d (genau 50, Abnahme A1); Ereignis „carrying_capacity“ im neuen Spiel" % [float(lj["supply_kj"]), int(lj["capacity"]), life.ctx.creatures.size()],
+		int(lj["capacity"]) >= 50 and life.ctx.creatures.size() == 50 and _has_event(life, "carrying_capacity"))
+
+
+func _has_event(life: LifeSimulation, type: String) -> bool:
+	for e in life.sim.event_log.all_entries():
+		if str(e.get("type", "")) == type:
+			return true
+	return false

@@ -11,6 +11,26 @@ extends RefCounted
 static var spawn_calls: int = 0      # Prüfzähler: Laden darf ihn nicht erhöhen
 
 
+## Alpha 1.5.1 (D17 d, Plan F9): Startbevölkerung an die Tragfähigkeit der Karte koppeln. Nur im Profil „kreislauf“ und
+## nur für Karten mit gemessenem Nahrungsangebot (ecology.json → carrying.measured_supply_kj_year, Messung mit
+## tools/oekologie_jahr.gd … ernte=1): Tragfähigkeit = Angebot ÷ Bedarf je Wesen und Jahr; Startbevölkerung =
+## min(initial_population, Tragfähigkeit), mindestens 1. Ohne Messung bleibt es bei initial_population.
+## Rückgabe {"count", "capacity" (−1 = nicht gemessen), "supply_kj", "need_kj"}.
+static func start_count(requested: int, map_id: String, profile: String, carrying: Dictionary) -> Dictionary:
+	var out := {"count": requested, "capacity": -1, "supply_kj": 0.0, "need_kj": float(carrying.get("need_kj_per_creature_year", 0.0))}
+	if profile != EcologySystem.CYCLE:
+		return out
+	var supply := float((carrying.get("measured_supply_kj_year", {}) as Dictionary).get(map_id, 0.0))
+	var need := float(out["need_kj"])
+	if supply <= 0.0 or need <= 0.0:
+		return out
+	var cap := int(floor(supply / need))
+	out["capacity"] = cap
+	out["supply_kj"] = supply
+	out["count"] = clampi(cap, 1, requested)
+	return out
+
+
 ## Rückgabe {"ok", "ids": Array, "attempts", "rejected": {Grund: Anzahl}, "message"}
 static func spawn(ctx: LifeContext, count: int, base_seed: int, center: Vector3) -> Dictionary:
 	spawn_calls += 1

@@ -1224,5 +1224,12 @@
     "explore_cut": 0.9,
     "approach_cut": 0.85,
     "rest_bonus": 0.35
+  },
+  "carrying": {
+    "_note": "Alpha 1.5.1 (D17 d, Plan F9): Startbevölkerung kleiner Karten an die Tragfähigkeit koppeln – nur Profil „kreislauf“ und nur für Karten mit gemessenem Nahrungsangebot. Tragfähigkeit = Angebot ÷ Bedarf; Startbevölkerung = min(initial_population, Tragfähigkeit). Bedarf: Energiehaushalt der Wesen (tools/energie_haushalt.gd, Lichtung im Jahreslauf, Kräfte sparen in der ersten Fassung): rund 345 kJ Nahrung je Spieltag für 50 Wesen = 6,9 kJ je Wesen und Spieltag × 32 Spieltage = 221 kJ je Wesen und Jahr (Messwert, Spielwerte). Angebot: tools/oekologie_jahr.gd <karte> 32 0 1.0 \"\" \"\" 1 (ohne Wesen, alle 30 s alles abgeerntet; Startbestand nicht mitgezählt). Karten ohne Messung behalten initial_population; die Landschaftskarten sind mindestens 20-mal so groß wie die „Lichtung im Jahreslauf“ und nicht gemessen.",
+    "need_kj_per_creature_year": 221.0,
+    "measured_supply_kj_year": {
+      "lichtung_jahreslauf": 16806.0
+    }
   }
 }
