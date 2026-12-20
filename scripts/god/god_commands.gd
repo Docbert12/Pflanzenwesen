@@ -2,15 +2,20 @@ class_name GodCommands
 extends RefCounted
 ## Definition, Prüfung und Vorschau der Göttereingriffe (Spielerseite).
 ## Ein Befehl ist ein Dictionary:
-##   {"kind": "gift_food" | "place_material" | "heal",
+##   {"kind": "gift_food" | "place_material" | "heal" | "remove_block" | "place_block",
 ##    "target_id": int (Wesen, optional bei gift_food/place_material; Pflicht bei heal),
 ##    "position": Vector3 (optional; sonst vor dem Ziel-Wesen),
 ##    "amount_kg": float (gift_food), "food_id": "N001"|"N002",
 ##    "material_id": String, "size_m": float (place_material),
 ##    "heal_amount": float 0…1 (heal),
+##    "block_type": String (place_block: Bodenart aus god.block_types),
 ##    "linked_event": {seq, type, actor, t} (optional – privates Spielerwissen, nur Diagnose)}
 ## Der Spieler kann nicht sprechen und keine Befehle an Wesen geben; ein Eingriff verändert nur
 ## die Welt sichtbar. Wie ein Wesen ihn deutet, entscheidet allein dessen Geist.
+## Alpha 1.4 (AP9, M9): **Blockbearbeitung im Spiel ist ein göttlicher Eingriff** – „Block entfernen“ nimmt die
+## oberste Zelle der Spalte an der gewählten Position weg, „Block setzen“ setzt eine Zelle obenauf. Beides steht in
+## der Liste der Eingriffe, Wesen in Sichtweite sehen den Boden verschwinden bzw. erscheinen. Die freie
+## Blockbearbeitung der Weltvorschau ist als Entwicklermodus gekennzeichnet und gehört nicht zum Spiel.
 
 ## Formen für „Material platzieren“ (Prompt 6). Maße in m; Masse = Dichte · Formvolumen.
 ## Stab und Bündel haben feste, kleine Maße (greifbar); der Würfel nutzt size_m.
@@ -21,7 +26,9 @@ const PIECE_SHAPES := {
 	"bundle": {"label": "Faserbündel", "materials": ["plant_fiber"], "dims": [0.12, 0.04, 0.06]},
 }
 
-const KINDS := {"gift_food": "Nahrung schenken", "place_material": "Material platzieren", "heal": "Verletzung heilen"}
+const KINDS := {"gift_food": "Nahrung schenken", "place_material": "Material platzieren", "heal": "Verletzung heilen",
+	"remove_block": "Block entfernen (Gelände)", "place_block": "Block setzen (Gelände)"}
+const BLOCK_KINDS := ["remove_block", "place_block"]
 const FOODS := ["N001", "N002"]
 
 
@@ -112,6 +119,20 @@ static func prepare(ctx: LifeContext, cmd_in: Dictionary) -> Dictionary:
 				elif not mat in PIECE_SHAPES[sh]["materials"]:
 					errs.append("Form „%s“ ist für %s nicht vorgesehen." % [PIECE_SHAPES[sh]["label"], mat])
 				cmd["shape"] = sh
+		"remove_block", "place_block":
+			var bp = cmd.get("position", null)
+			if not (bp is Vector3) and target != null:
+				bp = target.position + Vector3(sin(target.heading), 0.0, cos(target.heading)) * float(gc.get("gift_distance_m", 0.55))
+			if not (bp is Vector3):
+				errs.append("weder Position noch Ziel-Wesen gewählt")
+			else:
+				var bc := block_cell(ctx, cmd, bp)
+				if not bc["ok"]:
+					errs.append(str(bc["reason"]))
+				else:
+					cmd["cell"] = bc["cell"]
+					cmd["position"] = ctx.terrain.cell_center(bc["cell"])
+					cmd["block_type"] = bc["type_name"]
 		"heal":
 			if target == null:
 				errs.append("Heilen braucht ein Ziel-Wesen.")
@@ -125,6 +146,42 @@ static func prepare(ctx: LifeContext, cmd_in: Dictionary) -> Dictionary:
 					errs.append("#%d hat kein verletztes vorhandenes Gewebe (fehlende Teile werden nicht nachgebildet)." % target.id)
 				cmd["heal_preview"] = plan
 	return {"ok": errs.is_empty(), "errors": errs, "cmd": cmd, "text": describe(ctx, cmd)}
+
+
+## AP9: Zelle eines Blockeingriffs an einer Position: entfernen = oberste feste Zelle der Spalte, setzen = Zelle
+## darüber. Geprüft: in der Welt, geladen, nicht verankert (Grundgestein), nicht der Lebensbaum, kein Wesen auf der
+## Spalte (es fiele bzw. stünde im Block), beim Setzen eine erlaubte Bodenart. {ok, cell, type_name, reason}
+static func block_cell(ctx: LifeContext, cmd: Dictionary, pos: Vector3) -> Dictionary:
+	var ta := ctx.terrain
+	var col := ta.world_to_cell(pos)
+	if not ta.column_in_bounds(col.x, col.z):
+		return {"ok": false, "reason": "außerhalb der Welt"}
+	if ctx.nav != null and ctx.nav.blocked[col.x + ctx.nav.w * col.z] == 1:
+		return {"ok": false, "reason": "hier steht der Lebensbaum"}
+	for id in ctx.creatures:
+		var cr: Creature = ctx.creatures[id]
+		var cc := ta.world_to_cell(cr.position)
+		if cc.x == col.x and cc.z == col.z:
+			return {"ok": false, "reason": "auf dieser Spalte steht Wesen #%d" % cr.id}
+	var h := ta.surface_height(col.x, col.z)
+	if str(cmd.get("kind", "")) == "remove_block":
+		var cell := Vector3i(col.x, h - 1, col.z)
+		var t := ta.type_at(cell)
+		if t == 0 or not ta.is_loaded(cell):
+			return {"ok": false, "reason": "hier ist kein Block"}
+		if not ctx.world.palette.is_editable(t):
+			return {"ok": false, "reason": "%s lässt sich nicht entfernen" % ta.type_name(t)}
+		return {"ok": true, "cell": cell, "type_name": str(ctx.world.palette.types.get(t, {}).get("key", str(t)))}
+	var tn := str(cmd.get("block_type", "soil"))
+	if not tn in cfg(ctx).get("block_types", ["soil"]):
+		return {"ok": false, "reason": "Bodenart „%s“ nicht erlaubt" % tn}
+	var tid := ctx.world.palette.id_of(tn)
+	if tid <= 0:
+		return {"ok": false, "reason": "unbekannte Bodenart „%s“" % tn}
+	var cell2 := Vector3i(col.x, h, col.z)
+	if not ta.in_bounds(cell2) or cell2.y >= ta.size_cells().y - 1 or not ta.is_loaded(cell2):
+		return {"ok": false, "reason": "kein Platz über dieser Spalte"}
+	return {"ok": true, "cell": cell2, "type_name": tn}
 
 
 ## Verteilung einer Heilmenge auf verletzte, VORHANDENE Teile (größter Schaden zuerst).
@@ -173,6 +230,12 @@ static func describe(ctx: LifeContext, cmd: Dictionary) -> String:
 			var pd := piece_dims(cmd)
 			L.append("Umfang: %s aus %s (%.2f kg)" % [PIECE_SHAPES.get(sh, {}).get("label", sh) if sh != "block" else "Würfel %.0f cm" % (s * 100), str(cmd.get("material_id", "")),
 				dens * MaterialPiece.volume_of(piece_shape(cmd), pd, 0.0)])
+		"remove_block", "place_block":
+			var cl = cmd.get("cell", null)
+			if cl is Vector3i:
+				var t := ctx.terrain.type_at(cl) if cmd["kind"] == "remove_block" else ctx.world.palette.id_of(str(cmd.get("block_type", "soil")))
+				L.append("Umfang: ein Block %s (0,5 m) %s bei Zelle %s – göttlicher Eingriff, steht in der Liste der Eingriffe" % [ctx.world.palette.display_name(t) if t > 0 else "?",
+					"entfernen" if cmd["kind"] == "remove_block" else "setzen", str(cl)])
 		"heal":
 			var hp: Dictionary = cmd.get("heal_preview", {})
 			var parts: Array = []

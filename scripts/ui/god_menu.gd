@@ -31,6 +31,8 @@ var _mat_row: HBoxContainer
 var _shape: OptionButton
 var _heal_row: HBoxContainer
 var _food_row: HBoxContainer
+var _block_row: HBoxContainer
+var _block: OptionButton
 
 
 func _ready() -> void:
@@ -81,6 +83,13 @@ func _ready() -> void:
 		_shape.set_item_metadata(_shape.item_count - 1, sh)
 	_shape.item_selected.connect(func(_i): refresh_preview())
 	_mat_row.add_child(_shape)
+	_block_row = _row(v, "Bodenart:")
+	_block = OptionButton.new()
+	for bt in ["soil", "sand", "gravel", "clay", "stone"]:
+		_block.add_item({"soil": "Erde", "sand": "Sand", "gravel": "Kies", "clay": "Lehm und Ton", "stone": "Stein"}[bt])
+		_block.set_item_metadata(_block.item_count - 1, bt)
+	_block.item_selected.connect(func(_i): refresh_preview())
+	_block_row.add_child(_block)
 	_heal_row = _row(v, "Heilen bis:")
 	_heal = SpinBox.new()
 	_heal.min_value = 0.1
@@ -159,6 +168,7 @@ func _update_rows() -> void:
 	_amount_row.visible = k == "gift_food"
 	_mat_row.visible = k == "place_material"
 	_heal_row.visible = k == "heal"
+	_block_row.visible = k == "place_block"
 
 
 func kind() -> String:
@@ -190,6 +200,8 @@ func build_command() -> Dictionary:
 			cmd["shape"] = str(_shape.get_item_metadata(_shape.selected))
 		"heal":
 			cmd["heal_amount"] = _heal.value
+		"place_block":
+			cmd["block_type"] = str(_block.get_item_metadata(_block.selected))
 	if _link.button_pressed and not _linked.is_empty():
 		cmd["linked_event"] = _linked.duplicate()
 	return cmd
@@ -218,7 +230,8 @@ func refresh_events() -> void:
 static func _ev_label(t: String) -> String:
 	return {"raise_arms": "Arme heben", "food_given": "Nahrung gegeben", "food_requested": "um Nahrung gebeten", "request_declined": "Bitte abgelehnt",
 		"food_offered": "Nahrung angeboten", "offer_not_accepted": "Angebot nicht angenommen", "food_eaten": "gegessen", "food_taken": "Nahrung genommen",
-		"death": "gestorben", "injury_visible": "Verletzung sichtbar", "food_appeared": "Gabe: Nahrung", "material_appeared": "Gabe: Material", "healed": "geheilt"}.get(t, t)
+		"death": "gestorben", "injury_visible": "Verletzung sichtbar", "food_appeared": "Gabe: Nahrung", "material_appeared": "Gabe: Material", "healed": "geheilt", "ground_changed": "Boden verändert (Eingriff)",
+		"terrain_dug": "gegraben", "terrain_built": "verbaut", "terrain_collapsed": "eingestürzt"}.get(t, t)
 
 
 func refresh_preview() -> void:

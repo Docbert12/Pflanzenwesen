@@ -332,3 +332,15 @@ Wer bauen möchte (dieselbe Bauneigung wie bei der Steinreihe: beharrlich oder s
 - Ein Sprachmodell kann Erdarbeiten nicht vorgeben (Vorschläge mit dem Ziel „freigraben“ oder „erdwall“ oder den Schritten „dig“, „compact“, „goto“ werden abgewiesen): sie folgen aus dem Gelände, das das Wesen vor sich hat.
 - Wände höher als die Reichweite (1,25 m über dem Standplatz) gräbt ein Wesen von unten nicht ab – aus so einer Falle kommt es erst mit einer Leiter (1.8).
 
+## 9. Göttermenü und Entwicklermodus (AP9)
+
+Im Spiel verändert der Spieler das Gelände **nur als göttlichen Eingriff**. Bild: `docs/bilder/alpha14_goetter_bloecke.png` (`tools/capture_god_blocks.gd`, `tools/bild_goetter.py`).
+
+- **Göttermenü → „Block entfernen (Gelände)“**: nimmt die oberste Zelle der Spalte an der gewählten Position (oder vor dem ausgewählten Wesen) weg. **„Block setzen (Gelände)“**: setzt eine Zelle obenauf, Bodenart wählbar (Erde, Sand, Kies, Lehm und Ton, Stein; `mind.json` → `god.block_types`).
+- Abgewiesen: unter einem Wesen (es fiele oder stünde im Block), am Lebensbaum, verankerte Zellen (Grundgestein), nicht erlaubte Bodenarten.
+- Jeder Blockeingriff steht in der Liste der Eingriffe (Art, Zelle, Material, Masse) und in der Bilanz `terrain_totals` (entfernt/gesetzt, kg je Material; im Spielstand nur, wenn es Blockeingriffe gab). Wesen in Sichtweite nehmen das Ereignis `ground_changed` wahr („Boden verschwunden“ / „erschienen“) und erinnern sich daran; anders als Gaben ist es keine Belohnung.
+- Das Erdbuch der Wesen (Abschnitt 4) zählt nur, was Wesen graben und verbauen – göttliche Blockeingriffe stehen getrennt.
+- Was danach geschieht, folgt den Regeln: gesetzter Sand rutscht nach, eine entfernte Zelle unter einer Decke aus Erde kann einen Einsturz auslösen, Wege und Wasser folgen.
+
+Die freie Blockbearbeitung der **Weltvorschau** (Startbildschirm → „Weltvorschau“) heißt jetzt „ENTWICKLERMODUS – Blockbearbeitung“, mit dem Hinweis, dass sie zum Prüfen der Voxelwelt dient und kein Teil des Spiels ist.
+

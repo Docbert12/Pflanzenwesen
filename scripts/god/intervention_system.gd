@@ -13,6 +13,8 @@ var ctx: LifeContext
 var history: Array = []          # Eingriffsprotokoll (begrenzt)
 var next_id: int = 1
 var totals := {"food_kg": 0.0, "material_kg": {}, "healed_damage": 0.0, "count": 0}
+# Alpha 1.4 (AP9): Blockeingriffe – im Spielstand nur, wenn es welche gab (ältere Spielstände unverändert)
+var terrain_totals := {"removed": 0, "placed": 0, "kg_removed": {}, "kg_placed": {}}
 var effects: Array = []          # sichtbare Leuchtmarken {pos, kind, until_t} (nur Darstellung)
 const HISTORY_MAX := 200
 const SELECTABLE := ["raise_arms", "food_given", "food_requested", "request_declined", "food_offered", "offer_not_accepted",
@@ -86,6 +88,29 @@ func execute(cmd_in: Dictionary) -> Dictionary:
 			rec["result"] = {"piece": mp.id, "material": mp.material_id, "kg": mp.mass_kg, "pos": [pos2.x, pos2.y, pos2.z]}
 			ev = {"type": "material_appeared", "actor": 0, "target": int(cmd.get("target_id", 0)), "position": pos2,
 				"consequences": {"material": mp.material_id, "kg": mp.mass_kg, "piece": mp.id, "intervention": id}, "visibility_m": vis}
+		"remove_block", "place_block":
+			# AP9: göttlicher Eingriff ins Gelände (nicht über das Erdbuch der Wesen – das zählt nur, was Wesen graben)
+			var cell: Vector3i = cmd["cell"]
+			var removing: bool = cmd["kind"] == "remove_block"
+			var t := ctx.terrain.type_at(cell) if removing else ctx.world.palette.id_of(str(cmd["block_type"]))
+			var mid: String = ctx.earthworks.mats.material_id(t) if ctx.earthworks != null and ctx.earthworks.mats.has(t) else str(ctx.world.palette.types.get(t, {}).get("key", str(t)))
+			var kg: float = ctx.earthworks.mats.cell_mass_kg(t, ctx.terrain.cell_size()) if ctx.earthworks != null and ctx.earthworks.mats.has(t) else 0.0
+			var r := ctx.terrain.set_material(cell, 0 if removing else t, "eingriff:%d" % id)
+			if not r.get("ok", false):
+				return {"ok": false, "message": "Block nicht möglich: %s" % str(r.get("message", "")), "record": {}}
+			if ctx.earthworks != null:
+				if removing:
+					ctx.earthworks.settle_objects(cell.x, cell.z)
+				else:
+					ctx.earthworks._lift_objects(cell)
+			var key := "removed" if removing else "placed"
+			terrain_totals[key] = int(terrain_totals[key]) + 1
+			var kgd: Dictionary = terrain_totals["kg_" + key]
+			kgd[mid] = float(kgd.get(mid, 0.0)) + kg
+			var cpos := ctx.terrain.cell_center(cell)
+			rec["result"] = {"cell": [cell.x, cell.y, cell.z], "type": str(ctx.world.palette.types.get(t, {}).get("key", str(t))), "material": mid, "kg": kg, "change": key, "detached": int(r.get("detached", 0))}
+			ev = {"type": "ground_changed", "actor": 0, "target": 0, "position": cpos,
+				"consequences": {"change": "verschwunden" if removing else "erschienen", "material": mid, "intervention": id}, "visibility_m": vis}
 		"heal":
 			var cr := ctx.creature(int(cmd["target_id"]))
 			var plan := GodCommands.heal_plan(cr, float(cmd["heal_amount"]))
@@ -134,7 +159,10 @@ func to_dict() -> Dictionary:
 	for e in effects:
 		var p: Vector3 = e["pos"]
 		eff.append({"pos": [p.x, p.y, p.z], "kind": e["kind"], "until_t": e["until_t"], "id": e["id"]})
-	return {"history": history.duplicate(true), "next_id": next_id, "totals": totals.duplicate(true), "effects": eff}
+	var out := {"history": history.duplicate(true), "next_id": next_id, "totals": totals.duplicate(true), "effects": eff}
+	if int(terrain_totals["removed"]) + int(terrain_totals["placed"]) > 0:
+		out["terrain"] = terrain_totals.duplicate(true)
+	return out
 
 
 func load_dict(d: Dictionary) -> void:
@@ -145,6 +173,9 @@ func load_dict(d: Dictionary) -> void:
 	next_id = int(d.get("next_id", 1))
 	var t: Dictionary = d.get("totals", {})
 	totals = {"food_kg": float(t.get("food_kg", 0.0)), "material_kg": t.get("material_kg", {}).duplicate(), "healed_damage": float(t.get("healed_damage", 0.0)), "count": int(t.get("count", 0))}
+	var tt: Dictionary = d.get("terrain", {})
+	terrain_totals = {"removed": int(tt.get("removed", 0)), "placed": int(tt.get("placed", 0)), "kg_removed": (tt.get("kg_removed", {}) as Dictionary).duplicate(),
+		"kg_placed": (tt.get("kg_placed", {}) as Dictionary).duplicate()}
 	effects.clear()
 	for e in d.get("effects", []):
 		effects.append({"pos": Vector3(e["pos"][0], e["pos"][1], e["pos"][2]), "kind": e["kind"], "until_t": float(e["until_t"]), "id": int(e["id"])})

@@ -1,6 +1,7 @@
 class_name WorldPreview
 extends Node3D
 ## Weltvorschau: Voxelwelt mit Bearbeitung, Wasser, Bruchstücken, Lebensbaum, Pflanzen und Pilzen.
+## Alpha 1.4 (AP9): als **Entwicklermodus** gekennzeichnet – die freie Blockbearbeitung ist kein Teil des Spiels.
 
 @onready var sim: Simulation = $Simulation
 @onready var camera: LabCamera = $LabCamera
@@ -141,7 +142,9 @@ func _build_ui() -> void:
 	_ui_status.custom_minimum_size = Vector2(410, 0)
 	_ui_status.add_theme_font_size_override("normal_font_size", 13)
 	v.add_child(_ui_status)
-	Nav.label(v, "Bearbeitung (Testmodus)", 15).modulate = Color(0.75, 0.9, 1)
+	Nav.label(v, "ENTWICKLERMODUS – Blockbearbeitung", 15).modulate = Color(1.0, 0.6, 0.35)
+	# Alpha 1.4 (AP9, M9): freie Blockbearbeitung gehört nicht zum Spiel; im Spiel ist sie ein göttlicher Eingriff
+	Nav.label(v, "Freie Bearbeitung zum Prüfen der Voxelwelt – kein Teil des Spiels. Im Spiel verändert der Spieler das Gelände nur als göttlichen Eingriff (Göttermenü: „Block entfernen“, „Block setzen“); die Wesen sehen ihn.", 11)
 	var modes := HBoxContainer.new()
 	v.add_child(modes)
 	for m in [["remove", "Entfernen (1)"], ["add", "Hinzufügen (2)"], ["inspect", "Auswählen (3)"]]:

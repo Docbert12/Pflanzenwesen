@@ -155,7 +155,15 @@
     "material_size_m": 0.12,
     "heal_default": 0.5,
     "heal_max": 1.0,
-    "effect_visible_s": 4.0
+    "effect_visible_s": 4.0,
+    "_block_note": "Alpha 1.4 (AP9): Blockbearbeitung im Spiel ist ein göttlicher Eingriff (Göttermenü): die oberste Zelle einer Spalte entfernen oder auf die Spalte eine Zelle setzen. Erlaubte Bodenarten zum Setzen; Grundgestein ist nicht entfernbar.",
+    "block_types": [
+      "soil",
+      "sand",
+      "gravel",
+      "clay",
+      "stone"
+    ]
   },
   "plans": {
     "_note": "Modellpläne (Prompt 5) sind nur Vorschläge an den EINEN Entscheider (DecisionSystem): Option 'follow_plan' mit begrenztem Nutzwert. Jeder Schritt wird vor der Ausführung neu geprüft.",

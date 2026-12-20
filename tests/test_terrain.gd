@@ -13,6 +13,7 @@ extends RefCounted
 ## AP7: Navigation – Wege nach Geländeänderung (Wand, Treppe), schmale Durchgänge und Körpergröße, Tunnel (E13),
 ##      symmetrische Diagonalregel auf großen Karten (O13).
 ## AP8: Autonome Nutzung – Freigraben aus einer Grube, Erdwall aus einer flachen Grube, nur mit terrain_work.
+## AP9: Göttermenü – Block entfernen/setzen als göttlicher Eingriff, Weltvorschau als Entwicklermodus.
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, Klimaprofil, mit Meer]
@@ -41,7 +42,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha13, _t02_block_materials, _t03_geology_rules, _t04_geology_world, _t05_dig, _t06_dig_finds, _t07_dig_save, _t08_carry_build, _t09_stability, _t10_water, _t11_navigation, _t12_autonomy]:
+	for f in [_t01_fixtures_alpha13, _t02_block_materials, _t03_geology_rules, _t04_geology_world, _t05_dig, _t06_dig_finds, _t07_dig_save, _t08_carry_build, _t09_stability, _t10_water, _t11_navigation, _t12_autonomy, _t13_god_blocks]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Gelände-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -2304,4 +2305,105 @@ func _t12_autonomy() -> void:
 	_check("E8 Modellvorschläge für Erdarbeiten werden abgewiesen (Ziel „erdwall“, Schritte „dig“/„compact“) – Erdarbeiten plant das Wesen selbst aus dem Gelände",
 		not vm["ok"] and not vm2["ok"], "%s | %s" % [str(vm.get("errors", [])), str(vm2.get("errors", []))])
 	sc.cleanup()
+
+
+# ── AP9 / M9: Göttermenü und Entwicklermodus ───────
+
+func _t13_god_blocks() -> void:
+	var life := sc.env(4711, 2)
+	var ctx := life.ctx
+	var ta := ctx.terrain
+	var gi: InterventionSystem = ctx.interventions
+	var cs := ta.cell_size()
+	var ids: Array = ctx.creatures.keys()
+	ids.sort()
+	var a: Creature = ctx.creatures[ids[0]]
+	var b: Creature = ctx.creatures[ids[1]]
+	for cr in [a, b]:
+		cr.behavior_enabled = false
+		sc.set_hunger(cr, 0.0)
+	sc.run(life, 1.0)
+	var ox := 3
+	var oz := 3
+	var h := _soil_block(life, ox, oz, 12, 12, 3)
+	a.position = Vector3((ox + 2.5) * cs, float(h) * cs, (oz + 2.5) * cs)
+	b.position = Vector3((ox + 9.5) * cs, float(h) * cs, (oz + 9.5) * cs)
+	ctx.rebuild_spatial_hash()
+	sc.run(life, 1.0)
+	var gap0 := _ledger_gap(ctx.earthworks)
+	var dug0 := int(ctx.earthworks.totals["cells_dug"])
+	var hist0 := gi.history.size()
+	# ── 1. Block entfernen an einer Position ──
+	var col := Vector2i(ox + 4, oz + 3)
+	var pos := Vector3((col.x + 0.5) * cs, float(h) * cs, (col.y + 0.5) * cs)
+	var cell := Vector3i(col.x, h - 1, col.y)
+	var t0 := ta.type_at(cell)
+	var r1 := gi.execute({"kind": "remove_block", "position": pos})
+	var rec1: Dictionary = r1.get("record", {})
+	var seen_a := false
+	for o in rec1.get("observers", []):
+		seen_a = seen_a or (typeof(o) == TYPE_DICTIONARY and int(o.get("id", 0)) == a.id)
+	var mem_a := a.memory.recall({"types": ["ground_changed"]}, ctx.now(), ctx.mind_cfg, 3)
+	_check("M9 Block entfernen ist ein göttlicher Eingriff: die oberste Zelle der Spalte an der gewählten Position verschwindet, der Eingriff steht in der Liste (Art, Zelle, Material, Masse), Wesen in Sichtweite sehen „Boden verschwunden“ und erinnern sich; das Erdbuch der Wesen bleibt unberührt",
+		r1["ok"] and t0 != 0 and ta.type_at(cell) == 0 and gi.history.size() == hist0 + 1 and str(rec1.get("kind", "")) == "remove_block"
+		and (rec1["result"]["cell"] as Array) == [cell.x, cell.y, cell.z] and float(rec1["result"]["kg"]) > 100.0 and int(gi.terrain_totals["removed"]) == 1
+		and int(rec1.get("observed_by", 0)) >= 1 and seen_a and not mem_a.is_empty() and absf(_ledger_gap(ctx.earthworks) - gap0) < 1e-9 and int(ctx.earthworks.totals["cells_dug"]) == dug0,
+		"%s | beobachtet von %d, Erinnerung von #%d: %d" % [str(r1.get("message", "")), int(rec1.get("observed_by", 0)), a.id, mem_a.size()])
+	# ── 2. Block setzen (Sand) – ein Stück, das dort lag, liegt danach obenauf ──
+	var col2 := Vector2i(ox + 6, oz + 6)
+	var pos2 := Vector3((col2.x + 0.5) * cs, float(h) * cs, (col2.y + 0.5) * cs)
+	var pr: Dictionary = ConstructionSystem.new_piece(ctx, "stone", "block", Vector3(0.08, 0.08, 0.08), ctx.sim.thermal.ambient_temperature_k, pos2, "test", "")
+	var stone_p: MaterialPiece = pr["piece"]
+	var r2 := gi.execute({"kind": "place_block", "position": pos2, "block_type": "sand"})
+	var cell2 := Vector3i(col2.x, h, col2.y)
+	_check("M9 Block setzen ist ein göttlicher Eingriff: auf die Spalte kommt eine Zelle Sand, ein Stein, der dort lag, liegt obenauf; Bilanz der Blockeingriffe 1 entfernt, 1 gesetzt",
+		r2["ok"] and ta.type_at(cell2) == life.world.palette.id_of("sand") and absf(stone_p.position.y - float(h + 1) * cs) < 1e-4 and int(gi.terrain_totals["placed"]) == 1
+		and float((gi.terrain_totals["kg_placed"] as Dictionary).get("sand", 0.0)) > 100.0, "%s | Stein auf %.3f m (Zelloberkante %.3f m)" % [str(r2.get("message", "")), stone_p.position.y, float(h + 1) * cs])
+	# ── 3. Was abgewiesen wird ──
+	var pa := GodCommands.prepare(ctx, {"kind": "remove_block", "position": a.position})
+	var pt := GodCommands.prepare(ctx, {"kind": "place_block", "position": pos, "block_type": "copper"})
+	var bed := Vector3i(col.x, 0, col.y)
+	var bed_ok := not life.world.palette.is_editable(ta.type_at(bed))
+	var pn := GodCommands.prepare(ctx, {"kind": "remove_block"})
+	var tree_c := ta.world_to_cell(life.tree_node.position)
+	var ptree := GodCommands.prepare(ctx, {"kind": "place_block", "position": ta.cell_center(Vector3i(tree_c.x, ta.surface_height(tree_c.x, tree_c.z), tree_c.z))})
+	_check("M9 Abgewiesen: Block unter einem Wesen (es fiele), nicht erlaubte Bodenart (Kupfer), ohne Position und Ziel, auf dem Lebensbaum; das Grundgestein ist nicht entfernbar (verankert)",
+		not pa["ok"] and not pt["ok"] and not pn["ok"] and not ptree["ok"] and bed_ok,
+		"%s | %s | %s | %s" % ["; ".join(pa["errors"]), "; ".join(pt["errors"]), "; ".join(pn["errors"]), "; ".join(ptree["errors"])])
+	# ── 4. Spielstand: Bilanz und Liste bleiben; ohne Blockeingriffe kein neues Feld ──
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_goetter_block.json"
+	_remove_with_backups(path)
+	var sv := SaveManager.save(life, path)
+	var l2 := _env()
+	var r3 := SaveManager.load_into(l2, path)
+	var same: bool = sv["ok"] and r3["ok"] and JSON.stringify(l2.ctx.interventions.terrain_totals, "", true) == JSON.stringify(gi.terrain_totals, "", true) \
+		and l2.ctx.interventions.history.size() == gi.history.size() and l2.ctx.terrain.type_at(cell) == 0 and l2.ctx.terrain.type_at(cell2) == life.world.palette.id_of("sand")
+	var fresh := sc.env(4711, 1)
+	var dsec: Dictionary = fresh.ctx.interventions.to_dict()
+	_check("A14/M9 Spielstand mit Blockeingriffen: Bilanz, Liste und Gelände nach dem Laden gleich; eine Welt ohne Blockeingriffe schreibt kein neues Feld (ältere Spielstände unverändert)",
+		same and not dsec.has("terrain") and gi.to_dict().has("terrain"), str(sv.get("message", "")) + " " + str(r3.get("message", "")))
+	_remove_with_backups(path)
+	# ── 5. Oberflächen: Göttermenü bietet die Blockeingriffe an, die Weltvorschau ist als Entwicklermodus gekennzeichnet ──
+	var gm := GodMenu.new()
+	gm.life = life
+	root_node().add_child(gm)
+	gm.set_kind("place_block")
+	var listed := 0
+	for i in gm._kind.item_count:
+		if str(gm._kind.get_item_metadata(i)) in GodCommands.BLOCK_KINDS:
+			listed += 1
+	var row_vis := gm._block_row.visible
+	gm.selected_id = b.id
+	var cmd := gm.build_command()
+	gm.queue_free()
+	var wp_src := FileAccess.get_file_as_string("res://scripts/world/world_preview.gd")
+	_check("M9 Oberfläche: das Göttermenü führt „Block entfernen“ und „Block setzen“ (mit Wahl der Bodenart); die freie Blockbearbeitung der Weltvorschau trägt die Überschrift „ENTWICKLERMODUS“ und den Hinweis, dass sie kein Teil des Spiels ist",
+		listed == 2 and row_vis and str(cmd.get("block_type", "")) == "soil" and wp_src.contains("ENTWICKLERMODUS – Blockbearbeitung") and wp_src.contains("kein Teil des Spiels"),
+		"aufgeführt %d, Zeile sichtbar %s, Befehl %s" % [listed, str(row_vis), str(cmd)])
+	sc.cleanup()
+
+
+func root_node() -> Node:
+	return Engine.get_main_loop().root
 
