@@ -45,7 +45,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | Nr | Punkt | Status | Nachweis | Paket |
 |---|---|---|---|---|
 | M1 | Ressourcenmodell: Licht, Wasser, Bodennährstoffe (2 × 2 m), Biomasse, tote Biomasse, Austauschflüsse, dokumentiert | **erledigt** (AP1) | `docs/ecology.md` Abschnitt 2; `_t02_resource_model` (6 Prüfungen) | AP1 |
-| M2 | Ablauf: eine Pflanze vollständig, dann ein Pilz, dann alle kompatiblen Arten; Übersicht „importiert / darstellbar / spielbar“ | Strauch (AP2) und beide Pilze (AP3) **erledigt**; weitere Arten offen | `_t03`, `_t06` | AP2, AP3, AP7 |
+| M2 | Ablauf: eine Pflanze vollständig, dann ein Pilz, dann alle kompatiblen Arten; Übersicht „importiert / darstellbar / spielbar“ | **erledigt** (AP2, AP3, AP7): 10 von 20 Excel-Arten spielbar, jede andere mit Grund | `_t03`, `_t06`, `_t09_species`; Übersicht `docs/ecology.md` Abschnitt 4a | AP2, AP3, AP7 |
 | M3 | Wachstum nach Licht, Wasser, Temperatur, Jahreszeit; Austrieb, Blüte, Frucht, Laubfall, Winterruhe; sichtbare Stufen | Modell **erledigt** (AP2); sichtbare Stufen offen | `_t03_berry_bush`; Bild `docs/bilder/alpha15_jahreslauf.png` | AP2, AP10 |
 | M4 | Vermehrung: Samen (Fallen, Wind), Keimung; Ausläufer, Sporen | **erledigt** (AP5) | `_t07_reproduction` (9 Prüfungen); `docs/ecology.md` Abschnitt 7 | AP5 |
 | M5 | Zersetzung: tote Biomasse → Bodennährstoffe; Pilze auf Substrat | **erledigt** (AP3, AP4) | `_t04_decomposition`, `_t06_fungi`; Bild `docs/bilder/alpha15_pilze.png` | AP3, AP4 |
@@ -102,7 +102,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | AP4 | **Zersetzung** (M5): Streu → Nährstoff + gebuchter Austausch | AP1 | **erledigt** (20.12.2026) | vorgezogen, gehört zum Ressourcenmodell |
 | AP5 | **Vermehrung** (M4): Samenbank, Verbreitung, Keimung, Ausläufer, Sporen | AP2 | **erledigt** (20.12.2026) | Ausläufer als Mechanismus (Beerenstrauch ohne) |
 | AP6 | **Konkurrenz und Dichte** (M6, A6): Licht, Nährstoff, Platz; Verarmung | AP5 | **erledigt** (20.12.2026) | – |
-| AP7 | **Weitere Arten** (M2): Artentabelle für alle kompatiblen Excel-Arten, Übersicht importiert/darstellbar/spielbar | AP6 | offen | – |
+| AP7 | **Weitere Arten** (M2): Artentabelle für alle kompatiblen Excel-Arten, Übersicht importiert/darstellbar/spielbar | AP6 | **erledigt** (20.12.2026) | Gras, Kräuter, Himbeerstrauch |
 | AP8 | **Wirkstoffe** (M8): Heilkraut, Giftpflanze, Lernen | AP7 | offen | – |
 | AP9 | **Fernsimulation** (M9) | AP7 | offen | – |
 | AP10 | **Oberfläche** (M10): Übersicht, Pflanzeninspektor, sichtbare Stufen | AP2 | offen | – |
@@ -126,6 +126,8 @@ Sollwerte unverändert aus Plan 1.3 Abschnitt 5 (`tools/state_hash.gd -- 120 spi
 | E7 | bestätigt (AP5): Samenbank Art → kg je Rasterzelle (Anzahl = Masse / Samenmasse); Sporen in derselben Bank; Verbreitung durch Fallen ohne Zufall, durch Wind mit eigenem Zufallsstrom; Ausfuhr über den Kartenrand gebucht | tausende Samen als Einzeldinge wären zu teuer; Masse und Stickstoff bleiben exakt |
 | E15 | **Nahrungsquelle erst mit der ersten Frucht** einer neuen Pflanze; tote Pflanzen ohne Frucht verlassen die Liste, ihre Nahrungsquelle bleibt mit Menge 0 | keine leeren Nahrungsquellen für Keimlinge (Wahrnehmung geht über alle Quellen); Verweise der Wesen bleiben gültig |
 | E16 | **Platz statt Höchstzahl:** je Art ein ausgewachsener Platzbedarf (`space_m2`); gekeimt wird nur, wo Platz für eine ausgewachsene Pflanze bleibt. Licht: Beer-Lambert innerhalb der Rasterzelle nach Höhe; Stickstoff: Reihenfolge nach Wurzelmasse | ersetzt das vorläufige `max_per_cell` aus AP5; verschiedene Arten (AP7) teilen sich eine Zelle nach ihrer Größe |
+| E17 | **Ernteteil statt Frucht allein:** essbare Blätter und Knollen sind wie die Frucht ein eigener Teil der Pflanze (die Menge der Nahrungsquelle); Kräuter und Gräser als Form ohne Holz (`herb`); Arten ohne Weltmodell (Bäume, Moose, Wasserpflanzen) importiert, nicht spielbar, mit Grund | Muss 7 (Nahrung an Früchte, Knollen, Blätter, Pilze gebunden) mit einem Mechanismus; keine unsichtbaren Arten |
+| E18 | **Standorte des Generators → Arten** beim neuen Spiel (Kreislauf): Sträucher im Wald werden Himbeersträucher, ein fester Anteil der Gräser Klee/Heilkraut/Wurzelknolle, der Farne im Wald Giftpflanzen | ohne Änderung am Kartengenerator (Prüfsummen und Prüflinge bleiben) |
 | E14 | **Speichern und Laden:** gleich bis auf Rundung (relativ 10⁻¹²) – Godot liest 17-stellige JSON-Zahlen nicht immer bitgenau zurück | gleiche Regel wie Wasserkreislauf und Gelände; Raster bleiben bitgenau (Base64) |
 
 ## 7. Offene Punkte
@@ -134,4 +136,5 @@ Sollwerte unverändert aus Plan 1.3 Abschnitt 5 (`tools/state_hash.gd -- 120 spi
 | O1 | Fruchtmenge im Spiel: ein Strauch bildet im Jahreslauf der „Lichtung im Jahreslauf“ rund 0,4 kg Beeren (frisch), die Dürre im Frühsommer bremst. Ob das für die Wesen reicht, zeigt der Beobachtungslauf (AP12, Ü1) | offen, Spielwert |
 | O2 | Die Startbeeren (0,6–1,0 kg je Strauch aus dem Generator) fallen im Frühling nach und nach ab | so gewollt (keine versteckte Wiederherstellung, E8); Beobachtung in AP12 |
 | O3 | Die Startpilze (0,5–1,0 kg Fruchtkörper je Pilz) zerfallen in den ersten zwei, drei Spieltagen; neue Fruchtkörper vor allem im Spätsommer und Herbst | so gewollt; Folgen für die Wesen in AP12 beobachten |
-| O4 | Die Streu der „Lichtung im Jahreslauf“ nimmt im ersten Jahr ab (256 → 130 kg), weil nur Sträucher Laub liefern; Gräser und Kräuter kommen mit AP7 | offen bis AP7 |
+| O4 | Die Streu der „Lichtung im Jahreslauf“ nahm im ersten Jahr ab (256 → 130 kg), weil nur Sträucher Laub lieferten | mit AP7 Gräser und Kräuter als Laublieferanten; Beobachtung in AP12 |
+| O5 | Gräser und Kräuter breiten sich über Samen und Ausläufer bis an die Platzgrenze aus (Gras 1 m², Kraut 0,8 m² je Pflanze); auf großen Karten werden es viele Datensätze | Rechenzeit: Fernsimulation und verteilte Schritte (AP9) |

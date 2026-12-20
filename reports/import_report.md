@@ -4,33 +4,33 @@
 - Werkzeug: `tools/import_definitions.py`, openpyxl 3.1.5
 - Formelzellen: 0 (openpyxl berechnet keine Formeln; gelesen werden gespeicherte Ergebnisse)
 - Ergebnis: **geschrieben** nach `data/generated/excel/`
-- Erstellt: 2026-11-25 07:57 UTC
+- Erstellt: 2026-12-20 15:11 UTC
 
 ## Übersicht
 
 | Datei | Blatt | übernommen | abgewiesen | neu | entfernt | geändert |
 |---|---|---|---|---|---|---|
-| `animations.json` | 08_Animationen | 5 | 0 | 0 | 0 | 2 |
+| `animations.json` | 08_Animationen | 5 | 0 | 0 | 0 | 0 |
 | `balancing.json` | 21_Balancing_Statistik | 7 | 0 | 0 | 0 | 0 |
-| `behaviors.json` | 15_Verhalten_KI | 5 | 0 | 0 | 0 | 2 |
+| `behaviors.json` | 15_Verhalten_KI | 5 | 0 | 0 | 0 | 0 |
 | `biomes.json` | 10_Biome_Gelände | 5 | 0 | 0 | 0 | 0 |
 | `body_parts.json` | 05_Körperteile | 80 | 0 | 0 | 0 | 0 |
-| `breeding.json` | 19_Zucht_Fortpflanzung | 2 | 1 | 0 | 0 | 2 |
+| `breeding.json` | 19_Zucht_Fortpflanzung | 2 | 1 | 0 | 0 | 0 |
 | `components.json` | 04_Komponenten | 300 | 0 | 0 | 0 | 0 |
 | `elements.json` | 01_Elemente | 55 | 0 | 0 | 0 | 0 |
 | `environment_effects.json` | 20_Umwelt_Effekte | 5 | 0 | 0 | 0 | 0 |
 | `food.json` | 14_Nahrung_Konsum | 5 | 0 | 0 | 0 | 0 |
-| `generator_parameters.json` | 09_Generator_Parameter | 8 | 0 | 0 | 0 | 1 |
+| `generator_parameters.json` | 09_Generator_Parameter | 8 | 0 | 0 | 0 | 0 |
 | `genetics.json` | 13_Vererbung_Genetik | 6 | 0 | 0 | 0 | 0 |
 | `injuries.json` | 12_Verletzungen_Prothesen | 5 | 0 | 0 | 0 | 0 |
 | `interactions.json` | 18_Interaktionen | 5 | 0 | 0 | 0 | 0 |
-| `items.json` | 11_Werkzeuge_Items | 5 | 0 | 0 | 0 | 2 |
+| `items.json` | 11_Werkzeuge_Items | 5 | 0 | 0 | 0 | 0 |
 | `material_catalog.json` | 03_Materialien | 300 | 0 | 0 | 0 | 0 |
 | `palettes.json` | 16_Farben_Paletten | 6 | 0 | 0 | 0 | 0 |
-| `plants.json` | 07_Pflanzen_Bäume | 20 | 0 | 0 | 0 | 0 |
+| `plants.json` | 07_Pflanzen_Bäume | 20 | 0 | 0 | 0 | 20 |
 | `raw_materials.json` | 02_Rohstoffe | 300 | 0 | 0 | 0 | 0 |
-| `species.json` | 06_Kreaturen | 108 | 0 | 0 | 0 | 1 |
-| `voxel_types.json` | 17_Voxel_Typen | 7 | 0 | 3 | 0 | 2 |
+| `species.json` | 06_Kreaturen | 108 | 0 | 0 | 0 | 0 |
+| `voxel_types.json` | 17_Voxel_Typen | 7 | 0 | 0 | 0 | 0 |
 
 **Fehler: 1 · Warnungen: 319 · Hinweise: 1**
 
@@ -62,18 +62,26 @@ Quelle: `design/import_config/datenbasis_korrekturen.json`. Die Excel bleibt unv
 
 ## Unterschiede zu vorhandenen Definitionen
 
-- `species.json`: `KR002` geändert in game_status_note, project_decision
-- `animations.json`: `A002` geändert in game_status_note
-- `animations.json`: `A003` geändert in game_status_note
-- `generator_parameters.json`: `voxel_groesse` geändert in game_status_note, project_decision
-- `items.json`: `I001` geändert in game_status_note
-- `items.json`: `I003` geändert in game_status_note
-- `behaviors.json`: `KI004` geändert in game_status_note
-- `behaviors.json`: `KI005` geändert in game_status_note
-- `voxel_types.json`: `V004` geändert in game_status_note, import_corrections, import_warnings, material_ref
-- `voxel_types.json`: `V007` geändert in game_status_note, import_corrections, import_warnings, material_ref
-- `breeding.json`: `Z001` geändert in project_decision
-- `breeding.json`: `Z003` geändert in project_decision
+- `plants.json`: `P001` geändert in game_status_note
+- `plants.json`: `P002` geändert in game_status_note
+- `plants.json`: `P003` geändert in game_status_note
+- `plants.json`: `P004` geändert in game_status_note
+- `plants.json`: `P005` geändert in game_status_note
+- `plants.json`: `P006` geändert in game_status_note
+- `plants.json`: `P007` geändert in game_status, game_status_note
+- `plants.json`: `P008` geändert in game_status, game_status_note
+- `plants.json`: `P009` geändert in game_status, game_status_note
+- `plants.json`: `P010` geändert in game_status, game_status_note
+- `plants.json`: `P011` geändert in game_status, game_status_note
+- `plants.json`: `P012` geändert in game_status, game_status_note
+- `plants.json`: `P013` geändert in game_status, game_status_note
+- `plants.json`: `P014` geändert in game_status_note
+- `plants.json`: `P015` geändert in game_status_note
+- `plants.json`: `P016` geändert in game_status_note
+- `plants.json`: `P017` geändert in game_status, game_status_note
+- `plants.json`: `P018` geändert in game_status, game_status_note
+- `plants.json`: `P019` geändert in game_status, game_status_note
+- `plants.json`: `P020` geändert in game_status_note
 
 ## Fehler (Zeile abgewiesen) (1)
 

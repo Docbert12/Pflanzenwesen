@@ -125,13 +125,26 @@ func on_new_game() -> void:
 	eco.init_soil(_biome_at)
 	var rng := RandomNumberGenerator.new()
 	var season: int = eco.env_season.call(ctx.now())
+	# Alpha 1.5 (AP7): jeder Standort des Kartengenerators wird ein Datensatz seiner Art (spot_species); Nahrungsquellen
+	# der Sträucher und Pilze gibt es schon (gleicher Startwert), Kräuter mit Ernteteil bekommen hier ihre.
+	var by_seed := {}
 	for fid in SaveManager.sorted_keys(ctx.foods):
-		var f: FoodSource = ctx.foods[fid]
-		if eco.species(f.kind).is_empty():
+		by_seed[(ctx.foods[fid] as FoodSource).plant_seed] = ctx.foods[fid]
+	for spot in life._plants_from_objects():
+		var seed_v := int(spot["spot"]["seed"])
+		var sid := spot_species(str(spot["kind"]), str(spot["spot"].get("biome", "-")), seed_v)
+		if sid == "" or eco.species(sid).is_empty():
 			continue
-		rng.seed = int(life.world.world_seed) * 1000003 + f.plant_seed + 7717
-		var col := Vector2i(int(f.position.x / _cell_m), int(f.position.z / _cell_m))
-		eco.add_plant(f.kind, f.position, col, rng, f, "reif", season)
+		var f: FoodSource = by_seed.get(seed_v, null)
+		if f != null and f.kind != sid:
+			_relabel_food(f, sid)
+		elif f == null and str(eco.species(sid).get("food_id", "")) != "":
+			f = _start_food(sid, spot, season)
+			if f != null:
+				life.plant_nodes[f.id] = spot["node"]
+		rng.seed = int(life.world.world_seed) * 1000003 + seed_v + 7717
+		var pos: Vector3 = f.position if f != null else spot["position"]
+		eco.add_plant(sid, pos, Vector2i(int(pos.x / _cell_m), int(pos.z / _cell_m)), rng, f, "reif", season)
 	eco.begin_balance(ctx.foods)
 	ctx.log_event("ecology_start", [], {"profile": eco.profile, "plants": eco.plants.size(), "grid": eco.gw * eco.gh})
 
@@ -152,6 +165,53 @@ func _land_at(gx: int, gz: int) -> float:
 			if water[x + size.x * z] <= 0.0:
 				dry += 1
 	return float(dry) / float(maxi(1, n))
+
+
+## Art eines Generator-Standorts (ecology.json → spot_species): Modell → Art, je Biom feste Ausnahme oder Anteile
+## (fest aus dem Startwert des Standorts). "" = nicht im Ökosystem.
+func spot_species(kind: String, biome: String, seed_v: int) -> String:
+	var m: Dictionary = _cfg.get("spot_species", {}).get(kind, {})
+	if m.is_empty():
+		return ""
+	var bb: Dictionary = m.get("by_biome", {})
+	if bb.has(biome):
+		return str(bb[biome])
+	var mix: Dictionary = m.get("mix", {}).get(biome, {})
+	if not mix.is_empty():
+		var u := float(posmod(seed_v * 2654435761 + 12345, 1000003)) / 1000003.0
+		var acc := 0.0
+		var keys := mix.keys()
+		keys.sort()
+		for k in keys:
+			acc += float(mix[k])
+			if u < acc:
+				return str(k)
+	return str(m.get("default", ""))
+
+
+## Nahrungsquelle eines Strauchs, dessen Art sich mit dem Biom ändert (Himbeerstrauch statt Beerenstrauch): gleiche
+## Menge und Nahrung, nur Art und Name.
+func _relabel_food(f: FoodSource, sid: String) -> void:
+	f.kind = sid
+	var food: Dictionary = life.db.get_def("food", f.food_id)
+	f.display_name = "%s (%s)" % [str(food.get("name", f.food_id)), str(life.db.get_def("plants", sid).get("name", sid))]
+
+
+## Nahrungsquelle eines Krauts mit Ernteteil beim neuen Spiel: halber höchster Ernteteil (im Winter keiner), als
+## Anfangsmenge in der Nahrungsbilanz.
+func _start_food(sid: String, spot: Dictionary, season: int) -> FoodSource:
+	var pl := Plant.new()
+	pl.species = sid
+	pl.position = spot["position"]
+	var f := _make_food(pl)
+	if f == null:
+		return null
+	var sp := eco.species(sid)
+	f.plant_seed = int(spot["spot"]["seed"])
+	f.plant_kind = str(spot["kind"])
+	f.amount_kg = 0.0 if season == 3 else snappedf(0.5 * float(sp.get("fruit_max_kg_dm", 0.0)) * eco.fresh_per_dm(sp), 0.0001)
+	ctx.ledger.initial_kg += f.amount_kg
+	return f
 
 
 func _biome_at(x_m: float, z_m: float) -> String:

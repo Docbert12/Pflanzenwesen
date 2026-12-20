@@ -26,7 +26,8 @@
       "biome_name": "Wald",
       "description": "Klassischer Laubbaum",
       "_excel_row": 2,
-      "game_status": "data_only"
+      "game_status": "data_only",
+      "game_status_note": "Importiert, in Alpha 1.5 nicht spielbar: Baum: kein Weltmodell außer dem Lebensbaum; Biomasse ist nie zugleich Nahrung und Baumressource – Bäume als Ressource mit Holzwirtschaft"
     },
     {
       "id": "P002",
@@ -48,7 +49,8 @@
       "biome_name": "Nadelwald",
       "description": "Nadelbaum",
       "_excel_row": 3,
-      "game_status": "data_only"
+      "game_status": "data_only",
+      "game_status_note": "Importiert, in Alpha 1.5 nicht spielbar: Baum (Nadelwald): wie Eiche; das Biom Nadelwald gibt es auf keiner Karte"
     },
     {
       "id": "P003",
@@ -70,7 +72,8 @@
       "biome_name": "Wiese",
       "description": "Schneller Wuchs",
       "_excel_row": 4,
-      "game_status": "data_only"
+      "game_status": "data_only",
+      "game_status_note": "Importiert, in Alpha 1.5 nicht spielbar: Baum: wie Eiche"
     },
     {
       "id": "P004",
@@ -92,7 +95,8 @@
       "biome_name": "Seeufer",
       "description": "Feuchtigkeitsliebend",
       "_excel_row": 5,
-      "game_status": "data_only"
+      "game_status": "data_only",
+      "game_status_note": "Importiert, in Alpha 1.5 nicht spielbar: Baum (Seeufer): wie Eiche"
     },
     {
       "id": "P005",
@@ -114,7 +118,8 @@
       "biome_name": "Wald",
       "description": "Zuckerhaltig",
       "_excel_row": 6,
-      "game_status": "data_only"
+      "game_status": "data_only",
+      "game_status_note": "Importiert, in Alpha 1.5 nicht spielbar: Baum: wie Eiche"
     },
     {
       "id": "P006",
@@ -135,7 +140,8 @@
       "biome_name": "Wiese",
       "description": "Obstbaum",
       "_excel_row": 7,
-      "game_status": "data_only"
+      "game_status": "data_only",
+      "game_status_note": "Importiert, in Alpha 1.5 nicht spielbar: Baum mit Früchten (Äpfel): wie Eiche; Äpfel gibt es in den Excel-Nahrungen nicht"
     },
     {
       "id": "P007",
@@ -156,8 +162,8 @@
       "biome_name": "Wiese",
       "description": "Schnell wachsend",
       "_excel_row": 8,
-      "game_status": "partial",
-      "game_status_note": "Beerenstrauch: endliche Nahrungsquelle (Excel N001 Beeren). Kein Nachwachsen."
+      "game_status": "implemented",
+      "game_status_note": "Beerenstrauch: wächst im Profil „kreislauf“ aus gebuchten Ressourcen (Licht, Wasser, Bodenstickstoff), Jahreslauf, Beeren als Nahrungsquelle, Samen, Keimung (Alpha 1.5, docs/ecology.md). Im Profil „statisch“ (Lichtung) endliche Nahrungsquelle wie bis 1.4."
     },
     {
       "id": "P008",
@@ -178,7 +184,8 @@
       "biome_name": "Wald",
       "description": "Essbar",
       "_excel_row": 9,
-      "game_status": "data_only"
+      "game_status": "implemented",
+      "game_status_note": "Himbeerstrauch: wie der Beerenstrauch, dazu Ausläufer; die Sträucher im Biom Wald der Landschaftskarten (Modell des Beerenstrauchs) (Alpha 1.5)."
     },
     {
       "id": "P009",
@@ -199,8 +206,8 @@
       "biome_name": "Wald",
       "description": "Fliegenpilz-ähnlich",
       "_excel_row": 10,
-      "game_status": "partial",
-      "game_status_note": "Pilz rot: endliche Nahrungsquelle (Excel N002 Pilz). Giftigkeit nicht umgesetzt."
+      "game_status": "implemented",
+      "game_status_note": "Pilz rot: Myzel lebt von der Streu, Fruchtkörper als Nahrungsquelle ab Sommer, Sporen mit dem Wind (Alpha 1.5). Giftigkeit folgt mit AP8."
     },
     {
       "id": "P010",
@@ -221,8 +228,8 @@
       "biome_name": "Wald",
       "description": "Essbar",
       "_excel_row": 11,
-      "game_status": "partial",
-      "game_status_note": "Pilz braun: endliche Nahrungsquelle (Excel N002 Pilz). Giftigkeit nicht umgesetzt."
+      "game_status": "implemented",
+      "game_status_note": "Pilz braun: Myzel lebt von der Streu, Fruchtkörper als Nahrungsquelle, Sporen mit dem Wind (Alpha 1.5)."
     },
     {
       "id": "P011",
@@ -243,8 +250,8 @@
       "biome_name": "Wiese",
       "description": "Bodenbedeckung",
       "_excel_row": 12,
-      "game_status": "preview_only",
-      "game_status_note": "Prozedurales Modell Grasbüschel."
+      "game_status": "implemented",
+      "game_status_note": "Grasbüschel: wächst im Kreislauf (Kraut ohne Ernteteil), Samen mit dem Wind, Ausläufer; Modell „grass“ (Alpha 1.5)."
     },
     {
       "id": "P012",
@@ -265,7 +272,8 @@
       "biome_name": "Wiese",
       "description": "Bodenverbesserer",
       "_excel_row": 13,
-      "game_status": "data_only"
+      "game_status": "implemented",
+      "game_status_note": "Klee: bindet Stickstoff aus der Luft, Ausläufer, junge Blätter als Nahrung (N004); ersatzweise mit dem Modell „grass“ dargestellt (Alpha 1.5)."
     },
     {
       "id": "P013",
@@ -286,8 +294,8 @@
       "biome_name": "Wald",
       "description": "Schattenliebend",
       "_excel_row": 14,
-      "game_status": "preview_only",
-      "game_status_note": "Prozedurales Modell Farn."
+      "game_status": "implemented",
+      "game_status_note": "Farn: wächst im Kreislauf, verträgt Schatten, Sporen mit dem Wind; Modell „fern“ (Alpha 1.5)."
     },
     {
       "id": "P014",
@@ -308,7 +316,8 @@
       "biome_name": "Wald",
       "description": "Bodenfeuchtigkeit",
       "_excel_row": 15,
-      "game_status": "data_only"
+      "game_status": "data_only",
+      "game_status_note": "Importiert, in Alpha 1.5 nicht spielbar: Moos: kein Weltmodell, keine Nahrung; kleiner als eine Rasterzelle des Bodens auflöst"
     },
     {
       "id": "P015",
@@ -329,7 +338,8 @@
       "biome_name": "See",
       "description": "Unterwasser",
       "_excel_row": 16,
-      "game_status": "data_only"
+      "game_status": "data_only",
+      "game_status_note": "Importiert, in Alpha 1.5 nicht spielbar: Alge: Wasserpflanze – Pflanzen im Wasser gibt es noch nicht (Gewässer haben kein Pflanzenmodell)"
     },
     {
       "id": "P016",
@@ -350,7 +360,8 @@
       "biome_name": "Seeufer",
       "description": "Uferpflanze",
       "_excel_row": 17,
-      "game_status": "data_only"
+      "game_status": "data_only",
+      "game_status_note": "Importiert, in Alpha 1.5 nicht spielbar: Schilf: Wasserpflanze am Ufer – wie Alge"
     },
     {
       "id": "P017",
@@ -371,7 +382,8 @@
       "biome_name": "Boden",
       "description": "Essbare Wurzel",
       "_excel_row": 18,
-      "game_status": "data_only"
+      "game_status": "implemented",
+      "game_status_note": "Wurzelknolle: Knolle als Nahrung (N005), Tochterknollen; ersatzweise mit dem Modell „grass“ dargestellt (Alpha 1.5)."
     },
     {
       "id": "P018",
@@ -392,7 +404,8 @@
       "biome_name": "Wiese",
       "description": "Medizinisch",
       "_excel_row": 19,
-      "game_status": "data_only"
+      "game_status": "partial",
+      "game_status_note": "Heilkraut: wächst im Kreislauf, Blätter als Nahrung (N004); ersatzweise mit dem Modell „grass“ dargestellt. Heilwirkung folgt mit AP8 (Alpha 1.5)."
     },
     {
       "id": "P019",
@@ -413,7 +426,8 @@
       "biome_name": "Wald",
       "description": "Gefährlich",
       "_excel_row": 20,
-      "game_status": "data_only"
+      "game_status": "partial",
+      "game_status_note": "Giftpflanze: wächst im Kreislauf, Blätter als Nahrung (N004); ersatzweise mit dem Modell „fern“ dargestellt. Giftwirkung folgt mit AP8 (Alpha 1.5)."
     },
     {
       "id": "P020",
@@ -434,7 +448,8 @@
       "biome_name": "Höhle",
       "description": "Biolumineszent",
       "_excel_row": 21,
-      "game_status": "data_only"
+      "game_status": "data_only",
+      "game_status_note": "Importiert, in Alpha 1.5 nicht spielbar: Leuchtmoos (Biom Höhle): Höhlen gibt es noch nicht (Stollen ab 1.8)"
     }
   ],
   "rejected": []

@@ -9,7 +9,7 @@ extends RefCounted
 ## 2 × 2 m: pflanzenverfügbarer Stickstoff „N“ (Stellvertreter aller Nährstoffe) und Streu (tote Biomasse, mit ihrem
 ## Stickstoff). Jede Mengenänderung ist gebucht; audit() prüft beide Bilanzen:
 ##   Trockenmasse: Bestand jetzt = Bestand am Anfang + gebunden − veratmet − zersetzt − Pilzatmung − geerntet + von außen
-##   Stickstoff:   Bestand jetzt = Bestand am Anfang + Eintrag − Auswaschung − geerntet + von außen − Ausfuhr
+##   Stickstoff:   Bestand jetzt = Bestand am Anfang + Eintrag + Bindung (Klee) − Auswaschung − geerntet + von außen − Ausfuhr
 ## Bestand Trockenmasse = lebende Pflanzen + Früchte + Streu + Samen; Stickstoff = Boden + Pflanzen + Früchte + Streu + Samen.
 ## (Trockenmasse ebenso − Ausfuhr: Samen und Sporen, die über den Kartenrand getragen werden.)
 ##
@@ -38,7 +38,7 @@ const PARTS := ["leaf", "wood", "root", "reserve"]
 const PART_LABEL := {"leaf": "Blätter", "wood": "Holz", "root": "Wurzel", "reserve": "Reserve", "fruit": "Frucht"}
 const BOOK_KEYS := ["fixed", "respired", "decomposed", "harvested_dm", "added_dm", "to_litter_dm", "fruit_grown_dm",
 	"n_dep", "n_leach", "n_harvested", "n_added", "n_uptake", "n_mineral", "respired_fungi", "fungal_uptake",
-	"seed_dm", "seed_lost_dm", "exported_dm", "n_exported", "germinated", "runners", "died"]
+	"seed_dm", "seed_lost_dm", "exported_dm", "n_exported", "germinated", "runners", "died", "n_fix"]
 const PHASES := {"austrieb": "Austrieb", "bluete": "Blüte", "frucht": "Frucht", "laubfall": "Laubfall", "ruhe": "Winterruhe", "wachstum": "Wachstum",
 	"myzel": "nur Myzel", "fruchtkoerper": "Fruchtkörper"}
 const KIND_PLANT := "pflanze"
@@ -122,7 +122,7 @@ static func check(cfg: Dictionary, excel_plants: Dictionary = {}) -> Array:
 		for s in SEASONS:
 			var a: Dictionary = f.get("alloc", {}).get(s, {})
 			var sum := 0.0
-			for part in PARTS + ["fruit"]:
+			for part in PARTS + ["fruit", "seed"]:
 				sum += float(a.get(part, 0.0))
 			if absf(sum - 1.0) > 1e-6:
 				errs.append("ecology.json: Form '%s', Verteilung im %s ergibt %.3f statt 1." % [fid, s, sum])
@@ -133,6 +133,47 @@ static func check(cfg: Dictionary, excel_plants: Dictionary = {}) -> Array:
 		if not excel_plants.is_empty() and not excel_plants.has(str(sid)):
 			errs.append("ecology.json: Art '%s' gibt es in den Excel-Pflanzen nicht." % sid)
 	return errs
+
+
+## Übersicht „importiert / darstellbar / spielbar“ (Roadmap 1.5 Muss 2) für alle Excel-Pflanzen:
+## [{id, name, typ, importiert, darstellbar ("eigenes Modell X" / "Modell X (ersatzweise)" / ""), spielbar, form, grund}]
+## Darstellbar: ein Modell des Pflanzengenerators gehört der Art (PlantGenerator.KINDS) oder ein Generator-Standort wird
+## über spot_species zu dieser Art. Spielbar: die Art steht in der Artentabelle.
+static func overview(cfg: Dictionary, excel_plants: Dictionary) -> Array:
+	var own := {}
+	for kind in PlantGenerator.KINDS:
+		own[str(PlantGenerator.KINDS[kind]["excel_id"])] = str(kind)
+	var subst := {}
+	var ss: Dictionary = cfg.get("spot_species", {})
+	for kind in ss:
+		if str(kind).begins_with("_"):
+			continue
+		var m: Dictionary = ss[kind]
+		var names: Array = [str(m.get("default", ""))]
+		for b in m.get("by_biome", {}):
+			names.append(str(m["by_biome"][b]))
+		for b in m.get("mix", {}):
+			names.append_array((m["mix"][b] as Dictionary).keys())
+		for n in names:
+			if n != "" and not own.has(n) and not subst.has(n):
+				subst[n] = str(kind)
+	var ids := excel_plants.keys()
+	ids.sort()
+	var out: Array = []
+	var spc: Dictionary = cfg.get("species", {})
+	var np: Dictionary = cfg.get("not_playable", {})
+	for sid in ids:
+		var e: Dictionary = excel_plants[sid]
+		var shown := ""
+		if own.has(sid):
+			shown = "eigenes Modell „%s“" % own[sid]
+		elif subst.has(sid):
+			shown = "Modell „%s“ (ersatzweise)" % subst[sid]
+		var playable := spc.has(sid)
+		out.append({"id": sid, "name": str(e.get("name", sid)), "typ": str(e.get("type", "")), "importiert": true, "darstellbar": shown,
+			"spielbar": playable, "form": str(spc[sid].get("form", "")) if playable else "",
+			"grund": str(spc[sid].get("_note", "")) if playable else str(np.get(sid, "nicht in der Artentabelle"))})
+	return out
 
 
 func setup(cfg: Dictionary, p_profile: String, size_x_m: float, size_z_m: float, p_hour_s: float, p_bio_per_day: float) -> void:
@@ -343,7 +384,7 @@ func balance(foods: Dictionary) -> Dictionary:
 	var t := totals(foods)
 	var pend := _pending_harvest(foods)
 	var exp_dm := start_dm + float(book["fixed"]) - float(book["respired"]) - float(book["decomposed"]) - float(book["respired_fungi"]) - float(book["harvested_dm"]) + float(book["added_dm"]) - float(book["exported_dm"]) + float(pend["dm"])
-	var exp_n := start_n + float(book["n_dep"]) - float(book["n_leach"]) - float(book["n_harvested"]) + float(book["n_added"]) - float(book["n_exported"]) + float(pend["n"])
+	var exp_n := start_n + float(book["n_dep"]) + float(book["n_fix"]) - float(book["n_leach"]) - float(book["n_harvested"]) + float(book["n_added"]) - float(book["n_exported"]) + float(pend["n"])
 	return {"dm_err": float(t["dm"]) - exp_dm, "n_err": float(t["n"]) - exp_n, "dm": t["dm"], "n": t["n"], "totals": t}
 
 
@@ -530,7 +571,7 @@ func _grow(pl: Plant, bio: float, par_mj: float, sname: String, sfrac: float, fo
 		maint += float(rm.get(part, 0.0)) * float(pl.get(part)) * qf * bio
 	# Frühjahrsaustrieb aus der Reserve
 	var mat: Dictionary = sp.get("mature", {})
-	var leaf_target := minf(float(mat.get("leaf", 0.1)), float(sp.get("leaf_per_wood", 0.14)) * pl.wood)
+	var leaf_target := leaf_cap(pl, sp, false)
 	if sname == "Frühling" and pl.leaf < leaf_target and pl.reserve > 0.0 and t_c > float(sp.get("t_min_c", 3.0)):
 		var gr0 := float(sp.get("growth_resp", 0.25))
 		var mv := minf(pl.reserve * float(sp.get("remob_per_bioday", 0.05)) * bio, (leaf_target - pl.leaf) / (1.0 - gr0))
@@ -580,9 +621,10 @@ func _grow(pl: Plant, bio: float, par_mj: float, sname: String, sfrac: float, fo
 	if f_w > 0.5 and net > 0.0:
 		pl.damage = maxf(0.0, pl.damage - float(sp.get("recover_per_bioday", 0.02)) * bio)
 	# Lebensstufe und Phase
-	if pl.stage == "keimling" and pl.wood >= 0.1 * float(mat.get("wood", 1.0)):
+	var size := size_fraction(pl, sp)
+	if pl.stage == "keimling" and size >= 0.1:
 		pl.stage = "jung"
-	elif pl.stage == "jung" and pl.wood >= 0.5 * float(mat.get("wood", 1.0)):
+	elif pl.stage == "jung" and size >= 0.5:
 		pl.stage = "reif"
 	pl.phase = _phase(pl, sp, sname, sfrac, foods)
 	if sp.has("runner"):
@@ -700,6 +742,24 @@ func _grow_fungus(pl: Plant, bio: float, sname: String, foods: Dictionary, ledge
 		kill(pl, "Myzel verhungert (keine Streu)", foods, ledger)
 
 
+## Größte Blattmasse einer Pflanze: Holzpflanzen nach dem Holz (`leaf_per_wood`, beim Zuwachs mindestens wie bei 50 g
+## Holz), Kräuter und Gräser (`herb`) nach der Wurzel. Nie mehr als ausgewachsen.
+func leaf_cap(pl: Plant, sp: Dictionary, growing: bool) -> float:
+	var mat: Dictionary = sp.get("mature", {})
+	if bool(sp.get("herb", false)):
+		var f := clampf(pl.root / maxf(1e-6, float(mat.get("root", 0.03))), 0.05 if growing else 0.0, 1.0)
+		return float(mat.get("leaf", 0.02)) * f
+	var w := maxf(pl.wood, 0.05) if growing else pl.wood
+	return minf(float(mat.get("leaf", 0.1)), float(sp.get("leaf_per_wood", 0.14)) * w)
+
+
+## Größe 0…1 gegenüber der ausgewachsenen Pflanze (Blätter + Holz + Wurzel) – Stufen Keimling → jung (0,1) → reif (0,5).
+func size_fraction(pl: Plant, sp: Dictionary) -> float:
+	var mat: Dictionary = sp.get("mature", {})
+	var full := maxf(1e-9, float(mat.get("leaf", 0.0)) + float(mat.get("wood", 0.0)) + float(mat.get("root", 0.0)))
+	return (pl.leaf + pl.wood + pl.root) / full
+
+
 ## Untergrenze der lebenden Masse: reife Pflanzen `min_living_kg`; Keimlinge und junge Pflanzen ein Fünftel der
 ## Samenmasse (sie beginnen mit wenigen Gramm).
 func min_living(pl: Plant, sp: Dictionary) -> float:
@@ -717,7 +777,7 @@ func _allocate(pl: Plant, sp: Dictionary, net: float, gross: float, maint: float
 	var mat: Dictionary = sp.get("mature", {})
 	var nf: Dictionary = sp.get("n_frac", {})
 	var room := {}
-	room["leaf"] = maxf(0.0, minf(float(mat.get("leaf", 0.1)), float(sp.get("leaf_per_wood", 0.14)) * maxf(pl.wood, 0.05)) - pl.leaf)
+	room["leaf"] = maxf(0.0, leaf_cap(pl, sp, true) - pl.leaf)
 	room["wood"] = maxf(0.0, float(mat.get("wood", 1.0)) - pl.wood)
 	room["root"] = maxf(0.0, float(mat.get("root", 0.3)) - pl.root)
 	room["reserve"] = maxf(0.0, float(mat.get("reserve", 0.2)) * float(sp.get("reserve_max_factor", 1.5)) - pl.reserve)
@@ -728,7 +788,9 @@ func _allocate(pl: Plant, sp: Dictionary, net: float, gross: float, maint: float
 	room["fruit"] = maxf(0.0, float(sp.get("fruit_max_kg_dm", 0.0)) - fruit_now) if (f != null and pl.stage == "reif") else 0.0
 	var put := {}
 	var spill := 0.0
-	for part in ["leaf", "wood", "root", "fruit"]:
+	# Samen direkt aus dem Zuwachs (Gräser, Kräuter, Farn: `seed.from` = "alloc"), nur reife Pflanzen
+	room["seed"] = INF if (pl.stage == "reif" and str(sp.get("seed", {}).get("from", "fruit")) == "alloc") else 0.0
+	for part in ["leaf", "wood", "root", "fruit", "seed"]:
 		var want := g * float(a.get(part, 0.0))
 		var take := minf(want, float(room[part]))
 		put[part] = take
@@ -740,10 +802,20 @@ func _allocate(pl: Plant, sp: Dictionary, net: float, gross: float, maint: float
 	for part in put:
 		demand += float(put[part]) * float(nf.get(part, 0.0))
 	var scale := 1.0
+	var _fix_before := float(book["n_fix"])
+	if demand > 0.0 and float(sp.get("n_fix_frac", 0.0)) > 0.0:
+		# Klee: Knöllchenbakterien binden einen Teil des Bedarfs aus der Luft (gebuchte Zufuhr „Bindung“)
+		var fix := demand * clampf(float(sp.get("n_fix_frac", 0.0)), 0.0, 1.0)
+		pl.n += fix
+		book["n_fix"] += fix
+		demand -= fix
+		if demand <= 0.0:
+			demand = 0.0
 	if demand > 0.0:
 		var cap := maxf(0.0, soil_n[pl.cell]) * minf(1.0, float(sp.get("uptake_per_bioday", 0.02)) * bio) * minf(1.0, pl.root / maxf(1e-6, float(mat.get("root", 0.3))))
 		var uptake := minf(demand, cap)
-		scale = uptake / demand
+		var fixed_part := float(book["n_fix"]) - _fix_before
+		scale = (uptake + fixed_part) / (demand + fixed_part)
 		soil_n[pl.cell] -= uptake
 		pl.n += uptake
 		book["n_uptake"] += uptake
@@ -751,7 +823,11 @@ func _allocate(pl: Plant, sp: Dictionary, net: float, gross: float, maint: float
 	for part in put:
 		var v := float(put[part]) * scale
 		used += v
-		if part == "fruit":
+		if part == "seed":
+			if v > 0.0:
+				pl.n -= v * float(nf.get("fruit", 0.0))     # Samen tragen den Stickstoffgehalt der Frucht
+				_disperse(pl, sp, v)
+		elif part == "fruit":
 			if v > 0.0:
 				var fresh := v * fresh_per_dm(sp)
 				var nfr := v * float(nf.get("fruit", 0.0))

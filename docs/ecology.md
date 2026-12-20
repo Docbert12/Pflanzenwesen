@@ -74,6 +74,51 @@ Lichtnutzung × `growth_rate`; Welkepunkt = 0,1 + 0,2 × `water_need`, volle Was
 8. Schaden: Dürre (Boden unter dem Welkepunkt), Frost unter `frost_c` außerhalb der Winterruhe; Erholung bei guter
    Versorgung. Tod bei Schaden 1 oder wenn die lebende Masse unter `min_living_kg` fällt: alles wird Streu.
 
+## 4a. Arten und Formen (Muss 2, AP7)
+
+| Form | Arten | Teile | Besonderheiten |
+|---|---|---|---|
+| `strauch` | Beerenstrauch P007, Himbeerstrauch P008 | Blätter, Holz, Wurzel, Reserve; Ernteteil Beeren | laubwerfend; Himbeerstrauch mit Ausläufern |
+| `kraut` | Klee P012, Farn P013, Wurzelknolle P017, Heilkraut P018, Giftpflanze P019 | Blätter, Wurzel, Reserve (kein Holz); Ernteteil junge Blätter (N004) oder Knolle (N005) | zieht im Herbst ein, treibt aus der Reserve aus; Samen direkt aus dem Zuwachs. Klee bindet 70 % seines Stickstoffbedarfs aus der Luft (Bilanzposten „Bindung“); Farn ohne Ernteteil, Sporen mit dem Wind, verträgt Schatten; Knolle fault langsam (Nahrung im Winter) |
+| `gras` | Grasbüschel P011 | wie Kraut, ohne Ernteteil | Samen mit dem Wind, Ausläufer (Bestockung) |
+| `pilz` | Pilz rot P009, Pilz braun P010 | Myzel; Ernteteil Fruchtkörper | Abschnitt 6 |
+
+Der **Ernteteil** (im Datensatz die Nahrungsquelle, wie die Frucht) ist ein eigener Teil der Pflanze: Beeren,
+Fruchtkörper, junge Blätter oder Knolle. Er assimiliert nicht; Wachstum, Abfallen, Ernte und Samen laufen für alle
+gleich (Abschnitt 5). Kräuter und Gräser richten ihre Blattmasse nach der Wurzel (`herb`), Holzpflanzen nach dem Holz.
+Lebensstufen nach der Größe gegenüber ausgewachsen (Blätter + Holz + Wurzel): Keimling → jung ab 10 %, reif ab 50 %.
+
+**Standorte beim neuen Spiel** (`spot_species`): jeder Standort des Kartengenerators wird ein Datensatz seiner Art –
+Strauch → Beerenstrauch (im Biom Wald Himbeerstrauch), Gras → Grasbüschel (auf der Wiese zu 15 % Klee, 8 % Heilkraut,
+8 % Wurzelknolle), Farn → Farn (im Wald zu 20 % Giftpflanze), Pilze wie gehabt. Die Wahl ist fest aus dem Startwert des
+Standorts. Kräuter mit Ernteteil bekommen ihre Nahrungsquelle beim Spielstart (halber höchster Ernteteil, im Winter keiner).
+
+**Übersicht „importiert / darstellbar / spielbar“** (`EcologySystem.overview`; Spielstatus in
+`data/config/implementation_status.json`, von dort in die Definitionen übernommen):
+
+| Excel | Name | Typ | importiert | darstellbar | spielbar (Form) | Bemerkung |
+|---|---|---|---|---|---|---|
+| P001 | Eiche | Baum | ja | – | nein | Baum: kein Weltmodell außer dem Lebensbaum; Biomasse ist nie zugleich Nahrung und Baumressource – Bäume als Ressource mit Holzwirtschaft |
+| P002 | Kiefer | Baum | ja | – | nein | Baum (Nadelwald): wie Eiche; das Biom Nadelwald gibt es auf keiner Karte |
+| P003 | Birke | Baum | ja | – | nein | Baum: wie Eiche |
+| P004 | Weide | Baum | ja | – | nein | Baum (Seeufer): wie Eiche |
+| P005 | Ahorn | Baum | ja | – | nein | Baum: wie Eiche |
+| P006 | Apfelbaum | Baum | ja | – | nein | Baum mit Früchten (Äpfel): wie Eiche; Äpfel gibt es in den Excel-Nahrungen nicht |
+| P007 | Beerenstrauch | Strauch | ja | eigenes Modell „bush“ | ja (strauch) | Beerenstrauch (Excel): growth_rate 1,2 → Lichtnutzung × 1,2; water_need 0,5 → Welkepunkt 0,2, volle Versorgung ab 0,5 |
+| P008 | Himbeerstrauch | Strauch | ja | Modell „bush“ (ersatzweise) | ja (strauch) | Himbeerstrauch (Excel, Biom Wald): wie der Beerenstrauch, dazu Ausläufer (Wurzelschösslinge). Auf den Landschaftskarten sind die Sträucher im Biom Wald Himbeersträucher |
+| P009 | Pilz_Rot | Pilz | ja | eigenes Modell „mushroom_red“ | ja (pilz) | Pilz rot (Excel): water_need 0,8; growth_rate 1,5 → Aufnahme × 1,5; trägt erst ab Sommer. Giftigkeit folgt mit AP8 |
+| P010 | Pilz_Braun | Pilz | ja | eigenes Modell „mushroom_brown“ | ja (pilz) | Pilz braun (Excel): water_need 0,75 → Welkepunkt 0,25; growth_rate 1,4 → Aufnahme × 1,4 |
+| P011 | Grasbüschel | Gras | ja | eigenes Modell „grass“ | ja (gras) | Grasbüschel (Excel): Modell „grass“; growth_rate 2,0 → Lichtnutzung × 2 |
+| P012 | Klee | Kraut | ja | Modell „grass“ (ersatzweise) | ja (kraut) | Klee (Excel, „Stickstoff +“): bindet 70 % seines Stickstoffbedarfs aus der Luft; Ausläufer; junge Blätter als Nahrung (Excel N004 Blätter) |
+| P013 | Farn | Kraut | ja | eigenes Modell „fern“ | ja (kraut) | Farn (Excel, „Schattenresistenz“): Modell „fern“; geringere Erhaltungsatmung (verträgt Schatten), Sporen mit dem Wind, kein Ernteteil |
+| P014 | Moos | Moos | ja | – | nein | Moos: kein Weltmodell, keine Nahrung; kleiner als eine Rasterzelle des Bodens auflöst |
+| P015 | Alge | Wasserpflanze | ja | – | nein | Alge: Wasserpflanze – Pflanzen im Wasser gibt es noch nicht (Gewässer haben kein Pflanzenmodell) |
+| P016 | Schilf | Wasserpflanze | ja | – | nein | Schilf: Wasserpflanze am Ufer – wie Alge |
+| P017 | Wurzelknolle | Wurzel | ja | Modell „grass“ (ersatzweise) | ja (kraut) | Wurzelknolle (Excel, Nahrung N005 Wurzel): Knolle als Ernteteil, wächst im Sommer und Herbst, fault langsam; Tochterknollen als Ausläufer |
+| P018 | Heilkraut | Kraut | ja | Modell „grass“ (ersatzweise) | ja (kraut) | Heilkraut (Excel): junge Blätter als Ernteteil (N004 Blätter); Heilwirkung mit AP8 |
+| P019 | Giftpflanze | Kraut | ja | Modell „fern“ (ersatzweise) | ja (kraut) | Giftpflanze (Excel, Biom Wald): Blätter als Ernteteil (N004 Blätter); Giftwirkung mit AP8 |
+| P020 | Leuchtmoos | Moos | ja | – | nein | Leuchtmoos (Biom Höhle): Höhlen gibt es noch nicht (Stollen ab 1.8) |
+
 ## 5. Frucht = Nahrungsquelle (Plan E4, Muss 7)
 
 Die Fruchtmasse ist die Menge der gebundenen `FoodSource` (Frischmasse; Trockenmasse über den Wassergehalt der
@@ -166,5 +211,7 @@ Gelände. Die Raster stehen bitgenau im Spielstand (Base64).
 - Beschattung nur innerhalb einer Rasterzelle (2 × 2 m), nicht über Nachbarzellen hinweg; Bäume kommen mit AP7.
 - Pilze sind ortsfest; neue Pilze entstehen aus Sporen.
 - Samen werden nicht von Tieren oder Wesen verbreitet (Tiere 1.9, Landwirtschaft 1.11).
-- Weitere Arten, Wirkstoffe, Fernsimulation, Oberfläche: folgende Arbeitspakete.
+- Kräuter mit Ernteteil werden ersatzweise mit den Modellen „grass“ und „fern“ dargestellt.
+- Bäume, Moose und Wasserpflanzen sind importiert, aber nicht spielbar (Übersicht in Abschnitt 4a).
+- Wirkstoffe, Fernsimulation, Oberfläche: folgende Arbeitspakete.
 - Die Frucht eines Strauchs ist eine Nahrungsquelle; einzelne Beeren gibt es nicht.

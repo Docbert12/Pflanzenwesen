@@ -6,6 +6,7 @@ extends RefCounted
 ## AP1: Ressourcenmodell (Profile, Bodenraster, Artentabelle, Buchung). AP2: Beerenstrauch vollständig. AP4: Zersetzung.
 ## AP3: Pilze (Myzel lebt von Streu, Fruchtkörper als Nahrungsquelle). AP5: Vermehrung (Samenbank, Keimung, Ausläufer, Sporen).
 ## AP6: Konkurrenz und Dichte (Licht in der Zelle, Krone des Lebensbaums, Bodenstickstoff, Platz), Verarmung bei Übernutzung.
+## AP7: weitere Arten (Gras, Kräuter, Himbeerstrauch), Übersicht „importiert / darstellbar / spielbar“.
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, mit Erdarbeiten, mit Meer]
@@ -27,7 +28,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi, _t07_reproduction, _t08_competition]:
+	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi, _t07_reproduction, _t08_competition, _t09_species]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Ökologie-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -141,9 +142,9 @@ func _model(o: Dictionary = {}, size_m: float = 8.0, cfg: Dictionary = {}) -> Ec
 	e.setup(cfg if not cfg.is_empty() else EcologySystem.load_config(), EcologySystem.CYCLE, size_m, size_m, 25.0, 365.0 / 32.0)
 	e.rng.seed = 99
 	e.env_wind = func() -> Vector2: return o.get("wind", Vector2(3.0, 0.0))
-	for sid in ["P007", "P009", "P010"]:
-		e.species(sid, db.get_def("plants", sid))
-	for fid in ["N001", "N002"]:
+	for sid in (cfg if not cfg.is_empty() else e.p).get("species", {}):
+		e.species(str(sid), db.get_def("plants", str(sid)))
+	for fid in ["N001", "N002", "N004", "N005"]:
 		e.set_food_water(fid, float(db.get_def("food", fid).get("water_content", 0.0)))
 	var day := 600.0
 	e.env_season = func(t: float) -> int: return int(o["season"]) if o.has("season") else int(floor(t / (day * 8.0))) % 4
@@ -439,12 +440,28 @@ func _t05_world_cycle() -> void:
 			bushes += 1
 		elif f.kind == "P009" or f.kind == "P010":
 			shrooms += 1
+		elif f.kind == "P008":
+			bushes += 1
 	for id in pm.eco.plants:
 		var pl: Plant = pm.eco.plants[id]
 		if ctx.foods.has(pl.food_id) and (ctx.foods[pl.food_id] as FoodSource).position == pl.position and (ctx.foods[pl.food_id] as FoodSource).kind == pl.species:
 			bound += 1
-	_check("M2/M7 „Lichtung im Jahreslauf“ (Profil Kreislauf): jeder Beerenstrauch und jeder Pilz ist ein Datensatz, gebunden an seine Nahrungsquelle (%d Sträucher, %d Pilze); Bodenraster %d × %d" % [bushes, shrooms, pm.eco.gw, pm.eco.gh],
-		r["ok"] and pm.eco.profile == "kreislauf" and bushes > 0 and shrooms > 0 and pm.eco.plants.size() == bushes + shrooms and bound == bushes + shrooms and pm.eco.gw == int(ceil(life.map.size_m.x / 2.0)) and pm.eco.gh == int(ceil(life.map.size_m.z / 2.0)), "Pflanzen %d, gebunden %d" % [pm.eco.plants.size(), bound])
+	var spots := life._plants_from_objects().size()
+	var food_bound := {}
+	var food_species_ok := true
+	for id in pm.eco.plants:
+		var pl2: Plant = pm.eco.plants[id]
+		if pl2.food_id != 0:
+			food_bound[pl2.food_id] = int(food_bound.get(pl2.food_id, 0)) + 1
+		elif str(pm.eco.species(pl2.species).get("food_id", "")) != "" and float(pm.eco.species(pl2.species).get("fruit_max_kg_dm", 0.0)) > 0.0:
+			food_species_ok = false
+	var all_foods_once := food_bound.size() == ctx.foods.size()
+	for fid in food_bound:
+		if int(food_bound[fid]) != 1:
+			all_foods_once = false
+	_check("M2/M7 „Lichtung im Jahreslauf“ (Profil Kreislauf): jeder Standort des Generators ist ein Datensatz seiner Art (%d), jede Nahrungsquelle gehört genau einer Pflanze bzw. einem Pilz (%d Sträucher, %d Pilze, %d Kräuter mit Ernteteil); Bodenraster %d × %d" % [spots, bushes, shrooms, ctx.foods.size() - bushes - shrooms, pm.eco.gw, pm.eco.gh],
+		r["ok"] and pm.eco.profile == "kreislauf" and bushes > 0 and shrooms > 0 and pm.eco.plants.size() == spots and all_foods_once and food_species_ok and bound == ctx.foods.size()
+		and pm.eco.gw == int(ceil(life.map.size_m.x / 2.0)) and pm.eco.gh == int(ceil(life.map.size_m.z / 2.0)), "Pflanzen %d, gebunden %d, Quellen %d" % [pm.eco.plants.size(), bound, ctx.foods.size()])
 	_run(life, 4.0 * pm.eco.hour_s + 1.0)
 	var m := pm.metrics()
 	_check("A1/A4 In der Welt: Pflanzenschritte je Spielstunde, Konsistenzprüfung ohne Befund (Trockenmasse, Stickstoff, Nahrungsbilanz)",
@@ -873,3 +890,120 @@ func _t08_competition() -> void:
 			over += 1
 	_check("M6 Dichte: auch aus 500 Samen je Rasterzelle keimen nur so viele Sträucher, wie ausgewachsen Platz haben (%d Keimlinge auf %d Zellen, keine Zelle überbelegt)" % [ed.living_count(), ed.gw * ed.gh],
 		ed.living_count() > 0 and ed.living_count() <= ed.gw * ed.gh * int(floor(4.0 / float(cfg["forms"]["strauch"]["space_m2"]))) and over == 0, "überbelegt %d" % over)
+
+
+## Eine Pflanze einer beliebigen Art mit Nahrungsquelle (falls die Art einen Ernteteil hat).
+func _plant_of(e: EcologySystem, sid: String, pos: Vector3, harvest_kg: float, season: int) -> Array:
+	var sp := e.species(sid)
+	var f: FoodSource = null
+	var foods := {}
+	if str(sp.get("food_id", "")) != "":
+		f = FoodSource.new()
+		f.id = 920001 + e.plants.size()
+		f.kind = sid
+		f.food_id = str(sp["food_id"])
+		f.position = pos
+		f.initial_kg = harvest_kg
+		f.amount_kg = harvest_kg
+		foods[f.id] = f
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242 + e.plants.size()
+	var pl := e.add_plant(sid, pos, Vector2i(int(pos.x * 2.0), int(pos.z * 2.0)), rng, f, "reif", season)
+	return [pl, f, foods]
+
+
+# ── AP7 / M2: weitere Arten ────────────────────────
+
+func _t09_species() -> void:
+	var cfg := EcologySystem.load_config()
+	var excel := db.all_of("plants")
+	var ov := EcologySystem.overview(cfg, excel)
+	var playable := 0
+	var own := 0
+	var subst := 0
+	var reasons_ok := true
+	var status_ok := true
+	for row in ov:
+		if bool(row["spielbar"]):
+			playable += 1
+		if str(row["darstellbar"]).begins_with("eigenes"):
+			own += 1
+		elif str(row["darstellbar"]) != "":
+			subst += 1
+		if not bool(row["spielbar"]) and (str(row["grund"]) == "" or str(row["grund"]) == "nicht in der Artentabelle"):
+			reasons_ok = false
+		var st := db.game_status("plants", str(row["id"]))
+		if bool(row["spielbar"]) != (st == "implemented" or st == "partial"):
+			status_ok = false
+	_check("M2 Übersicht „importiert / darstellbar / spielbar“: alle %d Excel-Pflanzen importiert, %d spielbar, %d mit eigenem Modell und %d ersatzweise darstellbar; jede nicht spielbare Art nennt ihren Grund; Spielstatus der Definitionen passt dazu" % [ov.size(), playable, own, subst],
+		ov.size() == excel.size() and ov.size() == 20 and playable == 10 and own == 5 and subst == 5 and reasons_ok and status_ok, str(ov.slice(0, 3)))
+	# Kraut im Jahreslauf: Klee zieht im Winter ein und treibt aus der Reserve wieder aus; bindet Stickstoff
+	var e := _model({}, 12.0)
+	var b := _plant_of(e, "P012", Vector3(3, 0, 3), 0.0, 0)
+	var pl: Plant = b[0]
+	var f: FoodSource = b[1]
+	var led := ResourceLedger.new()
+	e.begin_balance(b[2])
+	var rec := {}
+	var worst := 0.0
+	for day in 32 + 4:
+		_hours(e, b[2], led, 24)
+		worst = maxf(worst, absf(float(e.balance(b[2])["dm_err"])))
+		if day % 8 == 6:
+			rec[int(day / 8)] = {"leaf": pl.leaf, "reserve": pl.reserve, "harvest": f.amount_kg, "dormant": pl.dormant}
+	var bl := e.balance(b[2])
+	_check("M2/M3 Kraut im Jahreslauf (Klee): Blätter im Sommer, Ernteteil (junge Blätter, Nahrung N004) wächst, im Winter eingezogen (Winterruhe ohne Blätter), im nächsten Frühling wieder ausgetrieben; Stickstoff aus der Luft gebunden (%.2f g) und gebucht; Bilanzen geschlossen" % [1000.0 * float(e.book["n_fix"])],
+		float(rec[1]["leaf"]) > 0.01 and led.grown_kg > 0.0 and bool(rec[3]["dormant"]) and float(rec[3]["leaf"]) == 0.0 and pl.leaf > 0.0 and pl.alive()
+		and float(e.book["n_fix"]) > 0.0 and worst < 1e-12 * maxf(1.0, float(bl["dm"])) and absf(float(bl["n_err"])) < 1e-13 * maxf(1.0, float(bl["n"])),
+		"Ende: Blätter %s, %s %s, Fehler %s / %s; %s" % [str(pl.leaf), pl.stage, pl.cause, str(worst), str(bl["n_err"]), str(rec)])
+	# Stickstoffbindung: Klee wächst auf stickstofffreiem Boden, Heilkraut nicht
+	var gains := {}
+	for sid in ["P012", "P018"]:
+		var en := _model({"air_c": 20.0, "moist": 0.7, "season": 1, "light": 0.8}, 12.0)
+		var bn := _plant_of(en, sid, Vector3(3, 0, 3), 0.0, 1)
+		var pn: Plant = bn[0]
+		en.soil_n.fill(0.0)
+		var g0 := pn.leaf + pn.root
+		_hours(en, bn[2], ResourceLedger.new(), 24 * 2)
+		gains[sid] = pn.leaf + pn.root + (((bn[1] as FoodSource).amount_kg) if bn[1] != null else 0.0) - g0
+	_check("M2 Klee bindet Stickstoff: auf stickstofffreiem Boden wächst Klee (%.2f g), Heilkraut ohne Bindung nicht (%.2f g)" % [1000.0 * float(gains["P012"]), 1000.0 * float(gains["P018"])],
+		float(gains["P012"]) > 0.0 and float(gains["P018"]) <= 1e-9, str(gains))
+	# Gras: Samen mit dem Wind und Ausläufer
+	var eg := _model({"air_c": 18.0, "moist": 0.7, "season": 1, "light": 0.4, "wind": Vector2(3.0, 0.0)}, 30.0)
+	var bg := _plant_of(eg, "P011", Vector3(15, 0, 15), 0.0, 1)
+	eg.begin_balance(bg[2])
+	_hours(eg, bg[2], ResourceLedger.new(), 24 * 16)
+	var blg := eg.balance(bg[2])
+	_check("M2/M4 Gras: bildet Samen aus dem Zuwachs, die der Wind verträgt (%d Zellen), und Ausläufer (%d); Bilanzen geschlossen" % [eg.seeds.size(), int(eg.book["runners"])],
+		eg.seeds.size() >= 2 and float(eg.book["seed_dm"]) > 0.0 and int(eg.book["runners"]) >= 1 and absf(float(blg["dm_err"])) < 1e-12 * maxf(1.0, float(blg["dm"])), "Samen %s" % str(eg.book["seed_dm"]))
+	# Wurzelknolle: Knolle hält über den Winter
+	var ek := _model({"air_c": 0.0, "moist": 0.7, "season": 3, "light": 0.0}, 12.0)
+	var bk := _plant_of(ek, "P017", Vector3(3, 0, 3), 0.2, 3)
+	var fk: FoodSource = bk[1]
+	_hours(ek, bk[2], ResourceLedger.new(), 24 * 8)
+	_check("M7 Wurzelknolle: die Knolle (Nahrung N005) fault im Winter nur langsam – nach einer Jahreszeit sind noch %.0f %% da (Nahrung im Winter)" % [100.0 * fk.amount_kg / 0.2],
+		fk.amount_kg > 0.5 * 0.2 and fk.food_id == "N005", "%s kg" % str(fk.amount_kg))
+	# Weite Landschaft: Standorte → Arten
+	var life := _env()
+	life.sim.settings["initial_population"] = 0
+	var r := life.new_game(12345, "weite_landschaft")
+	var pm: PlantsModule = life.modules.get_module("ecology.plants")
+	var by := {}
+	for id in pm.eco.plants:
+		var q: Plant = pm.eco.plants[id]
+		by[q.species] = int(by.get(q.species, 0)) + 1
+	var wald_bush_ok := true
+	for spot in life._plants_from_objects():
+		if str(spot["kind"]) == "bush" and str(spot["spot"].get("biome", "")) == "Wald":
+			var fx: FoodSource = null
+			for fid in life.ctx.foods:
+				if (life.ctx.foods[fid] as FoodSource).plant_seed == int(spot["spot"]["seed"]):
+					fx = life.ctx.foods[fid]
+			if fx == null or fx.kind != "P008" or not fx.display_name.contains("Himbeer"):
+				wald_bush_ok = false
+	_check("M2 Weite Landschaft: jeder Standort wird ein Datensatz seiner Art – Sträucher im Wald sind Himbeersträucher, unter den Gräsern der Wiese wachsen Klee, Heilkraut und Wurzelknolle, unter den Farnen im Wald Giftpflanzen (%s); Konsistenzprüfung ohne Befund" % str(by),
+		r["ok"] and pm.eco.plants.size() == life._plants_from_objects().size() and wald_bush_ok and int(by.get("P008", 0)) > 0 and int(by.get("P012", 0)) > 0 and int(by.get("P018", 0)) > 0
+		and int(by.get("P017", 0)) > 0 and int(by.get("P019", 0)) > 0 and int(by.get("P011", 0)) > 0 and int(by.get("P013", 0)) > 0 and life.audit().is_empty() and absf(life.ctx.ledger.balance_error(life.ctx)) < 1e-9,
+		str(life.audit()))
+	_run(life, 3.5 * pm.eco.hour_s)
+	_check("A4 Weite Landschaft mit allen Arten: drei Spielstunden, Konsistenzprüfung ohne Befund (Trockenmasse, Stickstoff, Nahrung)", pm.eco.steps >= 3 and life.audit().is_empty(), str(life.audit()))

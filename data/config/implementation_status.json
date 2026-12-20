@@ -12,25 +12,85 @@
     }
   },
   "plants": {
+    "P001": {
+      "status": "data_only",
+      "note": "Importiert, in Alpha 1.5 nicht spielbar: Baum: kein Weltmodell außer dem Lebensbaum; Biomasse ist nie zugleich Nahrung und Baumressource – Bäume als Ressource mit Holzwirtschaft"
+    },
+    "P002": {
+      "status": "data_only",
+      "note": "Importiert, in Alpha 1.5 nicht spielbar: Baum (Nadelwald): wie Eiche; das Biom Nadelwald gibt es auf keiner Karte"
+    },
+    "P003": {
+      "status": "data_only",
+      "note": "Importiert, in Alpha 1.5 nicht spielbar: Baum: wie Eiche"
+    },
+    "P004": {
+      "status": "data_only",
+      "note": "Importiert, in Alpha 1.5 nicht spielbar: Baum (Seeufer): wie Eiche"
+    },
+    "P005": {
+      "status": "data_only",
+      "note": "Importiert, in Alpha 1.5 nicht spielbar: Baum: wie Eiche"
+    },
+    "P006": {
+      "status": "data_only",
+      "note": "Importiert, in Alpha 1.5 nicht spielbar: Baum mit Früchten (Äpfel): wie Eiche; Äpfel gibt es in den Excel-Nahrungen nicht"
+    },
     "P007": {
-      "status": "partial",
-      "note": "Beerenstrauch: endliche Nahrungsquelle (Excel N001 Beeren). Kein Nachwachsen."
+      "status": "implemented",
+      "note": "Beerenstrauch: wächst im Profil „kreislauf“ aus gebuchten Ressourcen (Licht, Wasser, Bodenstickstoff), Jahreslauf, Beeren als Nahrungsquelle, Samen, Keimung (Alpha 1.5, docs/ecology.md). Im Profil „statisch“ (Lichtung) endliche Nahrungsquelle wie bis 1.4."
     },
-    "P011": {
-      "status": "preview_only",
-      "note": "Prozedurales Modell Grasbüschel."
-    },
-    "P013": {
-      "status": "preview_only",
-      "note": "Prozedurales Modell Farn."
+    "P008": {
+      "status": "implemented",
+      "note": "Himbeerstrauch: wie der Beerenstrauch, dazu Ausläufer; die Sträucher im Biom Wald der Landschaftskarten (Modell des Beerenstrauchs) (Alpha 1.5)."
     },
     "P009": {
-      "status": "partial",
-      "note": "Pilz rot: endliche Nahrungsquelle (Excel N002 Pilz). Giftigkeit nicht umgesetzt."
+      "status": "implemented",
+      "note": "Pilz rot: Myzel lebt von der Streu, Fruchtkörper als Nahrungsquelle ab Sommer, Sporen mit dem Wind (Alpha 1.5). Giftigkeit folgt mit AP8."
     },
     "P010": {
+      "status": "implemented",
+      "note": "Pilz braun: Myzel lebt von der Streu, Fruchtkörper als Nahrungsquelle, Sporen mit dem Wind (Alpha 1.5)."
+    },
+    "P011": {
+      "status": "implemented",
+      "note": "Grasbüschel: wächst im Kreislauf (Kraut ohne Ernteteil), Samen mit dem Wind, Ausläufer; Modell „grass“ (Alpha 1.5)."
+    },
+    "P012": {
+      "status": "implemented",
+      "note": "Klee: bindet Stickstoff aus der Luft, Ausläufer, junge Blätter als Nahrung (N004); ersatzweise mit dem Modell „grass“ dargestellt (Alpha 1.5)."
+    },
+    "P013": {
+      "status": "implemented",
+      "note": "Farn: wächst im Kreislauf, verträgt Schatten, Sporen mit dem Wind; Modell „fern“ (Alpha 1.5)."
+    },
+    "P014": {
+      "status": "data_only",
+      "note": "Importiert, in Alpha 1.5 nicht spielbar: Moos: kein Weltmodell, keine Nahrung; kleiner als eine Rasterzelle des Bodens auflöst"
+    },
+    "P015": {
+      "status": "data_only",
+      "note": "Importiert, in Alpha 1.5 nicht spielbar: Alge: Wasserpflanze – Pflanzen im Wasser gibt es noch nicht (Gewässer haben kein Pflanzenmodell)"
+    },
+    "P016": {
+      "status": "data_only",
+      "note": "Importiert, in Alpha 1.5 nicht spielbar: Schilf: Wasserpflanze am Ufer – wie Alge"
+    },
+    "P017": {
+      "status": "implemented",
+      "note": "Wurzelknolle: Knolle als Nahrung (N005), Tochterknollen; ersatzweise mit dem Modell „grass“ dargestellt (Alpha 1.5)."
+    },
+    "P018": {
       "status": "partial",
-      "note": "Pilz braun: endliche Nahrungsquelle (Excel N002 Pilz). Giftigkeit nicht umgesetzt."
+      "note": "Heilkraut: wächst im Kreislauf, Blätter als Nahrung (N004); ersatzweise mit dem Modell „grass“ dargestellt. Heilwirkung folgt mit AP8 (Alpha 1.5)."
+    },
+    "P019": {
+      "status": "partial",
+      "note": "Giftpflanze: wächst im Kreislauf, Blätter als Nahrung (N004); ersatzweise mit dem Modell „fern“ dargestellt. Giftwirkung folgt mit AP8 (Alpha 1.5)."
+    },
+    "P020": {
+      "status": "data_only",
+      "note": "Importiert, in Alpha 1.5 nicht spielbar: Leuchtmoos (Biom Höhle): Höhlen gibt es noch nicht (Stollen ab 1.8)"
     }
   },
   "animations": {
