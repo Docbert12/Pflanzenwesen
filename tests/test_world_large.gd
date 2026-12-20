@@ -2481,7 +2481,7 @@ static func _avg_us(a: PackedInt32Array, from: int, to: int) -> float:
 
 
 ## AP12: Einbahn-Fallen der Navigation („mittel“, Regeln der feinen Suche: 8er-Nachbarn, Stufen hinauf ≤ max_up,
-## hinab ≤ max_drop, diagonal nur über begehbare Ecken). R = vom Start erreichbar, B = Spalten, von denen der
+## hinab ≤ max_drop, diagonal nur über begehbare Ecken; Alpha 1.4: auf großen Karten Ecken auch zum Ziel hin). R = vom Start erreichbar, B = Spalten, von denen der
 ## Start erreichbar ist. Falle = R \ B (hinein ja, zurück nie). Ergebnis {"reach", "back", "traps", "examples"}.
 static func nav_traps(nav: NavigationService, start: Vector2i) -> Dictionary:
 	var n := nav.w * nav.d
@@ -2516,6 +2516,9 @@ static func _nav_step(nav: NavigationService, walk: PackedByteArray, a: Vector2i
 		var o1 := Vector2i(b.x, a.y)
 		var o2 := Vector2i(a.x, b.y)
 		if walk[o1.x + nav.w * o1.y] == 0 or walk[o2.x + nav.w * o2.y] == 0 or not nav.can_step(a, o1) or not nav.can_step(a, o2):
+			return false
+		# Alpha 1.4 (AP7): auf großen Karten auch von den Ecken zum Ziel (Regel der Suche, die die Wesen benutzen)
+		if nav.symmetric_diag and (not nav.can_step(o1, b) or not nav.can_step(o2, b)):
 			return false
 	return true
 

@@ -151,6 +151,9 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 	var pp := PlanManager.utility(cr, ctx, food_u, critical)
 	if not pp.is_empty():
 		options.append(_opt("follow_plan", "plan", pp))
+	# ── Alpha 1.4 (AP8): eingeschlossen – Treppe hinausgraben (auch bei großem Hunger) ──
+	if ctx.work != null:
+		options.append_array(ctx.work.escape_options(cr, ctx, food_u, surv))
 	# ── Für andere sammeln ──
 	if not carried and cr.carried_item_id == 0 and hunger < 0.3 and pers.v("hilfsbereitschaft") > 0.55 and float(cr.caps.get("grasp", 0.0)) > 0.0:
 		if BasicBehavior.nearest_known_food_dist(cr, ctx) < 6.0:

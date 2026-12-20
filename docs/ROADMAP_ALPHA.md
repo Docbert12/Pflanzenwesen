@@ -517,7 +517,7 @@ Jede Version hat denselben Aufbau. **Muss** ist der Lieferumfang. **Nicht** gren
    - Nutzung 1: Hinweise für Ollama-Versuchs- und Arbeitsanfragen, nur Erfindungen, die im Spiel physikalisch möglich sind;
    - Nutzung 2: Nachschlagewerk für den Spieler;
    - **keine Freischaltung**, Ausführung nur über geprüfte Handlungen.
-9. **Leiter (D16):** Holme und Sprossen aus Stäben mit Faserbindung als tragbarer Gegenstand. An eine Wand gestellt verbindet sie zwei Höhen – die Wegsuche bekommt dafür senkrechte Wege (hinauf und hinab, mit Zeit je Block). Damit erreichen Wesen Gruben und Schächte, die tiefer sind als 3 Blöcke (Grabtiefe aus Alpha 1.4), ohne Treppe. Eine Strickleiter aus Schnur ist die leichte Variante.
+9. **Leiter (D16):** Holme und Sprossen aus Stäben mit Faserbindung als tragbarer Gegenstand. An eine Wand gestellt verbindet sie zwei Höhen – die Wegsuche bekommt dafür senkrechte Wege (hinauf und hinab, mit Zeit je Block). Damit erreichen Wesen Gruben und Schächte, die tiefer sind als 3 Blöcke (Grabtiefe aus Alpha 1.4), ohne Treppe. Mit den senkrechten Wegen wird die Wegsuche **mehrstöckig** (mehrere Standhöhen je Spalte): Tunnel werden begehbar, kleine Tunnel bleiben für große Körper unpassierbar (Plan 1.4, E13: bis dahin eine Oberfläche je Spalte, Tunnel für keinen Körper begehbar). Eine Strickleiter aus Schnur ist die leichte Variante.
 
 **Abnahme:**
 - Abschlag erhält Masse, Schärfe folgt aus der Geometrie, Retusche ändert die Kante;

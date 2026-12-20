@@ -10,6 +10,9 @@ extends RefCounted
 ## AP5: Stabilität – loses Material rutscht, Decken aus Boden tragen nur kurz, Holzstützen, Einsturz trifft Wesen.
 ## AP6: Gruben, Tunnel und Wasser – Gruben laufen voll, Hohlräume bleiben trocken (gekennzeichnet), Gezeitengebiet
 ##      und Gewässer des Wasserkreislaufs folgen dem Gelände, alles im Spielstand.
+## AP7: Navigation – Wege nach Geländeänderung (Wand, Treppe), schmale Durchgänge und Körpergröße, Tunnel (E13),
+##      symmetrische Diagonalregel auf großen Karten (O13).
+## AP8: Autonome Nutzung – Freigraben aus einer Grube, Erdwall aus einer flachen Grube, nur mit terrain_work.
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, Klimaprofil, mit Meer]
@@ -38,7 +41,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha13, _t02_block_materials, _t03_geology_rules, _t04_geology_world, _t05_dig, _t06_dig_finds, _t07_dig_save, _t08_carry_build, _t09_stability, _t10_water]:
+	for f in [_t01_fixtures_alpha13, _t02_block_materials, _t03_geology_rules, _t04_geology_world, _t05_dig, _t06_dig_finds, _t07_dig_save, _t08_carry_build, _t09_stability, _t10_water, _t11_navigation, _t12_autonomy]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Gelände-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1885,4 +1888,420 @@ func _shore_pair(wa: WaterSystem, hy: HydrologySystem, min_depth: float, dz_min:
 					best_depth = dj
 					best = [i, j, dz]
 	return best
+
+
+# ── AP7 / M7, A8, A9, Ü9, E12, E13: Navigation ───────
+
+func _has_col(path: Array, c: Vector2i) -> bool:
+	for p in path:
+		if p == c:
+			return true
+	return false
+
+
+## Ereignisse einer Art seit der laufenden Nummer since_seq (das Protokoll ist begrenzt – Indizes verschieben sich).
+func _events_of(life: LifeSimulation, type: String, actor: int, since_seq: int) -> Array:
+	var out: Array = []
+	for e in life.ctx.sim.event_log.all_entries():
+		if int(e.get("seq", 0)) > since_seq and str(e.get("type", "")) == type and (actor == 0 or (e.get("ids", []) as Array).has(actor)):
+			out.append(e)
+	return out
+
+
+func _last_seq(life: LifeSimulation) -> int:
+	var all := life.ctx.sim.event_log.all_entries()
+	return int(all[all.size() - 1].get("seq", 0)) if not all.is_empty() else 0
+
+
+## Einbahn-Diagonalen einer Karte („mittel“): Paare a, b (diagonal benachbart), bei denen der Schritt nur in eine
+## Richtung erlaubt ist. Nach den Regeln, mit denen die Suche gerade eingestellt ist.
+func _one_way_diagonals(nav: NavigationService) -> int:
+	var n := 0
+	for z in range(0, nav.d - 1):
+		for x in range(0, nav.w):
+			var a := Vector2i(x, z)
+			if not nav.is_walkable(a):
+				continue
+			for dx in [-1, 1]:
+				var b := Vector2i(x + dx, z + 1)
+				if not nav.in_bounds(b) or not nav.is_walkable(b):
+					continue
+				var f := nav.can_step(a, b) and nav.diag_ok(a, b)
+				var r := nav.can_step(b, a) and nav.diag_ok(b, a)
+				if f != r:
+					n += 1
+	return n
+
+
+func _t11_navigation() -> void:
+	var life := sc.env(4711, 2)
+	var ctx := life.ctx
+	var ta := ctx.terrain
+	var nav := ctx.nav
+	var pal := life.world.palette
+	var cs := ta.cell_size()
+	var stone := pal.id_of("stone")
+	var ids: Array = ctx.creatures.keys()
+	ids.sort()
+	var a: Creature = ctx.creatures[ids[0]]
+	var b: Creature = ctx.creatures[ids[1]]
+	for cr in [a, b]:
+		cr.behavior_enabled = false
+		sc.set_hunger(cr, 0.0)
+	sc.run(life, 1.0)
+	var ox := 3
+	var oz := 3
+	var h := _platform(life, ox, oz, 30, 20)
+	# ── 1. Wand mit Lücke wird gebaut, während ein Wesen unterwegs ist: es plant neu und kommt an (A8) ──
+	a.position = Vector3((ox + 2.5) * cs, float(h) * cs, (oz + 10.5) * cs)
+	b.position = Vector3((ox + 27.5) * cs, float(h) * cs, (oz + 1.5) * cs)
+	ctx.rebuild_spatial_hash()
+	var target := Vector3((ox + 27.5) * cs, float(h) * cs, (oz + 10.5) * cs)
+	var ev0 := _last_seq(life)
+	var req: Dictionary = ctx.executor.request(a.id, "move_to", 0, target)
+	var act: GameAction = req["action"]
+	sc.run(life, 1.0)
+	var wx := ox + 16
+	var upd0 := int(nav.stats["column_updates"])
+	var ok_ahead := a.position.x < (wx - 2) * cs
+	for z in range(oz, oz + 20):
+		if z == oz + 18:
+			continue
+		for y in [h, h + 1]:
+			ta.set_material(Vector3i(wx, y, z), stone, "test")
+	var upd := int(nav.stats["column_updates"]) - upd0
+	var nav_now := nav.ground[wx + nav.w * (oz + 10)] == h + 2 and nav.ground[wx + nav.w * (oz + 18)] == h
+	sc.run_until_idle(life, a.id, 60.0)
+	var blocked_ev := _events_of(life, "path_blocked", a.id, ev0)
+	var arrived := act.status == ActionDefinition.STATUS_SUCCEEDED and ctx.distance_xz(a.position, target) < 0.5
+	_check("A8/M7 Wand mit einer Lücke wird gebaut, während ein Wesen über die Fläche geht: die Standhöhen der Wandspalten sind sofort neu (%d Spaltenänderungen), der nächste Schritt ist blockiert, das Wesen plant neu und kommt durch die Lücke ans Ziel" % upd,
+		ok_ahead and nav_now and upd == 38 and arrived and blocked_ev.size() >= 1 and int(act.state.get("replans", 0)) >= 1,
+		"Ergebnis %s (%s), blockiert %d×, Neuplanungen %d, Abstand zum Ziel %.2f m" % [act.result_code, act.result_message, blocked_ev.size(), int(act.state.get("replans", 0)), ctx.distance_xz(a.position, target)])
+	# Wand wieder abtragen (die folgenden Versuche brauchen die freie Fläche)
+	for z in range(oz, oz + 20):
+		for y in [h + 1, h]:
+			ta.set_material(Vector3i(wx, y, z), 0, "test")
+	var cleared := true
+	for z in range(oz, oz + 20):
+		cleared = cleared and nav.ground[wx + nav.w * z] == h
+	_check("A8 Wand wieder abgetragen: die Standhöhen sind wieder die der Fläche", cleared)
+	# ── 2. Grube 3 Blöcke tief: ohne Treppe kein Weg hinaus, mit Treppe hinaus und wieder hinein (D16, E12) ──
+	var px := ox + 5
+	var pz := oz + 4
+	for z in range(pz - 1, pz + 2):
+		for x in range(px - 1, px + 2):
+			for y in [h - 1, h - 2, h - 3]:
+				ta.set_material(Vector3i(x, y, z), 0, "test")
+	b.position = Vector3((px + 0.5) * cs, float(h - 3) * cs, (pz + 0.5) * cs)
+	ctx.rebuild_spatial_hash()
+	var rim := Vector2i(px + 3, pz + 1)
+	var p_no := nav.find_path(Vector2i(px, pz), rim)
+	var rim_pos := Vector3((rim.x + 0.5) * cs, float(h) * cs, (rim.y + 0.5) * cs)
+	var m_no := _act(life, b, "move_to", 0, rim_pos, {}, 20.0)
+	_check("E12/D16 Grube 3 Blöcke tief ohne Treppe: kein Weg hinaus (jede Wand ist 3 Stufen hoch, ein Wesen steigt 1 Block) – die Wegsuche sagt es, die Handlung „Gehen“ scheitert erklärt, das Wesen bleibt unten",
+		not p_no["ok"] and str(p_no["code"]) == "unreachable" and not m_no["ok"] and b.position.y < float(h - 2) * cs,
+		"Suche %s: %s; Gehen %s: %s" % [p_no["code"], p_no["reason"], m_no["code"], m_no["message"]])
+	# Treppe aus zwei Stufen im Grubenrand: (px, pz+1) ein Block, (px+1, pz+1) zwei Blöcke, dann der Rand
+	ta.set_material(Vector3i(px, h - 3, pz + 1), stone, "test")
+	ta.set_material(Vector3i(px + 1, h - 3, pz + 1), stone, "test")
+	ta.set_material(Vector3i(px + 1, h - 2, pz + 1), stone, "test")
+	var p_up := nav.find_path(Vector2i(px, pz), rim)
+	var m_up := _act(life, b, "move_to", 0, rim_pos, {}, 30.0)
+	var top_ok := absf(b.position.y - float(h) * cs) < 0.05 and ctx.distance_xz(b.position, rim_pos) < 0.5
+	var steps_ok := true
+	if p_up["ok"]:
+		var prev := Vector2i(px, pz)
+		for c in p_up["path"]:
+			steps_ok = steps_ok and absi(nav.ground[c.x + nav.w * c.y] - nav.ground[prev.x + nav.w * prev.y]) <= 1
+			prev = c
+	var back := nav.find_path(rim, Vector2i(px - 1, pz - 1))
+	_check("E12/D16 Treppe aus zwei Stufen in derselben Grube: der Weg führt Stufe für Stufe (je höchstens 1 Block) hinauf, das Wesen geht hinaus und steht auf dem Rand; der Weg hinein ist ebenso frei",
+		p_up["ok"] and steps_ok and m_up["ok"] and top_ok and back["ok"],
+		"Weg %s (%d Spalten), Gehen %s: %s, Höhe %.2f m (Rand %.2f m)" % [p_up["code"], (p_up["path"] as Array).size(), m_up["code"], m_up["message"], b.position.y, float(h) * cs])
+	# ── 3. Schmale Durchgänge und Körpergröße (A9): Wand 3 hoch quer über die ganze Karte (kein Weg außen herum),
+	#       Lücke 1 Spalte und Lücke 2 Spalten auf der Fläche ──
+	var wz := oz + 13
+	var g1 := ox + 8
+	var g2 := ox + 22
+	for x in range(0, nav.w):
+		if x == g1 or x == g2 or x == g2 + 1:
+			continue
+		for y in range(ta.surface_height(x, wz), h + 3):
+			ta.set_material(Vector3i(x, y, wz), stone, "test")
+	var s_from := Vector2i(g1, wz + 4)
+	var s_to := Vector2i(g1, wz - 3)
+	var pm := nav.find_path(s_from, s_to, 0.0, "mittel")
+	var pg := nav.find_path(s_from, s_to, 0.0, "groß")
+	var g_through_2 := false
+	var g_through_1 := false
+	if pg["ok"]:
+		for c in pg["path"]:
+			if c.y == wz:
+				g_through_2 = g_through_2 or c.x == g2
+				g_through_1 = g_through_1 or c.x == g1 or c.x == g1 - 1
+	_check("A9/M7 Schmaler Durchgang und Körpergröße: Wand 3 Blöcke hoch mit einer Lücke von 1 Spalte (0,5 m) und einer von 2 Spalten (1 m) – „mittel“ geht durch die schmale, „groß“ (2 Spalten breit) nicht, sondern durch die breite",
+		pm["ok"] and _has_col(pm["path"], Vector2i(g1, wz)) and pg["ok"] and g_through_2 and not g_through_1,
+		"mittel %s (%d Spalten), groß %s (%d Spalten), groß durch die breite Lücke: %s, durch die schmale: %s" % [pm["code"], (pm["path"] as Array).size(), pg["code"], (pg["path"] as Array).size(), str(g_through_2), str(g_through_1)])
+	# Decke über der schmalen Lücke (ein Tunnel 1 × 2 Blöcke): die Spalte hat jetzt die Deckenhöhe als Standhöhe
+	ta.set_material(Vector3i(g1, h + 2, wz), stone, "test")
+	var pm2 := nav.find_path(s_from, s_to, 0.0, "mittel")
+	var pk2 := nav.find_path(s_from, s_to, 0.0, "klein")
+	var tunnel_free := ta.type_at(Vector3i(g1, h, wz)) == 0 and ta.type_at(Vector3i(g1, h + 1, wz)) == 0
+	_check("A9/E13 Tunnel: über der schmalen Lücke liegt eine Decke, darunter ein Gang 1 × 2 Blöcke – kein Körper geht hindurch (eine Oberfläche je Spalte: die Standhöhe der Spalte ist die Decke); „mittel“ und „klein“ nehmen die breite Lücke",
+		tunnel_free and nav.ground[g1 + nav.w * wz] == h + 3 and pm2["ok"] and pk2["ok"] and not _has_col(pm2["path"], Vector2i(g1, wz)) and not _has_col(pk2["path"], Vector2i(g1, wz))
+		and (_has_col(pm2["path"], Vector2i(g2, wz)) or _has_col(pm2["path"], Vector2i(g2 + 1, wz))),
+		"mittel %s, klein %s (%s), Standhöhe der Tunnelspalte %d (Fläche %d)" % [pm2["code"], pk2["code"], pk2["reason"], nav.ground[g1 + nav.w * wz], h])
+	sc.cleanup()
+	# ── 4. Große Karte: symmetrische Diagonalregel (O13) und Wege nach einer Wand (hierarchische Suche) ──
+	var hl := _map_env("huegelland", 1)
+	if hl == null:
+		_check("Ü9 Hügelland", false, "Karte nicht ladbar")
+		return
+	var hn: NavigationService = hl.ctx.nav
+	hn.symmetric_diag = false
+	var ow_old := _one_way_diagonals(hn)
+	hn.symmetric_diag = true
+	var ow_new := _one_way_diagonals(hn)
+	var start := hn.world_to_col((hl.ctx.creatures.values()[0] as Creature).position)
+	var traps := TestWorldLarge.nav_traps(hn, start)
+	_check("Ü9/O13 Einbahn-Diagonalen auf „Hügelland“: mit der alten Eckenregel (nur vom Ausgangspunkt aus) %d Paare, die nur in eine Richtung gehen; mit der symmetrischen Regel keine – und vom Start aus keine Einbahn-Fallen" % ow_old,
+		hn.hierarchical and ow_old > 0 and ow_new == 0 and int(traps["traps"]) == 0 and int(traps["reach"]) > 10000,
+		"erreichbar %d, zurück %d, Fallen %d" % [traps["reach"], traps["back"], traps["traps"]])
+	# Wand quer über einen langen Weg: die hierarchische Suche findet danach einen anderen Weg, der alte ist ungültig
+	var a0 := start
+	var far := Vector2i(-1, -1)
+	for r in range(60, 20, -4):
+		for dv in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var t: Vector2i = a0 + dv * r
+			if hn.in_bounds(t) and hn.is_walkable(t) and hn.find_path(a0, t)["ok"]:
+				far = t
+				break
+		if far.x >= 0:
+			break
+	if far.x < 0:
+		_check("A8 Hügelland: Weg gefunden", false, "kein Ziel")
+		return
+	var p0 := hn.find_path(a0, far)
+	var path0: Array = p0["path"]
+	var mid: Vector2i = path0[path0.size() / 2]
+	var nxt: Vector2i = path0[path0.size() / 2 + 1]
+	var dirv := nxt - mid
+	var perp := Vector2i(-dirv.y, dirv.x) if dirv.x == 0 or dirv.y == 0 else Vector2i(dirv.x, 0)
+	if perp.x != 0 and perp.y != 0:
+		perp = Vector2i(perp.x, 0)
+	var hta := hl.ctx.terrain
+	var wall_cols := {}
+	for k in range(-6, 7):
+		var c: Vector2i = mid + perp * k
+		if not hn.in_bounds(c):
+			continue
+		var g := hn.ground[c.x + hn.w * c.y]
+		for y in range(g, g + 3):
+			hta.set_material(Vector3i(c.x, y, c.y), hl.world.palette.id_of("stone"), "test")
+		wall_cols[c] = true
+	var why := hn.check_path(a0, path0)
+	var p1 := hn.find_path(a0, far)
+	var crosses := false
+	for c in p1.get("path", []):
+		crosses = crosses or wall_cols.has(c)
+	_check("A8/M7 Große Karte (hierarchische Suche): eine Wand von 13 Spalten wird quer über einen Weg von %d Spalten gebaut – der alte Weg gilt als ungültig, die nächste Suche führt um die Wand herum und quert keine Wandspalte" % path0.size(),
+		why != "" and p1["ok"] and not crosses, "alter Weg: %s; neuer Weg %s (%d Spalten)" % [why, p1["code"], (p1.get("path", []) as Array).size()])
+	sc.cleanup()
+
+
+# ── AP8 / M8, E8, E12, Ü9: Autonome Nutzung ───────
+
+## Erdblock auf der Lichtung: Fläche w × d, oben depth Zellen Erde (darunter, was dort war), eben.
+func _soil_block(life: LifeSimulation, x0: int, z0: int, w: int, d: int, depth: int) -> int:
+	var ta := life.ctx.terrain
+	var top := 0
+	for z in range(z0, z0 + d):
+		for x in range(x0, x0 + w):
+			top = maxi(top, ta.surface_height(x, z))
+	var soil := life.world.palette.id_of("soil")
+	var stone := life.world.palette.id_of("stone")
+	for z in range(z0, z0 + d):
+		for x in range(x0, x0 + w):
+			for y in range(ta.surface_height(x, z), top - depth):
+				ta.set_material(Vector3i(x, y, z), stone, "test")
+			for y in range(top - depth, top + depth):
+				ta.set_material(Vector3i(x, y, z), soil, "test")
+	return top + depth
+
+
+## Holzstab (Grabstock) neben das Wesen legen und ihm bekannt machen.
+func _stick_for(life: LifeSimulation, cr: Creature, offset: Vector3) -> int:
+	var ctx := life.ctx
+	var r: Dictionary = ConstructionSystem.new_piece(ctx, "wood", "rod", Vector3(0.6, 0.035, 0.035), ctx.sim.thermal.ambient_temperature_k, cr.position + offset, "test", "Grabstock")
+	var pc: MaterialPiece = r["piece"]
+	ProceduralKnowledge.see_object(ctx, cr, pc.id, ctx.distance_xz(cr.position, pc.position))
+	return pc.id
+
+
+func _t12_autonomy() -> void:
+	var life := sc.env(4711, 2)
+	var ctx := life.ctx
+	var ta := ctx.terrain
+	var nav := ctx.nav
+	var ws: WorkSystem = ctx.work
+	var cs := ta.cell_size()
+	var ids: Array = ctx.creatures.keys()
+	ids.sort()
+	var a: Creature = ctx.creatures[ids[0]]
+	var b: Creature = ctx.creatures[ids[1]]
+	b.behavior_enabled = false
+	a.behavior_enabled = true            # A entscheidet selbst
+	sc.set_hunger(a, 0.6)
+	sc.set_hunger(b, 0.0)
+	sc.run(life, 1.0)
+	var ox := 3
+	var oz := 3
+	var h := _soil_block(life, ox, oz, 24, 16, 4)
+	# Grube 3 × 3, 3 Blöcke tief, mitten im Erdblock; Wesen A darin
+	var px := ox + 8
+	var pz := oz + 8
+	for z in range(pz - 1, pz + 2):
+		for x in range(px - 1, px + 2):
+			for y in [h - 1, h - 2, h - 3]:
+				ta.set_material(Vector3i(x, y, z), 0, "test")
+	a.position = Vector3((px + 0.5) * cs, float(h - 3) * cs, (pz + 0.5) * cs)
+	b.position = Vector3((ox + 20.5) * cs, float(h) * cs, (oz + 2.5) * cs)
+	ctx.rebuild_spatial_hash()
+	# ── 1. Lichtung (terrain_work aus): eingeschlossen, aber keine Erdarbeiten ──
+	var tw0: bool = life.map.terrain_work
+	var esc_off := ws.escape_options(a, ctx, 0.5, 0.0)
+	var trap_off := ws.trapped(a, ctx)
+	_check("E8/E1 Karte „Lichtung“ (terrain_work aus): ein eingeschlossenes Wesen bekommt keine Option zum Freigraben – die Lichtung bleibt verhaltensgleich zu Alpha 1.3",
+		not tw0 and trap_off["closed"] and esc_off.is_empty() and not WorkSystem.terrain_work_allowed(ctx), "eingeschlossen: %s (%d Spalten)" % [str(trap_off["closed"]), (trap_off["cols"] as Dictionary).size()])
+	# ── 2. Mit terrain_work: das Wesen gräbt sich selbst eine Treppe hinaus (M8, Ü9, E12) ──
+	life.map.terrain_work = true
+	var stick := _stick_for(life, a, Vector3(0.2, 0.0, 0.1))
+	var esc := ws.escape_options(a, ctx, 0.5, 0.0)
+	var u_esc := float(esc[0]["u"]) if not esc.is_empty() else 0.0
+	var started0 := int(ws.stats["autonomous_started"])
+	var done0 := int(ws.stats["autonomous_completed"])
+	var ev0 := _last_seq(life)
+	var guard := 0
+	var t_start := ctx.now()
+	while guard < int(600.0 / DT):
+		life.step(DT)
+		guard += 1
+		if int(ws.stats["autonomous_completed"]) > done0 or (int(ws.stats["autonomous_started"]) > started0 and ws.active(a) == null):
+			break
+	var secs := ctx.now() - t_start
+	ws.trap_cache.erase(a.id)
+	var after := ws.trapped(a, ctx)
+	var chains := ws.of_creature(a.id)
+	var ch: WorkChain = chains[0] if not chains.is_empty() else null
+	var dug := 0
+	if ch != null:
+		for st in ch.steps:
+			if str(st.get("op", "")) == "dig":
+				dug += 1
+	var learned := WorkSystem.knows_procedure(a, "graben:treppe", "erfolgreich")
+	var slope_ok := true
+	if ch != null:
+		var last := Vector2i(px, pz)
+		for st in ch.steps:
+			if str(st.get("op", "")) == "goto":
+				var gc := Vector2i(int(st["col"][0]), int(st["col"][1]))
+				slope_ok = slope_ok and absi(nav.ground[gc.x + nav.w * gc.y] - nav.ground[last.x + nav.w * last.y]) <= 1
+				last = gc
+	_check("M8/Ü9/E12 Eingeschlossen in einer Grube von 3 Blöcken (Karte mit terrain_work): das Wesen wählt selbst „freigraben“ (Nutzwert %.2f, auch hungrig), nimmt den Grabstock, gräbt eine Treppe aus dem Grubenrand (%d Zellen, Stufen je 1 Block), steigt hinaus und ist frei – nach %.0f s" % [u_esc, dug, secs],
+		not esc.is_empty() and str(esc[0]["id"]) == "work:escape" and ch != null and ch.goal == "freigraben" and ch.autonomous and ch.status == "abgeschlossen" and not after["closed"]
+		and a.position.y >= float(h - 1) * cs - 0.01 and dug >= 2 and slope_ok and learned and int(ws.stats["autonomous_completed"]) == done0 + 1 and (ch.tool_id == stick or a.held_object_id == stick or ch.steps[0].get("obj", 0) == stick),
+		"Kette %s, Status %s (%s), Höhe %.2f m (Rand %.2f m), noch eingeschlossen %s; Log %s" % [str(ch.id) if ch != null else "-", ch.status if ch != null else "-", ch.abort_reason if ch != null else "", a.position.y, float(h) * cs,
+			str(after["closed"]), str(ch.log.slice(maxi(0, ch.log.size() - 3))) if ch != null else ""])
+	# ── 3. Erdwall: Option aus eigenem Bedarf, ausgeführt über den Entscheider-Pfad ──
+	if a.held_object_id != 0:
+		_act(life, a, "drop", 0, null, {"object": true}, 10.0)
+	a.behavior_enabled = false
+	sc.set_hunger(a, 0.0)
+	ws.last_end_t.erase(a.id)
+	var wx := ox + 18
+	var wz2 := oz + 12
+	a.position = Vector3((wx + 0.5) * cs, float(h) * cs, (wz2 + 0.5) * cs)
+	a.heading = 0.0
+	ctx.rebuild_spatial_hash()
+	a.personality.values["beharrlichkeit"] = 0.9
+	var stick2 := _stick_for(life, a, Vector3(0.15, 0.0, -0.1))
+	var needs := ws.needs(a, ctx)
+	var wneed := {}
+	for n in needs:
+		if str(n["goal"]) == "erdwall":
+			wneed = n
+	var stones_known := false
+	for id in WorkSystem._known(a):
+		var pc: MaterialPiece = ctx.material_pieces.get(int(id), null)
+		stones_known = stones_known or (pc != null and pc.material_id == "stone" and pc.is_free())
+	life.map.terrain_work = false
+	var needs_off := ws.needs(a, ctx)
+	var wall_off := false
+	for n in needs_off:
+		wall_off = wall_off or str(n["goal"]) == "erdwall"
+	life.map.terrain_work = true
+	_check("M8/E8 Bedarf „Erdwall“: ein beharrliches Wesen, das bauen möchte und keinen Stein kennt, hat den Anlass „Erdwall bauen“ – nur auf Karten mit terrain_work",
+		not wneed.is_empty() and not stones_known and not wall_off, str(wneed.get("why", "kein Anlass")))
+	var e_ok := not wneed.is_empty()
+	var wr := {}
+	if e_ok:
+		wr = ws.execute_option(a, {"id": "work:start", "need": wneed}, ctx)
+	var wch: WorkChain = ws.active(a)
+	var wall_cells: Array = []
+	var borrow_cells: Array = []
+	if wch != null:
+		for st in wch.steps:
+			if str(st.get("op", "")) == "compact":
+				wall_cells.append(Vector3i(int(st["cell"][0]), int(st["cell"][1]), int(st["cell"][2])))
+			elif str(st.get("op", "")) == "dig":
+				borrow_cells.append(Vector3i(int(st["cell"][0]), int(st["cell"][1]), int(st["cell"][2])))
+	# halb fertig speichern und laden, dann zu Ende arbeiten
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_erdwall.json"
+	_remove_with_backups(path)
+	var guard2 := 0
+	while wch != null and guard2 < int(400.0 / DT):
+		life.step(DT)
+		guard2 += 1
+		if wall_cells.size() > 0 and ta.is_solid(wall_cells[0]):
+			break
+	var sv := SaveManager.save(life, path)
+	var l2 := _env()
+	var r2 := SaveManager.load_into(l2, path)
+	var ok_load: bool = sv["ok"] and r2["ok"]
+	var l2a: Creature = l2.ctx.creatures.get(a.id, null) if ok_load else null
+	var l2w: WorkChain = l2.ctx.work.active(l2a) if l2a != null else null
+	var guard3 := 0
+	while l2w != null and l2.ctx.work.active(l2a) != null and guard3 < int(900.0 / DT):
+		l2.step(DT)
+		guard3 += 1
+	var built := 0
+	var pits := 0
+	if ok_load:
+		for c in wall_cells:
+			if l2.ctx.terrain.is_solid(c):
+				built += 1
+		for c in borrow_cells:
+			if not l2.ctx.terrain.is_solid(c):
+				pits += 1
+	var done_w: WorkChain = l2.ctx.work.chains.get(wch.id, null) if (ok_load and wch != null) else null
+	var free_after := false
+	if l2a != null:
+		var t2 := l2.ctx.work.trapped(l2a, l2.ctx)
+		free_after = not t2["closed"]
+	var gap := INF
+	if ok_load:
+		gap = _ledger_gap(l2.ctx.earthworks)
+	_check("M8/A14 Erdwall: gräbt eine flache Grube (%d Zellen, 1 Block tief – das Baumaterial) und stampft daraus eine Wand von %d Zellen; halb fertig gespeichert und geladen, arbeitet danach weiter und schließt ab; danach nicht eingeschlossen, Erdbuch ausgeglichen" % [pits, built],
+		e_ok and bool(wr.get("ok", false)) and wch != null and wch.goal == "erdwall" and wall_cells.size() == 3 and borrow_cells.size() == 3 and ok_load and l2w != null
+		and done_w != null and done_w.status == "abgeschlossen" and built == 3 and pits == 3 and free_after and absf(gap) < 1e-6 and WorkSystem.knows_procedure(l2a, "bauen:erdwall", "erfolgreich"),
+		"%s | geladen %s, Kette %s %s (%s), Wand %d/3, Grube %d/3, Erdbuch %.6f kg; %s" % [str(wr.get("reason", "")).left(160), str(ok_load), str(done_w.id) if done_w != null else "-", done_w.status if done_w != null else "-",
+			done_w.abort_reason if done_w != null else "", built, pits, gap, str(sv.get("message", "")) + str(r2.get("message", ""))])
+	_remove_with_backups(path)
+	# ── 4. Ein Modell kann Erdarbeiten nicht vorgeben (E8: Ollama nur Vorschlag) ──
+	var vm := ws.validate_model_plan(b, {"goal": "erdwall", "steps": [{"op": "dig", "cell": [1, 1, 1]}]}, ctx)
+	var vm2 := ws.validate_model_plan(b, {"goal": "lagern", "steps": [{"op": "compact"}]}, ctx)
+	_check("E8 Modellvorschläge für Erdarbeiten werden abgewiesen (Ziel „erdwall“, Schritte „dig“/„compact“) – Erdarbeiten plant das Wesen selbst aus dem Gelände",
+		not vm["ok"] and not vm2["ok"], "%s | %s" % [str(vm.get("errors", [])), str(vm2.get("errors", []))])
+	sc.cleanup()
 

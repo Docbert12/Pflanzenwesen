@@ -42,6 +42,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | E9 | **Format 6 bleibt, keine Migration.** Neu ist ein optionaler Abschnitt für den Arbeitsfortschritt; Abbau und Bau stehen wie bisher in den geänderten Chunks; Schüttgut sind Materialstücke. **AP2:** Die Geologie ist Generator-Version 2 von `landschaft_v1`; eine Region aus Version 1 wird beim Laden mit Version 1 erzeugt (ohne Geologie) und bleibt Version 1 | Bestandsprüfung: geänderte Chunks und Materialstücke werden schon gespeichert. Eine Region speichert nur die Unterschiede zum erzeugten Gelände – mit neuer Geologie darunter wäre ein alter Spielstand eine andere Welt |
 | E11 | **Tiefe Schichten (D15, 19.12.2026):** über dem Grundgestein liegt Tiefstein, darüber Schwarzstein, darüber das Gestein des Gebiets. Die Karte wird dafür **unten** um 16 m verlängert: Kartenhöhe, Grundhöhe und Wasserspiegel steigen um denselben Betrag, die Oberfläche bleibt Spalte für Spalte dieselbe. Die Tiefe gehört zum Geologieprofil (Generator-Version 2); Regionen aus Version 1 behalten ihre Größe | Wunsch des Nutzers; eine Region speichert ihre Größe – nur so bleiben Spielstände aus 1.2 und 1.3 ladbar |
 | E12 | **Grabtiefe und Treppen (D16, 20.12.2026):** Ein Wesen gräbt von seinem Standplatz aus höchstens 3 Blöcke tief (gemessen an der Standhöhe; die Zelle unter den eigenen Füßen baut es nicht ab). Die Wegsuche lässt Wesen einen Block hinauf- und hinabsteigen – eine Treppe ist deshalb eine Folge von Stufen mit je einem Block Höhenunterschied, gegraben oder gebaut. Die Grabplanung der Wesen (AP8) legt bei jeder Grube tiefer als ein Block Stufen an und lässt keinen Arbeitsplatz ohne Rückweg entstehen. Leitern und Fahrstühle brauchen senkrechte Wege in der Wegsuche und kommen mit Fasern (1.8) und Winde (1.18) | Wunsch des Nutzers; ohne die Grenze gäbe es Schächte beliebiger Tiefe von oben |
+| E13 | **Eine Oberfläche je Spalte bleibt (AP7, 20.12.2026).** Die Wegsuche bleibt das Spaltenraster aus Alpha 1.1/1.2: je Spalte eine Standhöhe (oberste feste Zelle). Gänge unter einer Decke (Tunnel) sind deshalb für **keinen** Körper begehbar – kleine Tunnel bleiben für große Körper unpassierbar (A9), aber auch kleine gehen nicht hindurch; das wird als Grenze gekennzeichnet. Die Körpergröße wirkt an offenen Durchgängen: „groß“ (2 Spalten breit) passt nicht durch eine Lücke von 1 Spalte. Mehrstöckige Wege (Tunnel begehbar, senkrechte Wege) kommen mit der Leiter in Alpha 1.8 | Eine mehrstöckige Wegsuche ändert Wegsuche, Cluster, Fortbewegung, Wahrnehmung und Darstellung zugleich; Leitern (1.8) brauchen sie ohnehin. Bis dahin graben Wesen offene Gruben mit Treppen (E12) |
 | E10 | **Sand am Strand der Insel** kommt aus der Geologie (Sand an Ufern). Das Gezeitengebiet rechnet mit dem Boden, gleich aus welchem Material | D13, Plan 1.3 P11 |
 
 ## 3. Aufgabenliste mit Nachweis
@@ -70,8 +71,8 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | M5b | Tunnel brauchen Abstützung (Holzstützen) | **erledigt** | Handlung `place_prop`, Prüfung „M5b Holzstütze“ | AP5; Wesen setzen Stützen bisher auf Anweisung |
 | M5c | Stabilitätsmodell dokumentiert | **erledigt** | `docs/terrain.md` Abschnitt 5, Bild `docs/bilder/alpha14_stabilitaet.png` (`tools/stabilitaet_schnitt.gd`) | AP5 |
 | M6 | Gruben, Tunnel und Wasser: Spaltenmodell erweitert, Grundwasser optional, Grenzen gekennzeichnet | **erledigt** | `TideSystem.update_column`, `HydrologySystem.survey`, `EarthworksSystem.dry_void_below_water`; Prüfungen „M6/A10 Grube am See“, „M6/Ü2 Grube am Strand“, „M6/Ü2 Zuschütten“, „M6/E7 Grenze des Wassermodells“ (`_t10_water`); Doku `docs/terrain.md` Abschnitt 6 | AP6; Grundwasser (optional) nicht gebaut – als Grenze dokumentiert |
-| M7 | Navigation aktualisiert betroffene Wege; kleine Tunnel bleiben für große Körper unpassierbar | offen | – | AP7 |
-| M8 | Autonome Nutzung aus eigenem Bedarf: Weg freimachen, Graben, Wall, Grube, Baumaterial gewinnen; Ollama nur Vorschlag | offen | – | AP8 |
+| M7 | Navigation aktualisiert betroffene Wege; kleine Tunnel bleiben für große Körper unpassierbar | **erledigt** | Standhöhe je Spalte sofort neu, Neuplanung unterwegs; Prüfungen „A8/M7 Wand mit einer Lücke …“, „A8/M7 Große Karte …“, „A9/M7 Schmaler Durchgang und Körpergröße“, „A9/E13 Tunnel“ (`_t11_navigation`); Doku `docs/terrain.md` Abschnitt 7 | AP7; Tunnel für keinen Körper begehbar (E13) |
+| M8 | Autonome Nutzung aus eigenem Bedarf: Weg freimachen, Graben, Wall, Grube, Baumaterial gewinnen; Ollama nur Vorschlag | **erledigt** | `DigPlanner` (Freigraben: Treppe aus einer Falle; Erdwall: Grube 1 Block tief + Wand), Ziele „freigraben“/„erdwall“ und Schritte „dig“/„compact“/„goto“ in `WorkSystem`, Option „work:escape“ im Entscheider; Prüfungen `_t12_autonomy` (Lichtung ohne Erdarbeiten, Freigraben 3 Zellen in 87 s, Bedarf Erdwall, Erdwall mit Speichern/Laden, Modellvorschläge abgewiesen); Doku `docs/terrain.md` Abschnitt 8 | AP8; „Weg freimachen“ = sich aus einer Falle befreien; Ollama kann Erdarbeiten nicht vorgeben |
 | M9 | Göttermenü: Blockbearbeitung des Spielers als göttlicher Eingriff bzw. Entwicklermodus gekennzeichnet | offen | – | AP9 |
 | M10 | Oberfläche: Materialanzeige beim Zeigen auf Blöcke (Spielerwissen), Arbeitsfortschritt am Block | offen | – | AP10 |
 
@@ -85,8 +86,8 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | A5 | §17.7 Abbau, Transport und Wiederaufbau erhalten Masse | **erledigt** | Prüfungen „A5 Massenerhaltung …“ (Ladung in der Hand, nach Transport), Bilanz in „A6“, „A14“ und „Bruchstein“; `EarthworksSystem.ledger()` | AP4; Abweichung 0 kg |
 | A6 | §17.8 Verdichtung erhält Masse bei veränderlichem Volumen | **erledigt** | Prüfung „A6/M4b …“ | AP4 |
 | A7 | §17.9 Instabile Bereiche reagieren nach dem dokumentierten Modell | **erledigt** | Prüfungen „A7 …“ in `_t09_stability`: Rutschen, Einsturz, Spielstand, „A7 Einsturz gefährdet Wesen“ (Schaden am Rumpf 0,15) | AP5 |
-| A8 | §17.10 Terrainänderungen aktualisieren Wege | offen | – | AP7 |
-| A9 | §17.11 Kleine Tunnel bleiben für große Körper unpassierbar | offen | – | AP7 |
+| A8 | §17.10 Terrainänderungen aktualisieren Wege | **erledigt** | „A8/M7 Wand mit einer Lücke …“ (Wesen plant unterwegs neu und kommt an), „A8/M7 Große Karte (hierarchische Suche) …“, „E12/D16 Grube … ohne Treppe / Treppe aus zwei Stufen“ | AP7 |
+| A9 | §17.11 Kleine Tunnel bleiben für große Körper unpassierbar | **erledigt** | „A9/M7 Schmaler Durchgang und Körpergröße“ (groß nicht durch 1 Spalte), „A9/E13 Tunnel“ | AP7; E13 |
 | A10 | §17.12 Wasser verhält sich innerhalb seines dokumentierten Modells konsistent | **erledigt** | `_t10_water`: Wassermenge beim Graben und Zuschütten unverändert, Buchungsfehler des Wasserkreislaufs nahe null, Spielstand gleich (Wasserstände, Pegel, Buchungen), Konsistenzprüfung ohne Befund | AP6 |
 | A11 | Geologie reproduzierbar (gleicher Startwert → gleiche Schichten und Funde) | **erledigt** | Prüfungen „A11“: gleiche Geologiewörter und Zellen, anderer Startwert andere Geologie; Streuwert mit Festwerten, gleich auf Godot 4.7.2 und 4.5 | AP2 |
 | A12 | Erz, Ton, Sand und Feuerstein abbaubar und als Material vorhanden | **erledigt** | Prüfungen „A12 …“ in `_t06_dig_finds`: Haufen aus Sand, Ton, Kalkstein, Erzgestein; Stücke Feuerstein, Malachit, gediegenes Kupfer, Ocker | AP3 |
@@ -106,7 +107,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | Ü6 | P2, P3: Wasserhaushalt der Wesen, Eis auf Gewässern | offen | – | → 1.5 bzw. später |
 | Ü7 | P5: Beobachtungslauf über ein ganzes Spieljahr | offen | – | → 1.5 |
 | Ü8 | P8: Inselwelt (D13 b) | offen | – | → 1.17 |
-| Ü9 | 1.2 O13, O14: Einbahn-Spalten im Hügelland, Klettern und Graben | offen | – | AP7, AP8 |
+| Ü9 | 1.2 O13, O14: Einbahn-Spalten im Hügelland, Klettern und Graben | **erledigt** | O13: symmetrische Diagonalregel (AP7, 3.203 → 0); Graben zum Befreien: „M8/Ü9/E12 Eingeschlossen in einer Grube …“ (AP8) | AP7, AP8 |
 | Ü10 | 1.2 O12: eigene Bodentypen Schlamm und Pilzboden | offen | – | in AP1 geprüft: beide hängen an Feuchte und Bewuchs → 1.5 |
 | Ü11 | 1.2 O7, O8: Spitzen beim Bau der Navigationscluster, neues Spiel großer Karten im Hauptthread | offen | – | Kandidaten, nicht Teil von 1.4 |
 | Ü12 | Nicht verifiziert – Test beim Nutzer: Grafikkarte, Windows-Build, Bedienung von Hand, Ollama | offen | – | bleibt beim Nutzer |
@@ -119,7 +120,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | offen | – | AP12 |
 | Q4 | Versionsvergleich gegen `version/alpha-1.3`, jede Entfernung begründet | offen | – | AP12 |
 | Q5 | Definitionsfingerabdruck `alpha-1.4` | offen | – | AP12 |
-| Q6 | Neues Fachdokument `docs/terrain.md` (Materialien, Geologie, Abbau, Stabilität, Wasser, Grenzen) | teilweise | Abschnitte 1 (Bodenmaterialien), 2 (Geologie), 3 (Abbau), 4 (Tragen, Abladen, Verbauen), 5 (Stabilität), 6 (Gruben, Tunnel und Wasser) | ab AP1 laufend |
+| Q6 | Neues Fachdokument `docs/terrain.md` (Materialien, Geologie, Abbau, Stabilität, Wasser, Grenzen) | teilweise | Abschnitte 1 (Bodenmaterialien), 2 (Geologie), 3 (Abbau), 4 (Tragen, Abladen, Verbauen), 5 (Stabilität), 6 (Gruben, Tunnel und Wasser), 7 (Wege), 8 (Wesen graben von sich aus) | ab AP1 laufend |
 | Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap, `docs/test_results.md`, `docs/architecture.md`, `docs/save_format.md`, `docs/implementation_status.md` | offen | – | laufend, AP12 |
 | Q8 | Leitlinie nachziehen (+42 laut Alpha-Plan) | offen | – | AP12 |
 | Q9 | ZIP, Windows-Build, Bilder; am Ende jedes Abschnitts ein Bild für den Nutzer (D11) | offen | – | laufend |
@@ -136,8 +137,8 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_terrain.gd`, Ein
 | AP4 | **Tragen, Aufschütten, Platzieren, Verdichten** (M3b, M4b, M4c, A3–A6): Haufen (E5), Teilmengen nach Tragfähigkeit, Zelle füllen, `compact` | AP3 | **erledigt** (20.12.2026) | Chat; Gelände-Tests und Volllauf siehe Protokoll; Bild `docs/bilder/alpha14_erdbau.png` |
 | AP5 | **Stabilität und Einsturz** (M5, A7): Böschungswinkel, Spannweite von Erddecken, Holzstützen (E6) | AP4 | **erledigt** (20.12.2026) | Chat; Gelände-Tests und Volllauf siehe Protokoll; Bild `docs/bilder/alpha14_stabilitaet.png` |
 | AP6 | **Gruben, Tunnel und Wasser** (M6, A10, Ü2): Gruben laufen voll, Grenzen gekennzeichnet, Gezeitengebiet und Wasserkreislauf folgen dem Gelände (E7) | AP3 | **erledigt** (20.12.2026) | Chat; Bild `docs/bilder/alpha14_wasser.png` |
-| AP7 | **Navigation** (M7, A8, A9, Ü9): Wege nach Geländeänderung, Tunnel und Körpergröße | AP3 | offen | – |
-| AP8 | **Autonome Nutzung** (M8): Weg freimachen, Baumaterial gewinnen, Grube, Wall über Arbeits- und Entscheidungssystem (E8) | AP4, AP7 | offen | – |
+| AP7 | **Navigation** (M7, A8, A9, Ü9): Wege nach Geländeänderung, Tunnel und Körpergröße | AP3 | **erledigt** (20.12.2026) | Chat; Bild `docs/bilder/alpha14_wege.png` |
+| AP8 | **Autonome Nutzung** (M8): Weg freimachen, Baumaterial gewinnen, Grube, Wall über Arbeits- und Entscheidungssystem (E8) | AP4, AP7 | **erledigt** (20.12.2026) | Chat; Bild `docs/bilder/alpha14_erdarbeit.png` |
 | AP9 | **Göttermenü und Entwicklermodus** (M9): Blockbearbeitung des Spielers gekennzeichnet | AP3 | offen | – |
 | AP10 | **Oberfläche** (M10): Material beim Zeigen auf einen Block, Arbeitsfortschritt am Block | AP3 | offen | – |
 | AP11 | **Leistung** (A15, Ü4): 50 Wesen mit Grabtätigkeit, Messung je Modul | AP8 | offen | – |
@@ -152,7 +153,15 @@ Sollwerte wie in `docs/plan_alpha_1_3.md` Abschnitt 5 (unverändert seit Alpha 1
 | `tools/state_hash.gd -- 120 werkstatt` | `dfcaaad48d16ffd95d1ff9b5` |
 | `tools/state_hash.gd -- 120 kette` | `590346b6a35bfeae34110cce` |
 
-Bestätigt auf dem Lieferstand von Alpha 1.3 (19.12.2026), nach AP0 bis AP6.
+Bestätigt auf dem Lieferstand von Alpha 1.3 (19.12.2026), nach AP0 bis AP8.
 
 ## 6. Offene Punkte
 Wird mit den Arbeitspaketen gefüllt.
+
+| Nr. | Punkt | Wohin |
+|---|---|---|
+| O1 | Tunnel sind für keinen Körper begehbar (eine Oberfläche je Spalte, E13); mehrstöckige Wegsuche | 1.8 (mit der Leiter) |
+| O2 | Hohlräume unter festem Boden führen kein Wasser (E7); kein Grundwasser | später (Wassermodell) |
+| O3 | Wasser in einer Grube, die nur über einen Tunnel mit dem Meer verbunden ist, steigt nicht mit der Flut | später (Wassermodell) |
+| O4 | „Weg freimachen“ heißt in 1.4: sich aus einer Falle befreien (eingeschlossen). Ein Ziel, das hinter einer Stufe liegt (Nahrung auf einem Absatz), führt noch nicht zum Graben, sondern zu einem anderen Ziel | später (mit Zielplanung) |
+| O5 | Erdarbeiten aus eigenem Bedarf kennen zwei Anlässe (Freigraben, Erdwall); Gräben, Dämme gegen Wasser und Lehmgewinnung für Töpfe folgen mit ihren Zwecken | 1.10 (Keramik), 1.12 (Bauen) |

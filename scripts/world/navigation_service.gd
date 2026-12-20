@@ -19,6 +19,14 @@ extends RefCounted
 ## den betroffenen Cluster und die Innenkanten der Nachbarn (Weltarchitektur §12).
 ## Karten unterhalb `hierarchical.min_columns` ohne Streaming (Karte „Lichtung“) benutzen unverändert die
 ## alte feine Suche ohne Wasserkosten (bitgleich zu Alpha 1.1, Plan E3).
+##
+## Alpha 1.4 (AP7): **symmetrische Diagonalregel** auf großen Karten (`hierarchical.symmetric_diag`, Übernahme O13
+## aus Alpha 1.2): ein diagonaler Schritt a → b braucht begehbare Ecken, die von a aus UND zu b hin begehbar sind.
+## Vorher prüfte die Regel die Ecken nur vom Ausgangspunkt aus; an Hangecken entstanden so Einbahn-Diagonalen
+## (hin ja, zurück nein). Lichtung: unverändert. Geländeänderungen (Graben, Bauen, Rutschen, Einsturz) ändern die
+## Standhöhe der Spalte sofort; ein Wesen, dessen nächster Schritt dadurch unmöglich wird, plant neu (MoveToAction).
+## **Eine Oberfläche je Spalte (Plan 1.4, E13):** Gänge unter einer Decke (Tunnel) sind für keinen Körper begehbar;
+## Treppen sind Folgen von Stufen mit höchstens max_step_up Blöcken. Mehrstöckige Wege kommen mit der Leiter (1.8).
 
 var world: VoxelWorld
 var w: int
@@ -38,7 +46,7 @@ var stats := {"requests": 0, "found": 0, "failed": 0, "expansions": 0, "column_u
 	"hier_requests": 0, "hier_found": 0, "abstract_expansions": 0}
 
 const HIER_DEFAULTS := {"mode": "auto", "min_columns": 16384, "cluster_cols": 16, "local_search_cols": 24,
-	"max_abstract_expansions": 6000, "slope_cost": 0.5, "water_cost_per_m": 4.0, "symmetric_drop": true}
+	"max_abstract_expansions": 6000, "slope_cost": 0.5, "water_cost_per_m": 4.0, "symmetric_drop": true, "symmetric_diag": true}
 ## Körpergrößenklassen (vorbereitet, Weltarchitektur §12). „mittel“ übernimmt die Werte aus `locomotion`.
 const SIZE_CLASS_DEFAULTS := {
 	"klein": {"width_cols": 1, "clearance_cells": 1, "max_step_up_cells": 1, "max_drop_cells": 2, "max_water_depth_m": 0.1},
@@ -53,6 +61,7 @@ var local_search_cols: int = 24
 var max_abstract: int = 6000
 var cluster_cols: int = 16
 var size_classes: Dictionary = {}
+var symmetric_diag: bool = false   # AP7: Ecken einer Diagonale auch zum Ziel hin prüfen (nur hierarchisch)
 var hier: Dictionary = {}   # Klasse -> NavClusters (bei Bedarf)
 
 
@@ -113,6 +122,7 @@ func set_hierarchical(on: bool, p_cluster_cols: int = -1) -> void:
 	# AP12 (E22): Auf großen Karten planen Wesen keinen Abstieg, den sie nicht wieder hinaufkommen
 	# (sonst Einbahn-Fallen in Bachbetten und an steilen Hängen). Lichtung: unverändert (E3).
 	max_drop = mini(max_drop_base, max_up) if on and bool(hcfg.get("symmetric_drop", true)) else max_drop_base
+	symmetric_diag = on and bool(hcfg.get("symmetric_diag", true))
 	if size_classes.has("mittel"):
 		(size_classes["mittel"] as Dictionary)["max_drop_cells"] = max_drop
 	for cname in size_classes:
@@ -218,6 +228,16 @@ func can_step(a: Vector2i, b: Vector2i) -> bool:
 	return dh <= max_up and -dh <= max_drop
 
 
+## Diagonaler Schritt a → b („mittel“): beide Ecken begehbar und von a aus erreichbar; mit symmetric_diag
+## zusätzlich von beiden Ecken aus b erreichbar (dann ist die Diagonale genau dann erlaubt, wenn b → a es ist).
+func diag_ok(a: Vector2i, b: Vector2i) -> bool:
+	var o1 := Vector2i(b.x, a.y)
+	var o2 := Vector2i(a.x, b.y)
+	if not is_walkable(o1) or not is_walkable(o2) or not can_step(a, o1) or not can_step(a, o2):
+		return false
+	return not symmetric_diag or (can_step(o1, b) and can_step(o2, b))
+
+
 ## Wegsuche. Ziel erreicht, wenn Spalte == to oder (radius > 0) Abstand der Spaltenmitten ≤ radius.
 ## Ist das Ziel selbst nicht begehbar, reicht eine angrenzende Spalte. size_class: Körpergrößenklasse.
 ## Ergebnis {"ok", "path": [Vector2i…] ohne Startspalte, "code", "reason", "expansions"}.
@@ -268,11 +288,8 @@ func _find_path_flat(from: Vector2i, to: Vector2i, arrive_radius_m: float = 0.0)
 				var n := Vector2i(cx + dx, cz + dz)
 				if not is_walkable(n) or not can_step(cc, n):
 					continue
-				if dx != 0 and dz != 0:
-					var o1 := Vector2i(cx + dx, cz)
-					var o2 := Vector2i(cx, cz + dz)
-					if not is_walkable(o1) or not is_walkable(o2) or not can_step(cc, o1) or not can_step(cc, o2):
-						continue
+				if dx != 0 and dz != 0 and not diag_ok(cc, n):
+					continue
 				var ni := n.x + w * n.y
 				if closed.has(ni):
 					continue
@@ -472,6 +489,12 @@ func dijkstra_local(r: Rect2i, f: Dictionary, sources: Dictionary, reverse: bool
 				var d2 := h[o2] - h[ai]
 				if d1 > up or -d1 > drop or d2 > up or -d2 > drop:
 					continue
+				if symmetric_diag:
+					# AP7: auch von den Ecken zum Ziel b
+					var e1 := h[bi] - h[o1]
+					var e2 := h[bi] - h[o2]
+					if e1 > up or -e1 > drop or e2 > up or -e2 > drop:
+						continue
 			var sc := (1.41421 if diag else 1.0) + slope_cost * absi(dh)
 			if water_cost > 0.0:
 				sc += water_cost * wd[bi]
@@ -523,6 +546,8 @@ func _astar(from: Vector2i, to: Vector2i, arrive_radius_m: float, k: Dictionary,
 					var o1 := Vector2i(cx + dx, cz)
 					var o2 := Vector2i(cx, cz + dz)
 					if not walkable_k(o1, k) or not walkable_k(o2, k) or not step_ok_k(cc, o1, k) or not step_ok_k(cc, o2, k):
+						continue
+					if symmetric_diag and (not step_ok_k(o1, n, k) or not step_ok_k(o2, n, k)):
 						continue
 				var ni := n.x + w * n.y
 				if closed.has(ni):

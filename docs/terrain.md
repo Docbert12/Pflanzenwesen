@@ -295,3 +295,40 @@ Löst sich beim Abbau ein Felsverband vom Grundgestein und wird zum Bruchstück,
 ### 6.6 Gewachsene Hänge (Ergänzung zu 5.2)
 Regel (a) gilt nur für **gemachte** Stufen: die lose Spalte ist höher als vom Generator erzeugt (aufgeschüttet, angerutscht), oder die Spalte, auf die es hinabgeht, ist tiefer als erzeugt (abgegraben, abgerutscht). Gewachsene steile Sandhänge stehen also auch dann, wenn daneben gegraben wird – sonst geriete an der Insel bei jeder Grube der halbe Strand ins Rutschen (gemessen: 310 Blöcke um eine Grube von 3 Blöcken; mit der Ergänzung 9). Die Versuche aus Abschnitt 5 verhalten sich unverändert.
 
+## 7. Wege (AP7)
+
+Technik: `NavigationService` (Spaltenraster, Alpha 1.1/1.2). Bild: `docs/bilder/alpha14_wege.png` (`tools/wege_karte.gd`, `tools/bild_wege.py`).
+
+### 7.1 Eine Oberfläche je Spalte (E13)
+Die Wegsuche kennt je Spalte eine Standhöhe: die oberste feste Zelle. Jede Änderung einer Zelle – Graben, Bauen, Rutschen, Einsturz, abgelöster Felsverband – setzt die Standhöhe ihrer Spalte sofort neu; auf großen Karten wird nur der Cluster der Spalte verworfen. Ein Wesen, dessen nächster Schritt dadurch unmöglich wird, meldet „Weg blockiert“ und plant neu (höchstens `navigation.max_replans` Mal). Gemessen: eine Wand mit einer Lücke, gebaut während ein Wesen über die Fläche geht – 38 Spaltenänderungen, eine Neuplanung, das Wesen kommt durch die Lücke ans Ziel.
+
+### 7.2 Treppen (D16, E12)
+Ein Wesen steigt einen Block hinauf und (auf großen Karten) einen hinab. Eine Grube von 3 Blöcken ohne Treppe ist eine Falle: die Wegsuche findet keinen Weg hinaus, „Gehen“ scheitert erklärt. Eine **Treppe** ist eine Folge von Stufen mit je einem Block Höhenunterschied, gegraben oder gebaut; mit zwei Stufen im Grubenrand führt der Weg Stufe für Stufe hinaus und wieder hinein. Dass Wesen beim Graben selbst Stufen anlegen, kommt mit der autonomen Nutzung (AP8).
+
+### 7.3 Körpergröße und schmale Durchgänge
+Die Klassen „klein“, „mittel“ (die Wesen) und „groß“ (2 × 2 Spalten, vorbereitet seit Alpha 1.2) gelten auch für Gegrabenes und Gebautes: durch eine Lücke von 1 Spalte (0,5 m) geht „mittel“, „groß“ nicht – es braucht 2 Spalten (1 m) oder nimmt einen anderen Weg.
+
+### 7.4 Tunnel (Grenze)
+Ein Gang unter einer Decke ist für **keinen** Körper begehbar: die Standhöhe der Spalte ist die Decke. Kleine Tunnel bleiben damit für große Körper unpassierbar (Abnahme A9), aber auch kleine Körper gehen nicht hindurch. Mehrstöckige Wege kommen mit der Leiter (Alpha 1.8). Wesen können von der Seite in einen Hang graben, so weit sie reichen (1,2 m), aber nicht hineingehen.
+
+### 7.5 Diagonalen auf großen Karten (Übernahme O13)
+Ein diagonaler Schritt braucht begehbare Ecken. Bis Alpha 1.3 wurden die Ecken nur vom Ausgangspunkt aus geprüft; an Hangecken entstanden so Einbahn-Diagonalen (hin ja, zurück nein – auf „Hügelland“ 3.203 Paare). Auf großen Karten (hierarchische Suche) prüft die Regel die Ecken jetzt auch zum Ziel hin (`navigation.hierarchical.symmetric_diag`, Standard an): eine Diagonale ist genau dann erlaubt, wenn auch der Rückweg es ist. Zusammen mit dem gleich tiefen Ab- wie Aufstieg (Alpha 1.2, E22) gibt es keine Einbahn-Fallen mehr. Die Karte „Lichtung“ benutzt unverändert die alte Regel (Prüfsummen gleich).
+
+## 8. Wesen graben von sich aus (AP8)
+
+Entscheidung E8: Erdarbeiten laufen über das vorhandene Arbeits- und Entscheidungssystem (Arbeitsketten, `WorkSystem`), aus eigenem Bedarf, mit gewöhnlichen Handlungen (Graben, Verdichten, Gehen). Geplant wird aus dem Gelände vor dem Wesen (`DigPlanner`). Bild: `docs/bilder/alpha14_erdarbeit.png` (`tools/erdarbeit_bild.gd`, `tools/bild_erdarbeit.py`). Werte: `technology.json` → `work.earthwork`.
+
+**Nur auf Karten mit Landschaft** (`terrain_work` der Kartenvorlage; „Lichtung“: aus, damit sie verhaltensgleich zu Alpha 1.3 bleibt).
+
+### 8.1 Freigraben (Weg freimachen)
+Ein Wesen ist **eingeschlossen**, wenn die Wegsuche von seinem Standplatz aus weniger als 120 Spalten erreicht (`trap_region_cols`) – etwa in einer Grube, in die es gestürzt ist, oder wenn um es herum Boden eingebrochen ist. Dann bekommt es die Option „work:escape“: Nutzwert 0,6 plus Nahrungsbedarf plus Überlebensdruck, **auch bei großem Hunger** (eingeschlossen erreicht es keine Nahrung). Es plant eine Treppe: vom Rand seines Gebiets in eine der vier Richtungen bekommt jede Spalte eine Zielhöhe, eine Stufe von höchstens einem Block je Spalte – in losem Material (Sand, Kies) eine Stufe je zwei Spalten, weil steilere Stufen nachrutschen (5.2). Was über der Zielhöhe liegt, wird abgegraben, jeweils von der vorigen Stufe aus. Gewählt wird die Treppe mit den wenigsten Zellen, die an offenes Gelände anschließt. Einen bekannten Holzstab im erreichbaren Gebiet nimmt es als Grabstock. Gemessen: Grube 3 × 3, 3 Blöcke tief in Erde – 3 Zellen, nach 87 s ist das Wesen oben.
+
+### 8.2 Erdwall (Baumaterial gewinnen, Grube, Wall)
+Wer bauen möchte (dieselbe Bauneigung wie bei der Steinreihe: beharrlich oder schon einmal selbst gebaut) und **keinen Stein kennt**, legt einen Erdwall an: drei Wandzellen auf dem Boden vor sich, das Material aus drei Zellen einer flachen Grube eine Spalte dahinter (ein Block tief – aus der kommt jeder wieder heraus). Je Zelle: Grubenzelle abgraben (das Material liegt als Haufen beim Wesen), Wandzelle aus dem Haufen stampfen. Nur bindiger Boden (Erde, Lehm, Ton) – Sand oder Kies würden als Wand sofort nachrutschen. Gemessen: 3 Zellen in 153 s mit Grabstock; halb fertig gespeichert und geladen, arbeitet das Wesen danach weiter.
+
+### 8.3 Grenzen
+- „Weg freimachen“ heißt in 1.4: sich aus einer Falle befreien. Liegt ein Ziel hinter einer Stufe (Nahrung auf einem Absatz), sucht das Wesen ein anderes Ziel, statt zu graben.
+- Zwei Anlässe; Gräben, Dämme gegen Wasser und Lehm für Töpfe kommen mit ihren Zwecken (Keramik 1.10, Bauen 1.12).
+- Ein Sprachmodell kann Erdarbeiten nicht vorgeben (Vorschläge mit dem Ziel „freigraben“ oder „erdwall“ oder den Schritten „dig“, „compact“, „goto“ werden abgewiesen): sie folgen aus dem Gelände, das das Wesen vor sich hat.
+- Wände höher als die Reichweite (1,25 m über dem Standplatz) gräbt ein Wesen von unten nicht ab – aus so einer Falle kommt es erst mit einer Leiter (1.8).
+

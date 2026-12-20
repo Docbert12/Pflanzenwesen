@@ -12,14 +12,24 @@ extends RefCounted
 ## Bedarf (eigener Anlass, nur eigenes Wissen): eigene Baustelle mit freien Plätzen, selbst erzeugte
 ## lose Stücke + bekanntes Lager, bekanntes Gießverfahren mit Kupfer/Tiegel/Ofen/Form, eigenes
 ## Einzelbauwerk beginnen. Werkzeugbau nur mit bekanntem Umwickelverfahren (außer gezielt ausgelöst).
+##
+## Alpha 1.4 (AP8, E8): **Erdarbeiten aus eigenem Bedarf** – nur auf Karten mit `terrain_work` (nicht „Lichtung“).
+## „freigraben“: ein eingeschlossenes Wesen gräbt sich eine Treppe hinaus (Option „work:escape“, auch bei großem
+## Hunger – eingeschlossen kommt es an keine Nahrung). „erdwall“: wer bauen möchte und keinen Stein kennt, gräbt
+## Erde aus einer flachen Grube und stampft sie zu einer Wand. Geplant von DigPlanner; Schritte „dig“, „compact“,
+## „goto“. Ein Modell (Ollama) kann Erdarbeiten nicht vorgeben – sie folgen aus dem Gelände.
 
 const OPS := ["bring", "connect", "check_tool", "equip", "release", "break", "work_copper", "collect", "carry",
-	"heat", "wait_molten", "pour", "check", "mark_site"]
+	"heat", "wait_molten", "pour", "check", "mark_site", "dig", "compact", "goto"]
+const TERRAIN_OPS := ["dig", "compact", "goto"]
+const TERRAIN_GOALS := ["freigraben", "erdwall"]
 const OP_LABEL := {"bring": "Bauteil zum Stiel tragen", "connect": "Hammer binden", "check_tool": "Werkzeug prüfen",
 	"equip": "Werkzeug aufnehmen", "release": "Werkzeug ablegen", "break": "Stein zerschlagen", "work_copper": "Kupfer bearbeiten",
 	"collect": "Stücke sammeln", "carry": "Stück tragen", "heat": "Tiegel in den Ofen setzen", "wait_molten": "warten, bis es schmilzt",
-	"pour": "gießen", "check": "Ergebnis prüfen", "mark_site": "Baustelle markieren"}
-const GOAL_LABEL := {"lagern": "Bruchstücke einlagern", "bauen": "Steinreihe bauen", "schmelzen": "Kupfer schmelzen und gießen"}
+	"pour": "gießen", "check": "Ergebnis prüfen", "mark_site": "Baustelle markieren",
+	"dig": "Zelle abgraben", "compact": "Zelle verdichten", "goto": "zur Stufe gehen"}
+const GOAL_LABEL := {"lagern": "Bruchstücke einlagern", "bauen": "Steinreihe bauen", "schmelzen": "Kupfer schmelzen und gießen",
+	"freigraben": "sich freigraben (Treppe)", "erdwall": "Erdwall bauen"}
 const MODE_LABEL := {"deposit": "einlagern", "place": "verbauen", "put_in": "in den Tiegel legen", "bring": "hinlegen"}
 const MAX_MOVES := 4
 const MAX_BREAK_ROUNDS := 8
@@ -32,6 +42,8 @@ var last_end_t: Dictionary = {}  # actor_id -> Zeitpunkt des letzten Kettenendes
 var last_site_t: Dictionary = {} # actor_id -> Zeitpunkt, an dem das Wesen zuletzt selbst eine Baustelle anlegte
 var pending_drops: Array = []     # Wesen, die nach Kettenende Getragenes ablegen sollen (Hände frei)
 var proposals: Dictionary = {}    # actor_id -> geprüfter Modellvorschlag {goal, plan, source, explanation, uncertainty, request_id, t}
+var trap_cache: Dictionary = {}   # AP8: actor_id -> {col, version, closed, cols} (nicht im Spielstand; wird neu bestimmt)
+var last_wall_t: Dictionary = {}  # AP8: actor_id -> Zeitpunkt des letzten eigenen Erdwalls (Abklingzeit)
 var stats := {"started": 0, "completed": 0, "failed": 0, "aborted": 0, "autonomous_started": 0, "autonomous_completed": 0, "paused": 0, "resumed": 0}
 
 
@@ -269,6 +281,19 @@ static func plan(goal: String, cr: Creature, ctx: LifeContext, opts: Dictionary)
 			steps.append({"op": "pour", "obj": cru, "mold": mold})
 			steps.append({"op": "check"})
 			return {"ok": true, "steps": steps, "dest": cup.id, "target": tgt3, "message": (msg + "; " if msg != "" else "") + "legt Kupfer in Tiegel #%d, schmilzt im Ofen #%d, gießt in Form #%d" % [cup.id, hid, mold]}
+		"freigraben", "erdwall":
+			# AP8: geplant von DigPlanner (opts trägt den fertigen Plan)
+			var dp: Dictionary = opts.get("dig_plan", {})
+			if not dp.get("ok", false):
+				return {"ok": false, "message": str(dp.get("message", "kein Plan"))}
+			var tool := int(opts.get("tool", 0))
+			if tool != 0 and cr.held_object_id != tool:
+				steps.append({"op": "equip", "obj": tool})
+			steps.append_array((dp["steps"] as Array).duplicate(true))
+			if tool != 0 and goal == "erdwall":
+				steps.append({"op": "release"})
+			steps.append({"op": "check"})
+			return {"ok": true, "steps": steps, "dest": 0, "target": 0, "message": str(dp["message"]) + ("; mit Grabstock #%d" % tool if tool != 0 else "; mit der Hand")}
 	return {"ok": false, "message": "unbekanntes Ziel %s" % goal}
 
 
@@ -322,7 +347,62 @@ func needs(cr: Creature, ctx: LifeContext) -> Array:
 		if stones >= int(c.get("start_site_min_stones", 1)):
 			out.append({"goal": "bauen", "need": float(c.get("need_start_site_known" if built_before else "need_start_site", 0.2)), "opts": {"start_site": true},
 				"why": "möchte eine eigene Steinreihe anlegen (%d bekannte Steine%s)" % [stones, "; hat schon selbst erfolgreich gebaut" if built_before else ""]})
+		elif terrain_work_allowed(ctx) and ctx.now() - float(last_wall_t.get(cr.id, -1.0e9)) > float(ec(ctx).get("wall_cooldown_s", 900.0)):
+			# AP8: kein Stein bekannt – aus Erde bauen (Material aus einer flachen Grube daneben)
+			var walled := knows_procedure(cr, "bauen:erdwall", "erfolgreich")
+			out.append({"goal": "erdwall", "need": float(ec(ctx).get("need_wall_known" if walled else "need_wall", 0.18)), "opts": {},
+				"why": "möchte etwas bauen, kennt keinen Stein – gräbt Erde aus einer flachen Grube und stampft daraus eine Wand%s" % ("; hat das schon selbst gekonnt" if walled else "")})
 	return out
+
+
+## AP8: Werte der Erdarbeiten (technology.json → work.earthwork).
+static func ec(ctx: LifeContext) -> Dictionary:
+	return wc(ctx).get("earthwork", {})
+
+
+## AP8: Graben Wesen auf dieser Karte von sich aus? (Karte `terrain_work`, Schalter work.earthwork.enabled)
+static func terrain_work_allowed(ctx: LifeContext) -> bool:
+	if ctx.earthworks == null or ctx.earthworks.life == null or ctx.nav == null or not bool(ec(ctx).get("enabled", true)):
+		return false
+	var lm = ctx.earthworks.life.map
+	return lm != null and bool(lm.terrain_work)
+
+
+## AP8: Ist das Wesen eingeschlossen? Gebiet der Wegsuche von seinem Standplatz aus, je Spalte und Stand der
+## Navigation einmal bestimmt. {"closed": bool, "cols": {Vector2i: true}}
+func trapped(cr: Creature, ctx: LifeContext) -> Dictionary:
+	var col := ctx.nav.world_to_col(cr.position)
+	var e: Dictionary = trap_cache.get(cr.id, {})
+	if not e.is_empty() and e["col"] == col and int(e["version"]) == ctx.nav.version:
+		return e
+	var r := DigPlanner.region(ctx.nav, col, int(ec(ctx).get("trap_region_cols", 120)))
+	e = {"col": col, "version": ctx.nav.version, "closed": bool(r["closed"]), "cols": r["cols"]}
+	trap_cache[cr.id] = e
+	return e
+
+
+## AP8: Ausweg für eingeschlossene Wesen – unabhängig vom Hunger (eingeschlossen erreicht es keine Nahrung).
+## Läuft schon eine Freigrab-Kette, wird sie fortgesetzt.
+func escape_options(cr: Creature, ctx: LifeContext, food_u: float, surv: float) -> Array:
+	if not terrain_work_allowed(ctx) or cr.tech.is_empty():
+		return []
+	var w := active(cr)
+	var base := float(ec(ctx).get("escape_weight", 0.6))
+	if w != null:
+		if w.goal != "freigraben":
+			return []
+		var o := {"id": "work:continue", "goal": "work", "u": 0.0, "parts": {"befreien": base + food_u + surv}}
+		ExperimentSystem._sum(o)
+		return [o]
+	if ctx.now() - float(last_end_t.get(cr.id, -1.0e9)) < float(wc(ctx).get("cooldown_s", 20.0)):
+		return []
+	var t := trapped(cr, ctx)
+	if not t["closed"]:
+		return []
+	var u := base + food_u + surv
+	return [{"id": "work:escape", "goal": "work", "u": u, "parts": {"eingeschlossen": base, "bedarf": food_u, "überleben": surv},
+		"need": {"goal": "freigraben", "opts": {}, "why": "eingeschlossen: von hier aus nur %d Spalten erreichbar" % (t["cols"] as Dictionary).size()},
+		"why": "eingeschlossen: von hier aus nur %d Spalten erreichbar" % (t["cols"] as Dictionary).size()}]
 
 
 func _own_open_site(cr: Creature, ctx: LifeContext) -> Structure:
@@ -361,6 +441,8 @@ func options(cr: Creature, ctx: LifeContext, free: float, critical: bool) -> Arr
 		return []
 	var pers := cr.personality
 	var w := active(cr)
+	if w != null and w.goal == "freigraben":
+		return []          # AP8: läuft über escape_options (auch bei großem Hunger)
 	if w != null:
 		var o := {"id": "work:continue", "goal": "work", "u": 0.0, "parts": {"arbeit_fortsetzen": float(c.get("weight", 0.55)) * (0.6 + 0.6 * pers.v("beharrlichkeit")) * free + 0.15}}
 		if w.status == "pausiert":
@@ -407,6 +489,16 @@ func execute_option(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionary
 		return {"ok": true, "state": "arbeitet", "reason": "Arbeitskette #%d nach %s: %s. %s" % [stm["chain"].id, str(pr["source"]), str(pr["explanation"]), am["reason"]]}
 	var n: Dictionary = o.get("need", {})
 	var opts: Dictionary = (n.get("opts", {}) as Dictionary).duplicate(true)
+	if str(n.get("goal", "")) in TERRAIN_GOALS:
+		var pr := _terrain_plan(cr, str(n["goal"]), ctx)
+		if not pr["ok"]:
+			last_end_t[cr.id] = ctx.now()
+			if str(n["goal"]) == "erdwall":
+				last_wall_t[cr.id] = ctx.now()
+			return {"ok": false, "state": "", "reason": "Arbeit nicht planbar: %s" % pr["message"]}
+		opts = pr["opts"]
+		if str(n["goal"]) == "erdwall":
+			last_wall_t[cr.id] = ctx.now()
 	if opts.get("start_site", false):
 		var spot = _site_spot(cr, ctx)
 		if spot == null:
@@ -424,6 +516,22 @@ func execute_option(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionary
 		return {"ok": false, "state": "", "reason": st2["message"]}
 	var a := advance(cr, ctx)
 	return {"ok": true, "state": "arbeitet", "reason": "Arbeitskette #%d (%s): %s. %s" % [st2["chain"].id, GOAL_LABEL.get(n["goal"], n["goal"]), p["message"], a["reason"]]}
+
+
+## AP8: Plan der Erdarbeiten aus dem Gelände vor dem Wesen. {ok, opts, message}
+func _terrain_plan(cr: Creature, goal: String, ctx: LifeContext) -> Dictionary:
+	var e := ec(ctx)
+	if goal == "freigraben":
+		var t := trapped(cr, ctx)
+		var tool := DigPlanner.dig_tool(ctx, cr, t["cols"])
+		var dp := DigPlanner.escape_plan(ctx, cr, t["cols"], tool, int(e.get("max_dig_cells", 24)), int(e.get("trap_region_cols", 120)))
+		if not dp["ok"] and tool != 0:
+			tool = 0
+			dp = DigPlanner.escape_plan(ctx, cr, t["cols"], 0, int(e.get("max_dig_cells", 24)), int(e.get("trap_region_cols", 120)))
+		return {"ok": dp["ok"], "opts": {"dig_plan": dp, "tool": tool}, "message": str(dp["message"])}
+	var tool2 := DigPlanner.dig_tool(ctx, cr, {})
+	var wp := DigPlanner.wall_plan(ctx, cr, tool2, int(e.get("wall_cells", 3)))
+	return {"ok": wp["ok"], "opts": {"dig_plan": wp, "tool": tool2}, "message": str(wp["message"])}
 
 
 ## Freier, begehbarer Platz für eine kleine Baustelle in der Nähe (3 Plätze in Blickrichtung).
@@ -733,14 +841,60 @@ func _step(cr: Creature, w: WorkChain, s: Dictionary, ctx: LifeContext) -> Dicti
 		"mark_site":
 			_done(w, s, "Baustelle #%d" % w.dest_id, ctx)
 			return {"next": true}
+		"goto":
+			var gc := Vector2i(int(s["col"][0]), int(s["col"][1]))
+			if ctx.nav.world_to_col(cr.position) == gc:
+				_done(w, s, "steht auf %s" % str(gc), ctx)
+				return {"next": true}
+			return _goto_col(cr, w, s, gc, ctx)
+		"dig":
+			var cell := Vector3i(int(s["cell"][0]), int(s["cell"][1]), int(s["cell"][2]))
+			if not ctx.terrain.is_solid(cell):
+				_done(w, s, "Zelle %s ist frei" % str(cell), ctx)
+				return {"next": true}
+			var st_c := Vector2i(int(s["stand"][0]), int(s["stand"][1]))
+			if ctx.nav.world_to_col(cr.position) != st_c:
+				return _goto_col(cr, w, s, st_c, ctx)
+			if int(s.get("tries", 0)) >= int(ec(ctx).get("max_actions_per_cell", 40)):
+				return _fail(cr, w, s, "Zelle %s gibt nicht nach (%d Handlungen)" % [str(cell), int(s["tries"])], ctx)
+			s["tries"] = int(s.get("tries", 0)) + 1
+			return _request_with_prep(cr, w, s, "dig", 0, {"cell": [cell.x, cell.y, cell.z]}, ctx, ctx.terrain.cell_center(cell), ctx.terrain.cell_center(cell))
+		"compact":
+			var cell2 := Vector3i(int(s["cell"][0]), int(s["cell"][1]), int(s["cell"][2]))
+			if ctx.terrain.is_solid(cell2):
+				_done(w, s, "Zelle %s steht" % str(cell2), ctx)
+				return {"next": true}
+			var st_c2 := Vector2i(int(s["stand"][0]), int(s["stand"][1]))
+			if ctx.nav.world_to_col(cr.position) != st_c2:
+				return _goto_col(cr, w, s, st_c2, ctx)
+			var heap: MaterialPiece = ctx.earthworks.heap_near(cr.position, str(s.get("material", "")), float(ctx.earthworks.c("build").get("heap_reach_m", 1.0)) + 0.6)
+			if heap == null:
+				return _fail(cr, w, s, "kein Haufen %s in Reichweite" % str(s.get("material", "")), ctx)
+			if int(s.get("tries", 0)) >= int(ec(ctx).get("max_actions_per_cell", 40)):
+				return _fail(cr, w, s, "Zelle %s wird nicht fest (%d Handlungen)" % [str(cell2), int(s["tries"])], ctx)
+			s["tries"] = int(s.get("tries", 0)) + 1
+			return _request_with_prep(cr, w, s, "compact", heap.id, {"cell": [cell2.x, cell2.y, cell2.z]}, ctx, ctx.terrain.cell_center(cell2), ctx.terrain.cell_center(cell2))
 	return _fail(cr, w, s, "unbekannter Schritt %s" % op, ctx)
 
 
+## AP8: auf eine bestimmte Spalte gehen (Standplatz einer Stufe oder Grabstelle), begrenzt.
+func _goto_col(cr: Creature, w: WorkChain, s: Dictionary, col: Vector2i, ctx: LifeContext) -> Dictionary:
+	s["moves"] = int(s.get("moves", 0)) + 1
+	if int(s["moves"]) > MAX_MOVES + int(s.get("move_fail", 0)):
+		return _fail(cr, w, s, "Standplatz %s nicht erreichbar (%d Anläufe)" % [str(col), int(s["moves"])], ctx)
+	var p := ctx.nav.col_center(col)
+	var res := ctx.executor.request(cr.id, "move_to", 0, p, {"arrive_radius_m": 0.1})
+	if not res["result"].ok:
+		return _fail(cr, w, s, "Weg zum Standplatz %s: %s" % [str(col), res["result"].message], ctx)
+	w.pending_action = (res["action"] as GameAction).id
+	return {"ok": true, "state": "geht", "reason": "Kette #%d: geht auf %s" % [w.id, str(col)]}
+
+
 ## Handlung anfordern; außer Reichweite → hingehen (begrenzt), Hand belegt → ablegen.
-func _request_with_prep(cr: Creature, w: WorkChain, s: Dictionary, type: String, target: int, params: Dictionary, ctx: LifeContext, near = null) -> Dictionary:
-	var dry := ctx.executor.dry_run(cr.id, type, target, null, params)
+func _request_with_prep(cr: Creature, w: WorkChain, s: Dictionary, type: String, target: int, params: Dictionary, ctx: LifeContext, near = null, pos = null) -> Dictionary:
+	var dry := ctx.executor.dry_run(cr.id, type, target, pos, params)
 	if dry.ok:
-		return _req(cr, w, type, target, null, params, "%s (#%d)" % [ActionDefinition.LABELS.get(type, type), target], ctx)
+		return _req(cr, w, type, target, pos, params, "%s (#%d)" % [ActionDefinition.LABELS.get(type, type), target], ctx)
 	match dry.code:
 		"out_of_reach":
 			var p = near if near != null else ctx.position_of(target)
@@ -1022,6 +1176,28 @@ func _check(cr: Creature, w: WorkChain, s: Dictionary, ctx: LifeContext) -> Dict
 	var res := {"geliefert": w.delivered.size(), "masse_kg": snappedf(w.moved_kg, 0.001), "abgewiesen": w.rejected.size()}
 	var ok := not w.delivered.is_empty()
 	match w.goal:
+		"freigraben":
+			var dug := 0
+			for st in w.steps:
+				if str(st.get("op", "")) == "dig" and not ctx.terrain.is_solid(Vector3i(int(st["cell"][0]), int(st["cell"][1]), int(st["cell"][2]))):
+					dug += 1
+			trap_cache.erase(cr.id)
+			var t := trapped(cr, ctx)
+			ok = not t["closed"]
+			res["zellen"] = dug
+			res["frei"] = ok
+			_learn(cr, w, "graben:treppe", ok, [], "Treppe aus %d Zellen gegraben, %s" % [dug, "frei" if ok else "noch eingeschlossen"], ctx)
+		"erdwall":
+			var built := 0
+			var mat := ""
+			for st in w.steps:
+				if str(st.get("op", "")) == "compact":
+					mat = str(st.get("material", ""))
+					if ctx.terrain.is_solid(Vector3i(int(st["cell"][0]), int(st["cell"][1]), int(st["cell"][2]))):
+						built += 1
+			ok = built > 0
+			res["wandzellen"] = built
+			_learn(cr, w, "bauen:erdwall:" + mat, ok, [mat], "Erdwall aus %d Zellen" % built, ctx)
 		"bauen":
 			if ctx.structures.has(w.dest_id):
 				var ev := StructureSystem.evaluate(ctx, ctx.structures[w.dest_id])
@@ -1052,6 +1228,8 @@ func _learn(cr: Creature, w: WorkChain, key: String, ok: bool, materials: Array,
 
 
 func _complete(cr: Creature, w: WorkChain, ctx: LifeContext) -> Dictionary:
+	if w.goal in TERRAIN_GOALS:
+		return _finish(cr, w, "abgeschlossen", "%s: %s" % [w.goal_text, JSON.stringify(w.result)], ctx)
 	return _finish(cr, w, "abgeschlossen", "%s: %d Stücke, %.2f kg abgeliefert" % [w.goal_text, w.delivered.size(), w.moved_kg], ctx)
 
 
@@ -1148,12 +1326,14 @@ func validate_model_plan(cr: Creature, proposal: Dictionary, ctx: LifeContext) -
 	var goal := str(proposal.get("goal", ""))
 	if not GOAL_LABEL.has(goal):
 		errors.append("unbekanntes Ziel '%s'" % goal)
+	elif goal in TERRAIN_GOALS:
+		errors.append("Erdarbeiten ('%s') plant das Wesen selbst aus dem Gelände – ein Modell kann sie nicht vorgeben" % goal)
 	var steps: Array = proposal.get("steps", [])
 	if steps.is_empty() or steps.size() > 12:
 		errors.append("Schrittzahl %d außerhalb 1–12" % steps.size())
 	var known := _known(cr)
 	for s in steps:
-		if typeof(s) != TYPE_DICTIONARY or not (str(s.get("op", "")) in OPS):
+		if typeof(s) != TYPE_DICTIONARY or not (str(s.get("op", "")) in OPS) or str(s.get("op", "")) in TERRAIN_OPS:
 			errors.append("unzulässiger Schritt %s" % str(s))
 			continue
 		for f in ["obj", "target", "dest", "head", "fiber", "heater", "mold"]:
@@ -1200,7 +1380,14 @@ func to_dict() -> Dictionary:
 	var ls := {}
 	for k in last_site_t:
 		ls[str(k)] = last_site_t[k]
-	return {"chains": arr, "by_actor": be, "next_id": next_id, "last_end_t": le, "last_site_t": ls, "stats": stats.duplicate(), "pending_drops": pending_drops.duplicate(), "proposals": _proposals_dict()}
+	var out := {"chains": arr, "by_actor": be, "next_id": next_id, "last_end_t": le, "last_site_t": ls, "stats": stats.duplicate(), "pending_drops": pending_drops.duplicate(), "proposals": _proposals_dict()}
+	if not last_wall_t.is_empty():
+		# AP8: nur wenn ein Wesen schon einen Erdwall geplant hat (ältere Spielstände bleiben unverändert)
+		var lw := {}
+		for k in last_wall_t:
+			lw[str(k)] = last_wall_t[k]
+		out["last_wall_t"] = lw
+	return out
 
 
 func _proposals_dict() -> Dictionary:
@@ -1224,6 +1411,10 @@ func from_dict(d: Dictionary) -> void:
 	last_site_t.clear()
 	for k in d.get("last_site_t", {}):
 		last_site_t[int(k)] = float(d["last_site_t"][k])
+	last_wall_t.clear()
+	trap_cache.clear()
+	for k in d.get("last_wall_t", {}):
+		last_wall_t[int(k)] = float(d["last_wall_t"][k])
 	next_id = int(d.get("next_id", chains.size() + 1))
 	pending_drops.clear()
 	for x in d.get("pending_drops", []):

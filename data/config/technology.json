@@ -215,6 +215,18 @@
     "start_site_cooldown_s": 600.0,
     "tool_min_level": "gehört",
     "move_retries": 2,
-    "_need_note": "Bedarf je Anlass: eigene Baustelle mit freien Plätzen (need_site), selbst erzeugte lose Stücke + bekanntes Lager mit Platz (need_store), bekanntes Gießverfahren + Kupfer + Tiegel + Ofen + Form (need_cast), eigenes Einzelbauwerk beginnen (need_start_site, nur beharrliche Wesen, selten; need_start_site_known, wenn das Wesen schon selbst erfolgreich gebaut hat – Kompetenzerleben). resume_after_s: gezielt ausgelöste Ketten setzen nach einer Unterbrechung nach dieser Zeit fort."
+    "_need_note": "Bedarf je Anlass: eigene Baustelle mit freien Plätzen (need_site), selbst erzeugte lose Stücke + bekanntes Lager mit Platz (need_store), bekanntes Gießverfahren + Kupfer + Tiegel + Ofen + Form (need_cast), eigenes Einzelbauwerk beginnen (need_start_site, nur beharrliche Wesen, selten; need_start_site_known, wenn das Wesen schon selbst erfolgreich gebaut hat – Kompetenzerleben). resume_after_s: gezielt ausgelöste Ketten setzen nach einer Unterbrechung nach dieser Zeit fort.",
+    "earthwork": {
+      "_note": "Alpha 1.4 (AP8, E8): Erdarbeiten aus eigenem Bedarf, nur auf Karten mit terrain_work. trap_region_cols: erreicht die Wegsuche von einem Wesen aus weniger Spalten, ist es eingeschlossen und gräbt sich frei (escape_weight + Nahrungsbedarf, auch bei großem Hunger). Ein Erdwall (wall_cells Zellen) braucht keinen bekannten Stein; need_wall wie need_start_site eine kleine Bauneigung, wall_cooldown_s zwischen zwei eigenen Wällen. max_dig_cells: größte Treppe, max_actions_per_cell: Grabhandlungen je Zelle, bevor die Kette aufgibt. Spielwerte.",
+      "enabled": true,
+      "trap_region_cols": 120,
+      "escape_weight": 0.6,
+      "max_dig_cells": 24,
+      "max_actions_per_cell": 40,
+      "wall_cells": 3,
+      "need_wall": 0.18,
+      "need_wall_known": 0.24,
+      "wall_cooldown_s": 900.0
+    }
   }
 }
