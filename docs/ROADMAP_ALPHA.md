@@ -1,6 +1,6 @@
 # Roadmap Alpha 1.x – Pflanzenwesen
 
-**Stand:** 19.12.2026 · Ausgangsversion **v0.6.1** (Prompt 6B) · geliefert **Alpha 1.1** und **Alpha 1.2** · **Alpha 1.3 in Arbeit** (im Chat, D11; Plan `docs/plan_alpha_1_3.md`, Zweig `wip/alpha-1.3`) · Dauerlauf bleibt angehalten (D10)
+**Stand:** 20.12.2026 · Ausgangsversion **v0.6.1** (Prompt 6B) · geliefert **Alpha 1.1 – 1.5** · nächster Auftrag **Alpha 1.5.1** (D17, D18) · Plan bis **Alpha 1.33** (D19, Bauvorlage `docs/planung_alpha_1_24_bis_1_33.md`) · Dauerlauf bleibt angehalten (D10)
 **Status:** verbindlicher Plan; Reihenfolge und Zuschnitt dürfen sich nur mit Begründung ändern (Änderungsprotokoll am Ende).
 
 Dieses Dokument ist zusammen mit `docs/HANDOVER.md` das Gedächtnis des Projekts für alle weiteren Versionen. Wer an Pflanzenwesen weiterarbeitet, liest **zuerst HANDOVER, dann dieses Dokument**, dann den Abschnitt der anstehenden Version und die dort genannten Prompt-Texte. Kein Wissen darf nur im Chat stehen. Was hier fehlt, gilt als nicht beschlossen.
@@ -13,9 +13,9 @@ Dieses Dokument ist zusammen mit `docs/HANDOVER.md` das Gedächtnis des Projekts
 2. [Verbindliche Leitprinzipien](#2-verbindliche-leitprinzipien)
 3. [Ausgangslage v0.6.1](#3-ausgangslage-v061)
 4. [Versionsschema und Lieferablauf Alpha](#4-versionsschema-und-lieferablauf-alpha)
-5. [Gesamtübersicht Alpha 1.1 – 1.23](#5-gesamtübersicht-alpha-11--123)
+5. [Gesamtübersicht Alpha 1.1 – 1.33](#5-gesamtübersicht-alpha-11--133)
 6. [Detailplan je Version (1.1 – 1.16)](#6-detailplan-je-version-11--116)
-7. [Ausblick 1.17 – 1.23 und danach](#7-ausblick-117--123-und-danach)
+7. [Ausblick 1.17 – 1.33](#7-ausblick-117--133)
 8. [Zielarchitektur: Modularisierung und große Welten](#8-zielarchitektur-modularisierung-und-große-welten)
 9. [Lebendige Welt: wie sich die Wesen selbst entwickeln](#9-lebendige-welt-wie-sich-die-wesen-selbst-entwickeln)
 10. [Leitlinie und Alpha-Plan](#10-leitlinie-und-alpha-plan)
@@ -27,7 +27,7 @@ Dieses Dokument ist zusammen mit `docs/HANDOVER.md` das Gedächtnis des Projekts
 ---
 
 ## 0. Kurzfassung
-- Ab jetzt heißen die Versionen **Alpha 1.1, 1.2, …**. Geplant sind 1.1–1.16 im Detail und 1.17–1.21 als Ausblick; danach geht es nach der Leitlinie weiter.
+- Ab jetzt heißen die Versionen **Alpha 1.1, 1.2, …**. Geplant sind 1.1–1.16 im Detail, 1.17–1.23 als Ausblick und **1.24–1.33 bis in die Zukunft** (D19; Bauvorlage mit allem, was gebraucht wird: `docs/planung_alpha_1_24_bis_1_33.md`).
 - **Reihenfolge:**
   - Zuerst kommt das **Fundament**: modulare Architektur, große gestreamte Welt, Zeit/Himmel/Klima, veränderbares Gelände mit Geologie.
   - Dann folgt die **lebendige Welt**: Pflanzen, Fortpflanzung, Vererbung, Tiere.
@@ -35,7 +35,7 @@ Dieses Dokument ist zusammen mit `docs/HANDOVER.md` das Gedächtnis des Projekts
 - Die **Prompt-Texte 7–13** und der **Zusatz Weltarchitektur** bleiben verbindliche Auftragstexte für ihre Inhalte. Dieses Dokument legt nur Reihenfolge, Zuschnitt und die zusätzlichen Zwischenschritte fest.
 - Die **Leitlinien-Excel** sortiert, was wann physikalisch möglich wird:
   - Blatt „Alpha-Plan“ und Spalte „geplant möglich ab“;
-  - heute 95 der 2.680 Erfindungen, nach Alpha 1.16 989 (36,9 %), nach 1.21 1.248 (46,6 %).
+  - heute (nach Alpha 1.5) 139 der 2.680 Erfindungen, nach Alpha 1.16 1.288 (48,1 %), nach 1.21 1.597 (59,6 %), nach **1.32 2.661 (99,3 %)** – nur „Sprengen“ bleibt nie (Stand D19, 20.12.2026; Liste je Version: `docs/leitlinie_erfindungen_je_version.md`).
   - Das sind Möglichkeiten, keine Ziele: Was die Wesen tatsächlich entdecken, entscheidet die Simulation.
 
 ## 1. Entscheidungen des Nutzers vom 25.11.2026
@@ -61,6 +61,7 @@ Wortlaut (Chat, 25.11.2026, 13:57) und Auslegung:
 | D16 | (20.12.2026, 10:18) „wichtig sie können 3 blöcke unter sihc greben da sheist si emüssen leintern du  trepen dun fahrstüle bauen um da hin zu kommenn“ | **Grabtiefe und Wege in die Tiefe.** Ein Wesen gräbt von seinem Standplatz aus höchstens **3 Blöcke tief**. Tiefer kommt es nur über **Treppen**, **Leitern** oder **Fahrstühle**, die es bauen muss. **Alpha 1.4:** die Grenze als Regel (`terrain.json` → `dig.reach_below_cells`, geprüft) und Treppen – Stufen von je einem Block, gegraben oder gebaut; Wesen, die von sich aus graben, legen Stufen an und graben sich nicht ein. **Alpha 1.8:** Leitern (Holme und Sprossen mit Faserbindung; senkrechte Wege in der Wegsuche). **Alpha 1.18:** Fahrstuhl (Korb am Seil mit Winde und Flaschenzug). |
 | D17 | (20.12.2026, 18:23) „wir müssen dan mit dem verhungern lösen“ – „fishcen ? nahrung sammel wie gras kohl...“ | **Das Verhungern wird vor Alpha 1.6 gelöst**, als Nachbesserung **Alpha 1.5.1 – Nahrung reicht** (Abschnitt 4: „Alpha 1.N.1“). Bausteine in dieser Reihenfolge: (a) mehr essbare Wildpflanzen, besonders für das Frühjahr – Gras mit essbaren Samen (Wildgetreide), Wildkohl, frühe Kräuter; (b) **Fischen**: Fische als gebuchter Bestand je Gewässer, Fang durch die Wesen (vorgezogener kleiner Teil von 1.9); (c) **Nahrung sammeln und lagern** für Winter und Frühling in den vorhandenen Lagern (vorgezogener Teil von 1.11/1.12); (d) erst danach Spielwerte anpassen. Abnahme: 50 Wesen überleben ein Spieljahr auf „Lichtung im Jahreslauf“ und auf einer Landschaftskarte, Bilanzen geschlossen, keine Nahrung ohne Quelle. Auftrag im Übergabe-Prompt `docs/UEBERGABE_alpha_1_5.md`. |
 | D18 | (20.12.2026, 18:44) „ergenze das man später mit 10 figuren startet“ | **Ein neues Spiel beginnt mit 10 Wesen statt 50.** Umsetzung mit **Alpha 1.5.1** zusammen mit der Nahrung (D17); die Bevölkerung wächst danach über den Nachwuchs (1.6), soweit die Nahrung reicht. Einzige Quelle der Startanzahl ist heute `data/settings/simulation.json` → `initial_population` (50). Die Karte „Lichtung“ bleibt der Gleichheitsnachweis: ihre Prüfsummen, die Prüflinge und alle Tests, die 50 Wesen erwarten, behalten 50 (z. B. Startanzahl je Kartenvorlage, „Lichtung“ und Prüfszenen ausdrücklich 50; im Neues-Spiel-Dialog wählbar, Vorgabe 10). |
+| D19 | (20.12.2026, 19:24) „dann schreib diese Updates, schreib ganz genau, was wir brauchen, guck, was wir haben, welche Erfindungen … damit das gut funktioniert; steck alle Power in die Planung und Beschreibung, was wir brauchen – der Programmier-Chat macht den Rest“ (zum Vorschlag 1.24–1.32) | **Plan bis in die Zukunft:** neue Versionen **1.24 Optik, Druck, Uhren, Navigation · 1.25 Chemie und Baustoffe · 1.26 Wasser- und Windkraft, Hydraulik, Vakuum · 1.27 Wärmekraft · 1.28 Elektrotechnik II · 1.29 Krankheiten und Medizin · 1.30 Elektronik, Rechnen, Netze · 1.31 Biotechnik · 1.32 Hochtechnologie und Raumfahrt**, dazu **1.33 Schlussaudit** (1.21 wird Zwischenaudit). **Schnelle Gewinne und organisch vorgezogen:** Papier → 1.16, Glas und Auszüge → 1.13, Messing und Löten → 1.15, Gären, Mikroben, Salz, Wachs → 1.11, einfache Eingriffe → 1.14, Segeln → 1.17, Draht ziehen → 1.19. Bauvorlage je Version (Ziel, Grundlagen, Vorhandenes, Muss, Abnahme, Erfindungen, Risiken): `docs/planung_alpha_1_24_bis_1_33.md`; Alpha-Plan in `tools/leitlinie/vokabular.py` vollständig (`PLAN_ENDE = "1.33"`). |
 
 ## 2. Verbindliche Leitprinzipien
 Diese Regeln gelten für jede Alpha-Version. Sie stammen aus den Prompts 1–13, dem HANDOVER und den Entscheidungen des Nutzers.
@@ -126,7 +127,11 @@ Leitlinie (`design/Leitlinie_Steinzeit_bis_Zukunft.xlsx`, `docs/leitlinie.md`): 
 | 4 | 1.10 – 1.12 | Feuer, Landwirtschaft, Siedlungen |
 | 5 | 1.13 – 1.15 | Keramik und Ofen, Gemeinschaften, Bronze |
 | 6 | 1.16 – 1.18 | Schrift, Weltkarte, Mechanik |
-| 7 | 1.19 – 1.21 | Eisen, Elektrik, Gesamtaudit und Export |
+| 7 | 1.19 – 1.21 | Eisen, Elektrik, Gesamtaudit I und Export |
+| 8 | 1.22 – 1.24 | NSES-Standards, Grafik und Animation, Optik und Druck |
+| 9 | 1.25 – 1.27 | Chemie, Wasser- und Windkraft, Wärmekraft |
+| 10 | 1.28 – 1.30 | Elektrotechnik II, Medizin, Elektronik und Rechnen (1.30 allein kann einen Chat füllen) |
+| 11 | 1.31 – 1.33 | Biotechnik, Hochtechnologie und Raumfahrt, Schlussaudit |
 
 Wird ein Chat während der Arbeit automatisch gekürzt, liest Claude HANDOVER, dieses Dokument und die Aufgabenliste der laufenden Version neu, bevor es weiterarbeitet. Zwischenstände werden mindestens nach jedem abgeschlossenen Abschnitt auf GitHub gespeichert (bei mehrtägiger Arbeit im Zweig `wip/alpha-1.N`).
 
@@ -148,8 +153,8 @@ Wird ein Chat während der Arbeit automatisch gekürzt, liest Claude HANDOVER, d
    - **Leitlinie nachziehen** (HANDOVER Schritt 4a): tatsächlich spielbare Codes in `tools/leitlinie/vokabular.py` auf `A` setzen, `python3 tools/build_leitlinie.py`.
    - Version erhöhen, Commit, Versionszweig, ZIP, Schlussnachricht auf Deutsch.
 
-## 5. Gesamtübersicht Alpha 1.1 – 1.23
-„+Leitlinie“ zählt die Erfindungen, die nach dem Alpha-Plan ab dieser Version physikalisch möglich werden; „kumuliert“ gilt für das normale Spiel.
+## 5. Gesamtübersicht Alpha 1.1 – 1.33
+„+Leitlinie“ zählt die Erfindungen, die nach dem Alpha-Plan ab dieser Version physikalisch möglich werden; „kumuliert“ gilt für das normale Spiel. **Zahlen ab 1.6 neu berechnet am 20.12.2026** (Stand nach Lieferung von 1.5 mit 139 möglichen Erfindungen und Entscheidung D19); die Zeilen 1.1–1.5 zeigen den ursprünglichen Plan, die tatsächlichen Werte stehen in der Statustabelle (Abschnitt 11).
 
 | Version | Titel | Hauptquelle | Speicherformat | +Leitlinie | kumuliert |
 |---|---|---|---|---|---|
@@ -158,25 +163,36 @@ Wird ein Chat während der Arbeit automatisch gekürzt, liest Claude HANDOVER, d
 | **1.2** | Große Welt I: Chunk-Streaming, große Karte, Biome, Kartenvorlagen | Weltarchitektur §3–5, §12–13, §15–17 | 6 (Chunk-Deltas) | 0 | 95 |
 | **1.3** | Zeit, Himmel und Klima | D2, Prompt 8 §5 | 6 (+ Kalender, Wetter) | 5 | 100 |
 | **1.4** | Gelände und Geologie: Abbau, Bau, Einsturz, Schichten, Ton, Erz | Weltarchitektur §6–12, §14, Leitlinie | 6 | 42 | 142 |
-| **1.5** | Ökosystem I: Pflanzen und Pilze | Prompt 8 §5–6, §15, §17 | 6 | 13 | 155 |
-| **1.6** | Lebensbaum und Nachwuchs | Prompt 7 §6–8, §12–17 | 6 | 0 | 155 |
-| **1.7** | Vererbung und Mutationen | Prompt 7 §3, §5, §9–11, §13 | 6 | 0 | 155 |
-| **1.8** | Steinwerkzeuge, Schneiden, Fasern, Werfen; Erfindungs-Chronik; Ideenkatalog | Leitlinie, Prompt 6, D1, D4 | 6 | 92 | 247 |
-| **1.9** | Ökosystem II: Tiere, Jagd, tierische Werkstoffe | Prompt 8 §3, §7–10, §15–17 | 6 | 47 | 294 |
-| **1.10** | Feuer: Verbrennung, Kochen, Licht, Wärme, Holzkohle | Prompt 12 §6–8 (vorgezogen), Leitlinie | 6 | 34 | 328 |
-| **1.11** | Zähmung, Zucht, Landwirtschaft, Haltbarmachen | Prompt 8 §10–14, §16 | 6 | 108 | 436 |
-| **1.12** | Siedlungen und gemeinsames Bauen; Hebel; Spinnen und Weben | Prompt 9, Prompt 12 §11 (Hebel) | 6 | 151 | 587 |
-| **1.13** | Ton, Keramik, eigener Ofen: Kupfer selbst schmelzen | Leitlinie, Prompt 6/6B | 6 | 91 | 678 |
-| **1.14** | Gemeinschaften, Regeln, Religion, Konflikte | Prompt 10 | 6 | 139 | 817 |
-| **1.15** | Erz, Verhüttung, Bronze, Metallwerkzeuge, Bergbau | Leitlinie, Prompt 12 §5–6 (vorgezogen) | 6 | 63 | 880 |
-| **1.16** | Zeichen, Zählen, Maße, Schrift und Bücher | Prompt 11 | 6 | 109 | **989 (36,9 %)** |
-| 1.17 | Große Welt II: Weltkarte, Regionen, Reisen, Wasserwege | D3, Weltarchitektur §13 | 6 (Regionen) | 18 | 1.007 |
-| 1.18 | Mechanik II: Rad und Achse, Wagen, Winde, Getriebe | Prompt 12 §11 | 6 | 41 | 1.048 |
-| 1.19 | Eisen und Stahl | Leitlinie | 6 | 171 | 1.219 |
-| 1.20 | Strahlung und Elektrik | Prompt 12 §9–10, §12–14 | 6 | 29 | 1.248 |
-| 1.21 | Gesamtaudit, Balance, Leistung, Windows-Export | Prompt 13 | 6 | 0 | **1.248 (46,6 %)** |
-| 1.22 | NSES 1.0 – Nocterion-Standards (D14) | Prompt 14 (`design/prompts/prompt_14_nses_nocterion_master.md`) | 6 | 0 | 1.248 |
-| 1.23 | Grafik und Animation (D14) | Vorgabe des Nutzers, Inhalt noch festzulegen | 6 | 0 | 1.248 |
+| **1.5** | Ökosystem I: Pflanzen und Pilze | Prompt 8 §5–6, §15, §17 | 6 | 13 (geliefert: +6) | 155 (geliefert: 139) |
+| **1.5.1** | Nahrung reicht (D17, D18): essbare Wildpflanzen, Fischen, Sammeln und Lagern, Start mit 10 Wesen | D17, D18 | 6 | 0 | 139 |
+| **1.6** | Lebensbaum und Nachwuchs | Prompt 7 §6–8, §12–17 | 6 | 0 | 139 |
+| **1.7** | Vererbung und Mutationen | Prompt 7 §3, §5, §9–11, §13 | 6 | 0 | 139 |
+| **1.8** | Steinwerkzeuge, Schneiden, Fasern, Werfen; Erfindungs-Chronik; Ideenkatalog | Leitlinie, Prompt 6, D1, D4 | 6 | 96 | 235 |
+| **1.9** | Ökosystem II: Tiere, Jagd, tierische Werkstoffe | Prompt 8 §3, §7–10, §15–17 | 6 | 45 | 280 |
+| **1.10** | Feuer: Verbrennung, Kochen, Licht, Wärme, Holzkohle | Prompt 12 §6–8 (vorgezogen), Leitlinie | 6 | 40 | 320 |
+| **1.11** | Zähmung, Zucht, Landwirtschaft, Haltbarmachen | Prompt 8 §10–14, §16 | 6 | 138 | 458 |
+| **1.12** | Siedlungen und gemeinsames Bauen; Hebel; Spinnen und Weben | Prompt 9, Prompt 12 §11 (Hebel) | 6 | 153 | 611 |
+| **1.13** | Ton, Keramik, eigener Ofen: Kupfer selbst schmelzen | Leitlinie, Prompt 6/6B | 6 | 135 | 746 |
+| **1.14** | Gemeinschaften, Regeln, Religion, Konflikte | Prompt 10 | 6 | 152 | 898 |
+| **1.15** | Erz, Verhüttung, Bronze, Metallwerkzeuge, Bergbau | Leitlinie, Prompt 12 §5–6 (vorgezogen) | 6 | 83 | 981 |
+| **1.16** | Zeichen, Zählen, Maße, Schrift und Bücher | Prompt 11 | 6 | 307 | **1.288 (48,1 %)** |
+| 1.17 | Große Welt II: Weltkarte, Regionen, Reisen, Wasserwege | D3, Weltarchitektur §13 | 6 (Regionen) | 27 | 1.315 |
+| 1.18 | Mechanik II: Rad und Achse, Wagen, Winde, Getriebe | Prompt 12 §11 | 6 | 50 | 1.365 |
+| 1.19 | Eisen und Stahl | Leitlinie | 6 | 199 | 1.564 |
+| 1.20 | Strahlung und Elektrik | Prompt 12 §9–10, §12–14 | 6 | 33 | 1.597 |
+| 1.21 | Gesamtaudit I (Zwischenaudit), Balance, Leistung, Windows-Export | Prompt 13 | 6 | 0 | **1.597 (59,6 %)** |
+| 1.22 | NSES 1.0 – Nocterion-Standards (D14) | Prompt 14 (`design/prompts/prompt_14_nses_nocterion_master.md`) | 6 | 0 | 1.597 |
+| 1.23 | Grafik und Animation (D14) | Vorgabe des Nutzers, Inhalt noch festzulegen | 6 | 0 | 1.597 |
+| 1.24 | Optik, Druck, Uhren und Navigation | D19, Leitlinie, `docs/planung_alpha_1_24_bis_1_33.md` | 6 | 98 | 1.695 |
+| 1.25 | Chemie und Baustoffe: Säuren und Laugen, Zement, Destillieren, Elektrolyse, Zink, Quecksilber | D19, Leitlinie, `docs/planung_alpha_1_24_bis_1_33.md` | 6 | 100 | 1.795 |
+| 1.26 | Wasser- und Windkraft, Hydraulik, Vakuum, Walzen | D19, Leitlinie, `docs/planung_alpha_1_24_bis_1_33.md` | 6 | 77 | 1.872 |
+| 1.27 | Wärmekraft: Kohle, Dampf, Motoren, Erdöl und Gas | D19, Leitlinie, `docs/planung_alpha_1_24_bis_1_33.md` | 6 | 110 | 1.982 |
+| 1.28 | Elektrotechnik II: Magnetismus, Generator, Wechselstrom, Licht, Funk, Akku | D19, Leitlinie, `docs/planung_alpha_1_24_bis_1_33.md` | 6 | 95 | 2.077 |
+| 1.29 | Krankheiten und Medizin: Erreger, Ansteckung, Diagnose, Impfen | D19, Leitlinie, `docs/planung_alpha_1_24_bis_1_33.md` | 6 | 17 | 2.094 |
+| 1.30 | Elektronik, Rechnen und Netze | D19, Leitlinie, `docs/planung_alpha_1_24_bis_1_33.md` | 6 | 341 | 2.435 (90,9 %) |
+| 1.31 | Biotechnik | D19, Leitlinie, `docs/planung_alpha_1_24_bis_1_33.md` | 6 | 97 | 2.532 |
+| 1.32 | Hochtechnologie und Raumfahrt | D19, Leitlinie, `docs/planung_alpha_1_24_bis_1_33.md` | 6 | 129 | **2.661 (99,3 %)** |
+| 1.33 | Schlussaudit, Balance, Leistung, Export | D19, Leitlinie, `docs/planung_alpha_1_24_bis_1_33.md` | 6 | 0 | 2.661 (99,3 %) |
 
 „Speicherformat 6“ heißt: Die Formatversion bleibt 6, neue Inhalte bekommen eigene **Abschnittsversionen** je Modul (Abschnitt 8.8). Muss die Struktur des Kopfes sich ändern, steigt die Formatversion. Immer mit Migration.
 
@@ -190,23 +206,34 @@ Wird ein Chat während der Arbeit automatisch gekürzt, liest Claude HANDOVER, d
 - **1.15/1.16 Metall und Schrift**, wie in der Bronzezeit.
 - **1.17 Weltkarte** erst, wenn Bevölkerung, Siedlungen und Wasserwege sie brauchen. Die Architektur steht ab 1.1/1.2. Der Nutzer kann 1.17 jederzeit vorziehen, frühestens nach 1.9.
 
-**Was je Zeitalter physikalisch möglich wird** (Anteil der Leitlinien-Erfindungen, kumuliert; vollständige Matrix im Excel-Blatt „Alpha-Zeitalter“):
+**Was je Zeitalter physikalisch möglich wird** (Anteil der Leitlinien-Erfindungen, kumuliert, Stand D19; vollständige Matrix im Excel-Blatt „Alpha-Zeitalter“ und in `docs/leitlinie_erfindungen_je_version.md`):
 
-| Nr | Zeitalter | heute | 1.4 | 1.8 | 1.10 | 1.11 | 1.13 | 1.15 | 1.16 | 1.19 | 1.21 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Tierwelt | 70 % | 77 % | 82 % | 83 % | 83 % | 85 % | 98 % | 98 % | 100 % | 100 % |
-| 2 | Frühe Steinzeit | 67 % | 67 % | 87 % | 87 % | 87 % | 94 % | 100 % | 100 % | 100 % | 100 % |
-| 3 | Altsteinzeit | 6 % | 12 % | 42 % | 74 % | 79 % | 84 % | 94 % | 98 % | 99 % | 99 % |
-| 4 | Mittelsteinzeit | 3 % | 9 % | 48 % | 68 % | 71 % | 81 % | 93 % | 94 % | 97 % | 97 % |
-| 5 | Jungsteinzeit / Steinzeit | 3 % | 10 % | 25 % | 32 % | 50 % | 83 % | 89 % | 92 % | 92 % | 92 % |
-| 6 | Kupferzeit | 6 % | 13 % | 20 % | 33 % | 43 % | 73 % | 86 % | 91 % | 95 % | 95 % |
-| 7 | Bronzezeit | 1 % | 3 % | 8 % | 12 % | 18 % | 40 % | 66 % | 84 % | 87 % | 87 % |
-| 8 | Eisenzeit | 1 % | 4 % | 5 % | 9 % | 14 % | 27 % | 45 % | 51 % | 84 % | 84 % |
-| 9 | Klassische Antike | 0 % | 1 % | 1 % | 3 % | 6 % | 20 % | 32 % | 42 % | 62 % | 62 % |
-| 12 | Hochmittelalter | 0 % | 1 % | 2 % | 3 % | 8 % | 26 % | 38 % | 42 % | 58 % | 58 % |
-| 17 | Industrielle Revolution | 0 % | 1 % | 2 % | 2 % | 2 % | 5 % | 9 % | 12 % | 32 % | 34 % |
-| 20 | Atomzeitalter | 0 % | 0 % | 0 % | 0 % | 1 % | 1 % | 2 % | 4 % | 9 % | 11 % |
-| 24 | Zukunft / Singularität | 0 % | 0 % | 0 % | 0 % | 3 % | 4 % | 8 % | 8 % | 8 % | 8 % |
+| Nr | Zeitalter | heute | 1.8 | 1.11 | 1.13 | 1.16 | 1.19 | 1.21 | 1.24 | 1.27 | 1.30 | 1.32 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Tierwelt | 78 % | 80 % | 83 % | 85 % | 98 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 2 | Frühe Steinzeit | 67 % | 85 % | 87 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 3 | Altsteinzeit | 13 % | 36 % | 79 % | 84 % | 98 % | 99 % | 99 % | 99 % | 100 % | 100 % | 100 % |
+| 4 | Mittelsteinzeit | 7 % | 42 % | 72 % | 84 % | 97 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 5 | Jungsteinzeit / Steinzeit | 10 % | 24 % | 53 % | 90 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 6 | Kupferzeit | 13 % | 20 % | 44 % | 76 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 7 | Bronzezeit | 2 % | 8 % | 18 % | 44 % | 95 % | 98 % | 98 % | 98 % | 100 % | 100 % | 100 % |
+| 8 | Eisenzeit | 3 % | 5 % | 15 % | 33 % | 66 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 9 | Klassische Antike | 1 % | 1 % | 7 % | 23 % | 61 % | 84 % | 84 % | 86 % | 99 % | 100 % | 100 % |
+| 10 | Spätantike | 2 % | 3 % | 13 % | 35 % | 79 % | 90 % | 90 % | 92 % | 100 % | 100 % | 100 % |
+| 11 | Frühmittelalter | 0 % | 1 % | 18 % | 32 % | 66 % | 79 % | 79 % | 84 % | 95 % | 97 % | 97 % |
+| 12 | Hochmittelalter | 1 % | 2 % | 9 % | 31 % | 63 % | 83 % | 83 % | 87 % | 99 % | 100 % | 100 % |
+| 13 | Spätmittelalter | 0 % | 1 % | 10 % | 26 % | 62 % | 76 % | 76 % | 87 % | 94 % | 96 % | 96 % |
+| 14 | Renaissance | 1 % | 1 % | 2 % | 23 % | 50 % | 69 % | 69 % | 89 % | 97 % | 97 % | 97 % |
+| 15 | Zeitalter der Entdeckungen | 2 % | 2 % | 9 % | 22 % | 58 % | 71 % | 71 % | 84 % | 92 % | 97 % | 97 % |
+| 16 | Aufklärung | 2 % | 3 % | 7 % | 17 % | 46 % | 61 % | 62 % | 77 % | 95 % | 99 % | 99 % |
+| 17 | Industrielle Revolution | 1 % | 2 % | 2 % | 6 % | 21 % | 46 % | 48 % | 52 % | 85 % | 97 % | 98 % |
+| 18 | Viktorianisches Zeitalter | 1 % | 1 % | 4 % | 5 % | 19 % | 36 % | 41 % | 47 % | 77 % | 95 % | 98 % |
+| 19 | Moderne / Erster Weltkrieg | 1 % | 1 % | 3 % | 5 % | 17 % | 24 % | 32 % | 34 % | 55 % | 94 % | 100 % |
+| 20 | Atomzeitalter | 0 % | 0 % | 1 % | 2 % | 9 % | 14 % | 16 % | 17 % | 32 % | 77 % | 100 % |
+| 21 | Informationszeitalter | 0 % | 0 % | 2 % | 4 % | 9 % | 9 % | 10 % | 11 % | 18 % | 81 % | 100 % |
+| 22 | Digitalzeitalter | 0 % | 0 % | 2 % | 3 % | 7 % | 8 % | 8 % | 8 % | 12 % | 79 % | 100 % |
+| 23 | Biotechnologie-Ära | 0 % | 0 % | 8 % | 9 % | 15 % | 15 % | 15 % | 15 % | 20 % | 56 % | 100 % |
+| 24 | Zukunft / Singularität | 0 % | 0 % | 3 % | 5 % | 10 % | 11 % | 12 % | 12 % | 17 % | 44 % | 100 % |
 
 ---
 
@@ -641,6 +668,13 @@ Jede Version hat denselben Aufbau. **Muss** ist der Lieferumfang. **Nicht** gren
   - Trocknen an Luft und Sonne, Räuchern am Feuer (1.10), Haltbarkeit messbar;
   - Gerben (Haut + Gerbstoff oder Rauch);
   - Fett auslassen, Öl pressen.
+- **Gären und Mikroben (D19):** Hefen und Milchsäurebakterien als Population ohne Krankheit (Stufe B), wandeln Zucker
+  in Alkohol, Säure und Gas – Sauerteig, Bier, Wein, Essig, Käse; Temperatur bestimmt die Geschwindigkeit; Verderb
+  durch fremde Mikroben. Erreger mit Krankheit erst in 1.29.
+- **Salz (D19):** Salzsieden aus Meer- oder Solewasser (Energie gebucht), Steinsalz (Generator-Version 3, siehe
+  `docs/planung_alpha_1_24_bis_1_33.md` Anhang B); Einsalzen verlängert die Haltbarkeit.
+- **Wachs (D19):** Wildbienen (Tiere aus 1.9) und Imkerei; Bienenwachs (Schmelzpunkt rund 62 °C) für Kerzen,
+  Wachstafeln und den Guss in verlorener Form (1.15).
 
 **Abnahme:**
 - Prompt 8 §21: Zähmung, Lasttier, Landwirtschaft;
@@ -649,7 +683,7 @@ Jede Version hat denselben Aufbau. **Muss** ist der Lieferumfang. **Nicht** gren
 - Vorräte verderben ohne Haltbarmachen schneller;
 - Speichern.
 
-**Leitlinie:** +108, z. B. Ackerbau, Saatgut auswählen, Hund als Begleiter, Räuchern, Trockengestell.
+**Leitlinie:** +138 (Stand D19), z. B. Ackerbau, Saatgut auswählen, Hund als Begleiter, Räuchern, Trockengestell, Samen ausklopfen, Sauerteigbrot, Bier, Käse, Salzsieden, Bienenhaltung.
 
 ### Alpha 1.12 – Siedlungen und gemeinsames Bauen (Prompt 9); Hebel; Spinnen und Weben
 **Ziel:** Aus wiederholter Nutzung entstehen Orte, Lager und Bauten. Wesen planen gemeinsam, teilen Arbeit, beanspruchen Besitz und tauschen.
@@ -693,6 +727,11 @@ Jede Version hat denselben Aufbau. **Muss** ist der Lieferumfang. **Nicht** gren
   - Blasrohr und Blasebalg (Leder aus 1.9) bringen über 1.100 °C;
   - damit **Kupfer schmelzen und gießen im normalen Spiel**.
 - **Kalk brennen** → Kalkmörtel. **Lehmziegel und gebrannte Ziegel.**
+- **Glas (D19):** Quarzsand (1.4) mit Flussmittel (Pottasche aus Asche) und Kalk im Ofen mit Luftzufuhr schmelzen;
+  Glasperlen, Glasur auf Keramik, später Glasblasen; Glas als Material mit Quelle (Dichte, Schmelzbereich,
+  Sprödigkeit, Durchsichtigkeit). Grundlage für Optik (1.24) und Glühlampen (1.28).
+- **Auszüge (D19):** in Keramikgefäßen auskochen und einweichen – Farbstoffe aus Pflanzen (Ökosystem 1.5), Öl
+  pressen, Gerbstoffe für 1.11, Gift als Wirkstoff (Wirkstoffe aus 1.5).
 - Der Testofen bleibt nur im Testbereich, unverändert.
 
 **Abnahme:**
@@ -702,7 +741,7 @@ Jede Version hat denselben Aufbau. **Muss** ist der Lieferumfang. **Nicht** gren
 - Kupferguss im normalen Spiel: gezielter Test plus Beobachtungslauf als Messwert;
 - Kalkbilanz.
 
-**Leitlinie:** +91, z. B. Tongefäß, Grubenbrand, Töpferofen, Kochgefäß über dem Feuer, Backofen aus Lehm.
+**Leitlinie:** +135 (Stand D19), z. B. Tongefäß, Grubenbrand, Töpferofen, Kochgefäß über dem Feuer, Backofen aus Lehm, Glasperle, Glasur, Glasblasen, Färben mit Pflanzen, Öl pressen.
 
 ### Alpha 1.14 – Gemeinschaften, Regeln, Religion, Konflikte (Prompt 10)
 **Ziel:** Gemeinschaften, Regeln, Führung, religiöse Deutung, Rituale, Konflikte und Abspaltungen entstehen aus Interaktionen. Es gibt keine vorgegebene Geschichte.
@@ -720,11 +759,13 @@ Jede Version hat denselben Aufbau. **Muss** ist der Lieferumfang. **Nicht** gren
 - **Fürsorge:**
   - Wunden reinigen, abdecken und schonen; die Heilwirkung kommt aus dem Gesundheitsmodell;
   - einfache Hygiene (Abfall- und Wasserplätze getrennt);
-  - Krankheiten gibt es bisher **nicht**, wird gekennzeichnet.
+  - **einfache Eingriffe (D19):** Splitter entfernen, Wunde nähen (Nähen aus 1.9), Zahnbohrung, Trepanation – mit
+    Werkzeugen aus 1.8 am Körpermodell der Wesen, mit Risiko und ohne Wunderheilung;
+  - Krankheiten gibt es bisher **nicht**, wird gekennzeichnet (Erreger, Diagnose und Impfen kommen mit 1.29).
 
 **Abnahme:** Prompt 10 §20; Heilwirkung messbar und ohne Wunderheilung.
 
-**Leitlinie:** +139, z. B. Rangordnung, Gegenseitige Pflege, Gemeinsame Abwehr, Wunde mit Harz verschließen.
+**Leitlinie:** +152 (Stand D19), z. B. Rangordnung, Gegenseitige Pflege, Gemeinsame Abwehr, Wunde mit Harz verschließen, Wunden auswaschen, Trepanation.
 
 ### Alpha 1.15 – Erz, Verhüttung, Bronze, Metallwerkzeuge, Bergbau
 **Ziel:** Vom Erz zum Metall und zur Legierung. Wesen erkennen Erz, bauen es ab, verhütten es mit Holzkohle, legieren Bronze und gießen Werkzeuge, auch **Abbauwerkzeuge**.
@@ -738,6 +779,10 @@ Jede Version hat denselben Aufbau. **Muss** ist der Lieferumfang. **Nicht** gren
 - **Zweiteilige Gussformen**, Kaltverfestigen, Glühen.
 - **Metallwerkzeuge:** Beil, Meißel, Messer, **Pickel**. Der Pickel baut hartes Gestein physikalisch schneller ab als Geweih (Härte, Schneide; 1.4).
 - **Bergbau** mit Stollen und Abstützung (1.4), Feuersetzen (1.10).
+- **Messing (D19):** Zementation – Kupfer mit Zinkerz (Galmei, neue Lagerstätte im Kalkstein) und Holzkohle im
+  geschlossenen Tiegel; reines Zink erst mit der Destillation (1.25).
+- **Löten (D19):** Weichlot aus Zinn und Blei (Schmelzbereich rund 180–250 °C), Hartlot; stoffschlüssige Verbindung
+  als Verbundart im Konstruktionssystem.
 
 **Abnahme:**
 - Stoff- und Massenbilanz der Verhüttung;
@@ -747,7 +792,7 @@ Jede Version hat denselben Aufbau. **Muss** ist der Lieferumfang. **Nicht** gren
 - Speichern;
 - Entwicklungslinie Steinhammer → Bronzepickel im Beobachtungslauf als Messwert.
 
-**Leitlinie:** +63, z. B. Kupferverhüttung, Schlacke abtrennen, Arsenkupfer, Goldwaschen, **Bronzepickel**.
+**Leitlinie:** +83 (Stand D19), z. B. Kupferverhüttung, Schlacke abtrennen, Arsenkupfer, Goldwaschen, **Bronzepickel**, Messingherstellung mit Galmei, Glasfenster in Bleiruten.
 
 ### Alpha 1.16 – Zeichen, Zählen, Maße, Schrift und Bücher (Prompt 11)
 **Ziel:** Wesen halten Wissen außerhalb des Gedächtnisses fest. Zählen, Maße und Kalender werden möglich.
@@ -762,6 +807,9 @@ Jede Version hat denselben Aufbau. **Muss** ist der Lieferumfang. **Nicht** gren
 - **Zählen:** Kerbholz, Zahlzeichen.
 - **Messen:** Längenmaß, Balkenwaage (Hebel aus 1.12), Gewichte.
 - **Kalender** als Aufzeichnung beobachteter Himmelsregeln (1.3). Er ist nicht vorgegeben.
+- **Papier (D19):** Pflanzenfasern (Prompt 6, Ökosystem 1.5) einweichen, zerstampfen, schöpfen, pressen, trocknen;
+  Papyrus aus Schilf, Pergament aus Haut (1.9); Papier als Material mit Quelle (Flächengewicht, brennbar, zerfällt
+  nass). Der billigere Schreibträger macht Bücher und Abschriften häufiger – **Wissen entsteht weiter nur durch Lesen**.
 
 **Abnahme:**
 - Prompt 11 §23;
@@ -769,32 +817,34 @@ Jede Version hat denselben Aufbau. **Muss** ist der Lieferumfang. **Nicht** gren
 - Kalenderaufzeichnung stimmt mit dem Himmelsmodell überein, wenn sie richtig beobachtet wurde, sonst bleibt sie falsch;
 - kein Wissen durch Nähe zu einem Buch.
 
-**Leitlinie:** +109, z. B. Kerbholz, Mondphasen verfolgen, Felsgravur, Zählsteine, Stempelsiegel.
+**Leitlinie:** +307 (Stand D19; allein Papier gibt 177 frei), z. B. Kerbholz, Mondphasen verfolgen, Felsgravur, Zählsteine, Stempelsiegel, Kodex, Papiermacherei, Wasserzeichen, Doppelte Buchführung, Ingenieurzeichnung.
 
 ---
 
-## 7. Ausblick 1.17 – 1.23 und danach
-Grob geplant. Detailplanung erst nach 1.16. Die Reihenfolge darf sich nach den Erfahrungen bis dahin ändern.
+## 7. Ausblick 1.17 – 1.33
+Grob geplant (1.17–1.23); für 1.24–1.33 gibt es seit D19 eine ausführliche **Bauvorlage** `docs/planung_alpha_1_24_bis_1_33.md` (Ziel, Grundlagen, Vorhandenes, Muss, Abnahme, Erfindungen, Risiken, neue Materialien, Lagerstätten, Module, Abhängigkeiten). Detailplanung je Version wie immer in `docs/plan_alpha_1_N.md`. Die Reihenfolge darf sich nach den Erfahrungen bis dahin ändern.
 
 | Version | Inhalt | Quelle | +Leitlinie |
 |---|---|---|---|
-| **1.17 Große Welt II** | **Weltkarte** (Makrokarte: Kontinente, Klimazonen, Biome, Meere; verschiedene Breiten → verschiedene Jahreszeiten), **mehrere Regionen/Karten** mit Übergängen, Reisen und Wanderung von Wesen und Tieren zwischen Regionen, Fernsimulation ganzer Regionen, Regionenwahl in der Oberfläche; **Wasserwege**: Auftrieb, Floß, Einbaum, Paddel; **Inselwelt (D13):** jede Region ist eine Insel im Meer (Karte „Insel“ seit 1.3), mehrere Inseln mit eigenem Spielstand – auch später begonnene –, Wechsel zwischen den Inseln, Handel und Kampf zwischen Inseln, nur die bespielte Insel wird genau gerechnet (mehr Bevölkerung ohne mehr Rechenlast); vorher klären: Fairness bei sehr verschiedenem Entwicklungsstand | D3, Weltarchitektur §13, Abschnitt 8 | +18 |
-| 1.18 Mechanik II | Rollen, Rad und Achse, Wagen, Winde und Flaschenzug, gekoppelte Drehsysteme; **Fahrstuhl (D16):** Korb oder Plattform am Seil mit Winde und Flaschenzug für Schächte – trägt Wesen und Lasten senkrecht | Prompt 12 §11 | +41 |
-| 1.19 Eisen und Stahl | Eisenerz, Rennofen, Luppe, Warmschmieden, Aufkohlen, Härten | Leitlinie | +171 |
-| 1.20 Strahlung und Elektrik | Strahlungsquelle, Abschirmung, biologische Folgen (dann auch Mutationen durch Strahlung), Gleichstromkreise, Bauteile, Gefahren | Prompt 12 §9–10, §12–14 | +29 |
-| 1.21 Gesamtaudit und Export | Funktionsaudit, Hauptszene, Langzeitläufe (≥ 1 h mit 50 Wesen), Balance, Leistungsstufen 100/250/500/1.000 Wesen, Ollama-Abschlussprüfung, **Windows-Export**, ehrliche Versionsbezeichnung | Prompt 13 | 0 |
-
+| **1.17 Große Welt II** | **Weltkarte** (Makrokarte: Kontinente, Klimazonen, Biome, Meere; verschiedene Breiten → verschiedene Jahreszeiten), **mehrere Regionen/Karten** mit Übergängen, Reisen und Wanderung von Wesen und Tieren zwischen Regionen, Fernsimulation ganzer Regionen, Regionenwahl in der Oberfläche; **Wasserwege**: Auftrieb, Floß, Einbaum, Paddel; **Inselwelt (D13):** jede Region ist eine Insel im Meer (Karte „Insel“ seit 1.3), mehrere Inseln mit eigenem Spielstand – auch später begonnene –, Wechsel zwischen den Inseln, Handel und Kampf zwischen Inseln, nur die bespielte Insel wird genau gerechnet (mehr Bevölkerung ohne mehr Rechenlast); vorher klären: Fairness bei sehr verschiedenem Entwicklungsstand; **Segeln (D19):** Segel aus Stoff (1.12) nutzt den Wind des Wetters (1.3), Kraft gegen Rumpf und Kiel, Kurs gegen den Wind begrenzt | D3, Weltarchitektur §13, Abschnitt 8 | +27 |
+| 1.18 Mechanik II | Rollen, Rad und Achse, Wagen, Winde und Flaschenzug, gekoppelte Drehsysteme; **Fahrstuhl (D16):** Korb oder Plattform am Seil mit Winde und Flaschenzug für Schächte – trägt Wesen und Lasten senkrecht | Prompt 12 §11 | +50 |
+| 1.19 Eisen und Stahl | Eisenerz, Rennofen, Luppe, Warmschmieden, Aufkohlen, Härten; **Draht ziehen (D19)** durch einen Ziehstein aus gehärtetem Stahl (Kupfer- und Eisendraht, Kettenhemd; Leitungen für 1.28) | Leitlinie | +199 |
+| 1.20 Strahlung und Elektrik | Strahlungsquelle, Abschirmung, biologische Folgen (dann auch Mutationen durch Strahlung), Gleichstromkreise, Bauteile, Gefahren | Prompt 12 §9–10, §12–14 | +33 |
+| 1.21 Gesamtaudit I (Zwischenaudit) und Export | Seit D19 das **Zwischenaudit**; das Schlussaudit ist 1.33. Funktionsaudit, Hauptszene, Langzeitläufe (≥ 1 h mit 50 Wesen), Balance, Leistungsstufen 100/250/500/1.000 Wesen, Ollama-Abschlussprüfung, **Windows-Export**, ehrliche Versionsbezeichnung | Prompt 13 | 0 |
 | 1.22 NSES 1.0 – Nocterion-Standards (D14) | Das Programm auf den Stand **NSES 1.0** von Nocterion Technology S.L. bringen. Standards 00–12: 00 Master Development Protocol, 01 Architektur (jede Nutzerfunktion, jeder Grunddienst und jede Engine in einer eigenen Einheit mit einem einzigen öffentlichen Einstieg, Modulregister, Architekturtest), 02 Handover (`docs/RULEBOOK.md`, `HANDOVER.md`, `HANDOVER-READER.md`, `FUTURE-PLANNER.md`, `config/roadmap.json`), 03 GitHub, 04 Qualität, 05 Daten, 06 Integration, 07 Performance, 08 UI/UX, 09 Lizenzierung (über Nocterion ID), 10 Updates, 11 Distribution, 12 Release. Zusätze: 13 Kern auf dem Server, 14 Webseite absichern, 15 Code vereinfachen, 16 Deslop, 17 Stille Fehler aufspüren, 18 Python sauber und modern, 19 Tests mit Aussage. **Ablauf wie im Prompt:** zuerst Ausgangsstand sichern und Basistests (00, Abschnitt 1), dann die Auswahltabelle 01–19 mit Empfehlung (jetzt, später, nicht anwendbar) und genau eine Frage an den Nutzer, welche Nummern umgesetzt werden; **01 und 02 sind Pflicht**; nicht gewählte Nummern werden nicht eingebaut. Anwendbarkeit auf ein Godot-Spiel (z. B. 18 nur für die Python-Werkzeuge, 13/14 nur bei Server- oder Web-Anteil) wird dort geprüft und begründet, nicht hier vorweggenommen | Prompt 14 | 0 |
 | 1.23 Grafik und Animation (D14) | Titel vom Nutzer vorgegeben, **Inhalt legt der Nutzer noch fest.** Gesammelte Kandidaten aus offenen Punkten (Vorschläge, nicht bestätigt): Aussehen von Himmel, Wetter und Meer auf einer Grafikkarte; Fernsicht wirkt blass; Strand und Gesteine mit eigenem Aussehen; Bewegungen der Wesen als bewegte Bilder prüfen und verbessern (Graben, Tragen, Bauen); Blöcke besser erkennbar (D12: der Eindruck „Blöcke zu groß“ kam aus den Übersichtsbildern) | Nutzer (19.12.2026) | 0 |
+| **1.24 Optik, Druck, Uhren und Navigation** (D19) | Linse, Spiegel, Brennglas, Lupe, Fernrohr, Mikroskop als Instrumente mit berechneten Kennwerten; Linsen schleifen; Pendel und Hemmung, Uhren mit Gangfehler; Holzschnitt, bewegliche Lettern, Druckerpresse; Navigation nach Sonne und Sternen, Breitenbestimmung, Seekarten | Bauvorlage Abschnitt 5 | +98 |
+| **1.25 Chemie und Baustoffe** (D19) | Reaktionssystem mit Stoffmengen und Reaktionswärme (erweitert Verbrennung und Verhüttung), Stoffe in Gefäßen, Destillieren, Säuren und Laugen, Seife, Zement und Beton (Bodenart Beton), Zink und Quecksilber, Elektrolyse, Mineraldünger fürs Ökosystem; keine Sprengstoff- oder Giftrezepte | Bauvorlage Abschnitt 5 | +100 |
+| **1.26 Wasser- und Windkraft, Hydraulik, Vakuum, Walzen** (D19) | Antriebsstrang (Welle, Riemen, Zahnrad), Wasserrad aus Durchfluss und Fallhöhe, Gezeitenmühle, Windmühle nach Windstärke, Pumpen, Schleusen, Wasserturm, Luftdruck als Weltgröße, Barometer, Vakuumpumpe, Walzwerk | Bauvorlage Abschnitt 5 | +77 |
+| **1.27 Wärmekraft: Kohle, Dampf, Motoren, Erdöl und Gas** (D19) | Lagerstätten (Generator Version 3), Kessel mit Dampfdruck nach Temperatur, Dampfmaschine mit Kondensator, Turbine, Koks, Erdöl-Destillation, Verbrennungsmotor, Fahrzeuge auf Wegen und Schienen, Brenngas, Kältemaschine, CO₂ gebucht | Bauvorlage Abschnitt 5 | +110 |
+| **1.28 Elektrotechnik II** (D19) | Magnetit, Erdmagnetfeld und Kompass, Elektromagnet, Generator und Elektromotor, Stromnetz als Graph mit Verlusten, Transformator, Kautschuk und Gummi (neue Pflanze), Glühlampe, Akkus, Aluminium durch Elektrolyse, Funk zwischen Wesen | Bauvorlage Abschnitt 5 | +95 |
+| **1.29 Krankheiten und Medizin** (D19) | Erreger als abstraktes Modell (erfundene Typen, keine realen Krankheiten), Ansteckung über Kontakte, Immunität, Impfen mit Risiko, Diagnose mit Messgeräten und Mikroskop, Quarantäne; Schalter je Karte | Bauvorlage Abschnitt 5 | +17 |
+| **1.30 Elektronik, Rechnen und Netze** (D19) | Röhre, Diode, Transistor (Kennlinien), reines Silizium, Logikgatter, kleiner Rechner im Spiel mit festem Rechenbudget, Programme der Wesen in ihrer Zeichensprache, Datennetze, lernendes System im Spiel (kein echtes Sprachmodell), Roboter über die Handlungsausführung, Solarzelle, Kunststoff, Faserverbund; in Teilversionen bauen | Bauvorlage Abschnitt 5 | +341 |
+| **1.31 Biotechnik** (D19) | Kulturen und Nährboden, Antibiotika aus Pilzen, Resistenz, Erbgut lesen und gezielt ändern (zuerst Pflanzen und Mikroben), Pflanzenzüchtung im Labor mit Ökosystem-Bilanz; keine Erreger verstärken | Bauvorlage Abschnitt 5 | +97 |
+| **1.32 Hochtechnologie und Raumfahrt** (D19) | Fliegen (Auftrieb, Gleiter, Luftschiff, Flugzeug), Raketen nach der Raketengleichung (keine Treibstoffrezepte), abstrakte Bahnschicht mit Satelliten, Kernspaltung nur als Kraftwerk mit Regelung und Abschirmung, Fusion, Nano und Quanten als Kennwerte | Bauvorlage Abschnitt 5 | +129 |
+| **1.33 Schlussaudit, Balance, Leistung, Export** (D19) | Funktionsaudit aller Module, Langzeitläufe über viele Spieljahre mit Nachwuchs, Balance je Zeitalter, Leistungsstufen bis 1.000 Wesen mit Maschinen und Geräten, alle Spielstände ab 1.1 laden, Chronik der selbst gemachten Erfindungen, Windows-Export | Prompt 13 (erneut), Bauvorlage | 0 |
 
-**Danach** wird nach der Leitlinie weitergeplant. 1.413 Erfindungen sind noch nicht eingeplant, etwa:
-- Messen, Optik und Zeitmessung;
-- Wasser- und Windkraft, Segeln;
-- Glas und Chemie, Heilen und Medizin;
-- Papier und Druck;
-- Wärmekraft, Elektrotechnik, Elektronik.
-
-Welche Gruppe als nächste kommt, entscheidet der Engpass, den die Leitlinie dann zeigt (Blatt „Zwischenschritte“).
+Damit ist **jede Grundlage der Leitlinie eingeplant**: nach 1.32 wären 2.661 der 2.680 Erfindungen (99,3 %) physikalisch möglich; nur die 19 Einträge zum Sprengen bleiben nach der Projektregel „nie“. Möglichkeiten, keine Ziele – entdecken müssen die Wesen alles selbst. Je später das Zeitalter, desto mehr Bauteil- und Funktionsmodelle statt voller Physik (Bauvorlage, Regel 4.3).
 
 ## 8. Zielarchitektur: Modularisierung und große Welten
 ### 8.1 Ziele
@@ -951,12 +1001,13 @@ Die Schleife ist eine **Option im einzigen Entscheider** (`DecisionSystem`), kei
   - `ALPHA_VERSIONEN`: Liste der Versionen;
   - `ALPHA_PLAN_VERFAHREN` und `ALPHA_PLAN_MATERIALIEN`: ab welcher Version ein Verfahren oder Material im normalen Spiel verfügbar sein soll.
 - Eine Erfindung ist ab der **spätesten** Version ihrer Verfahren und Materialien eingeplant (Spalte „geplant möglich ab (Alpha-Plan)“, Blätter „Alpha-Plan“ und „Alpha-Zeitalter“ der Leitlinien-Excel).
-- **Ein Test prüft:** Alles, was die vorliegenden Prompts bringen (WA, P7–P12), ist eingeplant, und nur Sprengen ist „nie“.
+- **Ein Test prüft:** Alles, was die vorliegenden Prompts bringen (WA, P7–P12), ist eingeplant, und nur Sprengen ist „nie“. Seit D19 prüft ein zweiter Test, dass **jede** Grundlage bis zum Planende (`PLAN_ENDE = "1.33"`) eingeplant ist.
+- **Liste je Version:** `python3 tools/leitlinie_je_version.py` schreibt `docs/leitlinie_erfindungen_je_version.md` (Zählung, Matrix Zeitalter × Version, alle Erfindungen je Version mit Verfahren und Materialien). Nach jeder Änderung am Alpha-Plan neu erzeugen.
 - **Nach jeder Version:**
   1. Tatsächlich spielbare Codes in `VERFAHREN`/`MATERIALIEN` auf `"A"` setzen. Den Text in `STATUS_BESCHREIBUNG["A"]` ergänzen (z. B. „in Alpha 1.4“).
   2. Abweichungen vom Plan hier im Änderungsprotokoll festhalten und `ALPHA_PLAN_*` anpassen.
   3. `python3 tools/build_leitlinie.py`, Python-Tests.
-- **Zuordnung der Zwischenschritte zu Versionen:**
+- **Zuordnung der Zwischenschritte zu Versionen** (Stand D19, 20.12.2026 – alle Lückengruppen eingeplant):
 
 | Zwischenschritt der Leitlinie | Version |
 |---|---|
@@ -966,13 +1017,17 @@ Die Schleife ist eine **Option im einzigen Entscheider** (`DecisionSystem`), kei
 | Werfen und elastische Energie | 1.8 (Werfen), 1.9 (Bogen) |
 | Tierische Werkstoffe | 1.9 (Gerben 1.11) |
 | Feuer, Ton und eigener Ofen | 1.10 (Feuer, Holzkohle), 1.13 (Ton, Keramik, Ofen, Luftzufuhr, Schmelzen/Gießen, Kalk, Ziegel) |
-| Pflanzenstoffe, Haltbarmachen und Gärung | 1.5 (Harz, Wirkstoffe), 1.11 (Trocknen, Öl); Gären, Extrahieren, Destillieren: offen |
-| Erz und Legierungen | 1.4 (Erz im Gelände), 1.15 (Verhütten, Legieren, Zinn, Bronze, Gold, Silber, Blei), 1.19 (Eisen, Stahl, Schmieden, Härten) |
-| Heilen, Hygiene und Medizin | 1.5 (Wirkstoffe), 1.14 (Wunden, Hygiene); Chirurgie, Diagnose, Impfen: offen |
-| Licht, Messen, Zeit und Zeichen | 1.8 (Farbe, Klang), 1.16 (Messen, Tinte); Optik, Uhrwerk, Navigation, Papier, Druck: offen |
-| Wasser- und Windkraft, Schwimmen | 1.17 (Auftrieb); Rest offen |
-| Chemie und Baustoffe | 1.13 (Mörtel); Rest offen |
-| Wärmekraft, Elektrotechnik über P12, Elektronik, Biotechnik, Hochtechnologie | offen |
+| Pflanzenstoffe, Haltbarmachen und Gärung | 1.10 (Harz/Pech), 1.11 (Trocknen, Öl, **Gären, Mikroben, Salz, Wachs**), 1.13 (**Auszüge**), 1.25 (Destillieren) |
+| Erz und Legierungen | 1.4 (Erz im Gelände), 1.15 (Verhütten, Legieren, Zinn, Bronze, Gold, Silber, Blei, **Messing, Löten**), 1.19 (Eisen, Stahl, Schmieden, Härten, **Draht ziehen**), 1.25 (Zink, Quecksilber), 1.26 (Walzen), 1.28 (Aluminium, Nickel, Wolfram), 1.30 (Platin) |
+| Heilen, Hygiene und Medizin | 1.5 (Wirkstoffe), 1.14 (Wunden, Hygiene, **einfache Eingriffe**), 1.29 (Diagnose, Impfen) |
+| Licht, Messen, Zeit und Zeichen | 1.8 (Farbe, Klang), 1.16 (Messen, Tinte, **Papier**), 1.24 (Optik, Uhrwerk, Navigation, Druck) |
+| Wasser- und Windkraft, Schwimmen | 1.17 (Auftrieb, **Segeln**), 1.26 (Wasserkraft, Windkraft, Hydraulik, Vakuum) |
+| Chemie und Baustoffe | 1.13 (Mörtel, **Glas**), 1.25 (Chemie, Zement, Elektrolyse, Säuren, Grundchemikalien, Dünger), 1.30 (Kunststoff, Faserverbund) |
+| Wärmekraft, Motoren und Brennstoffe | 1.27 (Dampf, Verbrennungsmotor, Turbine, Kältetechnik, Kohle, Erdöl, Gas, Wasserstoff, Helium) |
+| Elektrotechnik über Prompt 12 hinaus | 1.28 (Generator, Magnetismus, Wechselstrom, Speicher, elektrisches Licht, Funk, Lithium, Seltene Erden) |
+| Elektronik, Rechnen und Netze | 1.30 (Halbleiter, Digital, Software, Netz, KI, Robotik, Photovoltaik, Silizium, Elektronik) |
+| Biotechnik | 1.31 (Gentechnik, Zellkultur, Zellen, Erbgut) |
+| Hochtechnologie und Raumfahrt | 1.32 (Nano, Quanten, Kernspaltung, Kernfusion, Raumfahrt, Rakete, Aerodynamik, Uran, Supraleiter, Nanomaterial) |
 | Sprengen | nie (Projektregel) |
 
 ## 11. Querschnitt: Tests, Leistung, Spielstände, Ollama, Doku
@@ -1013,6 +1068,16 @@ Die Schleife ist eine **Option im einzigen Entscheider** (`DecisionSystem`), kei
 | 1.17–1.21 | Ausblick | – | – | – |
 | 1.22 | geplant (D14, 19.12.2026) | – | – | NSES 1.0 – Nocterion-Standards, Prompt 14 |
 | 1.23 | geplant (D14, 19.12.2026) | – | – | Grafik und Animation, Inhalt legt der Nutzer noch fest |
+| 1.24 | geplant (D19, 20.12.2026) | – | – | Optik, Druck, Uhren und Navigation (Bauvorlage `docs/planung_alpha_1_24_bis_1_33.md`) |
+| 1.25 | geplant (D19) | – | – | Chemie und Baustoffe |
+| 1.26 | geplant (D19) | – | – | Wasser- und Windkraft, Hydraulik, Vakuum, Walzen |
+| 1.27 | geplant (D19) | – | – | Wärmekraft: Kohle, Dampf, Motoren, Erdöl und Gas |
+| 1.28 | geplant (D19) | – | – | Elektrotechnik II |
+| 1.29 | geplant (D19) | – | – | Krankheiten und Medizin |
+| 1.30 | geplant (D19) | – | – | Elektronik, Rechnen und Netze (in Teilversionen) |
+| 1.31 | geplant (D19) | – | – | Biotechnik |
+| 1.32 | geplant (D19) | – | – | Hochtechnologie und Raumfahrt |
+| 1.33 | geplant (D19) | – | – | Schlussaudit, Balance, Leistung, Export |
 
 ## 12. Risiken und Gegenmaßnahmen
 | Risiko | Wirkung | Gegenmaßnahme |
@@ -1026,6 +1091,8 @@ Die Schleife ist eine **Option im einzigen Entscheider** (`DecisionSystem`), kei
 | Spielstände groß | Ladezeit, Speicher | nur Chunk-Deltas, komprimiert, Fernzustand kompakt |
 | Prompt-Text und Plan widersprechen sich | Unklarheit | Prompt-Text gilt für Inhalte; dieser Plan für Reihenfolge; Widerspruch im Änderungsprotokoll klären oder beim Nutzer nachfragen |
 | Chat wird komprimiert oder neu begonnen | Wissensverlust | HANDOVER + dieses Dokument + `docs/plan_alpha_1_N.md` vor jeder Pause pushen |
+| Späte Zeitalter (1.24–1.32) sind riesig (Elektronik, Software, Biotechnik, Raumfahrt) | Versionen werden zu groß, Spiel wird langsam oder unehrlich | Bauvorlage mit drei Modellstufen (Physik, Bauteil mit Kennwerten, Funktionsmodell), Stufe ehrlich anzeigen; 1.30 in Teilversionen; Rechenbudget für Programme hart begrenzt; fern seltener rechnen |
+| Chemie, Erreger, Treibstoffe, Kernenergie | Missbrauch realer Anleitungen | Sicherheitsregel der Bauvorlage (Regel 4.5): nur Kennwert- und Wirkungstabellen, keine Rezepte, keine Waffen der Massenvernichtung, Sprengen nie |
 
 ## 13. Annahmen, die der Nutzer jederzeit ändern kann
 Diese Punkte hat Claude nach D1 entschieden. Sie sind keine offenen Fragen; der Nutzer kann sie jederzeit ändern.
@@ -1069,3 +1136,4 @@ Diese Punkte hat Claude nach D1 entschieden. Sie sind keine offenen Fragen; der 
 | 20.12.2026 | **Alpha 1.5 geliefert** (AP0–AP12 im Chat, D11). Abweichungen vom Entwurf, jeweils im Plan begründet: (a) **Fernsimulation ohne Biomassefelder** (Muss 9): dieselben Einzelpflanzen rechnen fern alle 6 Stunden in einem Schritt mit denselben Formeln (E10) – Felder hätten beim Annähern Pflanzen erfinden müssen; dazu verteilte Schritte (60 Abschnitte je Spielstunde); (b) **Profil je Karte**: die „Lichtung“ bleibt `statisch` (Gleichheitsnachweis), alle anderen Karten `kreislauf` (E1); (c) **Leitlinie +6 statt +13**: Samen sind Masse in der Samenbank, aber noch kein Gegenstand der Wesen → `samen` mit Sammeln und Säen nach 1.11; Harz und Pech fehlen (keine spielbaren Bäume, Birkenpech braucht Feuer) → `harz` nach 1.10 (`ALPHA_PLAN_MATERIALIEN`); (d) **Tragfähigkeit offen**: die Nahrung wächst nach, reicht aber auf „Lichtung im Jahreslauf“ nicht für 50 Wesen (Plan O6). |
 | 20.12.2026 | **D17 – Das Verhungern wird gelöst** (Wunsch des Nutzers): **Alpha 1.5.1 – Nahrung reicht** vor Alpha 1.6 eingeschoben – essbare Wildpflanzen fürs Frühjahr (Wildgetreide, Wildkohl, frühe Kräuter), Fischen (kleiner Teil von 1.9 vorgezogen), Nahrung sammeln und lagern (Teil von 1.11/1.12 vorgezogen). Statuszeile 1.5.1 in Abschnitt 11. |
 | 20.12.2026 | **D18 – Start mit 10 Wesen** (Wunsch des Nutzers): neue Spiele beginnen mit 10 statt 50 Wesen, umgesetzt mit Alpha 1.5.1; „Lichtung“, Prüflinge und Prüfszenen behalten 50 (Gleichheitsnachweis). Abnahme von 1.5.1 angepasst (10 Wesen ein Spieljahr, dazu 50 auf einer Landschaftskarte). |
+| 20.12.2026 | **D19 – Plan bis in die Zukunft** (Wunsch des Nutzers): neue Versionen 1.24–1.32 (Optik/Druck/Uhren/Navigation, Chemie und Baustoffe, Wasser- und Windkraft, Wärmekraft, Elektrotechnik II, Krankheiten und Medizin, Elektronik/Rechnen/Netze, Biotechnik, Hochtechnologie und Raumfahrt) und 1.33 Schlussaudit; 1.21 wird Zwischenaudit. Schnelle Gewinne und organisch vorgezogen: Papier → 1.16, Glas und Auszüge → 1.13, Messing und Löten → 1.15, Gären, Mikroben, Salz, Wachs → 1.11, einfache Eingriffe → 1.14, Segeln → 1.17, Draht ziehen → 1.19 (Abschnitte 6 und 7 ergänzt). Alpha-Plan vollständig (`tools/leitlinie/vokabular.py`, `PLAN_ENDE = "1.33"`, neuer Test), Liste je Version (`tools/leitlinie_je_version.py` → `docs/leitlinie_erfindungen_je_version.md`), Bauvorlage `docs/planung_alpha_1_24_bis_1_33.md`, Excel bis 1.33. Ergebnis: nach 1.16 1.288 (48,1 %), nach 1.21 1.597 (59,6 %), nach 1.32 2.661 (99,3 %) Erfindungen physikalisch möglich; nur Sprengen bleibt nie. Gegenüber dem Vorschlag im Chat: Salz, Gären und Wachs nicht in 1.25/1.29, sondern 1.11 (Jungsteinzeit), Segeln 1.17, Zink 1.25 (reines Zink braucht Destillation); 1.29 heißt deshalb „Krankheiten und Medizin“. |

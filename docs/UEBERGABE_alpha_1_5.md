@@ -23,6 +23,7 @@ Hänge das Repository an (add_repo, owner Docbert12, repo Pflanzenwesen, Zugriff
 2. docs/ROADMAP_ALPHA.md (Abschnitt 1 mit meinen Entscheidungen D1–D16, Abschnitt 6 der nächsten Version, Änderungsprotokoll am Ende),
 3. docs/plan_alpha_1_5.md (Abschnitt 3 Aufgabenliste mit Nachweis, Abschnitt 7 Offene Punkte O1–O8),
 4. docs/ecology.md (Ökosystem, Grenzen in Abschnitt 11).
+5. Für die späteren Versionen: docs/planung_alpha_1_24_bis_1_33.md (meine Entscheidung D19: Plan bis Alpha 1.33 – Bauvorlage mit Regeln, Muss, Abnahme, Materialien, Lagerstätten, Modulen) und docs/leitlinie_erfindungen_je_version.md (alle Erfindungen je Version). Einige Grundlagen sind dadurch in frühere Versionen gerückt (z. B. Gären, Salz, Wachs in 1.11; Glas in 1.13; Papier in 1.16) – das steht in den Roadmap-Abschnitten dieser Versionen.
 
 Stand: Alpha 1.5 ist geliefert (main = version/alpha-1.5). Alpha 1.4 und 1.5 wurden im Chat gebaut (D11), es gibt keinen automatischen Dauerlauf: richte KEINE geplante Aufgabe ein, die Datei AUTOLAUF_STOPP bleibt auf main. Prüfe vor jedem Push die Sperre (bash tools/autolauf_sperre.sh pruefen) und pushe nicht, solange ein Lauf arbeitet.
 
