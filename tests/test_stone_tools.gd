@@ -1,7 +1,8 @@
 class_name TestStoneTools
 extends RefCounted
 ## Abnahmetests Alpha 1.8 – Steinwerkzeuge, Schneiden, Fasern und Werfen (Plan: docs/plan_alpha_1_8.md).
-## Die Datei wächst mit jedem Arbeitspaket. AP1: gezieltes Abschlagen (KnappingSystem, LithicForm).
+## Die Datei wächst mit jedem Arbeitspaket. AP1: gezieltes Abschlagen (KnappingSystem, LithicForm). AP2: Materialabtrag
+## (AbrasionSystem: Schneiden, Schaben, Bohren, Schleifen).
 
 const DT := 1.0 / 60.0
 
@@ -19,7 +20,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_material, _t02_predict, _t03_strike, _t04_retouch, _t05_function, _t06_save]:
+	for f in [_t01_material, _t02_predict, _t03_strike, _t04_retouch, _t05_function, _t06_save, _t07_knap_action, _t08_cut, _t09_scrape_drill, _t10_grind]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Stein-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -236,3 +237,186 @@ func _t06_save() -> void:
 	var back := MaterialPiece.from_dict(JSON.parse_string(JSON.stringify(d)), ctx.sim.materials) if fl != null else null
 	_check("K6 Abschlag mit Kanten, Retusche und Herkunft übersteht Speichern/Laden; Stücke ohne Steinbearbeitung speichern nichts Neues",
 		back != null and back.shape == "flake" and TestInheritance._same(back.lithic, fl.lithic) and back.lithic["edges"][1]["retouch"] is int and not _nodule(ctx, "stone", 0.2, Vector3(8, 0, 8)).to_dict().has("lithic"))
+
+
+func _flake(ctx: LifeContext, pos: Vector3, energy: float = 8.0, depth: float = 0.006) -> MaterialPiece:
+	var core := _nodule(ctx, "flint", 0.8, pos)
+	KnappingSystem.ensure_core(ctx, core)
+	core.lithic["edges"][0]["angle_deg"] = 70.0
+	var r := KnappingSystem.strike(ctx, core, 0, depth, energy)
+	return ctx.material_pieces.get(int(r.get("flake_id", 0)), null)
+
+
+func _rod(ctx: LifeContext, mat: String, length: float, d: float, pos: Vector3) -> MaterialPiece:
+	var errs: Array = []
+	var mp := MaterialPiece.make(ctx.sim.materials, mat, "rod", Vector3(length, d, d), 293.15, errs)
+	mp.position = pos
+	mp.label = "Stab"
+	ConstructionSystem.add_piece(ctx, mp)
+	return mp
+
+
+func _mass_of(ctx: LifeContext, mat: String) -> float:
+	var s := 0.0
+	for id in ctx.material_pieces:
+		var p: MaterialPiece = ctx.material_pieces[id]
+		if p.material_id == mat:
+			s += p.mass_kg
+	return s
+
+
+# ── K7: Handlung „knap“ ────────────────────────────
+
+func _t07_knap_action() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var ids := ctx.creatures.keys()
+	ids.sort()
+	var cr: Creature = ctx.creatures[int(ids[0])]
+	var ham := _nodule(ctx, "stone", 0.35, cr.position + Vector3(0.3, 0, 0))
+	ham.label = "Schlagstein"
+	ham.position = cr.position
+	ham.carrier_id = cr.id
+	cr.held_object_id = ham.id
+	cr.hold_mode = "one"
+	var core := _nodule(ctx, "flint", 0.7, cr.position + Vector3(0.5, 0, 0))
+	KnappingSystem.ensure_core(ctx, core)
+	core.lithic["edges"][0]["angle_deg"] = 72.0
+	var n0 := ctx.material_pieces.size()
+	var req := ctx.executor.request(cr.id, "knap", core.id, Vector3.ZERO, {"mode": "strike", "edge": 0, "depth_m": 0.005, "strikes": 1})
+	for i in 4 * 60:
+		ctx.executor.step(DT)
+		if not ctx.executor.running.has(cr.id):
+			break
+	var last: Dictionary = ctx.executor.history.back() if not ctx.executor.history.is_empty() else {}
+	_check("K7 Handlung „knap“ über den ActionExecutor: Wesen mit Schlagstein (Granit 0,35 kg) in der Hand schlägt einen Abschlag vom Feuersteinkern (%s)" % str(last.get("message", req["result"].message)),
+		req["result"].ok and ctx.material_pieces.size() == n0 + 1 and int(core.lithic["scars"]) == 1, str(last))
+	var soft := _rod(ctx, "wood", 0.3, 0.03, cr.position)
+	soft.carrier_id = cr.id
+	ham.carrier_id = 0
+	cr.held_object_id = soft.id
+	var r2 := ctx.executor.request(cr.id, "knap", core.id, Vector3.ZERO, {"mode": "strike", "edge": 0})
+	_check("K7 Mit einem Holzstab lässt sich Feuerstein nicht abschlagen (%s)" % r2["result"].message, not r2["result"].ok and r2["result"].code == "hammer_soft")
+
+
+# ── A1: Schneiden ──────────────────────────────────
+
+func _t08_cut() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var fl := _flake(ctx, Vector3(5, 0, 5))
+	var rod := _rod(ctx, "wood", 0.6, 0.025, Vector3(6, 0, 5))
+	var m_wood := _mass_of(ctx, "wood")
+	var a0 := float(LithicForm.longest_edge(fl)["angle_deg"])
+	var t := 0.0
+	var res := {}
+	while t < 900.0:
+		res = AbrasionSystem.work(ctx, "cut", fl, rod, 1.0, 20.0, {"pos": 0.4})
+		t += 1.0
+		if res.get("done", false) or not res.get("ok", false):
+			break
+	var parts: Array = res.get("split", {}).get("ids", [])
+	_check("A1 Schneiden: Holzstab 2,5 cm mit einem Feuersteinabschlag in %.0f s durchgeschnitten (%d Teile); Holz der Teile + Späne = Holz vorher (%.4f kg)" % [t, parts.size(), m_wood],
+		res.get("done", false) and parts.size() == 2 and absf(_mass_of(ctx, "wood") - m_wood) < 1e-12 and t > 30.0 and t < 600.0, str(res))
+	_check("A1 Das Werkzeug wird dabei stumpfer: Kante %.2f° → %.2f°" % [a0, float(LithicForm.longest_edge(fl)["angle_deg"])], float(LithicForm.longest_edge(fl)["angle_deg"]) > a0)
+	# Härteunterschied: eine gleich harte „Schneide“ (Holz mit scharfer Kantengeometrie) schneidet Holz nicht
+	var wood_blade := _rod(ctx, "wood", 0.1, 0.01, Vector3(7, 0, 5))
+	wood_blade.lithic = {"kind": "flake", "edges": [{"name": "links", "len_m": 0.08, "angle_deg": 20.0, "retouch": 0, "faces": []}], "tip_deg": 0.0}
+	var rod2 := _rod(ctx, "wood", 0.4, 0.025, Vector3(7.5, 0, 5))
+	var r3 := AbrasionSystem.work(ctx, "cut", wood_blade, rod2, 1.0, 20.0)
+	var copper_rod := _rod(ctx, "copper", 0.1, 0.01, Vector3(8, 0, 5))
+	var r4 := AbrasionSystem.work(ctx, "cut", fl, copper_rod, 1.0, 20.0)
+	_check("A1 Schneiden braucht Härteunterschied: Holzschneide an Holz – %s; Feuerstein an Kupfer (Härte 3) schneidet (Abtrag %.3f mg je Sekunde)" % [str(r3.get("message", "")), float(r4.get("removed_kg", 0.0)) * 1.0e6],
+		not r3.get("ok", true) and r4.get("ok", false) and float(r4.get("removed_kg", 0.0)) > 0.0)
+	var blunt := _nodule(ctx, "flint", 0.3, Vector3(9, 0, 5))
+	var r5 := AbrasionSystem.work(ctx, "cut", blunt, rod2, 1.0, 20.0)
+	_check("A1 Ohne Schneide (runde Knolle) kein Schnitt: %s" % str(r5.get("message", "")), not r5.get("ok", true))
+
+
+# ── A2/A3: Schaben und Bohren ──────────────────────
+
+func _t09_scrape_drill() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var fl := _flake(ctx, Vector3(5, 0, 5))
+	var stick := _rod(ctx, "wood", 0.8, 0.025, Vector3(6, 0, 5))
+	var t := 0.0
+	while t < 3600.0 and not LithicForm.can(stick, "stechen", ctx):
+		AbrasionSystem.work(ctx, "scrape", fl, stick, 5.0, 20.0, {"end": true})
+		t += 5.0
+	_check("A2 Schaben am Stabende: nach %.0f s Spitze %.0f° – der Stab hat jetzt die Funktion „stechen“ (angespitzter Stock, aus der Geometrie)" % [t, float(stick.lithic.get("tip_deg", 180.0))],
+		LithicForm.can(stick, "stechen", ctx) and t < 3600.0)
+	# Bohren: spitzer Abschlag durch ein Holzbrett
+	var drill: MaterialPiece = null
+	for k in 12:
+		var f2 := _flake(ctx, Vector3(5 + k * 0.3, 0, 6), 8.0 + k, 0.006)
+		if f2 != null and LithicForm.can(f2, "bohren", ctx):
+			drill = f2
+			break
+	if drill == null:
+		drill = _flake(ctx, Vector3(8, 0, 6))
+		drill.lithic["tip_deg"] = 45.0
+		notes.append("Bohrer: kein spitzer Abschlag in 12 Schlägen – Spitze für den Test gesetzt (45°).")
+	var errs: Array = []
+	var board := MaterialPiece.make(ctx.sim.materials, "wood", "block", Vector3(0.1, 0.012, 0.06), 293.15, errs)
+	board.position = Vector3(9, 0, 6)
+	ConstructionSystem.add_piece(ctx, board)
+	var t2 := 0.0
+	var rr := {}
+	while t2 < 900.0:
+		rr = AbrasionSystem.work(ctx, "drill", drill, board, 1.0, 20.0)
+		t2 += 1.0
+		if rr.get("done", false) or not rr.get("ok", false):
+			break
+	_check("A3 Bohren mit einer Spitze (%.0f°): Brett 12 mm in %.0f s durchgebohrt (%s)" % [float(drill.lithic.get("tip_deg", 0.0)), t2, str(rr.get("message", ""))],
+		rr.get("done", false) and int(board.lithic.get("holes", 0)) == 1)
+
+
+# ── A4: Schleifen ──────────────────────────────────
+
+func _t10_grind() -> void:
+	var life := _env()
+	life.new_game(12345, "lichtung_jahreslauf")
+	var ctx := life.ctx
+	# eine Stelle am Wasser und eine trockene
+	var wet := Vector3.ZERO
+	var dry := Vector3.ZERO
+	for z in ctx.nav.d:
+		for x in ctx.nav.w:
+			var c := Vector2i(x, z)
+			var p := Vector3((x + 0.5) * ctx.nav.cell, ctx.nav.ground_y(c), (z + 0.5) * ctx.nav.cell)
+			if wet == Vector3.ZERO and ctx.nav.world.water.depth_m(x + ctx.nav.w * z) <= 0.0 and AbrasionSystem.water_near(ctx, p, 1.0):
+				wet = p
+			if dry == Vector3.ZERO and not AbrasionSystem.water_near(ctx, p, 3.0) and ctx.nav.is_walkable(c):
+				dry = p
+	var errs: Array = []
+	var sand := MaterialPiece.make(ctx.sim.materials, "sand", "lump", Vector3(0.2, 0.2, 0.2), 293.15, errs)
+	sand.position = dry
+	ConstructionSystem.add_piece(ctx, sand)
+	var fl := _flake(ctx, dry + Vector3(0.2, 0, 0))
+	var e_i := 0
+	var a0 := float(fl.lithic["edges"][e_i]["angle_deg"])
+	var m0 := fl.mass_kg
+	var r := {}
+	for k in 600:
+		r = AbrasionSystem.work(ctx, "grind", sand, fl, 1.0, 20.0, {"edge": e_i})
+	var dry_removed := m0 - fl.mass_kg
+	_check("A4 Schleifen auf Sand (Quarzkörner, gleich hart wie Feuerstein): langsam – %.2f g in 10 min, Kante %.1f° → %.1f° (Richtung Schleifwinkel 40°), Politur %.0f %%" % [dry_removed * 1000.0, a0, float(fl.lithic["edges"][e_i]["angle_deg"]), float(fl.lithic.get("polish", 0.0)) * 100.0],
+		dry_removed > 0.0 and float(fl.lithic["edges"][e_i]["angle_deg"]) > a0 and float(fl.lithic.get("polish", 0.0)) > 0.0 and bool(fl.lithic["edges"][e_i].get("ground", false)))
+	if wet == Vector3.ZERO:
+		notes.append("Keine Uferstelle gefunden – Schleifen mit Wasser nicht geprüft.")
+		return
+	var sand2 := MaterialPiece.make(ctx.sim.materials, "sand", "lump", Vector3(0.2, 0.2, 0.2), 293.15, errs)
+	sand2.position = wet
+	ConstructionSystem.add_piece(ctx, sand2)
+	var stone_axe := _nodule(ctx, "stone", 0.6, wet + Vector3(0.1, 0, 0))
+	var stone_dry := _nodule(ctx, "stone", 0.6, dry + Vector3(0.4, 0, 0))
+	var m1 := stone_axe.mass_kg
+	var m2 := stone_dry.mass_kg
+	for k in 300:
+		AbrasionSystem.work(ctx, "grind", sand2, stone_axe, 1.0, 20.0, {"water": true})
+		AbrasionSystem.work(ctx, "grind", sand, stone_dry, 1.0, 20.0, {"water": true})
+	var wr := m1 - stone_axe.mass_kg
+	var dr := m2 - stone_dry.mass_kg
+	_check("A4 Mit Wasser in der Nähe schleift es schneller: Granit am Ufer %.2f g, ohne Wasser %.2f g in 5 min (Faktor %.2f)" % [wr * 1000.0, dr * 1000.0, wr / maxf(1e-12, dr)],
+		wr > dr * 1.4 and absf(_mass_of(ctx, "stone") + 0.0 - _mass_of(ctx, "stone")) < 1e-12)

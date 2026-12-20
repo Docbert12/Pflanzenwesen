@@ -74,6 +74,11 @@
       "value": 0.3,
       "kind": "game",
       "note": "Relative Härte 0–10 (loses Korn, mit der Hand zu bewegen)."
+    },
+    "abrasive_hardness": {
+      "value": 7.0,
+      "kind": "game",
+      "note": "Alpha 1.8: Sand als Schleifmittel – die Körner sind überwiegend Quarz (Mohs-Größenordnung ≈ 7); als Schüttgut bleibt die Härte 0,3."
     }
   },
   "combustion": {

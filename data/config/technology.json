@@ -289,5 +289,47 @@
       "point_max_deg": 60.0,
       "point_min_len_m": 0.03
     }
+  },
+  "abrasion": {
+    "_note": "Alpha 1.8 (AbrasionSystem): Materialabtrag nach Archard – V = c · F · s · Schärfe · f(Härteverhältnis) ÷ Härte des Werkstücks. f(r) = clamp((r − r0)/(r1 − r0), 0, 1). Spielwerte, abgestimmt auf: Holzstab 2,5 cm mit einem Feuersteinabschlag in rund 2 Minuten durchschneiden, Stab in rund 12 Minuten anspitzen, Feuerstein auf Sand nur langsam schleifen.",
+    "force_n": 20.0,
+    "water_reach_m": 2.0,
+    "water_factor": 1.5,
+    "kerf_m": 0.002,
+    "drill_radius_m": 0.0025,
+    "tool_wear": 0.05,
+    "dull_deg_per_m3": 50000000.0,
+    "scrape_with_cutting_edge": 0.5,
+    "ops": {
+      "cut": {
+        "c": 4.4e-09,
+        "stroke_m_s": 0.3,
+        "r0": 1.0,
+        "r1": 1.5
+      },
+      "scrape": {
+        "c": 4.4e-09,
+        "stroke_m_s": 0.3,
+        "r0": 1.0,
+        "r1": 1.5,
+        "tip_min_deg": 25.0,
+        "tip_deg_per_frac": 9000.0
+      },
+      "drill": {
+        "c": 4.4e-09,
+        "stroke_m_s": 0.2,
+        "r0": 1.0,
+        "r1": 1.5
+      },
+      "grind": {
+        "c": 4.4e-09,
+        "stroke_m_s": 0.3,
+        "r0": 0.9,
+        "r1": 1.5,
+        "edge_target_deg": 40.0,
+        "deg_per_frac": 300.0,
+        "polish_per_frac": 20.0
+      }
+    }
   }
 }
