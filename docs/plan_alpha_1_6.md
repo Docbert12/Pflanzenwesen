@@ -42,25 +42,25 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 ### 3.1 Muss-Punkte (Roadmap Alpha 1.6)
 | Nr | Punkt | Status | Nachweis | Paket |
 |---|---|---|---|---|
-| M1 | Baumressourcen: Licht + Bodenstoffe (1.5) + Wurzelbeet; Ressourcen- getrennt von Merkmalsaufnahme; Kupfer, Stein, Prothesen nie Biomasse | offen | – | AP1, AP2 |
-| M2 | Nachwuchs-Ablauf (§8): Voraussetzungen → Platz → Bauplan → Ressourcen je Phase → Keimling sichtbar → Wachstum → Freigabe; Pause bei Mangel | offen | – | AP3 |
-| M3 | Jungwesen erben kein Wissen (Beobachtung, Unterricht) | offen | – | AP3 |
-| M4 | Bevölkerungsgrenze konfigurierbar (80), Pause ohne Löschung, Grund angezeigt | offen | – | AP4 |
-| M5 | Gründungsprojekt weiterer Lebensbaum: genau 50 Opfer, einmal, ein Projekt; Standort und Ressourcen getrennt; atomar; Testausführung gekennzeichnet; keine organisierte Opferung | offen | – | AP5 |
-| M6 | Abstammung als Grundgerüst (§13), neue Handlungen (§14), Baumfenster (§16), Speichern (§17) | offen | – | AP3–AP6 |
+| M1 | Baumressourcen: Licht + Bodenstoffe (1.5) + Wurzelbeet; Ressourcen- getrennt von Merkmalsaufnahme; Kupfer, Stein, Prothesen nie Biomasse | **erledigt** (Entwurf, 22/22 Baum-Prüfungen) | `TestLifeTree._t02_tree_model`, `_t05_root_bed` | AP1, AP2 |
+| M2 | Nachwuchs-Ablauf (§8): Voraussetzungen → Platz → Bauplan → Ressourcen je Phase → Keimling sichtbar → Wachstum → Freigabe; Pause bei Mangel | **erledigt** (Entwurf) | `_t03_offspring` | AP3 |
+| M3 | Jungwesen erben kein Wissen (Beobachtung, Unterricht) | **erledigt** (Entwurf) | `_t03_offspring` (leerer Erfahrungsspeicher, Jugendzeit) | AP3 |
+| M4 | Bevölkerungsgrenze konfigurierbar (80), Pause ohne Löschung, Grund angezeigt | **erledigt** (Entwurf) | `_t04_shortage_and_limit` | AP4 |
+| M5 | Gründungsprojekt weiterer Lebensbaum: genau 50 Opfer, einmal, ein Projekt; Standort und Ressourcen getrennt; atomar; Testausführung gekennzeichnet; keine organisierte Opferung | **erledigt** (Entwurf) | `_t06_founding` | AP5 |
+| M6 | Abstammung als Grundgerüst (§13), neue Handlungen (§14), Baumfenster (§16), Speichern (§17) | **erledigt** (Entwurf) | `_t03_offspring`, `_t06_founding`, `_t07_save_load`; Baumfenster Taste B | AP3–AP6 |
 
 ### 3.2 Abnahme (Roadmap; Prompt 7 §18, Nachwuchsteil)
 | Nr | Punkt | Status | Nachweis | Paket |
 |---|---|---|---|---|
-| A1 | Neues Spiel startet weiter mit genau 50 Wesen (§18.1) | offen | – | AP3 |
-| A2 | Nachwuchs verbraucht reale Ressourcen; Masse und Ressourcen passen zusammen, kein sofortiger Körper (§18.2) | offen | – | AP3 |
-| A3 | Ressourcenmangel verhindert ungültiges Wachstum (§18.3) | offen | – | AP3 |
-| A4 | Ungeeignete Materialien werden nicht zu Biomasse; ein eingebrachter Teil wird nicht dupliziert (§18.4–5) | offen | – | AP2 |
-| A5 | Nachkommen erhalten keine fremden Erinnerungen (§18.10) | offen | – | AP3 |
-| A6 | Normale Tode zählen nicht; ein Opfer höchstens einmal und nur für ein Projekt; 49 Opfer kein Baum; 50 + Voraussetzungen genau ein Baum; fehlende Ressourcen verhindern die Gründung (§18.11–15) | offen | – | AP5 |
-| A7 | Speichern mitten in einer Entwicklung erhält alle Zwischenzustände (§18.16) | offen | – | AP6 |
-| A8 | Limit pausiert neue Entwicklung ohne Löschung (§18.17) | offen | – | AP4 |
-| A9 | Bisherige Physik-, Lern-, Werkzeug-, KI-Funktionen nutzbar (§18.18); „Lichtung“ bitgleich | offen | – | laufend |
+| A1 | Neues Spiel startet weiter mit genau 50 Wesen (§18.1) | **erledigt** (Entwurf) | `_t04_shortage_and_limit` „A1 Startbevölkerung 50“ | AP3 |
+| A2 | Nachwuchs verbraucht reale Ressourcen; Masse und Ressourcen passen zusammen, kein sofortiger Körper (§18.2) | **erledigt** (Entwurf) | `_t03_offspring` „A2 Masse und Ressourcen“ | AP3 |
+| A3 | Ressourcenmangel verhindert ungültiges Wachstum (§18.3) | **erledigt** (Entwurf) | `_t04_shortage_and_limit` „A3 Ressourcenmangel“ | AP3 |
+| A4 | Ungeeignete Materialien werden nicht zu Biomasse; ein eingebrachter Teil wird nicht dupliziert (§18.4–5) | **erledigt** (Entwurf) | `_t05_root_bed` „A4 Ungeeignete Stoffe“ | AP2 |
+| A5 | Nachkommen erhalten keine fremden Erinnerungen (§18.10) | **erledigt** (Entwurf) | `_t03_offspring` „M3/A5“ | AP3 |
+| A6 | Normale Tode zählen nicht; ein Opfer höchstens einmal und nur für ein Projekt; 49 Opfer kein Baum; 50 + Voraussetzungen genau ein Baum; fehlende Ressourcen verhindern die Gründung (§18.11–15) | **erledigt** (Entwurf) | `_t06_founding` (6 Prüfungen) | AP5 |
+| A7 | Speichern mitten in einer Entwicklung erhält alle Zwischenzustände (§18.16) | **erledigt** (Entwurf) | `_t07_save_load` | AP6 |
+| A8 | Limit pausiert neue Entwicklung ohne Löschung (§18.17) | **erledigt** (Entwurf) | `_t04_shortage_and_limit` „A8 Bevölkerungsgrenze“ | AP4 |
+| A9 | Bisherige Physik-, Lern-, Werkzeug-, KI-Funktionen nutzbar (§18.18); „Lichtung“ bitgleich | Entwurf: Prüfsummen „Lichtung“ gleich; vollständige Tests bei der Lieferung | `/home/claude/skripte/lichtung_pruefsummen.sh` | laufend |
 | A10 | Beobachtungslauf über 2 Spieljahre mit Bevölkerungsverlauf als Messwert | offen | – | AP7 |
 
 ### 3.3 Übernommen aus Alpha 1.5.1 und früher
@@ -70,10 +70,10 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | AP | Inhalt | Status |
 |---|---|---|
 | AP0 | Bestandsprüfung, Prüflinge aus 1.5.1, Prüfdatei `tests/test_life_tree.gd`, Plan | offen |
-| AP1 | **Baum als Datensatz** mit Vorräten, Licht, Erhaltung, Bodenstickstoff unter der Krone, Bilanz (M1) | offen |
-| AP2 | **Wurzelbeet:** Biomasse einbringen (Handlung `bring_biomass_to_bed`), Verarbeitung, Verlust, Rest; Abweisung nicht-biologischer Stoffe (M1, A4) | offen |
-| AP3 | **Nachwuchs** (M2, M3, A1–A3, A5): Plätze, Phasen, Keimling sichtbar, Freigabe, Jugendzeit, Abstammung | offen |
-| AP4 | **Bevölkerungsgrenze** (M4, A8) | offen |
-| AP5 | **Gründungsprojekt** (M5, A6) mit gekennzeichneter Testausführung | offen |
-| AP6 | **Baumfenster, Speichern** (M6, A7) | offen |
+| AP1 | **Baum als Datensatz** mit Vorräten, Licht, Erhaltung, Bodenstickstoff unter der Krone, Bilanz (M1) | Entwurf fertig |
+| AP2 | **Wurzelbeet:** Biomasse einbringen (Handlung `bring_biomass_to_bed`), Verarbeitung, Verlust, Rest; Abweisung nicht-biologischer Stoffe (M1, A4) | Entwurf fertig |
+| AP3 | **Nachwuchs** (M2, M3, A1–A3, A5): Plätze, Phasen, Keimling sichtbar, Freigabe, Jugendzeit, Abstammung | Entwurf fertig |
+| AP4 | **Bevölkerungsgrenze** (M4, A8) | Entwurf fertig |
+| AP5 | **Gründungsprojekt** (M5, A6) mit gekennzeichneter Testausführung | Entwurf fertig |
+| AP6 | **Baumfenster, Speichern** (M6, A7) | Entwurf fertig |
 | AP7 | **Abnahme und Lieferung** (A10 Beobachtungslauf 2 Spieljahre, Tests, Doku) | offen |
