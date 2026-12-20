@@ -1,0 +1,116 @@
+# Plan Alpha 1.5 – Ökosystem I: Pflanzen und Pilze
+
+**Auftrag:** `docs/ROADMAP_ALPHA.md` Abschnitt 6 „Alpha 1.5“ (Muss 1–11, Abnahme), Prompt 8 §1–6, §15, §17–20 (Schritte 1–2; `design/prompts/prompt_08_oekosystem_tiere_landwirtschaft.txt`), Entscheidung D14 des Nutzers („alle Updates bis 1.5, danach eine Übergabedatei“).
+**Ziel:** Pflanzen und Pilze wachsen, vermehren sich, konkurrieren und zersetzen sich im Jahreslauf. Die Nahrung der Wesen stammt aus diesem Kreislauf.
+**Beginn:** 20.12.2026 im Chat, direkt nach der Lieferung von Alpha 1.4. **Arbeitszweig:** `wip/alpha-1.5`. **Lieferung:** auf `main` und `version/alpha-1.5`, danach Übergabedatei an den Nutzer (D14 d).
+
+**Nicht in 1.5** (Roadmap): Tiere (1.9), Landwirtschaft (1.11), Waldbrand (1.10).
+
+## 1. Bestandsprüfung
+Ausgangsstand ist **Alpha 1.4** (Commit `1e9dd7e`, Zweig `version/alpha-1.4`; `main` mit Nachtrag `6ccbded`).
+
+| Punkt | Befund | Quelle |
+|---|---|---|
+| Ausgangstests | Lieferläufe von Alpha 1.4 am selben Tag, Kopien des Lieferstands: **1.062/1.062** auf Godot 4.7.2 (1.729,3 s) und 4.5 (1.750,2 s); Szenen 10/10; Python 39/39 | `docs/test_results.md` |
+| Prüflinge Format 6 aus Alpha 1.4 | in AP0 aus **unverändertem** Spielcode erzeugt: `tests/fixtures/save_v6_alpha14.json` (Lichtung, 90 s, Göttermenü-Material), `…_landschaft.json` (Weite Landschaft, 60 s, zwei Blockeingriffe, laufender Erdwall mit Grabstock), `…_insel.json` (Insel, 60 s, Gezeiten). Das Werkzeug `tools/make_save_fixture.gd` hat dafür die Option `--mit-erdarbeit` bekommen (nur Werkzeug, kein Spielcode) | AP0 |
+| Prüfsummen „Lichtung“ | gelten weiter (Plan 1.3 Abschnitt 5): Spiel `8a47aa1594d43d4b77048e00`, Testwerkstatt `dfcaaad48d16ffd95d1ff9b5`, Werkzeugkette `590346b6a35bfeae34110cce` | `tools/state_hash.gd` |
+| Nahrung heute | `FoodSource` (endliche Menge je Pflanze, Reservierungen, **kein Nachwachsen**; sichtbare Testoption „Nachfüllen“ im Entwicklermodus), `FoodItem` (getragene Portionen), Bilanz `ResourceLedger` (Anfang + Nachfüllen + Gaben = Bestand + Portionen + gegessen) | `scripts/ecology/` |
+| Pflanzen heute | Weltobjekte aus `PlantGenerator` (Strauch, Pilz rot, Pilz braun) an deterministischen Standorten; nur Beerenstrauch (P007) und die zwei Pilze (P009, P010) sind Nahrungsquellen (`life.json` → `food.kinds`). Pflanzen wachsen nicht, sterben nicht, vermehren sich nicht | `world_objects.gd`, `world_generator.gd`, `landscape_generator.gd` |
+| Excel-Arten | 20 Pflanzen in `data/generated/excel/plants.json` (Eiche … Leuchtmoos) mit Wachstumsrate, Licht- und Wasserbedarf, Härte, Ertrag, Biom; Status: 3 „partial“, 2 „preview_only“, Rest „data_only“ | `implementation_status.json` |
+| Ressourcen für Pflanzen | Licht: `DayNightSystem.light` (seit 1.3 mit Jahreszeit und Tageslänge). Temperatur: `ClimateModel` (Luft, Boden). Wasser im Boden: `HydrologySystem` (Bodenfeuchte in mm je Rasterzelle 4 m, Verdunstung über Pflanzen als Ganzes gebucht). Bodennährstoffe: **fehlen**. Tote Biomasse: **fehlt** | `docs/climate.md` |
+| Gesundheit | Teilschäden je Körperteil, Ursachen, Heilen nur durch Göttereingriff; Gift gibt es nicht | `creature_health.gd`, `god_commands.gd` |
+| Lernen über Nahrung | Wesen merken sich Nahrungsquellen und Ergebnisse eigener Handlungen (`LearningSystem.on_own_action`), Hinweise anderer (Hörensagen) | `scripts/mind/` |
+| Zonen | Simulationszonen A/B/C (seit 1.2): Wesen fern der Kamera werden seltener gerechnet | `zones_module.gd` |
+| Gelände | seit 1.4 veränderlich (Graben, Bauen, Rutschen, Einsturz, Göttermenü); Signal `VoxelWorld.terrain_changed` | `docs/terrain.md` |
+
+## 2. Entscheidungen (mit Grund)
+Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit Grund geändert.
+
+| Nr | Entscheidung | Grund |
+|---|---|---|
+| E1 | **Die „Lichtung“ bleibt der Gleichheitsnachweis.** Ökosystem-Profil je Karte: `statisch` (wie bis 1.4: endliche Nahrung, nichts wächst) für die „Lichtung“, `kreislauf` für die Landschaftskarten, die „Insel“ und die „Lichtung im Jahreslauf“. Ein Spielstand ohne Ökosystem-Abschnitt lädt im Profil `statisch` | Prüfsummen „Lichtung“ (Plan 1.3 Abschnitt 5); alte Spielstände laden so, wie sie gespeichert wurden |
+| E2 | **Ressourcenmodell mit Buchung** (Prompt 8 §5): Licht ist ein Energieeintrag; Kohlenstoff für Biomasse kommt als gebuchter Austausch aus der Luft; Wasser begrenzt das Wachstum über die Bodenfeuchte des Wasserkreislaufs (seine Verdunstung über Pflanzen gilt als Transpiration – keine zweite Wasserbuchung); **Bodennährstoffe** (ein Nährstoff „N“ als Stellvertreter, kg je Rasterzelle 2 × 2 m) und **tote Biomasse** (Streu, kg je Rasterzelle) sind neu. Jede Änderung einer Menge ist gebucht | Roadmap Muss 1, Prompt 8 §5 |
+| E3 | **Pflanze = Datensatz mit Biomasse in Teilen** (Blätter, Holz/Stängel, Wurzel, Frucht, Reserve), Zustand (Samen, Keimling, jung, reif, Winterruhe, tot) und Schaden. Wachstum je Spielstunde: Nettoprimärproduktion = Lichtnutzung × aufgenommenes Licht × Temperatur-, Wasser- und Nährstofffaktor − Erhaltung. Die Pflanze ist die einzige Quelle der Wahrheit; ihr Weltobjekt zeigt nur an | Roadmap Muss 2–3 |
+| E4 | **Frucht ist die Nahrungsquelle:** die Fruchtmasse einer Pflanze **ist** die Menge der `FoodSource` (gleiche Zahl, keine Kopie). Ernte nimmt reale Masse, Wachstum fügt Masse aus dem Biomassehaushalt hinzu und ist in der Nahrungsbilanz als „gewachsen“ gebucht, abgefallene Frucht als „zu Streu“ | Roadmap Muss 7, Prompt 8 §5 „keine doppelten Ernten“ |
+| E5 | **Erst eine Pflanze vollständig** (Beerenstrauch P007), dann ein Pilz mit Substratverbrauch (Pilz braun P010, dann rot P009), dann die übrigen kompatiblen Excel-Arten über eine Artentabelle `data/config/ecology.json` (Werte mit Quelle oder als Annahme gekennzeichnet) | Roadmap Muss 2, Prompt 8 §20 |
+| E6 | **Pilze leben von Streu:** Myzel je Rasterzelle wächst aus Streu (verbraucht sie), bei genug Myzel, Feuchte und Wärme entstehen Fruchtkörper (Nahrungsquellen). Keine Photosynthese | Prompt 8 §6 |
+| E7 | **Samen sind reale Masse:** eine Samenbank je Rasterzelle (Art, Anzahl, Masse); Verbreitung durch Fallen und Wind, Keimung nach Licht, Wasser, Temperatur und Platz. Ausläufer und Sporen je Art. Wesen sammeln Samen erst mit Landwirtschaft (1.11) | Roadmap Muss 4; Samen als einzelne Gegenstände wären bei tausenden Samen zu teuer |
+| E8 | **Keine versteckte Wiederherstellung:** stirbt eine Art in einem Gebiet aus, bleibt sie weg, bis Samen hineinwehen. Der Sandbox-Modus (nur ausdrücklich) ergänzt sichtbar und protokolliert | Prompt 8 §17 |
+| E9 | **Format 6 bleibt, keine Migration;** neuer optionaler Abschnitt `ecology.plants` | wie 1.2–1.4 |
+| E10 | **Fernsimulation:** Pflanzen außerhalb der aktiven Zonen werden seltener und in größeren Schritten gerechnet (gleiche Bilanz, gleiche Formeln); einzelne Darstellungsobjekte nur in Sichtweite | Roadmap Muss 9; Leistung |
+
+## 3. Aufgabenliste mit Nachweis
+
+### 3.1 Muss-Punkte (Roadmap Alpha 1.5)
+| Nr | Punkt | Status | Nachweis | Paket |
+|---|---|---|---|---|
+| M1 | Ressourcenmodell: Licht, Wasser, Bodennährstoffe (2 × 2 m), Biomasse, tote Biomasse, Austauschflüsse, dokumentiert | offen | – | AP1 |
+| M2 | Ablauf: eine Pflanze vollständig, dann ein Pilz, dann alle kompatiblen Arten; Übersicht „importiert / darstellbar / spielbar“ | offen | – | AP2, AP3, AP7 |
+| M3 | Wachstum nach Licht, Wasser, Temperatur, Jahreszeit; Austrieb, Blüte, Frucht, Laubfall, Winterruhe; sichtbare Stufen | offen | – | AP2 |
+| M4 | Vermehrung: Samen (Fallen, Wind), Keimung; Ausläufer, Sporen | offen | – | AP5 |
+| M5 | Zersetzung: tote Biomasse → Bodennährstoffe; Pilze auf Substrat | offen | – | AP3, AP4 |
+| M6 | Konkurrenz und Dichte, Verarmung möglich | offen | – | AP6 |
+| M7 | Nahrung an echte Pflanzenteile gebunden, keine Doppelernte, nie zugleich Baumressource | offen | – | AP2 |
+| M8 | Wirkstoffe: Heilkraut heilt, Giftpflanze schadet; Lernen aus eigener Erfahrung und Weitergabe | offen | – | AP8 |
+| M9 | Fernsimulation mit gleicher Bilanz, deterministisch | offen | – | AP9 |
+| M10 | Oberfläche: Ökosystem-Übersicht, Pflanzeninspektor | offen | – | AP10 |
+| M11 | Sandbox-Modus nur ausdrücklich, sichtbar und protokolliert | offen | – | AP11 |
+
+### 3.2 Abnahme (Roadmap Alpha 1.5; Prompt 8 §21, Pflanzen- und Pilzteil)
+| Nr | Punkt | Status | Nachweis | Paket |
+|---|---|---|---|---|
+| A1 | Wachstum verbraucht die definierten Ressourcen; kein Wachstum ohne Ressourcen | offen | – | AP2 |
+| A2 | Pilze brauchen geeignetes Substrat | offen | – | AP3 |
+| A3 | Ernten dupliziert keine Nahrung | offen | – | AP2 |
+| A4 | Bilanz über ein Spieljahr | offen | – | AP12 |
+| A5 | Jahreszeitenwirkung | offen | – | AP2 |
+| A6 | Verarmung bei Übernutzung | offen | – | AP6 |
+| A7 | Speichern und Laden mitten im Wachstum | offen | – | AP2 ff. |
+| A8 | Leistung auf großer Karte | offen | – | AP12 |
+| A9 | „Lichtung“ verhaltensgleich zu Alpha 1.4 (E1) | offen | – | nach jedem AP |
+
+### 3.3 Übernommen aus Alpha 1.4 und früher
+| Nr | Punkt | Status | Nachweis | Paket |
+|---|---|---|---|---|
+| Ü1 | 1.3 P1 / 1.4 Ü1: Bevölkerung verhungert ohne nachwachsende Nahrung | offen | – | AP2, AP12 (Beobachtungslauf) |
+| Ü2 | 1.3 P2: Wasserhaushalt der Wesen | offen | – | Kandidat; nur wenn Zeit bleibt |
+| Ü3 | 1.3 P5: Beobachtungslauf über ein ganzes Spieljahr | offen | – | AP12 |
+| Ü4 | 1.2 O12: Bodentypen Schlamm und Pilzboden (hängen an Feuchte und Bewuchs) | offen | – | AP4 (Anzeige), sonst später |
+| Ü5 | 1.4 O1–O5: Tunnel, Grundwasser, Weg freimachen, weitere Erdarbeiten | offen – übernommen | – | → 1.8 und später |
+| Ü6 | Nicht verifiziert – Test beim Nutzer: Grafikkarte, Windows-Build, Bedienung von Hand, Ollama | offen | – | bleibt beim Nutzer |
+
+### 3.4 Querschnitt und Lieferung
+| Nr | Punkt | Status | Nachweis | Paket |
+|---|---|---|---|---|
+| Q1 | Prüflinge Format 6 aus **unverändertem** Alpha-1.4-Code mit Ladeprüfung | **erledigt** | Abschnitt 1, `_t01_fixtures_alpha14` | AP0 |
+| Q2 | Prüfsummen „Lichtung“ nach jedem Arbeitspaket | offen | – | laufend |
+| Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | offen | – | AP12 |
+| Q4 | Versionsvergleich gegen `version/alpha-1.4`, jede Entfernung begründet | offen | – | AP12 |
+| Q5 | Definitionsfingerabdruck `alpha-1.5` | offen | – | laufend |
+| Q6 | Neues Fachdokument `docs/ecology.md` (Ressourcen, Wachstum, Vermehrung, Zersetzung, Konkurrenz, Grenzen) | offen | – | ab AP1 |
+| Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap, `docs/test_results.md`, `docs/architecture.md`, `docs/save_format.md` | offen | – | AP12 |
+| Q8 | Leitlinie nachziehen (+13 laut Alpha-Plan) | offen | – | AP12 |
+| Q9 | ZIP, Windows-Build, ein Bild je Abschnitt (D11); **Übergabedatei** an den Nutzer (D14 d) | offen | – | laufend, AP12 |
+
+## 4. Arbeitspakete
+| AP | Inhalt | braucht | Status | Bemerkung |
+|---|---|---|---|---|
+| AP0 | Bestandsprüfung, Prüflinge aus 1.4, Prüfdatei `tests/test_ecology.gd`, Plan | – | **erledigt** (20.12.2026) | Chat |
+| AP1 | **Ressourcenmodell** (M1): Profil je Karte, Bodenraster (Nährstoff, Streu), Artentabelle, Modul `ecology.plants`, Buchung, Spielstand | AP0 | offen | – |
+| AP2 | **Eine Pflanze vollständig** (M2, M3, M7, A1, A3, A5): Beerenstrauch mit Biomasse, Jahreslauf, Frucht als Nahrungsquelle, Schaden und Tod | AP1 | offen | – |
+| AP3 | **Pilze** (M2, M5, A2): Myzel aus Streu, Fruchtkörper als Nahrung | AP2 | offen | – |
+| AP4 | **Zersetzung** (M5): Streu → Nährstoff + gebuchter Austausch | AP1 | offen | – |
+| AP5 | **Vermehrung** (M4): Samenbank, Verbreitung, Keimung, Ausläufer, Sporen | AP2 | offen | – |
+| AP6 | **Konkurrenz und Dichte** (M6, A6): Licht, Nährstoff, Platz; Verarmung | AP5 | offen | – |
+| AP7 | **Weitere Arten** (M2): Artentabelle für alle kompatiblen Excel-Arten, Übersicht importiert/darstellbar/spielbar | AP6 | offen | – |
+| AP8 | **Wirkstoffe** (M8): Heilkraut, Giftpflanze, Lernen | AP7 | offen | – |
+| AP9 | **Fernsimulation** (M9) | AP7 | offen | – |
+| AP10 | **Oberfläche** (M10): Übersicht, Pflanzeninspektor, sichtbare Stufen | AP2 | offen | – |
+| AP11 | **Sandbox** (M11) | AP7 | offen | – |
+| AP12 | **Abnahme und Lieferung** (A4, A8, Ü1, Ü3; Q3–Q9): Jahreslauf, Leistung, Tests, Doku, ZIP, Übergabedatei | alle | offen | – |
+
+## 5. Vergleichsläufe „Lichtung“ (E1)
+Sollwerte unverändert aus Plan 1.3 Abschnitt 5 (`tools/state_hash.gd -- 120 spiel|werkstatt|kette`): `8a47aa1594d43d4b77048e00`, `dfcaaad48d16ffd95d1ff9b5`, `590346b6a35bfeae34110cce`. Geprüft nach AP0.
+
+## 6. Offene Punkte
+Wird mit den Arbeitspaketen gefüllt.

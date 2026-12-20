@@ -6,6 +6,9 @@ extends SceneTree
 ## --map=ID: Kartenvorlage aus data/maps (Vorgabe: Standardvorlage „lichtung“), mit deren Startwert.
 ## --mit-material: legt nach 10 s über das vorhandene Göttermenü je ein Stein-, Holz- und Kupferstück ab
 ## (normaler Spielweg), damit der Prüfling auch Materialstücke enthält.
+## --mit-erdarbeit (ab Alpha 1.4): nach 10 s zwei Blockeingriffe über das Göttermenü und ein Wesen mit Grabstock,
+## das einen Erdwall beginnt (Option „Erdwall“) – der Prüfling enthält dann geändertes Gelände, Haufen und eine
+## laufende Arbeitskette mit Schritten „dig“/„compact“ (nur auf Karten mit terrain_work wirksam).
 
 func _initialize() -> void:
 	create_timer(900.0, true, false, true).timeout.connect(func(): printerr("ABBRUCH: Zeitlimit"); quit(3))
@@ -48,8 +51,22 @@ func _run() -> void:
 		return
 	var dt := 1.0 / 60.0
 	var with_material := "--mit-material" in args
+	var with_earth := "--mit-erdarbeit" in args
 	for i in int(secs / dt):
 		life.step(dt)
+		if with_earth and i == int(10.0 / dt):
+			var eids: Array = life.ctx.creatures.keys()
+			eids.sort()
+			var cr: Creature = life.ctx.creatures[eids[3]]
+			var p := cr.position + Vector3(1.5, 0.0, 0.5)
+			print("Göttermenü: ", life.ctx.interventions.execute({"kind": "remove_block", "position": p})["message"])
+			print("Göttermenü: ", life.ctx.interventions.execute({"kind": "place_block", "position": p + Vector3(0.5, 0, 0), "block_type": "clay"})["message"])
+			var wc: Creature = life.ctx.creatures[eids[5]]
+			var rp: Dictionary = ConstructionSystem.new_piece(life.ctx, "wood", "rod", Vector3(0.6, 0.035, 0.035), life.ctx.sim.thermal.ambient_temperature_k, wc.position + Vector3(0.15, 0, 0.1), "prüfling", "Grabstock")
+			ProceduralKnowledge.see_object(life.ctx, wc, (rp["piece"] as MaterialPiece).id, 0.2)
+			wc.personality.values["beharrlichkeit"] = 0.9
+			var er: Dictionary = life.ctx.work.execute_option(wc, {"id": "work:start", "need": {"goal": "erdwall", "opts": {}, "why": "Prüfling"}}, life.ctx)
+			print("Erdwall: ", er.get("reason", er))
 		if with_material and i == int(10.0 / dt):
 			var ids: Array = life.ctx.creatures.keys()
 			ids.sort()

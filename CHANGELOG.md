@@ -1,5 +1,9 @@
 # Changelog
 
+## Alpha 1.5 – Ökosystem I: Pflanzen und Pilze (in Arbeit)
+Gebaut im Chat (D11) auf dem Zweig `wip/alpha-1.5`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_5.md`.
+- **AP0:** Prüflinge Format 6 aus unverändertem Alpha-1.4-Spielcode (`tests/fixtures/save_v6_alpha14*.json`: Lichtung mit Göttermenü-Material, Weite Landschaft mit zwei Blockeingriffen und laufendem Erdwall, Insel mit Gezeiten); Werkzeug `tools/make_save_fixture.gd` mit neuer Option `--mit-erdarbeit`. Neue Prüfdatei `tests/test_ecology.gd` mit Einzelstart `tools/run_ecology_tests.gd`, eingebunden in `tests/run_tests.gd`; `_t01_fixtures_alpha14` 10/10. Plan `docs/plan_alpha_1_5.md`.
+
 ## Alpha 1.4 – Gelände und Geologie (20.12.2026)
 Gebaut im Chat (D11) auf dem Zweig `wip/alpha-1.4`, geliefert auf `main` und `version/alpha-1.4`. Lieferläufe: 1.062/1.062 auf Godot 4.7.2 und 4.5, Szenen 10/10, Python 39/39, Prüfsummen „Lichtung“ gleich wie in Alpha 1.3. Arbeitspakete, Entscheidungen E1–E10 und Nachweise: `docs/plan_alpha_1_4.md`; Modelle und Grenzen: `docs/terrain.md`.
 - **AP0:** Prüflinge Format 6 aus unverändertem Alpha-1.3-Spielcode (`tests/fixtures/save_v6_alpha13*.json`: Lichtung, Testwerkstatt, Werkzeugkette, Insel mit Gezeiten), Ladeprüfung `TestTerrain._t01_fixtures_alpha13`; neue Prüfdatei `tests/test_terrain.gd` mit Einzelstart `tools/run_terrain_tests.gd`, eingehängt in `tests/run_tests.gd`. Plan `docs/plan_alpha_1_4.md`.
