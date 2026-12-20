@@ -79,3 +79,15 @@ benötigte Materialien und Mengen, Körperfähigkeiten (Hände, einarmige Varian
 
 Vorbereitet, nicht aktiv: Graben, Erde verdichten (keine Abbau-Mengenbilanz). Ein Konsistenztest prüft, dass alle
 genannten Handlungen, Materialien, aktiven Animationen, Spielparameter und Katalogverweise existieren.
+
+## Erfindungs-Chronik und Ideenkatalog aus der Leitlinie (Alpha 1.8, D4)
+- **Ideenkatalog:** `python3 tools/build_leitlinie.py --json` erzeugt `data/generated/leitlinie/erfindungen.json`
+  (Name, Funktion, Vorläufer, Kette, Spielstand; 2.680 Erfindungen, im Spiel mögliche gekennzeichnet). `IdeaCatalog`
+  (`scripts/technology/idea_catalog.gd`) gibt dem Modell (Ollama) **nur** Erfindungen, die im Spiel physikalisch möglich sind,
+  und nur zum offenen Bedarf – als Hinweis. Ausführung bleibt bei geprüften Handlungen; nichts wird freigeschaltet.
+- **Erfindungs-Chronik** (`InventionChronicle`, `data/config/chronicle.json`, Taste J): Erkenner prüfen Ergebnisse
+  (z. B. Faustkeil = beidseitig retuschierter Stein mit zwei langen Kanten). Ein Eintrag nennt Wesen, Zeitpunkt und Herkunft
+  (selbst entdeckt, gelernt durch Zuschauen oder Erklären, Modellvorschlag). Ein erfolgreiches Verfahren ohne passenden Erkenner
+  wird als **eigene Erfindung** mit Ablauf festgehalten; der Spieler darf sie benennen. Die Chronik steht im Spielstand
+  (`technology` → `chronicle`).
+- Der ältere Katalog aus der Erfindungs-Excel (oben) bleibt Entwicklungsliste; für Spiel und Modell gilt die Leitlinie.

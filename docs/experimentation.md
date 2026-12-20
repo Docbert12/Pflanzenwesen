@@ -171,3 +171,17 @@ Im normalen Spiel gibt es **nichts davon** (Test 15). Materialien kommen dort nu
 Mit „Beobachtungslauf“ wird das eigenständige Verhalten der Testwesen ein- bzw. ausgeschaltet. Ohne Grafik misst `tools/observe_workshop.gd -- 1800` dasselbe über 30 min Simulationszeit und listet Versuche, Fehlschlaggründe und Verfahren je Wesen.
 
 **Wichtig:** Ein **gezielt ausgelöster** Versuch beweist, dass der Vorgang funktioniert, **nicht**, dass die Wesen ihn von selbst entdecken würden. Ob und was Wesen selbst ausprobieren, zeigt nur der **Beobachtungslauf**. Seine Ergebnisse werden als Messwert protokolliert, ohne Erfolgspflicht (`docs/test_results.md`).
+
+## Problemlöse-Schleife (Alpha 1.8, `ProblemSolver`)
+Roadmap Abschnitt 9.2. Die Schleife ist **kein zweiter Entscheider**: sie liefert dem `ExperimentSystem` zusätzliche Pläne,
+die wie jeder Versuch als Option im `DecisionSystem` bewertet werden.
+
+1. **Bedarf** (`cr.tech.needs`, Stärke 0..1, Halbwertszeit `half_life_s`) entsteht aus echten Anlässen: Fischen gelingt selten
+   → „spitze“; viele Gänge zum Vorrat in einer Jahreszeit → „behaelter“; ein zerbrochener Feuerstein mit scharfer Kante
+   gesehen → „schneide“.
+2. **Hindernis:** fehlt für eine Idee ein Werkzeug (z. B. für eine Spitze eine Schneide), wird ein Teilbedarf vermerkt.
+3. **Ideen** aus eigenem Wissen (Verfahrenssicherheit), Beobachtung, Hörensagen, Analogie, Modellvorschlag (nur Hinweis aus dem
+   Ideenkatalog) oder Neugier. Nutzen = `weight` · Bedarf · (0,4 + 0,6 · Sicherheit).
+4. **Versuch** nur mit vorhandenen Handlungen (`knap`, `retouch`, `abrade`, `fiber_work`, …) über den ActionExecutor.
+5. **Bewertung** am gemessenen Ergebnis (Funktion aus der Geometrie), **Gedächtnis** (Verfahren, Stufe) und **Weitergabe**
+   durch Beobachtung; der Chronik-Erkenner prüft das Ergebnis.

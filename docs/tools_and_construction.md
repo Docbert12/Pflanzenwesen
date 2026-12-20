@@ -130,3 +130,57 @@ Der **Name spielt keine Rolle**. Ein „Hammer“ mit weichem Kopf bekommt diese
 - **Lösen nach Kettenende:** Getragenes Material wird abgelegt; Werkzeuge dürfen in der Hand bleiben.
 - **Schmelzeignung** (`MaterialProcessSystem.melt_support`): Stein „nur fest“, Holz/Fasern brennbar (Verbrennung nicht simuliert), Behältergrenzen → abgewiesen. Gleichartige, vollständig flüssige Stücke in einem Tiegel vereinigen sich vor dem Gießen (`merge_melts`, Masse und Wärmeenergie exakt).
 Mehr: `docs/work_chains.md`, `docs/animations.md`.
+
+## Ergänzungen aus Alpha 1.8 – Steinbearbeitung, Abtrag, Fasern, Werfen, Ausdruck, Leiter
+Alle Werte sind Spielwerte in `data/config/technology.json` (Abschnitte `knapping`, `abrasion`, `fiber`, `throw`,
+`expression`, `ladder`) und Annahmen, soweit keine Quelle genannt ist. Plan: `docs/plan_alpha_1_8.md`.
+
+### Gezieltes Abschlagen (`KnappingSystem`)
+- **Gefüge:** nur Werkstoffe mit `mechanical.fracture_mode = conchoidal` (Feuerstein, `data/materials/flint.json`) geben
+  gezielte Abschläge; Granit zerbricht nur (Bruchmodell aus Prompt 6).
+- **Kern:** ein Feuersteinstück bekommt beim ersten Schlag Kanten mit Winkel (`lithic.edges`). Schlagwinkel ≥ 90° → nichts
+  löst sich; < 45° → die Kante zerbröselt; zu wenig Energie → nichts; mehr als `shatter_j_per_kg × Kernmasse` → der Kern zerspringt.
+- **Abschlag:** Masse = Schlagenergie × Wirkungsgrad(Winkel) ÷ (`j_per_kg_flake` × Zähigkeit/20) × (0,5 + Tiefe/1 cm),
+  höchstens `max_flake_frac` der Kernmasse. Maße folgen aus der Masse, der Kantenwinkel aus Dicke und Breite. Die Masse
+  wandert vom Kern zum Abschlag (keine Masse ohne Quelle).
+- **Retusche:** kleine Abschläge an einer Kante – die Kante wird steiler, die abgelöste Masse sammelt sich in einem Haufen
+  „Absplisse“.
+- **Funktion aus Geometrie** (`LithicForm`): schneiden (lange dünne Kante), schaben (retuschierte steile Kante), hacken
+  (lange kräftige Kante bei passender Masse), stechen und bohren (Spitze ≤ 60°). Ein Name oder eine Beschriftung ändert
+  keine Funktion.
+
+### Materialabtrag (`AbrasionSystem`)
+Abtrag nach Archard: V = c · F · Weg · Schärfe · f(Härteverhältnis) ÷ Härte des Werkstücks, mit f(r) = 0 unter r0 und 1 ab r1.
+Arbeitsarten `cut` (Kerbe), `scrape` (Spitze anlegen), `drill` (Drehbewegung mit Spitze), `grind` (auf Sand oder Sandstein;
+Wasser in `water_reach_m` × `water_factor`). Das Werkzeug wird dabei stumpfer (Kantenwinkel steigt). Ocker geschliffen ergibt
+Farbpulver. Ergebnis wird über die Handlung `abrade` mit Abbruchbedingung `until` (z. B. „durchgeschnitten“, „spitz“) erreicht.
+
+### Fasern, Schnur, Geflechte (`FiberSystem`)
+- Fasern stammen nur von Pflanzen mit `fiber` in `ecology.json` (P011, W001) und werden im Ökosystem als Abfuhr gebucht
+  (`exported_dm`, `n_exported`, `fiber_dm`) – beide Bilanzen bleiben geschlossen.
+- **Schnur:** Reißkraft F = σ · A · Packung · Drall-Wirkungsgrad · Faserqualität mit A = Masse ÷ Dichte ÷ Länge. σ = 100 MPa
+  ist eine Annahme in der Größenordnung von Grasfasern. Belastung über `load_cord`: hält bis zur Reißkraft, reißt darüber.
+- **Korb, Matte, Netz** aus Fasermasse; der Korb hat einen Hohlraum je kg Fasern und ist **Behälter für Schüttgut**
+  (Aufnehmen mit Korb in der Hand füllt ihn, Ausschütten leert ihn).
+
+### Werfen (`ThrowSystem`)
+Abwurfgeschwindigkeit aus dem Schwung des Schlagmodells (Anteil `throw_efficiency`), Wurfparabel ohne Luftwiderstand,
+Treffertest im Radius `hit_radius_m`, Wucht beim Aufprall. Der Zielfehler sinkt mit der Übung (÷ √(1 + Würfe · practice_gain)).
+Ein Gegenstand mit einem Teil, das „stechen“ kann (angespitzter Stock oder geschäftete Feuersteinspitze), zählt als Speer:
+Schaden × `spear_factor`.
+
+### Farbe und Klang (`ExpressionSystem`)
+Farbpulver aus Pigmentquellen (Ocker), aufgetragen auf Gegenstände oder den eigenen Körper (Farbschicht, keine eingebaute
+Bedeutung). Trommeln: Hörweite = `hearing_m_per_sqrt_j` · √(Schlagenergie · Anteil) · Resonanz des Materials (Holz 1,0,
+Stein 0,25). Hörbare Ereignisse erreichen Wesen **ohne Sichtlinie** (`Perception`, Radius = Hörweite).
+
+### Leiter (`LadderSystem`, D16)
+- Verbund aus zwei Holmen (Stäbe ≥ `min_length_m`, gleich lang bis `rail_tolerance_m`), ≥ `min_rungs` Sprossen
+  (Abstand ≤ `rung_spacing_max_m`) und Bindung (Schnur, `binding_kg_per_rung` je Sprosse), Verbindungsmethode `ladder_binding`.
+  Erkannt wird die Leiter an dieser Geometrie, nicht an einem Namen.
+- **Aufstellen** an zwei benachbarten Spalten verschiedener Höhe (Höhe ≤ `reach_frac` × Länge): die Wegsuche bekommt eine
+  Verbindung mit Kosten `ladder_cost_per_cell` je Block (`NavigationService.links`). Wesen klettern mit
+  `ladder_climb_m_s` hinauf und hinab. Wird die Leiter aufgenommen oder umgestoßen, verschwindet der Weg (Prüfung jede Sekunde).
+- **Haltekraft** = Reißkraft der schwächsten Bindung × `wraps_factor`; ein zu schweres Wesen reißt die Bindung (`load_test`).
+- Leitern stehen im Spielstand (`technology` → `ladders`) und werden nach dem Laden in die Wegsuche zurückgeschrieben.
+- **Noch nicht:** mehrere Standhöhen je Spalte (Tunnel) – kommt mit dem Bergbau in Alpha 1.15 (Plan 1.8 S13).
