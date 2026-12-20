@@ -8,7 +8,7 @@ extends RefCounted
 ## Verdunstung über bewachsenem Land gilt als Transpiration – keine zweite Wasserbuchung). Neu sind zwei Raster von
 ## 2 × 2 m: pflanzenverfügbarer Stickstoff „N“ (Stellvertreter aller Nährstoffe) und Streu (tote Biomasse, mit ihrem
 ## Stickstoff). Jede Mengenänderung ist gebucht; audit() prüft beide Bilanzen:
-##   Trockenmasse: Bestand jetzt = Bestand am Anfang + gebunden − veratmet − zersetzt − geerntet + von außen
+##   Trockenmasse: Bestand jetzt = Bestand am Anfang + gebunden − veratmet − zersetzt − Pilzatmung − geerntet + von außen
 ##   Stickstoff:   Bestand jetzt = Bestand am Anfang + Eintrag − Auswaschung − geerntet + von außen
 ## Bestand Trockenmasse = lebende Pflanzen + Früchte + Streu; Stickstoff = Boden + Pflanzen + Früchte + Streu.
 ##
@@ -29,8 +29,11 @@ const SEASONS := ["Frühling", "Sommer", "Herbst", "Winter"]
 const PARTS := ["leaf", "wood", "root", "reserve"]
 const PART_LABEL := {"leaf": "Blätter", "wood": "Holz", "root": "Wurzel", "reserve": "Reserve", "fruit": "Frucht"}
 const BOOK_KEYS := ["fixed", "respired", "decomposed", "harvested_dm", "added_dm", "to_litter_dm", "fruit_grown_dm",
-	"n_dep", "n_leach", "n_harvested", "n_added", "n_uptake", "n_mineral"]
-const PHASES := {"austrieb": "Austrieb", "bluete": "Blüte", "frucht": "Frucht", "laubfall": "Laubfall", "ruhe": "Winterruhe", "wachstum": "Wachstum"}
+	"n_dep", "n_leach", "n_harvested", "n_added", "n_uptake", "n_mineral", "respired_fungi", "fungal_uptake"]
+const PHASES := {"austrieb": "Austrieb", "bluete": "Blüte", "frucht": "Frucht", "laubfall": "Laubfall", "ruhe": "Winterruhe", "wachstum": "Wachstum",
+	"myzel": "nur Myzel", "fruchtkoerper": "Fruchtkörper"}
+const KIND_PLANT := "pflanze"
+const KIND_FUNGUS := "pilz"
 
 var p: Dictionary = {}
 var profile: String = STATIC
@@ -85,6 +88,15 @@ static func check(cfg: Dictionary, excel_plants: Dictionary = {}) -> Array:
 	var forms: Dictionary = cfg.get("forms", {})
 	for fid in forms:
 		var f: Dictionary = forms[fid]
+		if str(f.get("kind", KIND_PLANT)) == KIND_FUNGUS:
+			for k in ["vmax_per_bioday", "k_litter_kg_m2", "q10", "mycel_max_kg", "fruit_max_kg_dm", "min_living_kg"]:
+				if float(f.get(k, -1.0)) < 0.0:
+					errs.append("ecology.json: Pilzform '%s' braucht %s ≥ 0." % [fid, k])
+			if float(f.get("cue", 0.0)) <= 0.0 or float(f.get("cue", 0.0)) > 1.0:
+				errs.append("ecology.json: Pilzform '%s': cue muss in (0, 1] liegen." % fid)
+			if float(f.get("mature", {}).get("root", 0.0)) <= 0.0:
+				errs.append("ecology.json: Pilzform '%s' braucht ein Startmyzel mature.root > 0." % fid)
+			continue
 		for k in ["crown_m2", "sla_m2_per_kg", "k_ext", "lue_kg_per_mj", "q10", "fruit_max_kg_dm", "min_living_kg"]:
 			if float(f.get(k, -1.0)) < 0.0:
 				errs.append("ecology.json: Form '%s' braucht %s ≥ 0." % [fid, k])
@@ -183,7 +195,10 @@ func species(sid: String, excel: Dictionary = {}) -> Dictionary:
 	var out: Dictionary = (p.get("forms", {}).get(str(spc.get("form", "")), {}) as Dictionary).duplicate(true)
 	var mod: Dictionary = p.get("excel_modifiers", {})
 	if not excel.is_empty():
-		out["lue_kg_per_mj"] = float(out.get("lue_kg_per_mj", 0.002)) * float(excel.get("growth_rate", 1.0))
+		if str(out.get("kind", KIND_PLANT)) == KIND_FUNGUS:
+			out["vmax_per_bioday"] = float(out.get("vmax_per_bioday", 0.05)) * float(excel.get("growth_rate", 1.0))
+		else:
+			out["lue_kg_per_mj"] = float(out.get("lue_kg_per_mj", 0.002)) * float(excel.get("growth_rate", 1.0))
 		var wilt := float(mod.get("wilt_base", 0.1)) + float(mod.get("wilt_per_water_need", 0.2)) * float(excel.get("water_need", 0.5))
 		out["water_wilt"] = wilt
 		out["water_crit"] = wilt + float(mod.get("water_span", 0.3))
@@ -194,6 +209,7 @@ func species(sid: String, excel: Dictionary = {}) -> Dictionary:
 			out[k] = spc[k]
 	out["id"] = sid
 	out["form"] = str(spc.get("form", ""))
+	out.get_or_add("kind", KIND_PLANT)
 	out.get_or_add("water_wilt", 0.2)
 	out.get_or_add("water_crit", 0.5)
 	out.get_or_add("name", sid)
@@ -285,7 +301,7 @@ func begin_balance(foods: Dictionary) -> void:
 func balance(foods: Dictionary) -> Dictionary:
 	var t := totals(foods)
 	var pend := _pending_harvest(foods)
-	var exp_dm := start_dm + float(book["fixed"]) - float(book["respired"]) - float(book["decomposed"]) - float(book["harvested_dm"]) + float(book["added_dm"]) + float(pend["dm"])
+	var exp_dm := start_dm + float(book["fixed"]) - float(book["respired"]) - float(book["decomposed"]) - float(book["respired_fungi"]) - float(book["harvested_dm"]) + float(book["added_dm"]) + float(pend["dm"])
 	var exp_n := start_n + float(book["n_dep"]) - float(book["n_leach"]) - float(book["n_harvested"]) + float(book["n_added"]) + float(pend["n"])
 	return {"dm_err": float(t["dm"]) - exp_dm, "n_err": float(t["n"]) - exp_n, "dm": t["dm"], "n": t["n"], "totals": t}
 
@@ -371,7 +387,11 @@ func step_plants(t: float, step_h: float, foods: Dictionary, ledger: ResourceLed
 	ids.sort()
 	for id in ids:
 		var pl: Plant = plants[id]
-		if pl.alive():
+		if not pl.alive():
+			continue
+		if str(species(pl.species).get("kind", KIND_PLANT)) == KIND_FUNGUS:
+			_grow_fungus(pl, bio, sname, foods, ledger)
+		else:
 			_grow(pl, bio, par_mj, sname, sfrac, foods, ledger)
 
 
@@ -458,6 +478,111 @@ func _grow(pl: Plant, bio: float, par_mj: float, sname: String, sfrac: float, fo
 		kill(pl, "Schaden (Dürre oder Frost)", foods, ledger)
 	elif pl.living_dm() < float(sp.get("min_living_kg", 0.05)):
 		kill(pl, "Kohlenstoffmangel (Reserve erschöpft)", foods, ledger)
+
+
+## Pilz (Plan E6, AP3): das Myzel lebt von der Streu seiner Rasterzelle – keine Photosynthese. Aus der aufgenommenen
+## Streu wird der Anteil `cue` Myzel bzw. Fruchtkörper, der Rest veratmet (Pilzatmung). Der Stickstoff der Streu geht
+## ins Myzel; was über dem Bedarf des Myzels liegt, wird mineralisiert (Boden), Mangel wird aus dem Boden gedeckt.
+## Fruchtkörper sind die Menge der gebundenen Nahrungsquelle; sie bilden sich ab genug Myzel bei Feuchte, je Jahreszeit.
+func _grow_fungus(pl: Plant, bio: float, sname: String, foods: Dictionary, ledger: ResourceLedger) -> void:
+	var sp := species(pl.species)
+	var nf: Dictionary = sp.get("n_frac", {})
+	var t_c: float = env_air_c.call(pl.position) if env_air_c.is_valid() else 15.0
+	var moist: float = env_moist.call(pl.position) if env_moist.is_valid() else 1.0
+	pl.age_d += bio
+	var f_t := temp_factor(t_c, sp)
+	var f_w := clampf((moist - float(sp["water_wilt"])) / maxf(1e-6, float(sp["water_crit"]) - float(sp["water_wilt"])), 0.0, 1.0)
+	pl.dormant = f_t <= 0.0
+	var i := pl.cell
+	# Das Myzel durchzieht seine Rasterzelle und die Nachbarn im Umkreis forage_cells (Vorgabe 1 → 3 × 3 Zellen)
+	var cells := _forage_cells(i, int(sp.get("forage_cells", 1)))
+	var area := 0.0
+	var lit := 0.0
+	for c in cells:
+		area += _cell_area_at(c % gw, c / gw)
+		lit += litter[c]
+	var mm := pl.root
+	var uptake := 0.0
+	if lit > 0.0 and mm > 0.0:
+		uptake = mm * float(sp.get("vmax_per_bioday", 0.05)) * bio * f_t * f_w * lit / (lit + float(sp.get("k_litter_kg_m2", 0.2)) * maxf(area, 1e-6))
+		uptake = minf(uptake, 0.5 * lit)
+	var n_in := 0.0
+	if uptake > 0.0:
+		var frac := uptake / lit
+		for c in cells:
+			var dl := litter[c] * frac
+			var dn := litter_n[c] * frac
+			litter[c] -= dl
+			litter_n[c] -= dn
+			n_in += dn
+	pl.n += n_in
+	book["fungal_uptake"] += uptake
+	var cue := float(sp.get("cue", 0.4))
+	var assim := uptake * cue
+	book["respired_fungi"] += uptake - assim
+	var maint := float(sp.get("rm_per_bioday", {}).get("root", 0.0)) * mm * pow(float(sp.get("q10", 2.0)), (t_c - 20.0) / 10.0) * bio
+	var net := assim - maint
+	var f: FoodSource = foods.get(pl.food_id, null) if pl.food_id != 0 else null
+	if net >= 0.0:
+		book["respired_fungi"] += maint
+		var fs := float(sp.get("fruit_seasons", {}).get(sname, 0.0))
+		var to_fruit := 0.0
+		if f != null and mm >= float(sp.get("fruit_threshold_kg", 0.15)) and moist >= float(sp.get("fruit_min_moist", 0.45)) and fs > 0.0:
+			var room_f := maxf(0.0, float(sp.get("fruit_max_kg_dm", 0.4)) - f.amount_kg / fresh_per_dm(sp))
+			to_fruit = minf(net * float(sp.get("fruit_alloc", 0.5)) * fs, room_f)
+		var to_mycel := minf(net - to_fruit, maxf(0.0, float(sp.get("mycel_max_kg", 1.0)) - mm))
+		# Stickstoff für den Zuwachs: freier N des Myzels, sonst aus dem Boden (Immobilisierung), sonst weniger Zuwachs
+		var need := to_mycel * float(nf.get("root", 0.03)) + to_fruit * float(nf.get("fruit", 0.035))
+		var free_n := pl.n - mm * float(nf.get("root", 0.03))
+		if need > free_n:
+			var take := minf(need - free_n, maxf(0.0, soil_n[i]) * minf(1.0, 0.05 * bio))
+			soil_n[i] -= take
+			pl.n += take
+			book["n_uptake"] += take
+			free_n += take
+			if need > free_n and need > 0.0:
+				var sc := maxf(0.0, free_n) / need
+				to_mycel *= sc
+				to_fruit *= sc
+		pl.root += to_mycel
+		if to_fruit > 0.0:
+			var fresh := to_fruit * fresh_per_dm(sp)
+			pl.n -= to_fruit * float(nf.get("fruit", 0.035))
+			f.amount_kg += fresh
+			pl.fruit_seen_kg = f.amount_kg
+			ledger.grown_kg += fresh
+			book["fruit_grown_dm"] += to_fruit
+		book["respired_fungi"] += net - to_mycel - to_fruit      # Überschuss, den das Myzel nicht verbauen kann
+		# Stickstoff über dem Bedarf des Myzels geht in den Boden
+		var excess := pl.n - pl.root * float(nf.get("root", 0.03))
+		if excess > 0.0:
+			pl.n -= excess
+			soil_n[i] += excess
+			book["n_mineral"] += excess
+	else:
+		book["respired_fungi"] += maint
+		pl.root = maxf(0.0, mm + net)
+		if mm + net < 0.0:
+			book["respired_fungi"] += mm + net     # nichts mehr zu veratmen
+	# Umsatz des Myzels, Zerfall der Fruchtkörper
+	var to: Dictionary = sp.get("turnover_per_bioday", {})
+	var amt := pl.root * minf(1.0, float(to.get("root", 0.0)) * bio)
+	if amt > 0.0:
+		_to_litter(pl, "root", amt, float(nf.get("root", 0.03)))
+	var fdrop := float(sp.get("fruit_drop_per_bioday", {}).get(sname, 0.0))
+	if fdrop > 0.0 and f != null:
+		var drop := minf(f.available_kg(), f.amount_kg * minf(1.0, fdrop * bio))
+		if drop > 0.0:
+			_drop_fruit(pl, sp, f, drop, ledger)
+	if f_w <= 0.0:
+		pl.damage += float(sp.get("drought_damage_per_bioday", 0.006)) * bio
+	elif f_w > 0.5 and net > 0.0:
+		pl.damage = maxf(0.0, pl.damage - float(sp.get("recover_per_bioday", 0.02)) * bio)
+	pl.phase = "ruhe" if pl.dormant else ("fruchtkoerper" if f != null and f.amount_kg > 1e-6 else "myzel")
+	if pl.damage >= 1.0:
+		kill(pl, "Schaden (Trockenheit)", foods, ledger)
+	elif pl.root < float(sp.get("min_living_kg", 0.01)):
+		kill(pl, "Myzel verhungert (keine Streu)", foods, ledger)
 
 
 ## Verteilt den Zuwachs (net = gross − maint ≥ 0) nach der Verteilung der Jahreszeit; Senken, die voll sind, geben
@@ -559,6 +684,20 @@ func kill(pl: Plant, cause: String, foods: Dictionary, ledger: ResourceLedger) -
 	pl.dormant = false
 	pl.cause = cause
 	pl.phase = ""
+
+
+## Rasterzellen im Umkreis r um die Zelle i (innerhalb der Karte), aufsteigend.
+func _forage_cells(i: int, r: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var cx := i % gw
+	var cz := i / gw
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var x := cx + dx
+			var z := cz + dz
+			if x >= 0 and z >= 0 and x < gw and z < gh:
+				out.append(x + z * gw)
+	return out
 
 
 func temp_factor(t_c: float, sp: Dictionary) -> float:

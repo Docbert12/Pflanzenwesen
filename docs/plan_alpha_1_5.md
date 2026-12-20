@@ -45,12 +45,12 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | Nr | Punkt | Status | Nachweis | Paket |
 |---|---|---|---|---|
 | M1 | Ressourcenmodell: Licht, Wasser, Bodennährstoffe (2 × 2 m), Biomasse, tote Biomasse, Austauschflüsse, dokumentiert | **erledigt** (AP1) | `docs/ecology.md` Abschnitt 2; `_t02_resource_model` (6 Prüfungen) | AP1 |
-| M2 | Ablauf: eine Pflanze vollständig, dann ein Pilz, dann alle kompatiblen Arten; Übersicht „importiert / darstellbar / spielbar“ | offen | – | AP2, AP3, AP7 |
+| M2 | Ablauf: eine Pflanze vollständig, dann ein Pilz, dann alle kompatiblen Arten; Übersicht „importiert / darstellbar / spielbar“ | Strauch (AP2) und beide Pilze (AP3) **erledigt**; weitere Arten offen | `_t03`, `_t06` | AP2, AP3, AP7 |
 | M3 | Wachstum nach Licht, Wasser, Temperatur, Jahreszeit; Austrieb, Blüte, Frucht, Laubfall, Winterruhe; sichtbare Stufen | Modell **erledigt** (AP2); sichtbare Stufen offen | `_t03_berry_bush`; Bild `docs/bilder/alpha15_jahreslauf.png` | AP2, AP10 |
 | M4 | Vermehrung: Samen (Fallen, Wind), Keimung; Ausläufer, Sporen | offen | – | AP5 |
-| M5 | Zersetzung: tote Biomasse → Bodennährstoffe; Pilze auf Substrat | Zersetzung **erledigt** (AP4); Pilze offen | `_t04_decomposition` (3 Prüfungen) | AP3, AP4 |
+| M5 | Zersetzung: tote Biomasse → Bodennährstoffe; Pilze auf Substrat | **erledigt** (AP3, AP4) | `_t04_decomposition`, `_t06_fungi`; Bild `docs/bilder/alpha15_pilze.png` | AP3, AP4 |
 | M6 | Konkurrenz und Dichte, Verarmung möglich | offen | – | AP6 |
-| M7 | Nahrung an echte Pflanzenteile gebunden, keine Doppelernte, nie zugleich Baumressource | **erledigt** für den Beerenstrauch (AP2); Pilze mit AP3 | Frucht = Menge der FoodSource (E4); `_t03` A3/M7, `_t05` M2/M7 | AP2 |
+| M7 | Nahrung an echte Pflanzenteile gebunden, keine Doppelernte, nie zugleich Baumressource | **erledigt** (Strauch AP2, Pilze AP3) | Frucht = Menge der FoodSource (E4); `_t03` A3/M7, `_t05` M2/M7, `_t06` A3/M7 | AP2, AP3 |
 | M8 | Wirkstoffe: Heilkraut heilt, Giftpflanze schadet; Lernen aus eigener Erfahrung und Weitergabe | offen | – | AP8 |
 | M9 | Fernsimulation mit gleicher Bilanz, deterministisch | offen | – | AP9 |
 | M10 | Oberfläche: Ökosystem-Übersicht, Pflanzeninspektor | offen | – | AP10 |
@@ -60,7 +60,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | Nr | Punkt | Status | Nachweis | Paket |
 |---|---|---|---|---|
 | A1 | Wachstum verbraucht die definierten Ressourcen; kein Wachstum ohne Ressourcen | **erledigt** | `_t03`: ohne Licht, Wasser, Wärme, Bodenstickstoff kein Zuwachs | AP2 |
-| A2 | Pilze brauchen geeignetes Substrat | offen | – | AP3 |
+| A2 | Pilze brauchen geeignetes Substrat | **erledigt** | `_t06`: ohne Streu keine Fruchtkörper, Myzel schrumpft und verhungert; Fruchtkörper nur bei Feuchte | AP3 |
 | A3 | Ernten dupliziert keine Nahrung | **erledigt** | `_t03` A3/M7 (Ernte gebucht, Bilanzen geschlossen) | AP2 |
 | A4 | Bilanz über ein Spieljahr | offen | – | AP12 |
 | A5 | Jahreszeitenwirkung | **erledigt** | `_t03` M3/A5, Bild Jahreslauf | AP2 |
@@ -98,7 +98,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | AP0 | Bestandsprüfung, Prüflinge aus 1.4, Prüfdatei `tests/test_ecology.gd`, Plan | – | **erledigt** (20.12.2026) | Chat |
 | AP1 | **Ressourcenmodell** (M1): Profil je Karte, Bodenraster (Nährstoff, Streu), Artentabelle, Modul `ecology.plants`, Buchung, Spielstand | AP0 | **erledigt** (20.12.2026) | zusammen mit AP2 und AP4 |
 | AP2 | **Eine Pflanze vollständig** (M2, M3, M7, A1, A3, A5): Beerenstrauch mit Biomasse, Jahreslauf, Frucht als Nahrungsquelle, Schaden und Tod | AP1 | **erledigt** (20.12.2026) | sichtbare Stufen mit AP10 |
-| AP3 | **Pilze** (M2, M5, A2): Myzel aus Streu, Fruchtkörper als Nahrung | AP2 | offen | – |
+| AP3 | **Pilze** (M2, M5, A2): Myzel aus Streu, Fruchtkörper als Nahrung | AP2 | **erledigt** (20.12.2026) | beide Pilzarten |
 | AP4 | **Zersetzung** (M5): Streu → Nährstoff + gebuchter Austausch | AP1 | **erledigt** (20.12.2026) | vorgezogen, gehört zum Ressourcenmodell |
 | AP5 | **Vermehrung** (M4): Samenbank, Verbreitung, Keimung, Ausläufer, Sporen | AP2 | offen | – |
 | AP6 | **Konkurrenz und Dichte** (M6, A6): Licht, Nährstoff, Platz; Verarmung | AP5 | offen | – |
@@ -122,9 +122,13 @@ Sollwerte unverändert aus Plan 1.3 Abschnitt 5 (`tools/state_hash.gd -- 120 spi
 | E11 | **Biotag:** Raten gelten je Biotag; ein Spieltag = 365 / (Tage je Spieljahr) Biotage | ein Spieljahr ist ein Wachstumsjahr, wie bei den Jahresmengen des Wasserkreislaufs |
 | E12 | **Startzustand:** Sträucher starten reif mit Streuung ±25 %, Blätter nach der Jahreszeit des Spielbeginns (Frühling 30 %) | ein Spiel im Frühling beginnt nicht mit vollem Laub |
 | E13 | **Zersetzung vorgezogen** (AP4 zusammen mit AP1): ohne Abbau wüchse die Streu nur an, die Stickstoffbilanz hätte keinen Rückweg | Ressourcenmodell ist erst mit dem Rückweg vollständig |
+| E6 | bestätigt (AP3): Pilz = Datensatz mit Myzel (Teil „Wurzel“), ortsfest, Myzel durchzieht 3 × 3 Rasterzellen; Pilzatmung als eigener Posten der Bilanz | ein Myzel nur in seiner 2-m-Zelle hätte die Streu in einem Spieltag aufgezehrt; eigener Posten hält Pflanzenatmung und Pilzatmung auseinander |
+| E14 | **Speichern und Laden:** gleich bis auf Rundung (relativ 10⁻¹²) – Godot liest 17-stellige JSON-Zahlen nicht immer bitgenau zurück | gleiche Regel wie Wasserkreislauf und Gelände; Raster bleiben bitgenau (Base64) |
 
 ## 7. Offene Punkte
 | Nr | Punkt | Stand |
 |---|---|---|
 | O1 | Fruchtmenge im Spiel: ein Strauch bildet im Jahreslauf der „Lichtung im Jahreslauf“ rund 0,4 kg Beeren (frisch), die Dürre im Frühsommer bremst. Ob das für die Wesen reicht, zeigt der Beobachtungslauf (AP12, Ü1) | offen, Spielwert |
 | O2 | Die Startbeeren (0,6–1,0 kg je Strauch aus dem Generator) fallen im Frühling nach und nach ab | so gewollt (keine versteckte Wiederherstellung, E8); Beobachtung in AP12 |
+| O3 | Die Startpilze (0,5–1,0 kg Fruchtkörper je Pilz) zerfallen in den ersten zwei, drei Spieltagen; neue Fruchtkörper vor allem im Spätsommer und Herbst | so gewollt; Folgen für die Wesen in AP12 beobachten |
+| O4 | Die Streu der „Lichtung im Jahreslauf“ nimmt im ersten Jahr ab (256 → 130 kg), weil nur Sträucher Laub liefern; Gräser und Kräuter kommen mit AP7 | offen bis AP7 |

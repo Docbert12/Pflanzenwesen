@@ -83,14 +83,33 @@ Die Nahrungsbilanz (`ResourceLedger`) lautet jetzt
 Anfang + Nachfüllen + Gaben + **gewachsen** = Quellen + Portionen + gegessen + **zu Streu**;
 die beiden neuen Posten werden nur gespeichert, wenn sie nicht 0 sind (Profil `statisch` schreibt die Bilanz wie bis 1.4).
 
-## 6. Zersetzung (Muss 5)
+## 6. Pilze (Plan E6, Muss 5, Abnahme A2)
+
+Ein Pilz ist ein Datensatz wie eine Pflanze; sein Myzel steht im Teil „Wurzel“, Blätter, Holz und Reserve hat er nicht.
+Er bindet keinen Kohlenstoff aus der Luft, sondern lebt von der Streu: das Myzel durchzieht seine Rasterzelle und die
+Nachbarn (`forage_cells` = 1 → 3 × 3 Zellen = 36 m²). Je Spielstunde:
+
+1. Aufnahme = Myzel × `vmax_per_bioday` (× Excel-`growth_rate`) × Temperatur- × Feuchtefaktor × Streu / (Streu + k · Fläche),
+   höchstens die Hälfte der Streu; aus jeder Zelle anteilig ihrer Streu, mit ihrem Stickstoff.
+2. Der Anteil `cue` (0,45) der aufgenommenen Streu wird Pilzmasse, der Rest veratmet („Pilzatmung“); dazu Erhaltungsatmung.
+3. Fruchtkörper ab `fruit_threshold_kg` Myzel, wenn der Boden mindestens `fruit_min_moist` feucht ist; Stärke je Jahreszeit
+   (`fruit_seasons`, Pilz rot P009 trägt erst ab Sommer). Fruchtkörper sind die Menge der gebundenen Nahrungsquelle
+   (Excel-Nahrung N002, Wassergehalt 0,6) und zerfallen in wenigen Tagen zu Streu.
+4. Stickstoff: was über dem Bedarf des Myzels liegt, wird mineralisiert (Boden); fehlt welcher, nimmt das Myzel ihn aus dem
+   Boden (Immobilisierung) oder wächst weniger.
+5. Ohne Streu schrumpft das Myzel (es zehrt zuletzt von eigenem abgestorbenem Myzel); unter `min_living_kg` stirbt es
+   („Myzel verhungert“). Bei Frost ruht der Pilz, bei Trockenheit unter dem Welkepunkt nimmt er Schaden.
+
+Die Trockenmassenbilanz hat dafür den Posten „Pilzatmung“ (`respired_fungi`).
+
+## 7. Zersetzung (Muss 5)
 
 Je Bodenschritt und Rasterzelle: Anteil 1 − e^(−k · f_T · f_M · t) der Streu wird abgebaut (k = 0,8 je Jahr bei 15 °C;
 f_T = Q10^((T − 15)/10) mit Q10 = 2, unter −2 °C keine Zersetzung; f_M = Bodenfeuchte, mindestens 0,15). Die abgebaute
 Trockenmasse geht als CO2 in die Luft, ihr Stickstoff in den Boden. Dazu Eintrag aus der Luft (0,5 g N je m² und Jahr)
 und Auswaschung (3 % des Vorrats je Jahr). Temperatur: Bodentemperatur des Klimas auf Höhe des Wasserspiegels.
 
-## 7. Spielstand (Plan E9)
+## 8. Spielstand (Plan E9)
 
 Format 6 bleibt; neuer optionaler Abschnitt `ecology.plants` (Version 1). Schlüssel mit Vorsilbe `eco_` (SaveManager.flat
 legt alle Abschnitte zusammen): Profil, Raster (Breite, Tiefe, Zellgröße), Bodenstickstoff, Streu und Streustickstoff
@@ -98,9 +117,14 @@ legt alle Abschnitte zusammen): Profil, Raster (Breite, Tiefe, Zellgröße), Bod
 Beim Laden wird geprüft: Profil bekannt, Raster passt zur Karte, keine negative Masse, jede gebundene Nahrungsquelle
 vorhanden. `ecology.json` gehört seit 1.5 zu den Definitionen des Fingerabdrucks.
 
-## 8. Grenzen (Stand AP1/AP2/AP4)
+Zahlen im Spielstand laufen über JSON; Godot liest 17-stellige Zahlen nicht immer bitgenau zurück (letzte Stelle). Ein
+geladener Spielstand rechnet deshalb gleich bis auf Rundung weiter (geprüft mit relativ 10⁻¹²), wie Wasserkreislauf und
+Gelände. Die Raster stehen bitgenau im Spielstand (Base64).
+
+## 9. Grenzen (Stand AP1–AP4)
 
 - Ein Nährstoff „N“ steht für alle; kein Phosphor, kein Kalium, keine Bodenart.
 - Licht ohne Beschattung durch andere Pflanzen (folgt mit AP6 Konkurrenz).
-- Pilze, Vermehrung, weitere Arten, Wirkstoffe, Fernsimulation, Oberfläche: folgende Arbeitspakete.
+- Pilze sind ortsfest; neue Pilze entstehen erst mit den Sporen (AP5).
+- Vermehrung, weitere Arten, Wirkstoffe, Fernsimulation, Oberfläche: folgende Arbeitspakete.
 - Die Frucht eines Strauchs ist eine Nahrungsquelle; einzelne Beeren gibt es nicht.

@@ -4,6 +4,7 @@ extends RefCounted
 ## Die Datei wächst mit jedem Arbeitspaket; jede Prüfung nennt die Nummer aus der Aufgabenliste.
 ## AP0: ECHTE Spielstände aus Alpha 1.4 (Format 6, vor jeder Codeänderung von 1.5 erzeugt) bleiben ladbar.
 ## AP1: Ressourcenmodell (Profile, Bodenraster, Artentabelle, Buchung). AP2: Beerenstrauch vollständig. AP4: Zersetzung.
+## AP3: Pilze (Myzel lebt von Streu, Fruchtkörper als Nahrungsquelle).
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, mit Erdarbeiten, mit Meer]
@@ -25,7 +26,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle]:
+	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Ökologie-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -137,8 +138,10 @@ func _t01_fixtures_alpha14() -> void:
 func _model(o: Dictionary = {}, size_m: float = 8.0) -> EcologySystem:
 	var e := EcologySystem.new()
 	e.setup(EcologySystem.load_config(), EcologySystem.CYCLE, size_m, size_m, 25.0, 365.0 / 32.0)
-	e.species("P007", db.get_def("plants", "P007"))
-	e.set_food_water("N001", float(db.get_def("food", "N001").get("water_content", 0.0)))
+	for sid in ["P007", "P009", "P010"]:
+		e.species(sid, db.get_def("plants", sid))
+	for fid in ["N001", "N002"]:
+		e.set_food_water(fid, float(db.get_def("food", fid).get("water_content", 0.0)))
 	var day := 600.0
 	e.env_season = func(t: float) -> int: return int(o["season"]) if o.has("season") else int(floor(t / (day * 8.0))) % 4
 	e.env_season_frac = func(t: float) -> float: return fmod(t / (day * 8.0), 1.0)
@@ -426,16 +429,19 @@ func _t05_world_cycle() -> void:
 	var pm: PlantsModule = life.modules.get_module("ecology.plants")
 	var bushes := 0
 	var bound := 0
+	var shrooms := 0
 	for fid in ctx.foods:
 		var f: FoodSource = ctx.foods[fid]
 		if f.kind == "P007":
 			bushes += 1
+		elif f.kind == "P009" or f.kind == "P010":
+			shrooms += 1
 	for id in pm.eco.plants:
 		var pl: Plant = pm.eco.plants[id]
 		if ctx.foods.has(pl.food_id) and (ctx.foods[pl.food_id] as FoodSource).position == pl.position and (ctx.foods[pl.food_id] as FoodSource).kind == pl.species:
 			bound += 1
-	_check("M2/M7 „Lichtung im Jahreslauf“ (Profil Kreislauf): jeder Beerenstrauch ist ein Pflanzendatensatz, gebunden an seine Nahrungsquelle (%d Sträucher); Bodenraster %d × %d" % [bushes, pm.eco.gw, pm.eco.gh],
-		r["ok"] and pm.eco.profile == "kreislauf" and bushes > 0 and pm.eco.plants.size() == bushes and bound == bushes and pm.eco.gw == int(ceil(life.map.size_m.x / 2.0)) and pm.eco.gh == int(ceil(life.map.size_m.z / 2.0)), "Pflanzen %d, gebunden %d" % [pm.eco.plants.size(), bound])
+	_check("M2/M7 „Lichtung im Jahreslauf“ (Profil Kreislauf): jeder Beerenstrauch und jeder Pilz ist ein Datensatz, gebunden an seine Nahrungsquelle (%d Sträucher, %d Pilze); Bodenraster %d × %d" % [bushes, shrooms, pm.eco.gw, pm.eco.gh],
+		r["ok"] and pm.eco.profile == "kreislauf" and bushes > 0 and shrooms > 0 and pm.eco.plants.size() == bushes + shrooms and bound == bushes + shrooms and pm.eco.gw == int(ceil(life.map.size_m.x / 2.0)) and pm.eco.gh == int(ceil(life.map.size_m.z / 2.0)), "Pflanzen %d, gebunden %d" % [pm.eco.plants.size(), bound])
 	_run(life, 4.0 * pm.eco.hour_s + 1.0)
 	var m := pm.metrics()
 	_check("A1/A4 In der Welt: Pflanzenschritte je Spielstunde, Konsistenzprüfung ohne Befund (Trockenmasse, Stickstoff, Nahrungsbilanz)",
@@ -450,9 +456,11 @@ func _t05_world_cycle() -> void:
 	var pm2: PlantsModule = life2.modules.get_module("ecology.plants")
 	_run(life, 2.0 * pm.eco.hour_s)
 	_run(life2, 2.0 * pm.eco.hour_s)
-	var d := TestTechnology.first_diff(JSON.parse_string(JSON.stringify(pm.save_section(), "", false, true)), JSON.parse_string(JSON.stringify(pm2.save_section(), "", false, true)), "ecology.plants")
-	var d2 := TestTechnology.first_diff(TestWorldLarge._n(SaveManager.snapshot(life).get("foods")), TestWorldLarge._n(SaveManager.snapshot(life2).get("foods")), "foods")
-	_check("A7 Speichern und Laden mitten im Wachstum (Welt): der geladene Spielstand rechnet zwei Spielstunden genau so weiter wie das Original (Pflanzen, Boden, Buchungen, Nahrungsquellen)",
+	# Zahlen im Spielstand laufen über JSON: Godot liest 17-stellige Zahlen nicht immer bitgenau zurück (letzte
+	# Stelle). Verglichen wird deshalb bis auf Rundung (relativ 1e-12, wie Wasserkreislauf und Gelände); Raster als Zahlenfelder.
+	var d := _diff_close(pm.save_section(), pm2.save_section(), "ecology.plants")
+	var d2 := _diff_close(TestWorldLarge._n(SaveManager.snapshot(life).get("foods")), TestWorldLarge._n(SaveManager.snapshot(life2).get("foods")), "foods")
+	_check("A7 Speichern und Laden mitten im Wachstum (Welt): der geladene Spielstand rechnet zwei Spielstunden so weiter wie das Original – Pflanzen, Pilze, Boden, Buchungen, Nahrungsquellen gleich bis auf Rundung (relativ 1e-12)",
 		sr.get("ok", false) and lr.get("ok", false) and pm2.eco.profile == "kreislauf" and d == "" and d2 == "", "%s %s %s %s" % [str(sr.get("message", "")), str(lr.get("message", "")), d, d2])
 	_remove_with_backups(path)
 	# Spielstand Alpha 1.4 einer Kreislauf-Karte: ohne Abschnitt → Profil statisch (E1)
@@ -466,3 +474,147 @@ func _t05_world_cycle() -> void:
 	_check("E1 Spielstand Alpha 1.4 der Insel (Kreislauf-Karte, ohne Ökosystem-Abschnitt) lädt im Profil statisch und läuft so weiter, wie er gespeichert wurde (keine Pflanzendatensätze, keine Nahrung wächst)",
 		r3.get("ok", false) and pm3.eco.profile == "statisch" and pm3.eco.plants.is_empty() and life3.ctx.ledger.grown_kg == 0.0 and life3.audit().is_empty(), str(r3.get("message", "")))
 	_remove_with_backups(p14)
+
+
+## Ein Pilz mit Nahrungsquelle (Fruchtkörper, Frischmasse kg) in der Mitte der Modellkarte.
+func _fungus(e: EcologySystem, fruit_kg: float, sid: String = "P010") -> Array:
+	var f := FoodSource.new()
+	f.id = 910001 + e.plants.size()
+	f.kind = sid
+	f.food_id = "N002"
+	f.position = Vector3(5.0, 1.0, 5.0)
+	f.initial_kg = fruit_kg
+	f.amount_kg = fruit_kg
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 815
+	var pl := e.add_plant(sid, f.position, Vector2i(10, 10), rng, f)
+	return [pl, f, {f.id: f}]
+
+
+# ── AP3 / M5, A2: Pilze ────────────────────────────
+
+func _t06_fungi() -> void:
+	var cfg := EcologySystem.load_config()
+	var e := _model({"air_c": 14.0, "moist": 0.8, "season": 2}, 12.0)
+	var b := _fungus(e, 0.0)
+	var pl: Plant = b[0]
+	var f: FoodSource = b[1]
+	var foods: Dictionary = b[2]
+	var led := ResourceLedger.new()
+	e.begin_balance(foods)
+	var m0 := pl.root
+	var lit0 := float(e.totals(foods)["litter_dm"])
+	_hours(e, foods, led, 24 * 3)
+	var bal := e.balance(foods)
+	var sp := e.species("P010")
+	_check("M5/E6 Pilz auf Streu (Herbst, 14 °C, feuchter Boden): das Myzel wächst aus der Streu seiner Umgebung (3 × 3 Zellen), bildet Fruchtkörper (= Nahrungsquelle), nichts wird aus der Luft gebunden; Anteil %.0f %% der aufgenommenen Streu wird Pilzmasse, der Rest veratmet" % [100.0 * float(sp["cue"])],
+		pl.root > m0 and f.amount_kg > 0.0 and led.grown_kg > 0.0 and float(e.book["fixed"]) == 0.0 and float(e.book["fungal_uptake"]) > 0.0
+		and float(e.totals(foods)["litter_dm"]) < lit0 and absf(float(bal["dm_err"])) < 1e-12 and absf(float(bal["n_err"])) < 1e-14,
+		"Myzel %.3f → %.3f kg, Fruchtkörper %.3f kg, Streu aufgenommen %.3f kg, Pilzatmung %.3f kg, Fehler %s / %s" % [m0, pl.root, f.amount_kg, float(e.book["fungal_uptake"]), float(e.book["respired_fungi"]), str(bal["dm_err"]), str(bal["n_err"])])
+	# A2: ohne Substrat kein Pilz
+	var e2 := _model({"air_c": 14.0, "moist": 0.8, "season": 2}, 12.0)
+	var b2 := _fungus(e2, 0.3)
+	var p2: Plant = b2[0]
+	var f2: FoodSource = b2[1]
+	e2.litter.fill(0.0)
+	e2.litter_n.fill(0.0)
+	var led2 := ResourceLedger.new()
+	led2.initial_kg = f2.amount_kg
+	e2.begin_balance(b2[2])
+	var r2 := p2.root
+	_hours(e2, b2[2], led2, 24 * 10)
+	var bal2 := e2.balance(b2[2])
+	_check("A2 Pilze brauchen Substrat: ohne Streu bildet das Myzel keine Fruchtkörper, die vorhandenen zerfallen, das Myzel schrumpft (nach 10 Spieltagen %.0f %%; es zehrt nur noch von eigenem abgestorbenem Myzel); Bilanzen geschlossen" % [100.0 * p2.root / r2],
+		led2.grown_kg == 0.0 and f2.amount_kg < 0.3 * 0.05 and p2.root < 0.8 * r2 and absf(float(bal2["dm_err"])) < 1e-12 and absf(float(bal2["n_err"])) < 1e-14,
+		"Myzel %.4f → %.4f kg, Fruchtkörper %s kg" % [r2, p2.root, str(f2.amount_kg)])
+	var e2b := _model({"air_c": 14.0, "moist": 0.8, "season": 2}, 12.0)
+	var b2b := _fungus(e2b, 0.0)
+	var p2b: Plant = b2b[0]
+	e2b.litter.fill(0.0)
+	e2b.litter_n.fill(0.0)
+	p2b.root = 0.012
+	var led2b := ResourceLedger.new()
+	e2b.begin_balance(b2b[2])
+	var days := 0
+	while p2b.alive() and days < 40:
+		_hours(e2b, b2b[2], led2b, 24)
+		days += 1
+	var bal2b := e2b.balance(b2b[2])
+	_check("A2 Ein kleines Myzel ohne Streu verhungert (nach %d Spieltagen; Ursache genannt), seine Masse wird Streu; Bilanz geschlossen" % days,
+		not p2b.alive() and p2b.cause.begins_with("Myzel verhungert") and absf(float(bal2b["dm_err"])) < 1e-12, "%s %s" % [p2b.stage, p2b.cause])
+	# Feuchte: Myzel wächst, aber Fruchtkörper erst ab fruit_min_moist; Kälte: Ruhe
+	var e3 := _model({"air_c": 14.0, "moist": 0.38, "season": 2}, 12.0)
+	var b3 := _fungus(e3, 0.0)
+	var p3: Plant = b3[0]
+	var m3 := p3.root
+	_hours(e3, b3[2], ResourceLedger.new(), 24 * 2)
+	var e4 := _model({"air_c": -3.0, "moist": 0.8, "season": 3}, 12.0)
+	var b4 := _fungus(e4, 0.0)
+	var p4: Plant = b4[0]
+	_hours(e4, b4[2], ResourceLedger.new(), 24 * 2)
+	_check("A2 Fruchtkörper nur bei genug Feuchte (ab %.2f des Bodenspeichers): bei 0,38 wächst das Myzel, trägt aber nicht; bei Frost ruht der Pilz (keine Aufnahme)" % float(cfg["forms"]["pilz"]["fruit_min_moist"]),
+		p3.root > m3 and (b3[1] as FoodSource).amount_kg == 0.0 and float(e4.book["fungal_uptake"]) == 0.0 and p4.dormant and p4.phase == "ruhe",
+		"Myzel %.3f → %.3f, Fruchtkörper %s; Frost: Aufnahme %s" % [m3, p3.root, str((b3[1] as FoodSource).amount_kg), str(e4.book["fungal_uptake"])])
+	# Pilz rot trägt im Frühling nicht (Art überschreibt die Jahreszeiten der Form)
+	var e5 := _model({"air_c": 14.0, "moist": 0.8, "season": 0}, 12.0)
+	var b5 := _fungus(e5, 0.0, "P009")
+	var b6 := _fungus(e5, 0.0, "P010")
+	var both := {}
+	both.merge(b5[2])
+	both.merge(b6[2])
+	_hours(e5, both, ResourceLedger.new(), 24 * 2)
+	_check("M2 Zweite Pilzart: Pilz rot (P009) trägt im Frühling nicht, Pilz braun (P010) schon (Artentabelle überschreibt die Form)",
+		(b5[1] as FoodSource).amount_kg == 0.0 and (b6[1] as FoodSource).amount_kg > 0.0, "rot %s, braun %s" % [str((b5[1] as FoodSource).amount_kg), str((b6[1] as FoodSource).amount_kg)])
+	# Ernte am Pilz wie am Strauch
+	var e7 := _model({"air_c": 14.0, "moist": 0.8, "season": 2}, 12.0)
+	var b7 := _fungus(e7, 0.4)
+	var f7: FoodSource = b7[1]
+	var led7 := ResourceLedger.new()
+	led7.initial_kg = f7.amount_kg
+	e7.begin_balance(b7[2])
+	f7.reserved[5] = 0.1
+	led7.taken_from_sources_kg += f7.take_reserved(5, 0.1)
+	f7.reserved.clear()
+	_hours(e7, b7[2], led7, 24)
+	var bal7 := e7.balance(b7[2])
+	var food_err := (led7.initial_kg + led7.grown_kg) - (f7.amount_kg + led7.taken_from_sources_kg + led7.to_litter_kg)
+	_check("A3/M7 Ernte am Pilz: 0,1 kg Fruchtkörper genommen → als Ernte gebucht, Nahrungsbilanz und Trockenmassenbilanz geschlossen",
+		absf(float(e7.book["harvested_dm"]) - 0.1 / e7.fresh_per_dm(e7.species("P010"))) < 1e-12 and absf(food_err) < 1e-12 and absf(float(bal7["dm_err"])) < 1e-12, "%s %s" % [str(food_err), str(bal7["dm_err"])])
+
+
+## Erster Unterschied zweier Zustände bis auf Rundung ("" = gleich). Zahlen relativ 1e-12 (mindestens absolut 1e-12),
+## Schlüssel auf „_b64“ als Float64-Felder; alles andere genau.
+func _diff_close(a, b, path: String) -> String:
+	if typeof(a) == TYPE_DICTIONARY and typeof(b) == TYPE_DICTIONARY:
+		var ka: Array = a.keys()
+		var kb: Array = b.keys()
+		ka.sort()
+		kb.sort()
+		if ka != kb:
+			return "%s: Schlüssel %s ≠ %s" % [path, str(ka), str(kb)]
+		for k in ka:
+			var d := ""
+			if str(k).ends_with("_b64") and typeof(a[k]) == TYPE_STRING:
+				var fa := Marshalls.base64_to_raw(str(a[k])).to_float64_array()
+				var fb := Marshalls.base64_to_raw(str(b[k])).to_float64_array()
+				if fa.size() != fb.size():
+					d = "%s.%s: Länge %d ≠ %d" % [path, str(k), fa.size(), fb.size()]
+				for i in fa.size():
+					if d == "" and absf(fa[i] - fb[i]) > 1e-12 * maxf(1.0, absf(fb[i])):
+						d = "%s.%s[%d]: %s ≠ %s" % [path, str(k), i, str(fa[i]), str(fb[i])]
+			else:
+				d = _diff_close(a[k], b[k], "%s.%s" % [path, str(k)])
+			if d != "":
+				return d
+		return ""
+	if typeof(a) == TYPE_ARRAY and typeof(b) == TYPE_ARRAY:
+		if a.size() != b.size():
+			return "%s: Länge %d ≠ %d" % [path, a.size(), b.size()]
+		for i in a.size():
+			var d2 := _diff_close(a[i], b[i], "%s[%d]" % [path, i])
+			if d2 != "":
+				return d2
+		return ""
+	if typeof(a) in [TYPE_FLOAT, TYPE_INT] and typeof(b) in [TYPE_FLOAT, TYPE_INT]:
+		return "" if absf(float(a) - float(b)) <= 1e-12 * maxf(1.0, absf(float(b))) else "%s: %s ≠ %s" % [path, str(a), str(b)]
+	return "" if a == b else "%s: %s ≠ %s" % [path, str(a), str(b)]

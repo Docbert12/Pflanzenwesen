@@ -68,10 +68,39 @@
       "frost_damage_per_bioday": 0.05,
       "recover_per_bioday": 0.02,
       "_note": "laubwerfender Strauch: Blätter, Holz, Wurzel, Reserve; Frucht ab Stufe „reif“. alloc = Verteilung des Zuwachses je Jahreszeit; was ein Teil nicht aufnehmen kann (ausgewachsen), geht in die Reserve; ist auch die voll, wird weniger Kohlenstoff gebunden"
+    },
+    "pilz": {
+      "kind": "pilz",
+      "t_min_c": 0.0,
+      "t_opt_c": 16.0,
+      "t_max_c": 28.0,
+      "vmax_per_bioday": 0.15,
+      "k_litter_kg_m2": 0.2,
+      "forage_cells": 1,
+      "cue": 0.45,
+      "rm_per_bioday": {"root": 0.003},
+      "q10": 2.0,
+      "n_frac": {"root": 0.03, "fruit": 0.035},
+      "turnover_per_bioday": {"root": 0.003},
+      "mature": {"root": 0.3},
+      "start_spread": 0.25,
+      "mycel_max_kg": 1.0,
+      "fruit_threshold_kg": 0.15,
+      "fruit_alloc": 0.6,
+      "fruit_seasons": {"Frühling": 0.2, "Sommer": 0.6, "Herbst": 1.0, "Winter": 0.0},
+      "fruit_min_moist": 0.45,
+      "fruit_max_kg_dm": 0.4,
+      "fruit_drop_per_bioday": {"Frühling": 0.05, "Sommer": 0.05, "Herbst": 0.05, "Winter": 0.15},
+      "min_living_kg": 0.01,
+      "drought_damage_per_bioday": 0.006,
+      "recover_per_bioday": 0.02,
+      "_note": "Pilz: Myzel (im Datensatz der Teil „root“) lebt von der Streu seiner Rasterzelle (keine Photosynthese). Aufnahme = Myzel × vmax × Temperatur- × Feuchtefaktor × Streu/(Streu + k·Fläche); davon wird der Anteil cue Myzel oder Fruchtkörper, der Rest veratmet. Stickstoff der Streu geht ins Myzel; Überschuss wird mineralisiert, Mangel aus dem Boden gedeckt. Fruchtkörper (= Nahrungsquelle) ab fruit_threshold_kg Myzel, bei Feuchte ab fruit_min_moist, Stärke je Jahreszeit"
     }
   },
   "species": {
-    "P007": {"form": "strauch", "food_id": "N001", "_note": "Beerenstrauch (Excel): growth_rate 1,2 → Lichtnutzung × 1,2; water_need 0,5 → Welkepunkt 0,2, volle Versorgung ab 0,5"}
+    "P007": {"form": "strauch", "food_id": "N001", "_note": "Beerenstrauch (Excel): growth_rate 1,2 → Lichtnutzung × 1,2; water_need 0,5 → Welkepunkt 0,2, volle Versorgung ab 0,5"},
+    "P010": {"form": "pilz", "food_id": "N002", "_note": "Pilz braun (Excel): water_need 0,75 → Welkepunkt 0,25; growth_rate 1,4 → Aufnahme × 1,4"},
+    "P009": {"form": "pilz", "food_id": "N002", "fruit_seasons": {"Frühling": 0.0, "Sommer": 0.4, "Herbst": 1.0, "Winter": 0.0}, "_note": "Pilz rot (Excel): water_need 0,8; growth_rate 1,5 → Aufnahme × 1,5; trägt erst ab Sommer. Giftigkeit folgt mit AP8"}
   },
   "excel_modifiers": {
     "_note": "aus den Excel-Werten der Pflanze abgeleitet: Lichtnutzung × growth_rate; Welkepunkt = wilt_base + wilt_per_water_need × water_need, volle Wasserversorgung ab Welkepunkt + water_span",
