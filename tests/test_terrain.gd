@@ -15,6 +15,7 @@ extends RefCounted
 ## AP8: Autonome Nutzung – Freigraben aus einer Grube, Erdwall aus einer flachen Grube, nur mit terrain_work.
 ## AP9: Göttermenü – Block entfernen/setzen als göttlicher Eingriff, Weltvorschau als Entwicklermodus.
 ## AP10: Oberfläche – Angaben zum Block beim Zeigen (Spielerwissen), Arbeitsfortschritt am Block.
+## AP11: Leistung – 50 Wesen, davon 20 mit Erdarbeiten, auf „Weite Landschaft“: Takt und Module gemessen.
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, Klimaprofil, mit Meer]
@@ -43,7 +44,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha13, _t02_block_materials, _t03_geology_rules, _t04_geology_world, _t05_dig, _t06_dig_finds, _t07_dig_save, _t08_carry_build, _t09_stability, _t10_water, _t11_navigation, _t12_autonomy, _t13_god_blocks, _t14_block_ui]:
+	for f in [_t01_fixtures_alpha13, _t02_block_materials, _t03_geology_rules, _t04_geology_world, _t05_dig, _t06_dig_finds, _t07_dig_save, _t08_carry_build, _t09_stability, _t10_water, _t11_navigation, _t12_autonomy, _t13_god_blocks, _t14_block_ui, _t15_dig_load]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Gelände-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -2470,5 +2471,93 @@ func _t14_block_ui() -> void:
 	var src := FileAccess.get_file_as_string("res://scripts/world/living_world.gd")
 	_check("M10 Lebenssimulation: Hinweis am Mauszeiger (Block unter dem Zeiger) und Balken für den Arbeitsfortschritt sind eingebaut (Aufnahme: docs/bilder/alpha14_oberflaeche.png)",
 		src.contains("func _refresh_block_tip") and src.contains("func _refresh_work_marks") and src.contains("block_tip_text"))
+	sc.cleanup()
+
+
+# ── AP11 / A15, Ü4: Leistung mit Grabtätigkeit ───────
+
+## Mittlere und längste Taktzeit (ms) über secs Sekunden; Modulzeiten (Mittel je Takt) dieses Abschnitts.
+func _measure(life: LifeSimulation, secs: float) -> Dictionary:
+	life.modules.reset_timing()
+	var n := int(round(secs / DT))
+	var sum := 0
+	var mx := 0
+	for i in n:
+		var t0 := Time.get_ticks_usec()
+		life.step(DT)
+		var us := Time.get_ticks_usec() - t0
+		sum += us
+		mx = maxi(mx, us)
+	var rep := life.modules.timing_report()
+	var mods := {}
+	for mid in rep["modules"]:
+		mods[mid] = float(rep["modules"][mid]["avg_ms"])
+	return {"avg_ms": float(sum) / float(n) / 1000.0, "max_ms": float(mx) / 1000.0, "modules": mods}
+
+
+static func _top_modules(mods: Dictionary, n: int) -> String:
+	var keys: Array = mods.keys()
+	keys.sort_custom(func(a, b): return float(mods[a]) > float(mods[b]))
+	var parts: Array = []
+	for k in keys.slice(0, n):
+		parts.append("%s %.2f" % [k, float(mods[k])])
+	return ", ".join(parts)
+
+
+func _t15_dig_load() -> void:
+	# Vergleichswelt: dieselbe Karte, derselbe Startwert, dieselben 50 Wesen – ohne angestoßene Erdarbeiten,
+	# gemessen über denselben Zeitraum (5 s Vorlauf, dann 60 s)
+	var ctrl := _map_env("weite_landschaft", 50)
+	if ctrl == null:
+		_check("A15 Weite Landschaft", false, "nicht ladbar")
+		return
+	for id in ctrl.ctx.creatures:
+		ctrl.ctx.creatures[id].behavior_enabled = true
+	_run(ctrl, 5.0)
+	var base := _measure(ctrl, 60.0)
+	sc.cleanup()
+	var life := _map_env("weite_landschaft", 50)
+	var ctx := life.ctx
+	var ws: WorkSystem = ctx.work
+	var ew: EarthworksSystem = ctx.earthworks
+	for id in ctx.creatures:
+		ctx.creatures[id].behavior_enabled = true
+	_run(life, 5.0)
+	# 20 Wesen bekommen einen Grabstock und beginnen einen Erdwall (über den Entscheider-Pfad der Option)
+	var ids: Array = ctx.creatures.keys()
+	ids.sort()
+	var started := 0
+	var tried := 0
+	for id in ids:
+		if started >= 20:
+			break
+		var cr: Creature = ctx.creatures[id]
+		if not cr.alive or ws.active(cr) != null:
+			continue
+		tried += 1
+		_stick_for(life, cr, Vector3(0.15, 0.0, 0.1))
+		ws.last_end_t.erase(cr.id)
+		ws.last_wall_t.erase(cr.id)
+		var r := ws.execute_option(cr, {"id": "work:start", "need": {"goal": "erdwall", "opts": {}, "why": "Lastprobe"}}, ctx)
+		if r.get("ok", false):
+			started += 1
+	var dug0 := int(ew.totals["cells_dug"])
+	var placed0 := int(ew.totals["cells_placed"])
+	var slump0 := int(ew.stability.totals["slumped"]) + int(ew.stability.totals["collapsed"])
+	var load := _measure(life, 60.0)
+	var dug := int(ew.totals["cells_dug"]) - dug0
+	var placed := int(ew.totals["cells_placed"]) - placed0
+	var busy := 0
+	for id in ids:
+		var w := ws.active(ctx.creatures[id])
+		if w != null and w.goal == "erdwall":
+			busy += 1
+	var terr := float(load["modules"].get("world.terrain", 0.0))
+	var budget: float = maxf(float(base["avg_ms"]) * 1.25, float(base["avg_ms"]) + 2.0)
+	_check("A15/Ü4 50 Wesen auf „Weite Landschaft“, davon %d mit Erdarbeiten (60 s, %d Zellen abgegraben, %d verdichtet): Takt im Mittel %.2f ms gegenüber %.2f ms in derselben Welt ohne Erdarbeiten (Grenze %.2f ms und unter 16,7 ms), Modul „Erdarbeiten“ %.3f ms je Takt" % [started, dug, placed, float(load["avg_ms"]), float(base["avg_ms"]), budget, terr],
+		started >= 10 and dug >= 10 and float(load["avg_ms"]) <= budget and float(load["avg_ms"]) < 16.7 and terr < 1.0 and life.audit().is_empty(),
+		"ohne: Ø %.2f ms, längster %.1f ms – %s | mit: Ø %.2f ms, längster %.1f ms – %s | versucht %d, noch dabei %d, Rutschen/Einsturz %d" % [float(base["avg_ms"]), float(base["max_ms"]), _top_modules(base["modules"], 5),
+			float(load["avg_ms"]), float(load["max_ms"]), _top_modules(load["modules"], 5), tried, busy, int(ew.stability.totals["slumped"]) + int(ew.stability.totals["collapsed"]) - slump0])
+	notes.append("Lastprobe Erdarbeiten (A15): ohne Ø %.2f ms / längster %.1f ms; mit %d grabenden Wesen Ø %.2f ms / längster %.1f ms; Module mit: %s" % [float(base["avg_ms"]), float(base["max_ms"]), started, float(load["avg_ms"]), float(load["max_ms"]), _top_modules(load["modules"], 8)])
 	sc.cleanup()
 

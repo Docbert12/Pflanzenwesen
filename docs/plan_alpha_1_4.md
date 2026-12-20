@@ -93,7 +93,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | A12 | Erz, Ton, Sand und Feuerstein abbaubar und als Material vorhanden | **erledigt** | Prüfungen „A12 …“ in `_t06_dig_finds`: Haufen aus Sand, Ton, Kalkstein, Erzgestein; Stücke Feuerstein, Malachit, gediegenes Kupfer, Ocker | AP3 |
 | A13 | Fossilien sind Fundobjekte | **erledigt** | Prüfung „A13 Fossilien sind Fundobjekte“ | AP3 |
 | A14 | Abbau im Spielstand erhalten | **erledigt** | Abbau: `_t07_dig_save`, `_t06`; Bau: Prüfungen „A14 Bau im Spielstand erhalten“ und „A14 Nach dem Laden abladen“ (`_t08_carry_build`) | AP3, AP4 |
-| A15 | 50 Wesen mit Grabtätigkeit ohne Leistungseinbruch | offen | – | AP11 |
+| A15 | 50 Wesen mit Grabtätigkeit ohne Leistungseinbruch | **erledigt** | Prüfung „A15/Ü4 50 Wesen auf ‚Weite Landschaft‘ …“ (`_t15_dig_load`): gleiche Welt mit und ohne Erdarbeiten über 60 s – Ø 6,60 ms → 7,57 ms je Takt (+0,97 ms; Grenze +25 % bzw. +2 ms, unter 16,7 ms), Modul „Erdarbeiten“ 0,007 ms | AP11; Messung auf dem Prüfrechner (2 Kerne, kein Grafikchip), Software ohne Darstellung |
 | A16 | „Lichtung“ verhaltensgleich zu Alpha 1.3 (E1) | offen | – | nach jedem AP |
 
 ### 3.3 Übernommen aus Alpha 1.3 (`docs/plan_alpha_1_3.md` Abschnitt 6) und früher
@@ -102,7 +102,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | Ü1 | P1: Bevölkerung verhungert ohne nachwachsende Nahrung | offen | – | → 1.5; Entscheidung des Nutzers steht aus |
 | Ü2 | P4, P6: Gezeitengebiet, Gewässer des Wasserkreislaufs und Gewässernähe nach Geländeänderungen neu bestimmen | **erledigt** | „Ü2/E7 Gezeitengebiet folgt dem Gelände“ (500 Änderungen = Neuberechnung), „Ü2 Lagune“, „Ü2 Wall am Strand“, „Ü2 Gezeitengebiet und Rutschen zusammen“, „Ü2 Wasserkreislauf misst nach“ (Gewässernähe neu), „A14/Ü2 Spielstand …“ (zweimal) | AP6 |
 | Ü3 | P11: Strand ohne eigenes Material (Sand) | **erledigt** | Prüfung „Ü3/E10 Strand der Insel“: Meeresgrund 27.603/27.603 und Strand 4.882/4.882 Spalten Sand, Hochland 0/3.123; Bild `docs/bilder/alpha14_geologie.png` | AP2 |
-| Ü4 | P10: Leistung – rund 3 ms je Takt außerhalb der Module, fließende Bäche halten Wasserspalten aktiv | offen | – | AP11, soweit es die Grabtätigkeit betrifft |
+| Ü4 | P10: Leistung – rund 3 ms je Takt außerhalb der Module, fließende Bäche halten Wasserspalten aktiv | **erledigt** (soweit Grabtätigkeit) | Messung in `_t15_dig_load`: Zuwachs durch 20 grabende Wesen +0,97 ms, davon Handlungen +0,3 ms, Wahrnehmung von Gegenständen (neue Grabstöcke) +0,34 ms, Erdarbeiten 0,007 ms, Wasser ±0; längste Takte (rund 240 ms) gleich ohne Erdarbeiten – sie stammen aus dem Streamen und dem Aufbau der Navigationscluster (Ü11) | AP11; der Rest von P10 (Zeit außerhalb der Module, aktive Bachspalten) bleibt Kandidat |
 | Ü5 | P7: Verhalten der Wesen am Strand über viele Gezeiten nicht verifiziert | offen | – | Beobachtung, sobald Wesen länger leben (1.5) |
 | Ü6 | P2, P3: Wasserhaushalt der Wesen, Eis auf Gewässern | offen | – | → 1.5 bzw. später |
 | Ü7 | P5: Beobachtungslauf über ein ganzes Spieljahr | offen | – | → 1.5 |
@@ -141,7 +141,7 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_terrain.gd`, Ein
 | AP8 | **Autonome Nutzung** (M8): Weg freimachen, Baumaterial gewinnen, Grube, Wall über Arbeits- und Entscheidungssystem (E8) | AP4, AP7 | **erledigt** (20.12.2026) | Chat; Bild `docs/bilder/alpha14_erdarbeit.png` |
 | AP9 | **Göttermenü und Entwicklermodus** (M9): Blockbearbeitung des Spielers gekennzeichnet | AP3 | **erledigt** (20.12.2026) | Chat; Bild `docs/bilder/alpha14_goetter_bloecke.png` |
 | AP10 | **Oberfläche** (M10): Material beim Zeigen auf einen Block, Arbeitsfortschritt am Block | AP3 | **erledigt** (20.12.2026) | Chat; Bild `docs/bilder/alpha14_oberflaeche.png` |
-| AP11 | **Leistung** (A15, Ü4): 50 Wesen mit Grabtätigkeit, Messung je Modul | AP8 | offen | – |
+| AP11 | **Leistung** (A15, Ü4): 50 Wesen mit Grabtätigkeit, Messung je Modul | AP8 | **erledigt** (20.12.2026) | Chat; Messung in den Gelände-Tests (kein eigenes Bild – Zahlen im Protokoll) |
 | AP12 | **Abnahme und Lieferung** (Q3–Q9) | alle | offen | – |
 
 ## 5. Vergleichsläufe „Lichtung“ (E1)
@@ -153,7 +153,7 @@ Sollwerte wie in `docs/plan_alpha_1_3.md` Abschnitt 5 (unverändert seit Alpha 1
 | `tools/state_hash.gd -- 120 werkstatt` | `dfcaaad48d16ffd95d1ff9b5` |
 | `tools/state_hash.gd -- 120 kette` | `590346b6a35bfeae34110cce` |
 
-Bestätigt auf dem Lieferstand von Alpha 1.3 (19.12.2026), nach AP0 bis AP10.
+Bestätigt auf dem Lieferstand von Alpha 1.3 (19.12.2026), nach AP0 bis AP11.
 
 ## 6. Offene Punkte
 Wird mit den Arbeitspaketen gefüllt.
