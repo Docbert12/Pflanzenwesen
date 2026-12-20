@@ -209,9 +209,18 @@ static func tech_context(cr: Creature, ctx: LifeContext) -> Dictionary:
 	var problem := "Etwas Nützliches mit den bekannten Gegenständen herausfinden."
 	if not exps.is_empty() and str(exps[0]["status"]) == "fehlgeschlagen":
 		problem = "Letzter Versuch misslang: %s" % str(exps[0]["ergebnis"])
+	# Alpha 1.8 (D4): offener Bedarf des Wesens und Ideen aus dem Katalog – NUR Erfindungen, die im Spiel physikalisch
+	# möglich sind; ein Vorschlag bleibt Hypothese, ausgeführt wird nur über geprüfte Handlungen.
+	var needs: Array = []
+	for n in ["schneide", "spitze", "behaelter"]:
+		if ProblemSolver.need(cr, n, ctx) > 0.05:
+			needs.append(n)
+			problem = "Bedarf: %s (%s)" % [n, str(cr.tech["needs"][n].get("why", ""))]
+	var hints := IdeaCatalog.hints(ctx, needs, int(ctx.tc("problems").get("model_hints_max", 3)))
 	return {"context": {"problem": problem, "bekannte_gegenstaende": objs, "heizungen": hl.slice(0, 2), "eigene_verfahren": procs.slice(0, 6),
-		"eigene_versuche": exps, "erlaubte_vorgaenge": ["inspect", "equip", "release", "strike", "deform", "connect", "disconnect", "heat", "wait_molten", "pour"],
-		"hinweis": "Schritte: equip(object_id) nimmt in die Hand; deform(target_id, strikes) schlägt mehrmals mit dem Gehaltenen; connect(object_id=Stiel, head_id, fiber_id); heat(object_id=Tiegel, heater_id); wait_molten(object_id=Tiegel); pour(object_id=Tiegel, mold_id)."},
+		"eigene_versuche": exps, "erlaubte_vorgaenge": ["inspect", "equip", "release", "strike", "deform", "connect", "disconnect", "heat", "wait_molten", "pour", "knap", "retouch", "abrade"],
+		"ideen_aus_dem_katalog": hints,
+		"hinweis": "Schritte: equip(object_id) nimmt in die Hand; deform(target_id, strikes) schlägt mehrmals mit dem Gehaltenen; connect(object_id=Stiel, head_id, fiber_id); heat(object_id=Tiegel, heater_id); wait_molten(object_id=Tiegel); pour(object_id=Tiegel, mold_id); knap(target_id, edge, strikes) schlägt Abschläge vom Stein mit dem gehaltenen Schlagstein; retouch(target_id, edge) retuschiert eine Kante; abrade(target_id, mode=cut|scrape|drill, end) trägt mit dem Gehaltenen Material ab."},
 		"objects": ids, "heaters": heaters.slice(0, 2)}
 
 

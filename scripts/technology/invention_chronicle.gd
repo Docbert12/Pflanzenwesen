@@ -1,0 +1,162 @@
+class_name InventionChronicle
+extends RefCounted
+## Alpha 1.8 (Roadmap Muss 7, D4): Erfindungs-Chronik – Spielerwissen, nicht Wissen der Wesen.
+## Erkenner prüfen TATSÄCHLICHE Ergebnisse (Geometrie, Messwerte des Produkts, Ereignis), nie Namen. Ein Treffer
+## wird mit der Leitlinien-Erfindung (data/generated/leitlinie/erfindungen.json, Name) verknüpft, wenn es sie gibt.
+## Eintrag: Erfindung, Wesen, Zeitpunkt, Herkunft (selbst entdeckt / gelernt / Modellvorschlag), Beschreibung.
+## Neue, unbekannte Verfahren (ein Verfahrensschlüssel ohne Erkenner) werden als „eigene Erfindung“ mit dem Ablauf
+## (Material → Schritte → Ergebnis) festgehalten; der Spieler darf sie benennen (name_entry).
+## Regeln: data/config/chronicle.json. Jede Erfindung wird einmal als „zuerst“ vermerkt, weitere Wesen in „auch“.
+
+var entries: Array = []          # [{id, invention, leitlinie_id, creature, t, origin, text, own (bool), named, also: [{creature, t, origin}]}]
+var next_id: int = 1
+var catalog: Dictionary = {}     # Name → Leitlinien-Eintrag (Ideenkatalog), nicht gespeichert
+
+
+func load_catalog(path: String = "res://data/generated/leitlinie/erfindungen.json") -> void:
+	catalog.clear()
+	if not FileAccess.file_exists(path):
+		return
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if d is Dictionary:
+		for e in d.get("erfindungen", []):
+			catalog[str(e.get("name", ""))] = e
+
+
+## Ereignis aus LifeContext.publish prüfen.
+func on_event(ctx: LifeContext, ev: Dictionary) -> void:
+	var t := str(ev.get("type", ""))
+	var cs: Dictionary = ev.get("consequences", {})
+	var actor := int(ev.get("actor", 0))
+	if actor == 0 or not ctx.creatures.has(actor):
+		return
+	var rules: Dictionary = ctx.db.config("chronicle").get("rules", {})
+	match t:
+		"flake_struck":
+			var core: MaterialPiece = ctx.material_pieces.get(int(cs.get("core", 0)), null)
+			var fl: MaterialPiece = ctx.material_pieces.get(int(cs.get("flake", 0)), null)
+			if core != null and int(core.lithic.get("scars", 0)) >= int(rules.get("kernstein_min_scars", 3)):
+				_add(ctx, "Kernstein", actor, "Kern #%d mit %d gezielten Abschlägen" % [core.id, int(core.lithic["scars"])], "abschlagen:")
+			if fl != null and LithicForm.can(fl, "schneiden", ctx):
+				_add(ctx, "Abschlag als Messer", actor, "Abschlag #%d: %s" % [fl.id, LithicForm.summary(fl, ctx)], "abschlagen:")
+		"edge_retouched":
+			var p: MaterialPiece = ctx.material_pieces.get(int(cs.get("piece", 0)), null)
+			if p == null:
+				return
+			if LithicForm.can(p, "schaben", ctx):
+				_add(ctx, "Einfacher Schaber", actor, "Stück #%d: %s" % [p.id, LithicForm.summary(p, ctx)], "abschlagen:")
+			var le := LithicForm.longest_edge(p)
+			var fk: Array = rules.get("faustkeil_kg", [0.15, 1.5])
+			if LithicForm.bifacial_edges(p) >= int(rules.get("faustkeil_min_bifacial_edges", 2)) and p.mass_kg >= float(fk[0]) and p.mass_kg <= float(fk[1]) and float(le["len_m"]) >= float(rules.get("faustkeil_min_edge_m", 0.08)):
+				_add(ctx, "Faustkeil", actor, "beidseitig retuschiert (%d Kanten), %.2f kg, Kante %.1f cm" % [LithicForm.bifacial_edges(p), p.mass_kg, float(le["len_m"]) * 100.0], "abschlagen:")
+		"material_worked":
+			var w: MaterialPiece = ctx.material_pieces.get(int(cs.get("piece", 0)), null)
+			if w != null and w.material_id == "wood" and w.shape == "rod" and LithicForm.can(w, "stechen", ctx):
+				var name := "Holzspeer" if w.dims_m.x >= float(rules.get("speer_min_len_m", 1.0)) else "Angespitzter Stock"
+				_add(ctx, name, actor, "Holzstab #%d, %.2f m, Spitze %.0f°" % [w.id, w.dims_m.x, float(w.lithic.get("tip_deg", 0.0))], "anspitzen:")
+			if str(cs.get("op", "")) == "drill" and w != null and int(w.lithic.get("holes", 0)) > 0:
+				_add(ctx, "Steinbohrer", actor, "Loch durch #%d (%s)" % [w.id, w.material().display_name], "")
+		"cord_twisted":
+			if float(cs.get("break_n", 0.0)) >= float(rules.get("schnur_min_n", 20.0)):
+				_add(ctx, "Schnur aus Pflanzenfasern", actor, "Schnur %.2f m, hält %.0f N" % [float(cs.get("length_m", 0.0)), float(cs.get("break_n", 0.0))], "")
+		"woven":
+			match str(cs.get("kind", "")):
+				"basket":
+					_add(ctx, "Tragekorb", actor, "Korb #%d aus %.0f g Fasern" % [int(cs.get("piece", 0)), float(cs.get("kg", 0.0)) * 1000.0], "flechten:korb")
+				"net":
+					_add(ctx, "Netz", actor, "Netz #%d" % int(cs.get("piece", 0)), "")
+				"mat":
+					_add(ctx, "Matte", actor, "Matte #%d" % int(cs.get("piece", 0)), "")
+		"painted":
+			_add(ctx, "Ockerfarbe", actor, "Farbe %s auf %s" % [str(cs.get("color", "")), str(cs.get("where", ""))], "")
+		"drumming":
+			if str(cs.get("material", "")) == "wood":
+				_add(ctx, "Trommeln auf Holz", actor, "hörbar bis %.0f m" % float(cs.get("hearing_m", 0.0)), "")
+		"object_thrown":
+			if int(cs.get("hit", 0)) != 0 and ctx.creatures.has(int(cs.get("hit", 0))):
+				_add(ctx, "Steinwurf zur Abwehr", actor, "Treffer nach %.1f m, Wucht %.1f J" % [float(cs.get("distance_m", 0.0)), float(cs.get("impact_j", 0.0))], "")
+
+
+## Eigene Erfindung: ein erfolgreiches Verfahren ohne Erkenner (von ExperimentSystem bzw. ProblemSolver gemeldet).
+func on_procedure_success(ctx: LifeContext, cr: Creature, key: String, steps_text: String, result_text: String) -> void:
+	var known: Array = ctx.db.config("chronicle").get("covered_prefixes", [])
+	for pre in known:
+		if key.begins_with(str(pre)):
+			return
+	for e in entries:
+		if bool(e.get("own", false)) and str(e.get("key", "")) == key:
+			_also(ctx, e, cr.id, key)
+			return
+	var e2 := {"id": next_id, "invention": "Eigene Erfindung %d" % next_id, "leitlinie_id": "", "creature": cr.id, "t": snappedf(ctx.now(), 0.1),
+		"origin": _origin(cr, key), "text": "%s → %s → %s" % [ProceduralKnowledge.describe_key(key), steps_text, result_text], "own": true, "key": key, "named": "", "also": []}
+	next_id += 1
+	entries.append(e2)
+	ctx.log_event("invention_recorded", [cr.id], {"invention": e2["invention"], "own": true}, "warning")
+
+
+func name_entry(id: int, name: String) -> bool:
+	for e in entries:
+		if int(e["id"]) == id and bool(e.get("own", false)) and name.strip_edges() != "":
+			e["named"] = name.strip_edges()
+			return true
+	return false
+
+
+func _add(ctx: LifeContext, invention: String, cid: int, text: String, key_prefix: String) -> void:
+	var cr: Creature = ctx.creatures[cid]
+	var key := ""
+	if key_prefix != "":
+		for k in cr.tech["procedures"]:
+			if str(k).begins_with(key_prefix):
+				key = str(k)
+	for e in entries:
+		if str(e["invention"]) == invention:
+			_also(ctx, e, cid, key)
+			return
+	var cat: Dictionary = catalog.get(invention, {})
+	var e2 := {"id": next_id, "invention": invention, "leitlinie_id": str(cat.get("id", "")), "creature": cid, "t": snappedf(ctx.now(), 0.1),
+		"origin": _origin(cr, key), "text": text, "own": false, "key": key, "named": "", "also": []}
+	next_id += 1
+	entries.append(e2)
+	ctx.log_event("invention_recorded", [cid], {"invention": invention, "leitlinie_id": e2["leitlinie_id"], "origin": e2["origin"]}, "warning")
+
+
+func _also(ctx: LifeContext, e: Dictionary, cid: int, key: String) -> void:
+	if int(e["creature"]) == cid:
+		return
+	for a in e["also"]:
+		if int(a["creature"]) == cid:
+			return
+	(e["also"] as Array).append({"creature": cid, "t": snappedf(ctx.now(), 0.1), "origin": _origin(ctx.creatures[cid], key)})
+
+
+## Herkunft aus dem Verfahrenswissen des Wesens: wer es vorher gesehen/gehört hat, hat es gelernt; ein Versuch aus
+## einem Modellvorschlag zählt als Modellvorschlag; sonst selbst entdeckt.
+static func _origin(cr: Creature, key: String) -> String:
+	if key == "":
+		return "selbst entdeckt"
+	var e: Dictionary = cr.tech["procedures"].get(key, {})
+	if e.is_empty():
+		return "selbst entdeckt"
+	var h := ProblemSolver.hypothesis_for_key(cr, key, false)
+	if not h.is_empty() and str(h.get("source", "")).contains("Modell"):
+		return "Modellvorschlag"
+	if int(e.get("observed", {}).get("count", 0)) > 0 or int(e.get("heard", {}).get("count", 0)) > 0:
+		return "gelernt"
+	return "selbst entdeckt"
+
+
+func to_dict() -> Dictionary:
+	return {"entries": entries.duplicate(true), "next_id": next_id} if not entries.is_empty() else {}
+
+
+static func from_dict(d: Dictionary) -> InventionChronicle:
+	var c := InventionChronicle.new()
+	c.entries = (d.get("entries", []) as Array).duplicate(true)
+	for e in c.entries:
+		e["id"] = int(e["id"])
+		e["creature"] = int(e["creature"])
+		for a in e.get("also", []):
+			a["creature"] = int(a["creature"])
+	c.next_id = int(d.get("next_id", 1))
+	return c

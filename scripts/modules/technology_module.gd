@@ -30,7 +30,7 @@ func save_section() -> Dictionary:
 	return {"material_pieces": pieces, "assemblies": assemblies, "heaters": heaters, "experiments": ctx.experiments.to_dict(),
 		"thermal": {"environment_energy_j": th.environment_energy_j, "body_energy_j": th.body_energy_j,
 			"contacts": th.contacts.duplicate(true), "heaters": th.heaters.duplicate(true),
-			"_note": "Kontakte/Heizungen der Lebenswelt (Prompt 6: Tiegel, Guss, Testheizung). Weltmassen haben keine."}}
+			"_note": "Kontakte/Heizungen der Lebenswelt (Prompt 6: Tiegel, Guss, Testheizung). Weltmassen haben keine."}}.merged({"chronicle": ctx.chronicle.to_dict()} if ctx.chronicle != null and not ctx.chronicle.entries.is_empty() else {})
 
 
 func load_section(d: Dictionary) -> Dictionary:
@@ -54,6 +54,8 @@ func load_section(d: Dictionary) -> Dictionary:
 		ctx.heaters[hh.id] = hh
 	_thermal = d.get("thermal", {})
 	ctx.experiments = ExperimentSystem.from_dict(d.get("experiments", {}))
+	ctx.chronicle = InventionChronicle.from_dict(d.get("chronicle", {}))
+	ctx.chronicle.load_catalog()
 	return {"ok": true}
 
 

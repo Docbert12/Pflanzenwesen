@@ -15,7 +15,8 @@ const FORMAT_VERSION := 6   # 6 = Alpha 1.1 (Kopf + Abschnitte je Modul mit eige
 const DEFINITION_DIRS := ["res://data/generated/excel", "res://data/materials", "res://data/maps"]
 const DEFINITION_FILES := ["res://data/config/life.json", "res://data/config/mind.json", "res://data/config/world.json", "res://data/config/voxel_palette.json",
 	"res://data/config/creature_defaults.json", "res://data/config/material_mapping.json", "res://data/settings/simulation.json",
-	"res://data/config/technology.json", "res://data/config/climate.json", "res://data/config/ecology.json"]   # climate.json seit Alpha 1.3, ecology.json seit Alpha 1.5
+	"res://data/config/technology.json", "res://data/config/climate.json", "res://data/config/ecology.json",
+	"res://data/config/life_tree.json", "res://data/config/genetics.json", "res://data/config/chronicle.json"]   # climate.json seit Alpha 1.3, ecology.json seit 1.5, life_tree.json 1.6, genetics.json 1.7, chronicle.json 1.8
 const EXCLUDED := ["_manifest.json"]
 
 const REQUIRED := {"format_version": TYPE_FLOAT, "game_version": TYPE_STRING, "definitions": TYPE_DICTIONARY, "simulation": TYPE_DICTIONARY,

@@ -181,6 +181,24 @@ static func default_answer(c: Dictionary) -> Dictionary:
 	if kind == "experiment":
 		var tk: Dictionary = c.get("technik", {})
 		var objs: Array = tk.get("bekannte_gegenstaende", [])
+		# Alpha 1.8 (SIMULIERT): Hinweis aus dem Ideenkatalog „Abschlagen“ + Feuerstein und harter Schlagstein bekannt
+		var hint_knap := false
+		for h in tk.get("ideen_aus_dem_katalog", []):
+			if str(h.get("kette", "")).contains("abschlagen"):
+				hint_knap = true
+		if hint_knap:
+			var ham := 0
+			var flint := 0
+			for o in objs:
+				if str(o.get("aussehen", "")) == "flint" and flint == 0:
+					flint = int(o["id"])
+			for o in objs:
+				if ham == 0 and int(o["id"]) != flint and str(o.get("aussehen", "")) in ["stone", "flint"] and str(o.get("gewicht", "leicht")) in ["leicht", "mittel"]:
+					ham = int(o["id"])
+			if ham != 0 and flint != 0:
+				return {"request_id": rid, "actor_id": aid, "question": "(simuliert) Löst sich eine scharfe Kante, wenn ich mit #%d an den Rand von #%d schlage?" % [ham, flint],
+					"expected_effect": "sharp_edge", "proposed_steps": [{"op": "equip", "object_id": ham}, {"op": "knap", "target_id": flint, "edge": 0, "strikes": 3}],
+					"uncertainty": 0.6, "short_explanation": "(simuliert) Idee aus dem Katalog: gezielt abschlagen gibt scharfe Stücke."}
 		var tool := 0
 		var target := 0
 		for o in objs:

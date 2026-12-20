@@ -654,6 +654,11 @@ func _evaluate(cr: Creature, r: ExperimentRecord, ctx: LifeContext) -> Dictionar
 					if str(ev.get("key", "")) != "":
 						ProceduralKnowledge.record_own(ctx, cr, str(ev["key"]), bool(ev["ok"]), ev.get("materials", []), r.id, str(ev["text"]))
 						r.procedure_key = str(ev["key"])
+						if bool(ev["ok"]) and ctx.chronicle != null:
+							var st_txt: Array = []
+							for ps in r.proposed_steps:
+								st_txt.append(str(OP_LABEL.get(str(ps["op"]), ps["op"])))
+							ctx.chronicle.on_procedure_success(ctx, cr, str(ev["key"]), " → ".join(st_txt), str(ev["text"]))
 					res["success"] = bool(ev["ok"]) or bool(res["success"])
 					res["outcome"] = str(ev["text"])
 					res["uncertainty"] = 0.3 if bool(ev["ok"]) else 0.6

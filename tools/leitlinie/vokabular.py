@@ -158,7 +158,7 @@ VERFAHREN = {
     "stollen": ("Grube/Tunnel mit Abstützung", "Hohlraum im Terrain, Einsturz und Wasserfolgen",
                 "Muskelkraft", "WA", "", False),
     "behaelter": ("Schüttgut im Behälter tragen", "Haufen und Behälterinhalt mit realer Masse und Volumen",
-                  "Muskelkraft", "WA", "", False),
+                  "Muskelkraft", "A", "", False),   # seit Alpha 1.8: Korb (FiberSystem) als Schüttgutbehälter
     # --- Prompt 7 ---
     "fortpflanzung": ("Fortpflanzung/Nachwuchs", "Lebensbaum, Wurzelbeet, Vererbung, Mutation", "Ressourcen des Baums",
                       "P7", "", False),
@@ -222,20 +222,20 @@ VERFAHREN = {
                   "—", "P12", "", False),
     # --- Lücken: Werkstoffbearbeitung ---
     "abschlagen": ("Gezielt abschlagen/retuschieren", "Formgebung durch gesteuerten Bruch (Klinge, Spitze, Kante)",
-                   "Muskelkraft", "L", "gesteuerter Bruch und Kopfformen fehlen (Bruch ist heute zufällig)", False),
-    "schneiden": ("Schneiden/Schaben", "Werkstoff an einer Kante trennen oder abtragen", "Muskelkraft", "L",
+                   "Muskelkraft", "A", "gesteuerter Bruch und Kopfformen fehlen (Bruch ist heute zufällig)", False),
+    "schneiden": ("Schneiden/Schaben", "Werkstoff an einer Kante trennen oder abtragen", "Muskelkraft", "A",
                   "Schneiden als Materialtrennung fehlt (nur Bruch und Verformung)", False),
-    "bohren": ("Bohren", "drehende Abtragung mit Bohrer und Schleifmittel", "Muskelkraft", "L", "Abtragen fehlt", False),
-    "schleifen": ("Schleifen/Polieren", "Abrieb an hartem Stein mit Wasser und Sand", "Muskelkraft", "L",
+    "bohren": ("Bohren", "drehende Abtragung mit Bohrer und Schleifmittel", "Muskelkraft", "A", "Abtragen fehlt", False),
+    "schleifen": ("Schleifen/Polieren", "Abrieb an hartem Stein mit Wasser und Sand", "Muskelkraft", "A",
                   "Abrieb/Verschleiß fehlt", False),
-    "schnur": ("Schnur/Seil drehen", "Fasern verdrillen, Zugfestigkeit steigt", "Muskelkraft", "L",
+    "schnur": ("Schnur/Seil drehen", "Fasern verdrillen, Zugfestigkeit steigt", "Muskelkraft", "A",
                "Seil/Schnur fehlt", False),
-    "flechten": ("Flechten", "biegsame Stränge verkreuzen (Korb, Matte, Zaun)", "Muskelkraft", "L",
+    "flechten": ("Flechten", "biegsame Stränge verkreuzen (Korb, Matte, Zaun)", "Muskelkraft", "A",
                  "Flechtwerk fehlt", False),
     "weben": ("Spinnen und Weben", "Faden spinnen und auf dem Webstuhl kreuzen", "Muskelkraft", "L",
               "Textilien fehlen", False),
     "naehen": ("Nähen", "Teile mit Faden durch Löcher verbinden", "Muskelkraft", "L", "Nähen fehlt", False),
-    "werfen": ("Werfen/Schießen", "Wurfbahn, Abwurfgeschwindigkeit, Treffer", "Muskelkraft", "L",
+    "werfen": ("Werfen/Schießen", "Wurfbahn, Abwurfgeschwindigkeit, Treffer", "Muskelkraft", "A",
                "Werfen als Handlung fehlt", False),
     "federn": ("Elastische Energie speichern", "Biegung/Spannung speichert Energie (Bogen, Feder)", "Muskelkraft",
                "L", "elastische Energiespeicher fehlen", False),
@@ -333,9 +333,9 @@ VERFAHREN = {
                     "Öl und Wachs fehlen als Brennstoff", False),
     "licht_elektrisch": ("Elektrisches Licht", "Glühfaden, Gasentladung oder Leuchtdiode", "elektrische Energie", "L",
                          "fehlt (Prompt 12: nur Heizer)", False),
-    "klang": ("Klang erzeugen", "Schwingung von Saite, Fell oder Luftsäule", "Muskelkraft", "L",
+    "klang": ("Klang erzeugen", "Schwingung von Saite, Fell oder Luftsäule", "Muskelkraft", "A",
               "Schall ist nicht simuliert", False),
-    "farbe": ("Farbe und Pigment", "Pigmente mahlen, binden und auftragen", "Muskelkraft", "L",
+    "farbe": ("Farbe und Pigment", "Pigmente mahlen, binden und auftragen", "Muskelkraft", "A",
               "Farbstoffe fehlen", False),
     "druck": ("Drucken/Vervielfältigen", "Zeichen mit Form und Farbe übertragen", "Muskel- bis Maschinenkraft", "L",
               "fehlt (Prompt 11: nur Abschreiben)", False),
@@ -448,7 +448,7 @@ MATERIALIEN = {
     "papier": ("Papier/Papyrus/Pergament", "Werkstoff", "", "L", "fehlt", None),
     "tinte": ("Tinte/Farbe", "Werkstoff", "", "L", "fehlt", None),
     "textil": ("Textil/Stoff", "Werkstoff", "", "L", "fehlt", None),
-    "seil": ("Schnur/Seil", "Werkstoff", "", "L", "fehlt", None),
+    "seil": ("Schnur/Seil", "Werkstoff", "plant_fiber", "A", "seit Alpha 1.8: Schnur (FiberSystem) mit Reißkraft", None),
     "kohle": ("Steinkohle/Koks", "Brennstoff", "", "L", "fehlt", None),
     "erdoel": ("Erdöl und Treibstoffe", "Brennstoff", "", "L", "fehlt", None),
     "gas": ("Brenngas (Erdgas, Wasserstoff)", "Brennstoff", "", "L", "fehlt", None),
@@ -587,7 +587,7 @@ ALPHA_RANG = {vid: i for i, (vid, _t) in enumerate(ALPHA_VERSIONEN)}
 ALPHA_PLAN_VERFAHREN = {
     # Zusatz Weltarchitektur
     # graben, verdichten, aufschuetten: seit Alpha 1.4 im Spiel (Spielstand A). Stollen (begehbare Tunnel) brauchen die
-    # mehrstöckige Wegsuche der Leiter (Plan 1.4, E13); Schüttgut im Behälter kommt mit Körben (Flechten, 1.8).
+    # mehrstöckige Wegsuche der Leiter (Plan 1.4, E13); Schüttgut im Behälter: seit Alpha 1.8 mit Körben (Spielstand A).
     "stollen": "1.8", "behaelter": "1.8",
     # Prompt 7 / 8
     "fortpflanzung": "1.6",

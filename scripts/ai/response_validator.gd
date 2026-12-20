@@ -23,9 +23,9 @@ const WORK_KEYS := ["request_id", "actor_id", "goal", "proposed_steps", "uncerta
 const WORK_GOALS := ["lagern", "bauen", "schmelzen", "keep_current"]
 const WORK_STEP_FIELDS := ["op", "object_id", "target_id", "dest_id", "mode", "head_id", "fiber_id", "heater_id", "mold_id"]
 const WORK_MODES := ["deposit", "place", "put_in", "bring"]
-const EXPECTED_EFFECTS := ["form_change", "breaks", "tool_holds", "melts", "cast_piece", "properties", "unknown"]
-const EXPERIMENT_OPS := ["inspect", "equip", "release", "strike", "deform", "connect", "disconnect", "heat", "wait_molten", "pour"]
-const STEP_FIELDS := ["op", "object_id", "target_id", "head_id", "fiber_id", "heater_id", "mold_id", "strikes"]
+const EXPECTED_EFFECTS := ["form_change", "breaks", "tool_holds", "melts", "cast_piece", "properties", "sharp_edge", "pointed", "unknown"]
+const EXPERIMENT_OPS := ["inspect", "equip", "release", "strike", "deform", "connect", "disconnect", "heat", "wait_molten", "pour", "knap", "retouch", "abrade"]
+const STEP_FIELDS := ["op", "object_id", "target_id", "head_id", "fiber_id", "heater_id", "mold_id", "strikes", "edge", "mode", "end"]
 ## Prüfcodes der Handlungsschnittstelle, die nur vom aktuellen Zustand abhängen (Reichweite, volle Hand,
 ## noch nicht geschmolzen …): sie werden vor der Ausführung jedes Schritts erneut geprüft.
 const STATE_DEPENDENT_CODES := ["out_of_reach", "hands_full", "not_liquid", "busy", "heater_full", "too_hot", "self_target", "held_by_other", "reserved", "in_container", "empty"]
@@ -289,6 +289,14 @@ static func validate_experiment(content: String, entry: Dictionary, session: int
 		for k in s:
 			if not str(k) in STEP_FIELDS:
 				return _fail(2, "schema", "Unbekanntes Schrittfeld „%s“." % OllamaClient.sanitize(str(k), 40))
+			if str(k) == "mode":
+				if typeof(s[k]) != TYPE_STRING or not str(s[k]) in ["cut", "scrape", "drill"]:
+					return _fail(2, "schema", "Schrittfeld „mode“ muss cut, scrape oder drill sein.")
+				continue
+			if str(k) == "end":
+				if typeof(s[k]) != TYPE_BOOL:
+					return _fail(2, "schema", "Schrittfeld „end“ muss wahr oder falsch sein.")
+				continue
 			if str(k) != "op" and not _is_int(s[k]):
 				return _fail(2, "schema", "Schrittfeld „%s“ muss eine ganze Zahl sein." % str(k))
 		raw.append(s)
@@ -330,6 +338,13 @@ static func validate_experiment(content: String, entry: Dictionary, session: int
 				st["mold"] = int(s4.get("mold_id", 0))
 			"release":
 				pass
+			"knap", "retouch":
+				st["target"] = int(s4.get("target_id", s4.get("object_id", 0)))
+				st["params"] = {"edge": clampi(int(s4.get("edge", 0)), 0, 7), "strikes": clampi(int(s4.get("strikes", 2)), 1, 6), "depth_m": 0.005}
+			"abrade":
+				st["target"] = int(s4.get("target_id", s4.get("object_id", 0)))
+				var md := str(s4.get("mode", "cut"))
+				st["params"] = {"op": md if md in ["cut", "scrape", "drill"] else "cut", "end": bool(s4.get("end", false)), "max_s": 300.0}
 			_:
 				st["obj"] = int(s4.get("object_id", 0))
 		steps.append(st)
@@ -340,7 +355,7 @@ static func validate_experiment(content: String, entry: Dictionary, session: int
 	var es := ExperimentSystem.new()
 	for st2 in steps:
 		var op := str(st2["op"])
-		if op in ["inspect", "equip", "deform", "strike", "connect", "heat", "wait_molten", "pour"]:
+		if op in ["inspect", "equip", "deform", "strike", "connect", "heat", "wait_molten", "pour", "knap", "retouch", "abrade"]:
 			var need := int(st2.get("obj", st2.get("target", 0)))
 			if need == 0:
 				return _fail(6, "missing_target", "Schritt „%s“ braucht einen bekannten Gegenstand." % op)

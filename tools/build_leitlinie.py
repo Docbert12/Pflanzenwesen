@@ -4,6 +4,7 @@
     python3 tools/build_leitlinie.py               # prüfen und design/Leitlinie_Steinzeit_bis_Zukunft.xlsx schreiben
     python3 tools/build_leitlinie.py --pruefen     # nur prüfen (Anzahl je Zeitalter, Codes, Vorläufer, Namen)
     python3 tools/build_leitlinie.py --out X.xlsx  # anderer Zielpfad
+    python3 tools/build_leitlinie.py --json        # Ideenkatalog data/generated/leitlinie/erfindungen.json (Alpha 1.8, D4)
 
 Die Excel ist eine LEITLINIE, kein Technologiebaum: Nichts wird freigeschaltet, es gibt keine Boni.
 Die Original-Excel-Dateien des Nutzers in design/ werden nicht verändert.
@@ -710,10 +711,34 @@ def schreibe_excel(erfindungen, alt, pfad):
     wb.save(pfad)
 
 
+JSON_ZIEL = os.path.join(WURZEL, "data", "generated", "leitlinie", "erfindungen.json")
+
+
+def schreibe_json(erfindungen, pfad):
+    """Ideenkatalog (Alpha 1.8, D4): Name, Funktion, Kette, Spielstand je Erfindung. Keine Freischaltung –
+    Nutzung 1: Hinweise für Ollama (nur „im Spiel möglich“), Nutzung 2: Nachschlagewerk für den Spieler."""
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    liste = []
+    for e in erfindungen:
+        liste.append({
+            "id": e["id"], "name": e["name"], "zeitalter": e["zeitalter"], "zeitalter_name": e.get("zeitalter_name", ""),
+            "kategorie": e.get("t_kategorie", e.get("kategorie", "")), "funktion": e.get("funktion", ""), "kette": e.get("t_kette", ""),
+            "verfahren": list(e.get("verfahren", [])), "materialien": list(e.get("materialien", [])), "spielstand": e["status"],
+            "im_spiel_moeglich": e["status"] == "A", "vorlaeufer": list(e.get("vorlaeufer_namen", [])), "alpha": e.get("alpha", ""),
+        })
+    doc = {"schema_version": 1, "generated_by": "tools/build_leitlinie.py --json – NICHT VON HAND BEARBEITEN",
+           "hinweis": "Leitlinie, kein Technologiebaum: nichts wird freigeschaltet. im_spiel_moeglich = alle Verfahren und Materialien sind im normalen Spiel vorhanden (Spielstand A).",
+           "anzahl": len(liste), "im_spiel_moeglich": sum(1 for x in liste if x["im_spiel_moeglich"]), "erfindungen": liste}
+    with open(pfad, "w", encoding="utf-8") as f:
+        json.dump(doc, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--pruefen", action="store_true", help="nur prüfen, keine Excel schreiben")
     ap.add_argument("--out", default=ZIEL, help="Zielpfad der Excel")
+    ap.add_argument("--json", nargs="?", const=JSON_ZIEL, default=None, help="Ideenkatalog als JSON schreiben (ohne Excel)")
     args = ap.parse_args(argv)
     erfindungen, fehler = Q.lies_quellen(QUELLEN)
     if fehler:
@@ -732,6 +757,10 @@ def main(argv=None):
     print("Testbereich: %d, spekulativ: %d, in Entwicklung: %d" % (
         sum(1 for e in erfindungen if e["testbereich"]), sum(1 for e in erfindungen if e["stand"] == "spek"),
         sum(1 for e in erfindungen if e["stand"] == "entw")))
+    if args.json:
+        schreibe_json(erfindungen, args.json)
+        print("Ideenkatalog geschrieben: " + args.json)
+        return 0
     if args.pruefen:
         print("Prüfung bestanden.")
         return 0

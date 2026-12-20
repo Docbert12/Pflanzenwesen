@@ -39,6 +39,7 @@ var material_pieces: Dictionary = {}   # id -> MaterialPiece (Göttereingriffe, 
 var assemblies: Dictionary = {}        # id -> Assembly (zusammengesetzte Gegenstände, Prompt 6)
 var heaters: Dictionary = {}           # id -> TestHeater (nur Testausrüstung)
 var experiments: ExperimentSystem      # Versuche, Verfahrenswissen-Verbuchung (Prompt 6)
+var chronicle: InventionChronicle      # Alpha 1.8: Erfindungs-Chronik (Spielerwissen)
 var storages: Dictionary = {}          # id -> StoragePlace (Prompt 6B: reale Lagerplätze)
 var structures: Dictionary = {}        # id -> Structure (Prompt 6B: Baustellen/Einzelbauwerke)
 var work: WorkSystem                   # Arbeitsketten aus eigenem Bedarf (Prompt 6B)
@@ -80,6 +81,8 @@ func publish(ev: Dictionary, severity: String = "info") -> int:
 	var entry := sim.event_log.add(str(ev["type"]), ids, data, severity)
 	ev["seq"] = int(entry["seq"])
 	ev["t"] = now()
+	if chronicle != null:
+		chronicle.on_event(self, ev)
 	Perception.broadcast(self, ev)
 	return ev["seq"]
 

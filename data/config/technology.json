@@ -430,6 +430,7 @@
     "store_trips_need": 4,
     "store_need": 0.5,
     "fracture_seen_need": 0.3,
-    "observe_quality_min": 0.3
+    "observe_quality_min": 0.3,
+    "model_hints_max": 3
   }
 }

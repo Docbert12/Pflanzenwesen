@@ -4,6 +4,7 @@ extends RefCounted
 ## Die Datei wächst mit jedem Arbeitspaket. AP1: gezieltes Abschlagen (KnappingSystem, LithicForm). AP2: Materialabtrag
 ## (AbrasionSystem: Schneiden, Schaben, Bohren, Schleifen). AP3: Fasern, Schnur, Geflechte (FiberSystem), Korb als Behälter. AP4: Werfen (ThrowSystem). AP5: Farbe und Klang (ExpressionSystem).
 ## AP6: Problemlöse-Schleife (ProblemSolver als Planquelle des ExperimentSystem, Option im DecisionSystem).
+## AP7: Erfindungs-Chronik und Ideenkatalog (InventionChronicle, IdeaCatalog).
 
 const DT := 1.0 / 60.0
 
@@ -21,7 +22,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_material, _t02_predict, _t03_strike, _t04_retouch, _t05_function, _t06_save, _t07_knap_action, _t08_cut, _t09_scrape_drill, _t10_grind, _t11_fibers, _t12_basket, _t13_throw, _t14_expression, _t15_problem_solving]:
+	for f in [_t01_material, _t02_predict, _t03_strike, _t04_retouch, _t05_function, _t06_save, _t07_knap_action, _t08_cut, _t09_scrape_drill, _t10_grind, _t11_fibers, _t12_basket, _t13_throw, _t14_expression, _t15_problem_solving, _t16_chronicle]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Stein-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -792,3 +793,87 @@ func _known_with(ctx: LifeContext, cr: Creature, fn: String) -> MaterialPiece:
 		if LithicForm.can(p, fn, ctx) and (best == null or p.mass_kg > best.mass_kg):
 			best = p
 	return best
+
+
+# ── C1–C7: Erfindungs-Chronik und Ideenkatalog ─────
+
+func _entry(ctx: LifeContext, name: String) -> Dictionary:
+	for e in ctx.chronicle.entries:
+		if str(e["invention"]) == name:
+			return e
+	return {}
+
+
+func _t16_chronicle() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var ids := ctx.creatures.keys()
+	ids.sort()
+	var cr: Creature = ctx.creatures[int(ids[0])]
+	var core := _nodule(ctx, "flint", 0.9, cr.position + Vector3(0.5, 0, 0))
+	KnappingSystem.ensure_core(ctx, core)
+	for e in core.lithic["edges"]:
+		e["angle_deg"] = 70.0
+	for k in 3:
+		KnappingSystem.strike(ctx, core, k, 0.005, 6.0, cr.id)
+	var ks := _entry(ctx, "Kernstein")
+	var am := _entry(ctx, "Abschlag als Messer")
+	_check("C1 Chronik erkennt an Ergebnissen: „Abschlag als Messer“ (%s) und nach drei gezielten Abschlägen „Kernstein“ (%s); verknüpft mit der Leitlinie (%s)" % [str(am.get("text", "-")), str(ks.get("text", "-")), str(ks.get("leitlinie_id", "-"))],
+		not ks.is_empty() and not am.is_empty() and str(ks["leitlinie_id"]) == "Z02-003" and int(ks["creature"]) == cr.id and str(ks["origin"]) == "selbst entdeckt")
+	var n0 := ctx.chronicle.entries.size()
+	var fake := _nodule(ctx, "stone", 0.5, cr.position + Vector3(1, 0, 0))
+	fake.label = "Faustkeil"
+	ctx.publish({"type": "edge_retouched", "actor": cr.id, "target": fake.id, "position": fake.position, "consequences": {"piece": fake.id}, "visibility_m": 4.0})
+	_check("C2 Ein Name allein erzeugt keinen Eintrag: Klumpen „Faustkeil“ ohne Kanten → keine neue Erfindung (%d Einträge)" % ctx.chronicle.entries.size(), ctx.chronicle.entries.size() == n0)
+	# Faustkeil: beidseitig retuschierte lange Kanten an einem Stück von 0,3–1,5 kg
+	var biface := _nodule(ctx, "flint", 0.45, cr.position + Vector3(0, 0, 0.6))
+	biface.lithic = {"kind": "flake", "edges": [{"name": "links", "len_m": 0.11, "angle_deg": 38.0, "retouch": 0, "faces": []},
+		{"name": "rechts", "len_m": 0.11, "angle_deg": 38.0, "retouch": 0, "faces": []}], "tip_deg": 70.0, "faces": {"A": 0, "B": 0}}
+	for ei in 2:
+		for f in ["A", "B"]:
+			KnappingSystem.retouch(ctx, biface, ei, f, 0.5, cr.id)
+	var fk := _entry(ctx, "Faustkeil")
+	_check("C3 „Faustkeil“ erst bei beidseitiger Retusche zweier langer Kanten an einem Stück passender Masse: %s (Leitlinie %s)" % [str(fk.get("text", "-")), str(fk.get("leitlinie_id", "-"))],
+		not fk.is_empty() and str(fk["leitlinie_id"]) == "Z03-001")
+	# gelernt: ein Zuschauer sieht das Abschlagen und schlägt dann selbst
+	var w: Creature = ctx.creatures[int(ids[1])]
+	ProceduralKnowledge.record_observed(ctx, w, "abschlagen:stone>flint", cr.id, true, false)
+	ProceduralKnowledge.record_own(ctx, w, "abschlagen:stone>flint", true, ["flint"], 0, "selbst")
+	var core2 := _nodule(ctx, "flint", 0.8, w.position + Vector3(0.5, 0, 0))
+	KnappingSystem.ensure_core(ctx, core2)
+	core2.lithic["edges"][0]["angle_deg"] = 70.0
+	KnappingSystem.strike(ctx, core2, 0, 0.005, 6.0, w.id)
+	var also: Array = _entry(ctx, "Abschlag als Messer").get("also", [])
+	_check("C4 Herkunft: wer das Abschlagen vorher gesehen hat, steht in der Chronik mit „gelernt“ (%s)" % str(also), also.size() == 1 and int(also[0]["creature"]) == w.id and str(also[0]["origin"]) == "gelernt")
+	# eigene Erfindung (Verfahrensart ohne Erkenner) und Benennung durch den Spieler
+	ctx.chronicle.on_procedure_success(ctx, cr, "bohren:flint>wood", "in die Hand nehmen → Material abtragen", "Loch durch ein Brett")
+	var own := {}
+	for e in ctx.chronicle.entries:
+		if bool(e.get("own", false)):
+			own = e
+	var named := ctx.chronicle.name_entry(int(own.get("id", 0)), "Brettlocher")
+	_check("C5 Unbekanntes Verfahren als eigene Erfindung mit Ablauf (%s); der Spieler benennt sie („%s“)" % [str(own.get("text", "-")), str(own.get("named", ""))],
+		not own.is_empty() and named and str(own["named"]) == "Brettlocher")
+	# Speichern
+	var d := ctx.chronicle.to_dict()
+	var back := InventionChronicle.from_dict(JSON.parse_string(JSON.stringify(d)))
+	_check("C6 Chronik übersteht Speichern/Laden (%d Einträge, Namen und Herkunft gleich)" % back.entries.size(), back.entries.size() == ctx.chronicle.entries.size() and TestInheritance._same(back.entries, ctx.chronicle.entries))
+	# Ideenkatalog: nur im Spiel mögliche Erfindungen als Hinweis; das Modell bleibt Vorschlag
+	var hints := IdeaCatalog.hints(ctx, ["schneide"], 5)
+	var all_possible := not hints.is_empty()
+	for h in hints:
+		if not bool(IdeaCatalog.by_name(str(h["name"])).get("im_spiel_moeglich", false)):
+			all_possible = false
+	_check("C7 Ideenkatalog: %d Erfindungen, %d im Spiel möglich; Hinweise zum Bedarf „schneide“ nur aus möglichen (%s)" % [IdeaCatalog.all().size(), IdeaCatalog.possible().size(), ", ".join(hints.map(func(h): return str(h["name"])))],
+		IdeaCatalog.all().size() > 2000 and IdeaCatalog.possible().size() > 100 and all_possible)
+	# simuliertes Modell schlägt mit Katalog-Hinweis einen Abschlag-Versuch vor – als ungeprüfte Hypothese
+	ProblemSolver.note_need(cr, "schneide", 0.6, "Test", ctx)
+	var ham := _nodule(ctx, "stone", 0.3, cr.position + Vector3(0.3, 0, 0.3))
+	var nod := _nodule(ctx, "flint", 0.7, cr.position + Vector3(0.6, 0, 0.3))
+	ProceduralKnowledge.see_object(ctx, cr, ham.id, 0.4)
+	ProceduralKnowledge.see_object(ctx, cr, nod.id, 0.7)
+	ProceduralKnowledge.inspect(ctx, cr, ham.id)
+	var tc := ContextBuilder.tech_context(cr, ctx)
+	notes.append("C7 Kontext für das Modell: Hinweise %s" % str(tc["context"].get("ideen_aus_dem_katalog", [])))
+	_check("C7 Der Versuchskontext für das Modell enthält Katalog-Hinweise nur zum offenen Bedarf (%d Hinweise) und die neuen Vorgänge (knap, retouch, abrade)" % (tc["context"].get("ideen_aus_dem_katalog", []) as Array).size(),
+		not (tc["context"].get("ideen_aus_dem_katalog", []) as Array).is_empty() and "knap" in tc["context"]["erlaubte_vorgaenge"])

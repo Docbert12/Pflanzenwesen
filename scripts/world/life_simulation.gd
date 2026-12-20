@@ -78,6 +78,8 @@ func setup(p_sim: Simulation, p_db: DefinitionDB, p_world: VoxelWorld, p_objects
 	ctx.comm = CommunicationSystem.new()
 	ctx.ai = AISystem.new(ctx, ai_service)
 	ctx.experiments = ExperimentSystem.new()
+	ctx.chronicle = InventionChronicle.new()
+	ctx.chronicle.load_catalog()
 	ctx.work = WorkSystem.new()
 	ctx.nav = NavigationService.new()
 	ctx.terrain = WorldAccess.new(world)

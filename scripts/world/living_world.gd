@@ -89,6 +89,7 @@ var _conv: ConversationViewer
 var _map: OverviewMap                # Alpha 1.2 (AP10): Übersichtskarte (M)
 var _eco_panel: EcologyPanel          # Alpha 1.5 (AP10): Ökosystem-Übersicht und Pflanzeninspektor (P)
 var _tree_panel: TreeInspector         # Alpha 1.6: Baumfenster (B)
+var _chronicle_panel: ChroniclePanel   # Alpha 1.8: Erfindungs-Chronik und Ideenkatalog (J)
 var plant_views: PlantViews           # Alpha 1.5 (AP10): Pflanzen in Sichtweite, Größe nach Stufe, Farbe nach Phase
 var tree_views: TreeViews             # Alpha 1.6: Keimlinge der Lebensbäume, gegründete Bäume
 var _pv_accum: float = 0.0
@@ -974,6 +975,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			toggle_ecology()
 		KEY_B:
 			toggle_tree_panel()
+		KEY_J:
+			toggle_chronicle()
 		KEY_F:
 			if selected_id != 0 and life.ctx.creatures.has(selected_id):
 				camera.focus_on(life.ctx.creatures[selected_id].position)
@@ -1043,6 +1046,12 @@ func toggle_tree_panel() -> void:
 	_tree_panel.visible = not _tree_panel.visible
 	if _tree_panel.visible:
 		_tree_panel.refresh(life, true)
+
+
+func toggle_chronicle() -> void:
+	_chronicle_panel.visible = not _chronicle_panel.visible
+	if _chronicle_panel.visible:
+		_chronicle_panel.refresh(life, true)
 
 
 func toggle_ecology() -> void:
@@ -1266,6 +1275,14 @@ func _build_ui() -> void:
 	_tree_panel.offset_right = 460
 	_tree_panel.offset_bottom = -120
 	_tree_panel.visible = false
+	_chronicle_panel = ChroniclePanel.new()
+	root.add_child(_chronicle_panel)
+	_chronicle_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_chronicle_panel.offset_left = 10
+	_chronicle_panel.offset_top = -600
+	_chronicle_panel.offset_right = 460
+	_chronicle_panel.offset_bottom = -120
+	_chronicle_panel.visible = false
 	# Übersichtskarte (Alpha 1.2, AP10)
 	_map = OverviewMap.new()
 	root.add_child(_map)
@@ -1316,6 +1333,8 @@ func _refresh_ui() -> void:
 		_eco_panel.refresh(life)
 	if _tree_panel != null and _tree_panel.visible:
 		_tree_panel.refresh(life)
+	if _chronicle_panel != null and _chronicle_panel.visible:
+		_chronicle_panel.refresh(life)
 	# Prompt 13 §9: simulierte Zeit (Datum, Uhr), gewünschte und erreichte Beschleunigung und reale Laufzeit getrennt
 	var lapse := "" if time_lapse <= 1 else "  · %d× (erreicht %s×)" % [time_lapse, ("%.1f" % time_lapse_reached).replace(".", ",")]
 	_top_label.text = "  %s · %s · %s · Licht %.0f %%%s%s%s" % [ctx.day_night.date_text(t), ctx.day_night.clock_text(t), ctx.day_night.phase_name(t),

@@ -57,10 +57,24 @@ static func idea(cr: Creature, key: String, analogy_keys: Array, ctx: LifeContex
 		for pk in cr.tech["procedures"]:
 			if str(pk).begins_with(str(ak)):
 				return {"source": "Analogie (%s)" % ProceduralKnowledge.describe_key(str(pk)), "confidence": float(c.get("analogy_conf", 0.3))}
-	for h in cr.tech.get("hypotheses", []):
-		if str(h.get("status", "")) == "ungeprüft" and str(h.get("procedure_key", "")) == key:
-			return {"source": "Modellvorschlag (ungeprüft)", "confidence": float(c.get("model_conf", 0.35))}
+	if not hypothesis_for_key(cr, key, true).is_empty():
+		return {"source": "Modellvorschlag (ungeprüft)", "confidence": float(c.get("model_conf", 0.35))}
 	return {"source": "Neugier (Versuch und Irrtum)", "confidence": float(c.get("curiosity_conf", 0.15)) * (0.5 + cr.personality.v("neugier"))}
+
+
+## Hypothese (Modellvorschlag), deren Schritte zu dieser Verfahrensart passen (abschlagen → knap, anspitzen → abrade,
+## flechten → fiber). only_open: nur ungeprüfte.
+static func hypothesis_for_key(cr: Creature, key: String, only_open: bool) -> Dictionary:
+	var op: String = {"abschlagen": "knap", "anspitzen": "abrade", "flechten": "fiber"}.get(ProceduralKnowledge.kind_of(key), "")
+	for h in cr.tech.get("hypotheses", []):
+		if only_open and str(h.get("status", "")) != "ungeprüft":
+			continue
+		if str(h.get("procedure_key", "")) == key:
+			return h
+		for st in h.get("steps", []):
+			if op != "" and str(st.get("op", "")) == op:
+				return h
+	return {}
 
 
 ## Versuchspläne aus den Bedarfen (für ExperimentSystem.candidates): [{"plan", "novelty", "risk", "need"}].
