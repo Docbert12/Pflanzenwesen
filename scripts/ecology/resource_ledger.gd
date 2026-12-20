@@ -22,6 +22,8 @@ var to_litter_kg: float = 0.0    # Alpha 1.5: abgefallene Frucht (Streu)
 var caught_kg: float = 0.0       # Alpha 1.5.1: gefangene Fische (Portionen aus dem Fischbestand)
 var spoiled_kg: float = 0.0      # Alpha 1.5.1: im Vorrat verdorbene Nahrung
 var to_tree_kg: float = 0.0      # Alpha 1.6: ins Wurzelbeet eines Lebensbaums gegeben
+var animal_eaten_kg: float = 0.0 # Alpha 1.9: von Tieren gefressen (Nahrungsquellen und Portionen)
+var from_carcass_kg: float = 0.0 # Alpha 1.9: Fleisch, Fett, Innereien aus Kadavern (aus der Masse eines toten Tieres)
 
 
 func balance_error(ctx: LifeContext) -> float:
@@ -30,7 +32,7 @@ func balance_error(ctx: LifeContext) -> float:
 		s += ctx.foods[id].amount_kg
 	for id in ctx.items:
 		s += ctx.items[id].mass_kg
-	return (initial_kg + refill_kg + god_kg + grown_kg + caught_kg) - (s + eaten_kg + to_litter_kg + spoiled_kg + to_tree_kg)
+	return (initial_kg + refill_kg + god_kg + grown_kg + caught_kg + from_carcass_kg) - (s + eaten_kg + to_litter_kg + spoiled_kg + to_tree_kg + animal_eaten_kg)
 
 
 func sources_total(ctx: LifeContext) -> float:
@@ -53,6 +55,10 @@ func to_dict() -> Dictionary:
 		d["spoiled_kg"] = spoiled_kg
 	if to_tree_kg != 0.0:
 		d["to_tree_kg"] = to_tree_kg
+	if animal_eaten_kg != 0.0:
+		d["animal_eaten_kg"] = animal_eaten_kg
+	if from_carcass_kg != 0.0:
+		d["from_carcass_kg"] = from_carcass_kg
 	return d
 
 

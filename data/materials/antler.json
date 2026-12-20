@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "id": "antler",
+  "display_name": "Geweih und Horn",
+  "description": "Geweih oder Horn eines Tieres (Alpha 1.9): knochenähnlich, etwas zäher – Picke, Hacke, Druckstab.",
+  "model_material": "Wie kompakter Knochen (Annahme).",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 1850.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Wie kompakter Knochen angenommen (S2); Geweih ist poröser, Horn ist Keratin – nicht nachgeprüft."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 1400.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung wasserhaltiger Gewebe; nicht nachgeprüft (Alpha 1.9)."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 0.4,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung; nicht nachgeprüft (Alpha 1.9)."
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 243.15,
+      "unit": "K",
+      "kind": "game",
+      "note": "Gefrieren nicht modelliert (Spielgrenze)."
+    },
+    "model_valid_max_k": {
+      "value": 373.15,
+      "unit": "K",
+      "kind": "game",
+      "unverified": true,
+      "note": "Garen, Trocknen und Verbrennen sind nicht modelliert (Feuer: Alpha 1.10)."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "fibrous",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 60.0,
+      "unit": "J/kg",
+      "kind": "game"
+    },
+    "max_fragments": {
+      "value": 2,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Spielparameter (Prompt 6, Alpha 1.9).",
+    "hardness": {
+      "value": 3.0,
+      "kind": "game",
+      "note": "Relative Härte 0–10 (Annahme)."
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": true,
+      "kind": "assumed",
+      "note": "Brennen ist erst mit Feuer (1.10) modelliert."
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#BFA77A",
+    "liquid_color": "#BFA77A",
+    "kind": "game"
+  },
+  "sources": [
+    {
+      "id": "S2",
+      "title": "NIST ESTAR, Zusammensetzung „Bone, Compact (ICRU)“: Dichte 1,85 g/cm³",
+      "url": "https://physics.nist.gov/cgi-bin/Star/compos.pl?matno=119"
+    }
+  ]
+}

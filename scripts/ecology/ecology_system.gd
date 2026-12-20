@@ -42,7 +42,8 @@ const PARTS := ["leaf", "wood", "root", "reserve"]
 const PART_LABEL := {"leaf": "Blätter", "wood": "Holz", "root": "Wurzel", "reserve": "Reserve", "fruit": "Frucht"}
 const BOOK_KEYS := ["fixed", "respired", "decomposed", "harvested_dm", "added_dm", "to_litter_dm", "fruit_grown_dm",
 	"n_dep", "n_leach", "n_harvested", "n_added", "n_uptake", "n_mineral", "respired_fungi", "fungal_uptake",
-	"seed_dm", "seed_lost_dm", "exported_dm", "n_exported", "germinated", "runners", "died", "n_fix", "n_to_tree", "n_from_tree", "fiber_dm"]
+	"seed_dm", "seed_lost_dm", "exported_dm", "n_exported", "germinated", "runners", "died", "n_fix", "n_to_tree", "n_from_tree", "fiber_dm",
+	"grazed_dm", "dung_dm", "carcass_dm"]
 const PHASES := {"austrieb": "Austrieb", "bluete": "Blüte", "frucht": "Frucht", "laubfall": "Laubfall", "ruhe": "Winterruhe", "wachstum": "Wachstum",
 	"myzel": "nur Myzel", "fruchtkoerper": "Fruchtkörper"}
 const KIND_PLANT := "pflanze"
@@ -1059,6 +1060,57 @@ func _to_litter(pl: Plant, part: String, dm: float, n_frac_out: float) -> void:
 	litter[pl.cell] += dm
 	litter_n[pl.cell] += n_out
 	book["to_litter_dm"] += dm
+
+
+# ── Alpha 1.9: Tiere (Abweiden, Kot, Kadaverreste) – alles gebucht ──
+
+## Pflanzen (keine Pilze) in Rasterzellen im Umkreis r um pos.
+func plants_near(pos: Vector3, r: float) -> Array:
+	if _idx_dirty:
+		_rebuild_index()
+	var out: Array = []
+	var g0x := clampi(int(floor((pos.x - r) / grid_m)), 0, gw - 1)
+	var g1x := clampi(int(floor((pos.x + r) / grid_m)), 0, gw - 1)
+	var g0z := clampi(int(floor((pos.z - r) / grid_m)), 0, gh - 1)
+	var g1z := clampi(int(floor((pos.z + r) / grid_m)), 0, gh - 1)
+	for gz in range(g0z, g1z + 1):
+		for gx in range(g0x, g1x + 1):
+			for id in _cell_ids.get(gx + gz * gw, []):
+				var pl: Plant = plants.get(id, null)
+				if pl != null and pl.alive() and Vector2(pl.position.x - pos.x, pl.position.z - pos.z).length() <= r:
+					out.append(id)
+	return out
+
+
+## Blätter abweiden: höchstens max_frac der Blattmasse; Abfuhr aus dem Ökosystem (exported_dm, n_exported; Anzeige grazed_dm).
+## Rückgabe {dm, n} tatsächlich genommen.
+func graze(pl: Plant, want_dm: float, max_frac: float) -> Dictionary:
+	if pl == null or not pl.alive():
+		return {"dm": 0.0, "n": 0.0}
+	var dm := minf(want_dm, maxf(0.0, pl.leaf) * max_frac)
+	if dm <= 0.0:
+		return {"dm": 0.0, "n": 0.0}
+	var nfrac := float(species(pl.species).get("n_frac", {}).get("leaf", 0.0))
+	var n := minf(pl.n, dm * nfrac)
+	pl.leaf -= dm
+	pl.n -= n
+	book["exported_dm"] += dm
+	book["n_exported"] += n
+	book["grazed_dm"] = float(book.get("grazed_dm", 0.0)) + dm
+	return {"dm": dm, "n": n}
+
+
+## Kot oder Kadaverreste in die Streu der Zelle (Zufuhr: added_dm, n_added; Anzeige dung_dm bzw. carcass_dm).
+func add_organic(pos: Vector3, dm: float, n: float, kind: String) -> void:
+	if dm <= 0.0 and n <= 0.0:
+		return
+	var c := cell_of(pos)
+	litter[c] += dm
+	litter_n[c] += n
+	book["added_dm"] += dm
+	book["n_added"] += n
+	var k := "dung_dm" if kind == "dung" else "carcass_dm"
+	book[k] = float(book.get(k, 0.0)) + dm
 
 
 func _drop_fruit(pl: Plant, sp: Dictionary, f: FoodSource, fresh: float, ledger: ResourceLedger) -> void:

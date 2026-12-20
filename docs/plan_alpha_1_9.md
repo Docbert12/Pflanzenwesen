@@ -1,0 +1,70 @@
+# Plan Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe
+
+**Auftrag:** `docs/ROADMAP_ALPHA.md` Abschnitt 6 „Alpha 1.9“ (Muss 1–11, Abnahme), Prompt 8 §3–4, §7–10, §15–20
+(`design/prompts/prompt_08_oekosystem_tiere_landwirtschaft.txt`), Prompt 7 §7 (Merkmale von Tieren), Excel `species`
+(Blatt „06_Kreaturen“), Entscheidung **D18** („alle Updates bis 1.20“).
+**Ziel:** Wildtiere mit eigenem Körper und Verhalten, Nahrungsketten; die Wesen fliehen, verteidigen sich, jagen und nutzen
+tierische Werkstoffe.
+**Beginn:** 21.12.2026 im Chat (D11, D18), als Entwurf auf `wip/alpha-1.8` aufgesetzt. **Arbeitszweig:** `wip/alpha-1.9`.
+**Lieferung:** `main` und `version/alpha-1.9`.
+
+**Nicht in 1.9** (Roadmap): Zähmung, Zucht durch Wesen, Lastentragen, Landwirtschaft (1.11), Trinken als eigener Bedarf
+(Wasser kommt bei Pflanzenwesen und Tieren weiter mit der Nahrung, Plan 1.3 P2), Reiten.
+
+## 1. Bestandsprüfung (Prompt 8 §1, §3)
+
+| Punkt | Befund | Quelle |
+|---|---|---|
+| Akteure | nur `Creature` (Pflanzenwesen): Körper, Stoffwechsel, Gesundheit, Bewegung, Geist in einer Klasse | `scripts/agents/creature.gd` |
+| Bewegung | `Locomotion` auf `Creature` getippt; Wegsuche, Ausweichen nur unter Wesen | `locomotion.gd` |
+| Handlungen | `ActionExecutor`/`ActionValidator` suchen den Handelnden mit `ctx.creature` | `action_executor.gd`, `action_validator.gd` |
+| Stoffwechsel | `Metabolism` ist allgemein (Licht, Blätter = 0 möglich); Werte aus `life.json` | `scripts/biology/metabolism.gd` |
+| Körper | `BodyPlan` allgemein; `capabilities()` und `BodyCapabilities` nur für den Zweibeiner | `body_plan.gd` |
+| Pflanzen | Ökosystem mit zwei geschlossenen Bilanzen; kein Abweiden von Blättern | `ecology_system.gd` |
+| Nahrung | Nahrungsbilanz geschlossen; kein Fleisch | `resource_ledger.gd`, `ecology.json → foods` |
+| Excel | 108 Einträge: 45 Pflanzen-, 30 Allesfresser, 16 Fleischfresser (je Familie Stufen L1 … L12: 3 oder 4 Einträge), 15 Pilzwesen, Mutterbaum, Setzling; Körperteile KT001–KT0xx; Werte Größe, LP, Angriff, Verteidigung, Tempo, Tragkraft, Erfahrungspunkte | `data/generated/excel/species.json`, `body_parts.json` |
+| Pilzwesen | Körperteile KT005 (Pilzkopf) + KT015 (Beinprothese) – kein beschriebener Körperbau | Excel |
+| Werfen, Schneiden | Wurf mit Schaden an Wesen, Speer, Schneiden mit Härteunterschied (1.8) | `throw_system.gd`, `abrasion_system.gd` |
+| Zonen | A/B/C; Bestandsmodelle für Tiere ausdrücklich für 1.9 vorgesehen | `zones_module.gd` |
+
+## 2. Entscheidungen (mit Grund)
+
+| Nr | Entscheidung | Grund |
+|---|---|---|
+| T1 | **Gemeinsame Akteursbasis `Actor`** (`scripts/agents/actor.gd`): Körper, Stoffwechsel, Gesundheit, Bewegung, Handlungsfelder; `Creature` und neues `Animal` erben davon. `ctx.actor(id)`; `Locomotion`, `ActionValidator`, `ActionExecutor` arbeiten auf `Actor`. Je Handlung eine Liste erlaubter Akteure (`actors`, Vorgabe nur Pflanzenwesen) | Muss 1 „keine Parallelimplementierung“; reine Umschichtung, Prüfsummen „Lichtung“ gleich |
+| T2 | **Tiere in eigenem Modul `ecology.animals`** (`AnimalsModule`, `ctx.animals`, `AnimalSystem`), optionaler Spielstandabschnitt; nur Profil „kreislauf“ und nur Karten mit `animals` in der Kartenvorlage | Gleichheitsnachweis; Format 6 bleibt |
+| T3 | **Arten aus den Excel-Familien** in `data/config/animals.json`: Spielart = Familie (z. B. „Grasfresser“ = KR049–KR051), Stufen = Excel-Einträge der Familie (L1, L6, L12 bzw. L1, L4, L8, L12 – höchstens 10), Größe, Tempo, LP, Angriff, Verteidigung je Stufe aus der Excel; Körperbau, Stoffwechsel, Verhalten als Annahmen | Prompt 8 §3, §9; Excel maßgeblich für Namen und Werte |
+| T4 | **Körper:** Vierbeiner-Bauplan (Rumpf, Hals, Kopf, vier Beine aus zwei Abschnitten, Schwanz) aus `BodyPlan`; Masse = Modellvolumen × Dichte von **Tiergewebe** (Skelettmuskel 1.059,7 kg/m³, Mendez & Keys 1960). Fähigkeiten: Gehen mit mindestens drei Beinen | gemeinsames Körpermodell; Quelle für die Dichte |
+| T5 | **Stoffwechsel** mit derselben `Metabolism`-Klasse und denselben Spieleinheiten wie die Wesen; Grundumsatz ∝ Masse^0,75 (so gewählt, dass ein 14,5-kg-Tier so viel braucht wie ein Wesen gleicher Masse) | Kleiber-Form; Vergleichbarkeit (Annahme) |
+| T6 | **Fressen nur echte Mengen:** Blätter abweiden (`EcologySystem.graze`, gebucht als `grazed_dm`/`n_grazed`), Nahrungsquellen und Fleisch über Reservierungen (`ActionExecutor`), Nahrungsbilanz mit Posten „von Tieren gefressen“ (`animal_eaten_kg`) und „aus Kadavern“ (`from_carcass_kg`); Kot zurück in den Boden (`dung_dm`) | Prompt 8 §5, §8; kein Bissen doppelt |
+| T7 | **Masse der Tiere = Körperbau.** Wachstum, Stufen und Geburt kosten gespeicherte Energie (`growth_j_per_kg`), die nur aus gefressener Nahrung kommt; Tierbilanz: Anfangsmasse + Geburten + Wachstum = lebende Masse + Kadaver | Prompt 8 §9 „keine Masse durch Levelanstieg“ |
+| T8 | **Stufen:** Fortschritt nur aus tatsächlich gefressener Menge (kg Pflanzen, kg Fleisch; Schwellen aus den Excel-Erfahrungspunkten × `xp_kg`), eine Mindestmenge je Bissen zählt; der Wechsel braucht zusätzlich die Wachstumsenergie | Prompt 8 §9 |
+| T9 | **Ein Entscheider je Tier** (`AnimalBehavior`): Flucht > Fressen (Weiden, Fleisch, Aas) > Jagen (nur Fleisch- und Allesfresser) > Fortpflanzung > Ruhen/Umherziehen im Revier; Gründe sichtbar (Inspektor) | Prompt 8 §7, §18 |
+| T10 | **Wahrnehmung** mit Sichtweite je Art, ohne globales Wissen; Verfolgung höchstens `chase_max_s`; Angriff in Reichweite über das vorhandene Schadensmodell (`Health.damage_part`) | Prompt 8 §8 |
+| T11 | **Fortpflanzung:** reif, gesund, genug Energie, Partner der Art in Sichtweite (zweigeschlechtlich), Tragzeit, Platz (Dichte); Nachkommen mit neuen IDs, eigenen Genen (Größe, Tempo über `MutationSystem`), Abstammung | Prompt 8 §10 |
+| T12 | **Grenzen:** ökologisch (Nahrung, Dichte im Revier) getrennt von technisch (`max_animals` je Karte): an der technischen Grenze keine neuen Geburten, protokolliert; nie Löschen | Prompt 8 §17 |
+| T13 | **Tod und Kadaver:** Teile aus der Körpermasse nach festen Anteilen je Art (Fleisch, Fett, Innereien als Nahrung; Knochen, Haut, Sehne, Geweih/Horn als Werkstoff), Summe = Körpermasse; Reste zersetzen sich (Boden); Aasfresser fressen am Kadaver | Muss 6 |
+| T14 | **Fernsimulation:** in Zone C werden nahe Tiere einer Art zu einer **Herde** (Anzahl, Masse, Energie, Lage) zusammengefasst und mit einem Bestandsmodell weitergerechnet; beim Aufstieg wieder Einzeltiere | Muss 5 |
+| T15 | **Wesen und Tiere:** Gefahr aus Wahrnehmung (Fleischfresser in Sicht, Angriff) → Option Flucht; Verteidigung (Schlag, Wurf); Jagd (Werfen, Speer aus 1.8); Zerlegen mit Schneide (Funktion „schneiden“) | Muss 7 |
+| T16 | **Tierische Werkstoffe:** Knochen/Geweih → Ahle, Nadel (Spitze + Öhr), Picke über Schaben/Bohren (1.8); Haut schaben; Sehne → Schnur (FiberSystem); **Nähen** (Nadel + Schnur + Hautstücke); **Körperhülle** mindert den Kälteaufschlag im Stoffwechsel | Muss 8 |
+| T17 | **Bogen:** Bogenstab (Holzstab) + Sehne; Zugkraft aus Biegebalken (k = 48·E·I/L³), Energie ½·k·x², Pfeil v = √(2·η·E/m); Flug über das Wurfmodell | Muss 9 |
+| T18 | **Merkmale von Tieren** über das Wurzelbeet: nur Merkmale, deren Teiltyp der Tierteil trägt (z. B. Haut → Widerstandsfähigkeit), mit Herkunft „Tier“; Bein ≠ Laufen des Tiers | Muss 10, Prompt 8 §16 |
+| T19 | **Pilzwesen:** importiert, Körperform **offen** (Pilzkopf + Beinprothese beschreibt keinen Körper) – ausdrücklich gekennzeichnet, nicht spielbar | Muss 11, Prompt 8 §3 |
+| T20 | Spielstand: keine Formatänderung; Prüflinge 1.8 laden ohne Migration | Format 6 |
+
+## 3. Aufgabenliste mit Nachweis
+(wird je Arbeitspaket gefüllt)
+
+## 4. Arbeitspakete
+
+| AP | Inhalt | Status |
+|---|---|---|
+| AP0 | Plan, Prüflinge aus 1.8 | offen (nach Lieferung 1.8) |
+| AP1 | Akteursbasis, ein Pflanzenfresser vollständig (Suche, Weiden, Stoffwechsel, Flucht, Fortpflanzung, Tod), Modul, Spielstand | in Arbeit |
+| AP2 | Allesfresser, Fleischfresser, Jagd unter Tieren, Kadaver, Aas, Zersetzung | offen |
+| AP3 | alle kompatiblen Excel-Familien, Stufen, Übersicht „importiert / darstellbar / spielbar“, Pilzwesen offen | offen |
+| AP4 | Populationsdynamik, Dichte, Revier, technische Grenze, Herden in der Ferne | offen |
+| AP5 | Wesen und Tiere: Gefahr, Flucht, Verteidigung, Jagd, Zerlegen | offen |
+| AP6 | Tierische Werkstoffe, Nähen, Körperhülle | offen |
+| AP7 | Bogen, Merkmale von Tieren | offen |
+| AP8 | Darstellung, Inspektor, Beobachtungslauf, Leistung, Lieferung | offen |

@@ -1132,6 +1132,27 @@
       "nutrition": 24.0,
       "water_content": 0.78,
       "_note": "Fisch: 72 kJ/kg frisch, 330 kJ/kg TM – fett- und eiweißreich (Annahme; Brennwert etwa 1,7-mal Beeren je kg frisch)"
+    },
+    "F005": {
+      "name": "Fleisch",
+      "type": "Fleisch",
+      "nutrition": 40.0,
+      "water_content": 0.72,
+      "_note": "Alpha 1.9: Muskelfleisch aus Kadavern – 120 kJ/kg frisch (Annahme; Maßstab wie die Excel-Nahrung: rohes mageres Fleisch hat rund 2,5-mal so viel Energie je kg wie Beeren)."
+    },
+    "F006": {
+      "name": "Fett",
+      "type": "Fleisch",
+      "nutrition": 200.0,
+      "water_content": 0.15,
+      "_note": "Alpha 1.9: Fettgewebe – 600 kJ/kg frisch (Annahme; Fettgewebe hat rund das Fünffache von Fleisch)."
+    },
+    "F007": {
+      "name": "Innereien",
+      "type": "Fleisch",
+      "nutrition": 32.0,
+      "water_content": 0.75,
+      "_note": "Alpha 1.9: Organe – 96 kJ/kg frisch (Annahme)."
     }
   },
   "wild_stand": {

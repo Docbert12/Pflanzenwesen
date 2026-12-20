@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "id": "animal_tissue",
+  "display_name": "Tiergewebe",
+  "description": "Körper der Tiere (Alpha 1.9): Muskel, Organe und Bindegewebe als ein Modellstoff. Aus ihm wird die Körpermasse eines Tieres berechnet.",
+  "model_material": "Skelettmuskel als Stellvertreter für den ganzen Tierkörper (Annahme; Knochen und Fett sind beim Kadaver eigene Anteile).",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 1059.7,
+      "unit": "kg/m³",
+      "kind": "measured",
+      "source": "S1",
+      "note": "Dichte von Säugetier-Skelettmuskel (Mendez & Keys 1960)."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 3500.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung wasserhaltiger Gewebe; nicht nachgeprüft (Alpha 1.9)."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 0.5,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung; nicht nachgeprüft (Alpha 1.9)."
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 243.15,
+      "unit": "K",
+      "kind": "game",
+      "note": "Gefrieren nicht modelliert (Spielgrenze)."
+    },
+    "model_valid_max_k": {
+      "value": 373.15,
+      "unit": "K",
+      "kind": "game",
+      "unverified": true,
+      "note": "Garen, Trocknen und Verbrennen sind nicht modelliert (Feuer: Alpha 1.10)."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "soft",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 60.0,
+      "unit": "J/kg",
+      "kind": "game"
+    },
+    "max_fragments": {
+      "value": 2,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Spielparameter (Prompt 6, Alpha 1.9).",
+    "hardness": {
+      "value": 0.3,
+      "kind": "game",
+      "note": "Relative Härte 0–10 (Annahme)."
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": true,
+      "kind": "assumed",
+      "note": "Brennen ist erst mit Feuer (1.10) modelliert."
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#8D5A4A",
+    "liquid_color": "#8D5A4A",
+    "kind": "game"
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Mendez J., Keys A. (1960): Density and composition of mammalian muscle. Metabolism 9: 184–188 (Skelettmuskel 1,0597 g/cm³; zitiert u. a. in Ward & Lieber 2005, J. Biomech. 38: 2317–2320)",
+      "url": "https://muscle.ucsd.edu/pubs/pdf/Ward_JB_2005a.pdf"
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "id": "sinew",
+  "display_name": "Sehne",
+  "description": "Sehne eines Tieres (Alpha 1.9): getrocknet und gezwirnt eine sehr feste Schnur (Bogensehne, Nähfaden).",
+  "model_material": "Sehne (Annahme).",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 1120.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung von Sehnengewebe; keine Quelle gefunden."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 3500.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung wasserhaltiger Gewebe; nicht nachgeprüft (Alpha 1.9)."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 0.5,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung; nicht nachgeprüft (Alpha 1.9)."
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 243.15,
+      "unit": "K",
+      "kind": "game",
+      "note": "Gefrieren nicht modelliert (Spielgrenze)."
+    },
+    "model_valid_max_k": {
+      "value": 373.15,
+      "unit": "K",
+      "kind": "game",
+      "unverified": true,
+      "note": "Garen, Trocknen und Verbrennen sind nicht modelliert (Feuer: Alpha 1.10)."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "fibrous",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 300.0,
+      "unit": "J/kg",
+      "kind": "game"
+    },
+    "max_fragments": {
+      "value": 2,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Spielparameter (Prompt 6, Alpha 1.9).",
+    "hardness": {
+      "value": 0.5,
+      "kind": "game",
+      "note": "Relative Härte 0–10 (Annahme)."
+    },
+    "tensile_strength_pa": {
+      "value": 100000000.0,
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Zugfestigkeit getrockneter Sehnenfasern, Größenordnung 100 MPa (Annahme, nicht nachgeprüft)."
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": true,
+      "kind": "assumed",
+      "note": "Brennen ist erst mit Feuer (1.10) modelliert."
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#D9C9A8",
+    "liquid_color": "#D9C9A8",
+    "kind": "game"
+  },
+  "sources": []
+}

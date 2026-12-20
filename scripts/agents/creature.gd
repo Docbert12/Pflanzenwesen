@@ -1,21 +1,14 @@
 class_name Creature
-extends RefCounted
+extends Actor
 ## Ein lebendes Pflanzenwesen (Simulationsdaten, keine Nodes).
 ## Körper: base_genes/plan_seed = grundlegende (vererbbare) Konfiguration; plan = aktuell
 ## vorhandene Teile inkl. Prothesen (Status present/removed/replaced); health = Verletzungszustand;
 ## caps = daraus abgeleitete Fähigkeiten (BodyCapabilities).
+## Alpha 1.9: Körper, Bewegung, Stoffwechsel, Gesundheit und Handlungsfelder stehen in der gemeinsamen
+## Akteursbasis `Actor` (auch für Tiere); hier bleiben Gene, Halten/Tragen und der Geist.
 
-var id: int = 0
-var display_name: String = ""
-var plan: BodyPlan
 var base_genes: Dictionary = {}
 var plan_seed: int = 0
-var health := Health.new()
-var metabolism := Metabolism.new()
-var position := Vector3.ZERO
-var heading: float = 0.0
-var alive: bool = true
-var death: Dictionary = {}
 var carried_item_id: int = 0
 var held_object_id: int = 0          # Gegenstand/Werkzeug in der Greifhand (Prompt 6; Stück oder Verbund)
 var hold_mode: String = ""          # Prompt 6B: "" | "one" (eine Hand) | "two" (beide Hände, schweres Stück tragen)
@@ -24,26 +17,7 @@ var food_memory: Dictionary = {}     # id -> {pos, available_kg, seen_t, kind}
 var unreachable: Dictionary = {}     # id -> bis Zeitpunkt
 var visible_food: Array = []
 var visible_creatures: Array = []    # letzte Wahrnehmung anderer Wesen [{id, d, alive, carrying}]
-var behavior_state: String = "neu"
-var behavior_reason: String = ""
-var goal: Dictionary = {}
-var last_result: Dictionary = {}
-var path: Array = []
-var path_i: int = 0
-var path_target = null
-var moving: bool = false
-var tick_moved_m: float = 0.0
-var speed_now: float = 0.0
-var caps: Dictionary = {}
-var mass_kg: float = 0.0
-var rng := RandomNumberGenerator.new()
-var next_decision_t: float = 0.0
-var next_perception_t: float = 0.0
 var explore_attempts: int = 0
-var behavior_enabled: bool = true    # Entwicklermodus/Tests: Verhalten anhalten (Handlungen laufen weiter)
-var stats := {"distance_m": 0.0, "eaten_kg": 0.0, "decisions": 0, "light_j": 0.0}
-var body_version: int = 0            # erhöht sich bei jeder Körperänderung (Darstellung neu bauen)
-var growth: float = 1.0               # Alpha 1.6: Jugendzeit (Fortbewegung und Greifen × growth, wächst auf 1); 1 = erwachsen
 
 # ── Geist (Prompt 4) – strikt getrennt vom Weltzustand ──
 var personality := Personality.new()
@@ -68,6 +42,10 @@ static func default_ai() -> Dictionary:
 	return {"next_request_t": 0.0, "fail_streak": 0, "plan": {}, "plan_seq": 0, "plan_history": [], "failed_sigs": {}, "notes": [],
 		"hearsay": [], "next_hearsay_id": 1, "empty_seen": {}, "talk": {"next_t": 0.0, "pair": {}}, "last": {},
 		"notable_t": -1.0e9, "notable_mem": 0, "notable_asked": -1, "interpreted": {}}
+
+
+func actor_kind() -> String:
+	return "creature"
 
 
 ## Fest je Wesen (aus dem Körper-Startwert): darf dieses Wesen überhaupt Modellvorschläge erhalten?

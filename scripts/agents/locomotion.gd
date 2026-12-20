@@ -6,14 +6,14 @@ extends RefCounted
 ## Die Höhe folgt dem Boden der aktuellen Spalte (geglättet). Animationen verändern die Position nie.
 ## Einfache Ausweichregel: Abstoßung von Wesen im Radius avoid_radius_m, nur in begehbare Spalten.
 
-static func assign_path(cr: Creature, path: Array, final_target: Vector3, _ctx: LifeContext) -> void:
+static func assign_path(cr: Actor, path: Array, final_target: Vector3, _ctx: LifeContext) -> void:
 	cr.path = path
 	cr.path_i = 0
 	cr.path_target = final_target
 	cr.moving = path.size() > 0
 
 
-static func stop(cr: Creature) -> void:
+static func stop(cr: Actor) -> void:
 	cr.path = []
 	cr.path_i = 0
 	cr.moving = false
@@ -21,7 +21,7 @@ static func stop(cr: Creature) -> void:
 
 
 ## Rückgabe {"moved_m", "blocked", "reason", "arrived_path_end"}
-static func step(cr: Creature, ctx: LifeContext, dt: float) -> Dictionary:
+static func step(cr: Actor, ctx: LifeContext, dt: float) -> Dictionary:
 	var res := {"moved_m": 0.0, "blocked": false, "reason": "", "arrived_path_end": false}
 	var nav := ctx.nav
 	var speed := cr.speed_m_s(ctx)
@@ -93,7 +93,7 @@ static func step(cr: Creature, ctx: LifeContext, dt: float) -> Dictionary:
 	return res
 
 
-static func _avoid(cr: Creature, ctx: LifeContext, dt: float) -> void:
+static func _avoid(cr: Actor, ctx: LifeContext, dt: float) -> void:
 	var r := float(ctx.c("locomotion").get("avoid_radius_m", 0.45))
 	var push := Vector2.ZERO
 	for other_id in ctx.nearby_creatures(cr.position, r):

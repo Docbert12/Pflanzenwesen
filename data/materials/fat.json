@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "id": "fat",
+  "display_name": "Fett",
+  "description": "Fettgewebe eines Tieres (Alpha 1.9): Nahrung mit viel Energie.",
+  "model_material": "Fettgewebe (ICRU 44).",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 950.0,
+      "unit": "kg/m³",
+      "kind": "measured",
+      "source": "S3",
+      "note": "Fettgewebe nach ICRU 44 / Woodard & White."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 2300.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung wasserhaltiger Gewebe; nicht nachgeprüft (Alpha 1.9)."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 0.2,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung; nicht nachgeprüft (Alpha 1.9)."
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 243.15,
+      "unit": "K",
+      "kind": "game",
+      "note": "Gefrieren nicht modelliert (Spielgrenze)."
+    },
+    "model_valid_max_k": {
+      "value": 373.15,
+      "unit": "K",
+      "kind": "game",
+      "unverified": true,
+      "note": "Garen, Trocknen und Verbrennen sind nicht modelliert (Feuer: Alpha 1.10)."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "soft",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 30.0,
+      "unit": "J/kg",
+      "kind": "game"
+    },
+    "max_fragments": {
+      "value": 2,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Spielparameter (Prompt 6, Alpha 1.9).",
+    "hardness": {
+      "value": 0.1,
+      "kind": "game",
+      "note": "Relative Härte 0–10 (Annahme)."
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": true,
+      "kind": "assumed",
+      "note": "Brennen ist erst mit Feuer (1.10) modelliert."
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#F2E6C2",
+    "liquid_color": "#F2E6C2",
+    "kind": "game"
+  },
+  "sources": [
+    {
+      "id": "S3",
+      "title": "ICRU Report 44 (1989), Dichten menschlicher Gewebe (Fettgewebe 0,95 bzw. 0,916; Haut 1,09–1,1 g/cm³), Vergleichstabelle in PMC3396587",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3396587/table/T10"
+    }
+  ]
+}

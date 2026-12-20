@@ -6,7 +6,7 @@ extends ActionImpl
 ## Blockierter Weg → begrenzte Neuplanung (navigation.max_replans), danach erklärter Fehlschlag.
 
 func estimate_s(a: GameAction, ctx: LifeContext) -> float:
-	var cr := ctx.creature(a.actor_id)
+	var cr := ctx.actor(a.actor_id)
 	var spd := maxf(0.1, cr.speed_m_s(ctx))
 	return ctx.distance_xz(cr.position, a.target_pos) * 1.6 / spd + 3.0
 
@@ -18,7 +18,7 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 	if not ctx.nav.in_bounds(col):
 		return ActionResult.fail("out_of_world", "Ziel liegt außerhalb der Welt.")
 	# Alpha 1.2 (AP8): auf großen Karten plant ein Wesen nur über bekanntes Gebiet (Rand = Erkunden)
-	if ctx.exploration != null and ctx.exploration.restricting():
+	if ctx.exploration != null and ctx.exploration.restricting() and ctx.creature(a.actor_id) != null:
 		var chk: Dictionary = ctx.exploration.check_target(ctx.creature(a.actor_id), a.target_pos)
 		if not chk["ok"]:
 			return ActionResult.fail(str(chk["code"]), str(chk["reason"]))
@@ -28,13 +28,13 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 func start(a: GameAction, ctx: LifeContext) -> ActionResult:
 	a.state["replans"] = 0
 	a.state["need_path"] = true
-	var cr := ctx.creature(a.actor_id)
+	var cr := ctx.actor(a.actor_id)
 	a.state["start_dist"] = maxf(0.01, ctx.distance_xz(cr.position, a.target_pos))
 	return ActionResult.success()
 
 
 func _plan(a: GameAction, ctx: LifeContext) -> ActionResult:
-	var cr := ctx.creature(a.actor_id)
+	var cr := ctx.actor(a.actor_id)
 	if not ctx.nav.take_request_budget():
 		return ActionResult.success("", {"deferred": true})   # nächster Takt
 	var r := ctx.nav.find_path(ctx.nav.world_to_col(cr.position), ctx.nav.world_to_col(a.target_pos), float(a.params.get("arrive_radius_m", 0.0)))
@@ -42,7 +42,7 @@ func _plan(a: GameAction, ctx: LifeContext) -> ActionResult:
 	a.state["expansions"] = int(a.state.get("expansions", 0)) + int(r["expansions"])
 	if not r["ok"]:
 		return ActionResult.fail(r["code"], r["reason"])
-	if ctx.exploration != null and ctx.exploration.restricting():
+	if ctx.exploration != null and ctx.exploration.restricting() and cr is Creature:
 		var chk: Dictionary = ctx.exploration.check_route(cr, r["path"])
 		if not chk["ok"]:
 			return ActionResult.fail(str(chk["code"]), str(chk["reason"]))
@@ -51,7 +51,7 @@ func _plan(a: GameAction, ctx: LifeContext) -> ActionResult:
 
 
 func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
-	var cr := ctx.creature(a.actor_id)
+	var cr := ctx.actor(a.actor_id)
 	var arrive := maxf(float(ctx.c("locomotion").get("arrive_m", 0.15)), float(a.params.get("arrive_radius_m", 0.0)))
 	if ctx.distance_xz(cr.position, a.target_pos) <= arrive:
 		a.progress = 1.0
@@ -85,6 +85,6 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 
 
 func cleanup(a: GameAction, ctx: LifeContext) -> void:
-	var cr := ctx.creature(a.actor_id)
+	var cr := ctx.actor(a.actor_id)
 	if cr != null:
 		Locomotion.stop(cr)

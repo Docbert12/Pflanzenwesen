@@ -29,6 +29,8 @@ var day_night: DayNightSystem
 var executor: ActionExecutor
 var ledger: ResourceLedger
 var creatures: Dictionary = {}      # id -> Creature
+var animals: Dictionary = {}        # Alpha 1.9: id -> Animal (Modul ecology.animals; leer ohne Tiere)
+var animals_sys = null              # Alpha 1.9: AnimalSystem (ctx.animals_sys), null ohne Modul
 var foods: Dictionary = {}          # id -> FoodSource
 var items: Dictionary = {}          # id -> FoodItem
 var shade_cols: Dictionary = {}     # Vector2i -> true (unter Baumkrone)
@@ -105,6 +107,8 @@ func log_event(type: String, ids: Array, data: Dictionary, severity: String = "i
 func position_of(id: int):
 	if creatures.has(id):
 		return creatures[id].position
+	if not animals.is_empty() and animals.has(id):
+		return animals[id].position
 	if foods.has(id):
 		return foods[id].position
 	if items.has(id):
@@ -127,6 +131,18 @@ func position_of(id: int):
 
 func creature(id: int) -> Creature:
 	return creatures.get(id, null)
+
+
+## Alpha 1.9: Akteur (Pflanzenwesen oder Tier) zur ID, sonst null.
+func actor(id: int) -> Actor:
+	var c: Actor = creatures.get(id, null)
+	if c == null and not animals.is_empty():
+		c = animals.get(id, null)
+	return c
+
+
+func animal(id: int) -> Animal:
+	return animals.get(id, null)
 
 
 ## Neuen Gegenstand (Nahrungsportion) anlegen und registrieren.

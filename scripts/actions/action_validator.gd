@@ -6,9 +6,11 @@ extends RefCounted
 func validate_start(a: GameAction, ctx: LifeContext, impl: ActionImpl) -> ActionResult:
 	if not ActionDefinition.has_type(a.type):
 		return ActionResult.fail("unknown_type", "Unbekannter Handlungstyp '%s'." % a.type)
-	var cr := ctx.creature(a.actor_id)
+	var cr := ctx.actor(a.actor_id)
 	if cr == null:
 		return ActionResult.fail("no_actor", "Handelndes Wesen #%d existiert nicht." % a.actor_id)
+	if not ActionDefinition.allows(a.type, cr.actor_kind()):
+		return ActionResult.fail("not_for_actor", "„%s“ ist keine Handlung für %s." % [a.type, "Tiere" if cr.actor_kind() == "animal" else "Pflanzenwesen"])
 	if not cr.alive:
 		return ActionResult.fail("actor_dead", "Wesen #%d ist tot." % a.actor_id)
 	var r := check_capabilities(a, cr)
@@ -26,7 +28,7 @@ func validate_start(a: GameAction, ctx: LifeContext, impl: ActionImpl) -> Action
 
 
 func validate_step(a: GameAction, ctx: LifeContext, impl: ActionImpl) -> ActionResult:
-	var cr := ctx.creature(a.actor_id)
+	var cr := ctx.actor(a.actor_id)
 	if cr == null or not cr.alive:
 		return ActionResult.fail("actor_dead", "Handelndes Wesen ist nicht mehr am Leben.")
 	var r := check_capabilities(a, cr)
@@ -36,7 +38,7 @@ func validate_step(a: GameAction, ctx: LifeContext, impl: ActionImpl) -> ActionR
 
 
 ## Benötigte Körperfähigkeiten aus BodyCapabilities (Werte > 0, Gehen zusätzlich can_walk).
-func check_capabilities(a: GameAction, cr: Creature) -> ActionResult:
+func check_capabilities(a: GameAction, cr: Actor) -> ActionResult:
 	for cap in a.required_caps:
 		if cap == "locomotion":
 			if not cr.caps.get("can_walk", false):

@@ -143,7 +143,7 @@ func _finish(a: GameAction, status: String, code: String, message: String) -> vo
 	running.erase(a.actor_id)
 	stats[status] = int(stats.get(status, 0)) + 1
 	_record(a, "action_" + status)
-	var cr := ctx.creature(a.actor_id)
+	var cr := ctx.actor(a.actor_id)
 	if cr != null:
 		cr.on_action_finished(a, ctx)
 
@@ -248,7 +248,7 @@ func audit() -> Array:
 		var owner: int = r["owner"]
 		if not running.has(owner) or running[owner].reservation_id != res:
 			problems.append("Reservierung %d ohne laufende Handlung des Besitzers #%d" % [res, owner])
-		var cr := ctx.creature(owner)
+		var cr := ctx.actor(owner)
 		if cr == null or not cr.alive:
 			problems.append("Reservierung %d gehört totem/fehlendem Wesen #%d" % [res, owner])
 		if not ctx.foods.has(r["target"]) and not ctx.items.has(r["target"]):
@@ -265,7 +265,7 @@ func audit() -> Array:
 		if f.amount_kg < -1e-12:
 			problems.append("Quelle #%d: negative Menge" % fid)
 	for actor in running:
-		var cr2 := ctx.creature(actor)
+		var cr2 := ctx.actor(actor)
 		if cr2 == null or not cr2.alive:
 			problems.append("Laufende Handlung eines toten/fehlenden Wesens #%d" % actor)
 	return problems

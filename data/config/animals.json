@@ -1,0 +1,2271 @@
+{
+ "_note": "Alpha 1.9 (Plan 1.9 T2–T14): Wildtiere. Namen, Stufen und je Stufe Größe, Tempo, Lebenspunkte, Angriff, Verteidigung, Tragkraft und Erfahrungspunkte aus der Excel (Blatt 06_Kreaturen, eine Spielart je Familie). Körperbau, Stoffwechsel, Verhalten, Fortpflanzung, Kadaveranteile und Startbestand sind Annahmen (Spielwerte).",
+ "unverified": true,
+ "maps": {
+  "_note": "Karten mit Tieren (nur Profil „kreislauf“): Startbestand je Art und Hektar Land je Biom. Andere Karten haben keine Tiere – die Karte „Lichtung“ bleibt unverändert.",
+  "seenland": {
+   "grasfresser": {
+    "Wiese": 3.0,
+    "Seeufer": 1.5
+   },
+   "blattkauer": {
+    "Wald": 2.0
+   },
+   "beerenesser": {
+    "Wald": 1.0,
+    "Wiese": 0.5
+   },
+   "waldlaeufer": {
+    "Wald": 0.6
+   },
+   "schattenwolf": {
+    "Wald": 0.25,
+    "Wiese": 0.1
+   }
+  },
+  "weite_landschaft": {
+   "grasfresser": {
+    "Wiese": 3.0
+   },
+   "blattkauer": {
+    "Wald": 2.0
+   },
+   "wurzelfresser": {
+    "Wiese": 1.0
+   },
+   "waldlaeufer": {
+    "Wald": 0.6
+   },
+   "schattenwolf": {
+    "Wald": 0.2
+   }
+  },
+  "huegelland": {
+   "grasfresser": {
+    "Wiese": 2.5
+   },
+   "blattkauer": {
+    "Wald": 1.5
+   },
+   "sammler": {
+    "Wald": 0.5
+   },
+   "dornenkatze": {
+    "Wald": 0.2
+   }
+  },
+  "waldtal": {
+   "blattkauer": {
+    "Wald": 2.5
+   },
+   "pilzfresser": {
+    "Pilzwald": 1.5
+   },
+   "waldlaeufer": {
+    "Wald": 0.8
+   },
+   "nachtjaeger": {
+    "Wald": 0.2
+   }
+  }
+ },
+ "start": {
+  "stage_weights": [
+   0.55,
+   0.35,
+   0.1
+  ],
+  "juvenile_frac": 0.25,
+  "min_spacing_m": 3.0,
+  "max_per_species": 40,
+  "_note": "Startbestand: Stufen der Excel-Familie nach Gewicht (nur vorhandene), Anteil Jungtiere; fest aus dem Startwert der Karte."
+ },
+ "population": {
+  "max_animals": 400,
+  "_note": "Technische Grenze (Plan T12): ist sie erreicht, gibt es keine neuen Geburten (protokolliert, gezählt). Es wird nie ein Tier gelöscht. Ökologische Grenzen sind Nahrung und Dichte im Revier (behavior.crowd_per_ha)."
+ },
+ "proportions": {
+  "vierbeiner": {
+   "torso_len": 0.5,
+   "torso_w": 0.22,
+   "torso_h": 0.24,
+   "leg_len": 0.4,
+   "leg_w": 0.06,
+   "head_len": 0.2,
+   "tail_len": 0.22,
+   "horn_len": 0.0
+  }
+ },
+ "metabolism": {
+  "_note": "Gleiche Spieleinheiten wie die Wesen (life.json). Grundumsatz = basal_w_per_kg075 · Masse^0,75 (1,95 → ein 14,5-kg-Tier braucht so viel wie ein Wesen gleicher Masse). Wachstum, Stufen und Geburt kosten growth_j_per_kg aus dem Energiespeicher (Plan T7).",
+  "energy_capacity_j_per_kg": 1500.0,
+  "nutrient_capacity_g_per_kg": 2.0,
+  "basal_w_per_kg075": 1.95,
+  "move_cost_j_per_kg_m": 2.0,
+  "nutrient_use_g_per_s_per_kg": 0.0004,
+  "digest": {
+   "plant": 0.6,
+   "meat": 0.85
+  },
+  "growth_j_per_kg": 4500.0,
+  "start_fraction": [
+   0.5,
+   0.8
+  ],
+  "starvation_damage_per_s": 0.002,
+  "nutrient_starvation_damage_per_s": 0.001,
+  "leaf_energy_j_per_kg_dm": 60000.0,
+  "leaf_nutrients_g_per_kg_dm": 100.0,
+  "_leaf_note": "Blätter beim Abweiden: Energie je kg Trockenmasse wie Wildkohl (60 kJ/kg TM, Plan 1.5.1), Nährstoffe wie bei der Nahrung der Wesen 100 g je kg Trockenmasse (plants.json → foods → nutrient_g_per_kg_dry_matter)."
+ },
+ "growth": {
+  "newborn_size": 0.45,
+  "adult_size": 1.0,
+  "grow_per_day": 0.08,
+  "_note": "Größe eines Neugeborenen relativ zur ersten Stufe; wächst um höchstens grow_per_day je Spieltag, nur wenn der Energiespeicher über growth_energy_frac liegt und die Wachstumsenergie bezahlt werden kann.",
+  "growth_energy_frac": 0.5,
+  "stage_xp_kg": 0.5,
+  "min_bite_kg": 0.01,
+  "_stage_note": "Stufenwechsel: Erfahrungspunkte der nächsten Excel-Stufe × stage_xp_kg = nötige gefressene Menge (Pflanzen: xp_plant, Fleisch: xp_kill); Bissen unter min_bite_kg zählen nicht."
+ },
+ "behavior": {
+  "sight_m": 14.0,
+  "flee_m": 8.0,
+  "flee_creature_m": 4.0,
+  "chase_max_s": 25.0,
+  "attack_range_m": 1.0,
+  "bite_s": 1.2,
+  "graze_s": 6.0,
+  "graze_kg_dm": 0.05,
+  "eat_s": 5.0,
+  "eat_kg": 0.15,
+  "hunger_eat": 0.35,
+  "hunger_hunt": 0.45,
+  "rest_s": 20.0,
+  "wander_m": 10.0,
+  "territory_m": 30.0,
+  "crowd_per_ha": 12.0,
+  "sprint_factor": 1.6,
+  "decision_s": 1.5,
+  "perception_s": 1.0,
+  "memory_places": 8,
+  "memory_individuals": 12,
+  "damage_per_attack": 0.06,
+  "threat_decay_s": 600.0,
+  "_note": "Spielwerte. damage_per_attack × Angriff/10 ÷ Verteidigung/10 des Opfers je Biss."
+ },
+ "reproduction": {
+  "mature_stage": 0,
+  "mature_size": 0.9,
+  "energy_min": 0.7,
+  "gestation_days": 3.0,
+  "litter": [
+   1,
+   2
+  ],
+  "cooldown_days": 6.0,
+  "partner_m": 10.0,
+  "newborn_cost_factor": 1.2,
+  "_note": "Zweigeschlechtlich: ein Weibchen mit einem Männchen der Art in partner_m; Tragzeit in Spieltagen; Kosten: Masse des Wurfs × growth_j_per_kg × newborn_cost_factor aus dem Speicher der Mutter."
+ },
+ "carcass": {
+  "fractions": {
+   "meat": 0.42,
+   "fat": 0.06,
+   "innards": 0.15,
+   "bone": 0.15,
+   "hide": 0.08,
+   "sinew": 0.02,
+   "rest": 0.12
+  },
+  "foods": {
+   "meat": "F005",
+   "fat": "F006",
+   "innards": "F007"
+  },
+  "materials": {
+   "bone": "bone",
+   "hide": "hide",
+   "sinew": "sinew",
+   "horn": "antler"
+  },
+  "decay_days": 4.0,
+  "_note": "Anteile der Körpermasse (Annahme in der Größenordnung von Schlachtausbeuten); Summe = 1, „rest“ geht beim Zerfall in den Boden. Ohne Zerlegen frisst man direkt am Kadaver."
+ },
+ "species": {
+  "schattenwolf": {
+   "name": "Schattenwolf",
+   "excel_family": [
+    "KR003",
+    "KR004",
+    "KR005",
+    "KR006"
+   ],
+   "diet": "carnivore",
+   "stages": [
+    {
+     "excel": "KR003",
+     "level": 1,
+     "size_cm": 120.0,
+     "speed_m_s": 1.8,
+     "hp": 80.0,
+     "attack": 15.0,
+     "defense": 8.0,
+     "carry_kg": 20.0,
+     "xp_kill": 25.0,
+     "xp_plant": 0.0
+    },
+    {
+     "excel": "KR004",
+     "level": 4,
+     "size_cm": 210.0,
+     "speed_m_s": 3.1,
+     "hp": 140.0,
+     "attack": 26.0,
+     "defense": 14.0,
+     "carry_kg": 35.0,
+     "xp_kill": 43.0,
+     "xp_plant": 0.0
+    },
+    {
+     "excel": "KR005",
+     "level": 8,
+     "size_cm": 330.0,
+     "speed_m_s": 5.0,
+     "hp": 220.0,
+     "attack": 41.0,
+     "defense": 22.0,
+     "carry_kg": 55.0,
+     "xp_kill": 68.0,
+     "xp_plant": 0.0
+    },
+    {
+     "excel": "KR006",
+     "level": 12,
+     "size_cm": 450.0,
+     "speed_m_s": 6.8,
+     "hp": 300.0,
+     "attack": 56.0,
+     "defense": 30.0,
+     "carry_kg": 75.0,
+     "xp_kill": 93.0,
+     "xp_plant": 0.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [],
+    "foods": [],
+    "meat": true,
+    "carrion": true,
+    "hunts": [
+     "herbivore",
+     "omnivore",
+     "creature"
+    ],
+    "hunt_max_mass_frac": 1.2
+   }
+  },
+  "dornenkatze": {
+   "name": "Dornenkatze",
+   "excel_family": [
+    "KR007",
+    "KR008",
+    "KR009",
+    "KR010"
+   ],
+   "diet": "carnivore",
+   "stages": [
+    {
+     "excel": "KR007",
+     "level": 1,
+     "size_cm": 120.0,
+     "speed_m_s": 1.8,
+     "hp": 80.0,
+     "attack": 15.0,
+     "defense": 8.0,
+     "carry_kg": 20.0,
+     "xp_kill": 25.0,
+     "xp_plant": 0.0
+    },
+    {
+     "excel": "KR008",
+     "level": 4,
+     "size_cm": 210.0,
+     "speed_m_s": 3.1,
+     "hp": 140.0,
+     "attack": 26.0,
+     "defense": 14.0,
+     "carry_kg": 35.0,
+     "xp_kill": 43.0,
+     "xp_plant": 0.0
+    },
+    {
+     "excel": "KR009",
+     "level": 8,
+     "size_cm": 330.0,
+     "speed_m_s": 5.0,
+     "hp": 220.0,
+     "attack": 41.0,
+     "defense": 22.0,
+     "carry_kg": 55.0,
+     "xp_kill": 68.0,
+     "xp_plant": 0.0
+    },
+    {
+     "excel": "KR010",
+     "level": 12,
+     "size_cm": 450.0,
+     "speed_m_s": 6.8,
+     "hp": 300.0,
+     "attack": 56.0,
+     "defense": 30.0,
+     "carry_kg": 75.0,
+     "xp_kill": 93.0,
+     "xp_plant": 0.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [],
+    "foods": [],
+    "meat": true,
+    "carrion": true,
+    "hunts": [
+     "herbivore",
+     "omnivore",
+     "creature"
+    ],
+    "hunt_max_mass_frac": 1.2
+   }
+  },
+  "blutlaeufer": {
+   "name": "Blutläufer",
+   "excel_family": [
+    "KR011",
+    "KR012",
+    "KR013",
+    "KR014"
+   ],
+   "diet": "carnivore",
+   "stages": [
+    {
+     "excel": "KR011",
+     "level": 1,
+     "size_cm": 120.0,
+     "speed_m_s": 1.8,
+     "hp": 80.0,
+     "attack": 15.0,
+     "defense": 8.0,
+     "carry_kg": 20.0,
+     "xp_kill": 25.0,
+     "xp_plant": 0.0
+    },
+    {
+     "excel": "KR012",
+     "level": 4,
+     "size_cm": 210.0,
+     "speed_m_s": 3.1,
+     "hp": 140.0,
+     "attack": 26.0,
+     "defense": 14.0,
+     "carry_kg": 35.0,
+     "xp_kill": 43.0,
+     "xp_plant": 0.0
+    },
+    {
+     "excel": "KR013",
+     "level": 8,
+     "size_cm": 330.0,
+     "speed_m_s": 5.0,
+     "hp": 220.0,
+     "attack": 41.0,
+     "defense": 22.0,
+     "carry_kg": 55.0,
+     "xp_kill": 68.0,
+     "xp_plant": 0.0
+    },
+    {
+     "excel": "KR014",
+     "level": 12,
+     "size_cm": 450.0,
+     "speed_m_s": 6.8,
+     "hp": 300.0,
+     "attack": 56.0,
+     "defense": 30.0,
+     "carry_kg": 75.0,
+     "xp_kill": 93.0,
+     "xp_plant": 0.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [],
+    "foods": [],
+    "meat": true,
+    "carrion": true,
+    "hunts": [
+     "herbivore",
+     "omnivore",
+     "creature"
+    ],
+    "hunt_max_mass_frac": 1.2
+   }
+  },
+  "nachtjaeger": {
+   "name": "Nachtjäger",
+   "excel_family": [
+    "KR015",
+    "KR016",
+    "KR017",
+    "KR018"
+   ],
+   "diet": "carnivore",
+   "stages": [
+    {
+     "excel": "KR015",
+     "level": 1,
+     "size_cm": 120.0,
+     "speed_m_s": 1.8,
+     "hp": 80.0,
+     "attack": 15.0,
+     "defense": 8.0,
+     "carry_kg": 20.0,
+     "xp_kill": 25.0,
+     "xp_plant": 0.0
+    },
+    {
+     "excel": "KR016",
+     "level": 4,
+     "size_cm": 210.0,
+     "speed_m_s": 3.1,
+     "hp": 140.0,
+     "attack": 26.0,
+     "defense": 14.0,
+     "carry_kg": 35.0,
+     "xp_kill": 43.0,
+     "xp_plant": 0.0
+    },
+    {
+     "excel": "KR017",
+     "level": 8,
+     "size_cm": 330.0,
+     "speed_m_s": 5.0,
+     "hp": 220.0,
+     "attack": 41.0,
+     "defense": 22.0,
+     "carry_kg": 55.0,
+     "xp_kill": 68.0,
+     "xp_plant": 0.0
+    },
+    {
+     "excel": "KR018",
+     "level": 12,
+     "size_cm": 450.0,
+     "speed_m_s": 6.8,
+     "hp": 300.0,
+     "attack": 56.0,
+     "defense": 30.0,
+     "carry_kg": 75.0,
+     "xp_kill": 93.0,
+     "xp_plant": 0.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [],
+    "foods": [],
+    "meat": true,
+    "carrion": true,
+    "hunts": [
+     "herbivore",
+     "omnivore",
+     "creature"
+    ],
+    "hunt_max_mass_frac": 1.2
+   }
+  },
+  "waldlaeufer": {
+   "name": "Waldläufer",
+   "excel_family": [
+    "KR019",
+    "KR020",
+    "KR021"
+   ],
+   "diet": "omnivore",
+   "stages": [
+    {
+     "excel": "KR019",
+     "level": 1,
+     "size_cm": 100.0,
+     "speed_m_s": 1.5,
+     "hp": 60.0,
+     "attack": 10.0,
+     "defense": 6.0,
+     "carry_kg": 30.0,
+     "xp_kill": 15.0,
+     "xp_plant": 8.0
+    },
+    {
+     "excel": "KR020",
+     "level": 6,
+     "size_cm": 200.0,
+     "speed_m_s": 3.0,
+     "hp": 120.0,
+     "attack": 20.0,
+     "defense": 12.0,
+     "carry_kg": 60.0,
+     "xp_kill": 30.0,
+     "xp_plant": 16.0
+    },
+    {
+     "excel": "KR021",
+     "level": 12,
+     "size_cm": 320.0,
+     "speed_m_s": 4.8,
+     "hp": 192.0,
+     "attack": 32.0,
+     "defense": 19.0,
+     "carry_kg": 96.0,
+     "xp_kill": 48.0,
+     "xp_plant": 25.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [
+     "kraut"
+    ],
+    "foods": [
+     "N001",
+     "N005",
+     "N002",
+     "F001"
+    ],
+    "meat": true,
+    "carrion": true,
+    "hunts": [
+     "herbivore"
+    ],
+    "hunt_max_mass_frac": 0.6
+   }
+  },
+  "sammler": {
+   "name": "Sammler",
+   "excel_family": [
+    "KR022",
+    "KR023",
+    "KR024"
+   ],
+   "diet": "omnivore",
+   "stages": [
+    {
+     "excel": "KR022",
+     "level": 1,
+     "size_cm": 100.0,
+     "speed_m_s": 1.5,
+     "hp": 60.0,
+     "attack": 10.0,
+     "defense": 6.0,
+     "carry_kg": 30.0,
+     "xp_kill": 15.0,
+     "xp_plant": 8.0
+    },
+    {
+     "excel": "KR023",
+     "level": 6,
+     "size_cm": 200.0,
+     "speed_m_s": 3.0,
+     "hp": 120.0,
+     "attack": 20.0,
+     "defense": 12.0,
+     "carry_kg": 60.0,
+     "xp_kill": 30.0,
+     "xp_plant": 16.0
+    },
+    {
+     "excel": "KR024",
+     "level": 12,
+     "size_cm": 320.0,
+     "speed_m_s": 4.8,
+     "hp": 192.0,
+     "attack": 32.0,
+     "defense": 19.0,
+     "carry_kg": 96.0,
+     "xp_kill": 48.0,
+     "xp_plant": 25.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [
+     "kraut"
+    ],
+    "foods": [
+     "N001",
+     "N005",
+     "N002",
+     "F001"
+    ],
+    "meat": true,
+    "carrion": true,
+    "hunts": [
+     "herbivore"
+    ],
+    "hunt_max_mass_frac": 0.6
+   }
+  },
+  "allesfresser": {
+   "name": "Allesfresser",
+   "excel_family": [
+    "KR025",
+    "KR026",
+    "KR027"
+   ],
+   "diet": "omnivore",
+   "stages": [
+    {
+     "excel": "KR025",
+     "level": 1,
+     "size_cm": 100.0,
+     "speed_m_s": 1.5,
+     "hp": 60.0,
+     "attack": 10.0,
+     "defense": 6.0,
+     "carry_kg": 30.0,
+     "xp_kill": 15.0,
+     "xp_plant": 8.0
+    },
+    {
+     "excel": "KR026",
+     "level": 6,
+     "size_cm": 200.0,
+     "speed_m_s": 3.0,
+     "hp": 120.0,
+     "attack": 20.0,
+     "defense": 12.0,
+     "carry_kg": 60.0,
+     "xp_kill": 30.0,
+     "xp_plant": 16.0
+    },
+    {
+     "excel": "KR027",
+     "level": 12,
+     "size_cm": 320.0,
+     "speed_m_s": 4.8,
+     "hp": 192.0,
+     "attack": 32.0,
+     "defense": 19.0,
+     "carry_kg": 96.0,
+     "xp_kill": 48.0,
+     "xp_plant": 25.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [
+     "kraut"
+    ],
+    "foods": [
+     "N001",
+     "N005",
+     "N002",
+     "F001"
+    ],
+    "meat": true,
+    "carrion": true,
+    "hunts": [
+     "herbivore"
+    ],
+    "hunt_max_mass_frac": 0.6
+   }
+  },
+  "raeuber": {
+   "name": "Räuber",
+   "excel_family": [
+    "KR028",
+    "KR029",
+    "KR030"
+   ],
+   "diet": "omnivore",
+   "stages": [
+    {
+     "excel": "KR028",
+     "level": 1,
+     "size_cm": 100.0,
+     "speed_m_s": 1.5,
+     "hp": 60.0,
+     "attack": 10.0,
+     "defense": 6.0,
+     "carry_kg": 30.0,
+     "xp_kill": 15.0,
+     "xp_plant": 8.0
+    },
+    {
+     "excel": "KR029",
+     "level": 6,
+     "size_cm": 200.0,
+     "speed_m_s": 3.0,
+     "hp": 120.0,
+     "attack": 20.0,
+     "defense": 12.0,
+     "carry_kg": 60.0,
+     "xp_kill": 30.0,
+     "xp_plant": 16.0
+    },
+    {
+     "excel": "KR030",
+     "level": 12,
+     "size_cm": 320.0,
+     "speed_m_s": 4.8,
+     "hp": 192.0,
+     "attack": 32.0,
+     "defense": 19.0,
+     "carry_kg": 96.0,
+     "xp_kill": 48.0,
+     "xp_plant": 25.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [
+     "kraut"
+    ],
+    "foods": [
+     "N001",
+     "N005",
+     "N002",
+     "F001"
+    ],
+    "meat": true,
+    "carrion": true,
+    "hunts": [
+     "herbivore"
+    ],
+    "hunt_max_mass_frac": 0.6
+   }
+  },
+  "streuner": {
+   "name": "Streuner",
+   "excel_family": [
+    "KR031",
+    "KR032",
+    "KR033"
+   ],
+   "diet": "omnivore",
+   "stages": [
+    {
+     "excel": "KR031",
+     "level": 1,
+     "size_cm": 100.0,
+     "speed_m_s": 1.5,
+     "hp": 60.0,
+     "attack": 10.0,
+     "defense": 6.0,
+     "carry_kg": 30.0,
+     "xp_kill": 15.0,
+     "xp_plant": 8.0
+    },
+    {
+     "excel": "KR032",
+     "level": 6,
+     "size_cm": 200.0,
+     "speed_m_s": 3.0,
+     "hp": 120.0,
+     "attack": 20.0,
+     "defense": 12.0,
+     "carry_kg": 60.0,
+     "xp_kill": 30.0,
+     "xp_plant": 16.0
+    },
+    {
+     "excel": "KR033",
+     "level": 12,
+     "size_cm": 320.0,
+     "speed_m_s": 4.8,
+     "hp": 192.0,
+     "attack": 32.0,
+     "defense": 19.0,
+     "carry_kg": 96.0,
+     "xp_kill": 48.0,
+     "xp_plant": 25.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [
+     "kraut"
+    ],
+    "foods": [
+     "N001",
+     "N005",
+     "N002",
+     "F001"
+    ],
+    "meat": true,
+    "carrion": true,
+    "hunts": [
+     "herbivore"
+    ],
+    "hunt_max_mass_frac": 0.6
+   }
+  },
+  "jaeger": {
+   "name": "Jäger",
+   "excel_family": [
+    "KR034",
+    "KR035",
+    "KR036"
+   ],
+   "diet": "omnivore",
+   "stages": [
+    {
+     "excel": "KR034",
+     "level": 1,
+     "size_cm": 100.0,
+     "speed_m_s": 1.5,
+     "hp": 60.0,
+     "attack": 10.0,
+     "defense": 6.0,
+     "carry_kg": 30.0,
+     "xp_kill": 15.0,
+     "xp_plant": 8.0
+    },
+    {
+     "excel": "KR035",
+     "level": 6,
+     "size_cm": 200.0,
+     "speed_m_s": 3.0,
+     "hp": 120.0,
+     "attack": 20.0,
+     "defense": 12.0,
+     "carry_kg": 60.0,
+     "xp_kill": 30.0,
+     "xp_plant": 16.0
+    },
+    {
+     "excel": "KR036",
+     "level": 12,
+     "size_cm": 320.0,
+     "speed_m_s": 4.8,
+     "hp": 192.0,
+     "attack": 32.0,
+     "defense": 19.0,
+     "carry_kg": 96.0,
+     "xp_kill": 48.0,
+     "xp_plant": 25.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [
+     "kraut"
+    ],
+    "foods": [
+     "N001",
+     "N005",
+     "N002",
+     "F001"
+    ],
+    "meat": true,
+    "carrion": true,
+    "hunts": [
+     "herbivore"
+    ],
+    "hunt_max_mass_frac": 0.6
+   }
+  },
+  "nomade": {
+   "name": "Nomade",
+   "excel_family": [
+    "KR037",
+    "KR038",
+    "KR039"
+   ],
+   "diet": "omnivore",
+   "stages": [
+    {
+     "excel": "KR037",
+     "level": 1,
+     "size_cm": 100.0,
+     "speed_m_s": 1.5,
+     "hp": 60.0,
+     "attack": 10.0,
+     "defense": 6.0,
+     "carry_kg": 30.0,
+     "xp_kill": 15.0,
+     "xp_plant": 8.0
+    },
+    {
+     "excel": "KR038",
+     "level": 6,
+     "size_cm": 200.0,
+     "speed_m_s": 3.0,
+     "hp": 120.0,
+     "attack": 20.0,
+     "defense": 12.0,
+     "carry_kg": 60.0,
+     "xp_kill": 30.0,
+     "xp_plant": 16.0
+    },
+    {
+     "excel": "KR039",
+     "level": 12,
+     "size_cm": 320.0,
+     "speed_m_s": 4.8,
+     "hp": 192.0,
+     "attack": 32.0,
+     "defense": 19.0,
+     "carry_kg": 96.0,
+     "xp_kill": 48.0,
+     "xp_plant": 25.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [
+     "kraut"
+    ],
+    "foods": [
+     "N001",
+     "N005",
+     "N002",
+     "F001"
+    ],
+    "meat": true,
+    "carrion": true,
+    "hunts": [
+     "herbivore"
+    ],
+    "hunt_max_mass_frac": 0.6
+   }
+  },
+  "pirscher": {
+   "name": "Pirscher",
+   "excel_family": [
+    "KR040",
+    "KR041",
+    "KR042"
+   ],
+   "diet": "omnivore",
+   "stages": [
+    {
+     "excel": "KR040",
+     "level": 1,
+     "size_cm": 100.0,
+     "speed_m_s": 1.5,
+     "hp": 60.0,
+     "attack": 10.0,
+     "defense": 6.0,
+     "carry_kg": 30.0,
+     "xp_kill": 15.0,
+     "xp_plant": 8.0
+    },
+    {
+     "excel": "KR041",
+     "level": 6,
+     "size_cm": 200.0,
+     "speed_m_s": 3.0,
+     "hp": 120.0,
+     "attack": 20.0,
+     "defense": 12.0,
+     "carry_kg": 60.0,
+     "xp_kill": 30.0,
+     "xp_plant": 16.0
+    },
+    {
+     "excel": "KR042",
+     "level": 12,
+     "size_cm": 320.0,
+     "speed_m_s": 4.8,
+     "hp": 192.0,
+     "attack": 32.0,
+     "defense": 19.0,
+     "carry_kg": 96.0,
+     "xp_kill": 48.0,
+     "xp_plant": 25.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [
+     "kraut"
+    ],
+    "foods": [
+     "N001",
+     "N005",
+     "N002",
+     "F001"
+    ],
+    "meat": true,
+    "carrion": true,
+    "hunts": [
+     "herbivore"
+    ],
+    "hunt_max_mass_frac": 0.6
+   }
+  },
+  "sucher": {
+   "name": "Sucher",
+   "excel_family": [
+    "KR043",
+    "KR044",
+    "KR045"
+   ],
+   "diet": "omnivore",
+   "stages": [
+    {
+     "excel": "KR043",
+     "level": 1,
+     "size_cm": 100.0,
+     "speed_m_s": 1.5,
+     "hp": 60.0,
+     "attack": 10.0,
+     "defense": 6.0,
+     "carry_kg": 30.0,
+     "xp_kill": 15.0,
+     "xp_plant": 8.0
+    },
+    {
+     "excel": "KR044",
+     "level": 6,
+     "size_cm": 200.0,
+     "speed_m_s": 3.0,
+     "hp": 120.0,
+     "attack": 20.0,
+     "defense": 12.0,
+     "carry_kg": 60.0,
+     "xp_kill": 30.0,
+     "xp_plant": 16.0
+    },
+    {
+     "excel": "KR045",
+     "level": 12,
+     "size_cm": 320.0,
+     "speed_m_s": 4.8,
+     "hp": 192.0,
+     "attack": 32.0,
+     "defense": 19.0,
+     "carry_kg": 96.0,
+     "xp_kill": 48.0,
+     "xp_plant": 25.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [
+     "kraut"
+    ],
+    "foods": [
+     "N001",
+     "N005",
+     "N002",
+     "F001"
+    ],
+    "meat": true,
+    "carrion": true,
+    "hunts": [
+     "herbivore"
+    ],
+    "hunt_max_mass_frac": 0.6
+   }
+  },
+  "wanderer": {
+   "name": "Wanderer",
+   "excel_family": [
+    "KR046",
+    "KR047",
+    "KR048"
+   ],
+   "diet": "omnivore",
+   "stages": [
+    {
+     "excel": "KR046",
+     "level": 1,
+     "size_cm": 100.0,
+     "speed_m_s": 1.5,
+     "hp": 60.0,
+     "attack": 10.0,
+     "defense": 6.0,
+     "carry_kg": 30.0,
+     "xp_kill": 15.0,
+     "xp_plant": 8.0
+    },
+    {
+     "excel": "KR047",
+     "level": 6,
+     "size_cm": 200.0,
+     "speed_m_s": 3.0,
+     "hp": 120.0,
+     "attack": 20.0,
+     "defense": 12.0,
+     "carry_kg": 60.0,
+     "xp_kill": 30.0,
+     "xp_plant": 16.0
+    },
+    {
+     "excel": "KR048",
+     "level": 12,
+     "size_cm": 320.0,
+     "speed_m_s": 4.8,
+     "hp": 192.0,
+     "attack": 32.0,
+     "defense": 19.0,
+     "carry_kg": 96.0,
+     "xp_kill": 48.0,
+     "xp_plant": 25.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [
+     "kraut"
+    ],
+    "foods": [
+     "N001",
+     "N005",
+     "N002",
+     "F001"
+    ],
+    "meat": true,
+    "carrion": true,
+    "hunts": [
+     "herbivore"
+    ],
+    "hunt_max_mass_frac": 0.6
+   }
+  },
+  "grasfresser": {
+   "name": "Grasfresser",
+   "excel_family": [
+    "KR049",
+    "KR050",
+    "KR051"
+   ],
+   "diet": "herbivore",
+   "stages": [
+    {
+     "excel": "KR049",
+     "level": 1,
+     "size_cm": 90.0,
+     "speed_m_s": 1.3,
+     "hp": 50.0,
+     "attack": 5.0,
+     "defense": 4.0,
+     "carry_kg": 40.0,
+     "xp_kill": 5.0,
+     "xp_plant": 12.0
+    },
+    {
+     "excel": "KR050",
+     "level": 6,
+     "size_cm": 171.0,
+     "speed_m_s": 2.5,
+     "hp": 95.0,
+     "attack": 9.0,
+     "defense": 7.0,
+     "carry_kg": 76.0,
+     "xp_kill": 5.0,
+     "xp_plant": 22.0
+    },
+    {
+     "excel": "KR051",
+     "level": 12,
+     "size_cm": 268.0,
+     "speed_m_s": 3.9,
+     "hp": 149.0,
+     "attack": 14.0,
+     "defense": 11.0,
+     "carry_kg": 119.0,
+     "xp_kill": 5.0,
+     "xp_plant": 35.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [
+     "gras"
+    ],
+    "foods": [
+     "F001"
+    ],
+    "meat": false,
+    "carrion": false
+   }
+  },
+  "blattkauer": {
+   "name": "Blattkauer",
+   "excel_family": [
+    "KR052",
+    "KR053",
+    "KR054"
+   ],
+   "diet": "herbivore",
+   "stages": [
+    {
+     "excel": "KR052",
+     "level": 1,
+     "size_cm": 90.0,
+     "speed_m_s": 1.3,
+     "hp": 50.0,
+     "attack": 5.0,
+     "defense": 4.0,
+     "carry_kg": 40.0,
+     "xp_kill": 5.0,
+     "xp_plant": 12.0
+    },
+    {
+     "excel": "KR053",
+     "level": 6,
+     "size_cm": 171.0,
+     "speed_m_s": 2.5,
+     "hp": 95.0,
+     "attack": 9.0,
+     "defense": 7.0,
+     "carry_kg": 76.0,
+     "xp_kill": 5.0,
+     "xp_plant": 22.0
+    },
+    {
+     "excel": "KR054",
+     "level": 12,
+     "size_cm": 268.0,
+     "speed_m_s": 3.9,
+     "hp": 149.0,
+     "attack": 14.0,
+     "defense": 11.0,
+     "carry_kg": 119.0,
+     "xp_kill": 5.0,
+     "xp_plant": 35.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [
+     "kraut",
+     "strauch"
+    ],
+    "foods": [
+     "F002"
+    ],
+    "meat": false,
+    "carrion": false
+   }
+  },
+  "wurzelfresser": {
+   "name": "Wurzelfresser",
+   "excel_family": [
+    "KR055",
+    "KR056",
+    "KR057"
+   ],
+   "diet": "herbivore",
+   "stages": [
+    {
+     "excel": "KR055",
+     "level": 1,
+     "size_cm": 90.0,
+     "speed_m_s": 1.3,
+     "hp": 50.0,
+     "attack": 5.0,
+     "defense": 4.0,
+     "carry_kg": 40.0,
+     "xp_kill": 5.0,
+     "xp_plant": 12.0
+    },
+    {
+     "excel": "KR056",
+     "level": 6,
+     "size_cm": 171.0,
+     "speed_m_s": 2.5,
+     "hp": 95.0,
+     "attack": 9.0,
+     "defense": 7.0,
+     "carry_kg": 76.0,
+     "xp_kill": 5.0,
+     "xp_plant": 22.0
+    },
+    {
+     "excel": "KR057",
+     "level": 12,
+     "size_cm": 268.0,
+     "speed_m_s": 3.9,
+     "hp": 149.0,
+     "attack": 14.0,
+     "defense": 11.0,
+     "carry_kg": 119.0,
+     "xp_kill": 5.0,
+     "xp_plant": 35.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [],
+    "foods": [
+     "N005"
+    ],
+    "meat": false,
+    "carrion": false
+   }
+  },
+  "beerenesser": {
+   "name": "Beerenesser",
+   "excel_family": [
+    "KR058",
+    "KR059",
+    "KR060"
+   ],
+   "diet": "herbivore",
+   "stages": [
+    {
+     "excel": "KR058",
+     "level": 1,
+     "size_cm": 90.0,
+     "speed_m_s": 1.3,
+     "hp": 50.0,
+     "attack": 5.0,
+     "defense": 4.0,
+     "carry_kg": 40.0,
+     "xp_kill": 5.0,
+     "xp_plant": 12.0
+    },
+    {
+     "excel": "KR059",
+     "level": 6,
+     "size_cm": 171.0,
+     "speed_m_s": 2.5,
+     "hp": 95.0,
+     "attack": 9.0,
+     "defense": 7.0,
+     "carry_kg": 76.0,
+     "xp_kill": 5.0,
+     "xp_plant": 22.0
+    },
+    {
+     "excel": "KR060",
+     "level": 12,
+     "size_cm": 268.0,
+     "speed_m_s": 3.9,
+     "hp": 149.0,
+     "attack": 14.0,
+     "defense": 11.0,
+     "carry_kg": 119.0,
+     "xp_kill": 5.0,
+     "xp_plant": 35.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [],
+    "foods": [
+     "N001"
+    ],
+    "meat": false,
+    "carrion": false
+   }
+  },
+  "moosfresser": {
+   "name": "Moosfresser",
+   "excel_family": [
+    "KR061",
+    "KR062",
+    "KR063"
+   ],
+   "diet": "herbivore",
+   "stages": [
+    {
+     "excel": "KR061",
+     "level": 1,
+     "size_cm": 90.0,
+     "speed_m_s": 1.3,
+     "hp": 50.0,
+     "attack": 5.0,
+     "defense": 4.0,
+     "carry_kg": 40.0,
+     "xp_kill": 5.0,
+     "xp_plant": 12.0
+    },
+    {
+     "excel": "KR062",
+     "level": 6,
+     "size_cm": 171.0,
+     "speed_m_s": 2.5,
+     "hp": 95.0,
+     "attack": 9.0,
+     "defense": 7.0,
+     "carry_kg": 76.0,
+     "xp_kill": 5.0,
+     "xp_plant": 22.0
+    },
+    {
+     "excel": "KR063",
+     "level": 12,
+     "size_cm": 268.0,
+     "speed_m_s": 3.9,
+     "hp": 149.0,
+     "attack": 14.0,
+     "defense": 11.0,
+     "carry_kg": 119.0,
+     "xp_kill": 5.0,
+     "xp_plant": 35.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "darstellbar",
+   "open": "Moos gibt es im Ökosystem nicht (keine Art mit dieser Form).",
+   "eats": {
+    "graze_forms": [],
+    "foods": [],
+    "meat": false,
+    "carrion": false
+   }
+  },
+  "algenfresser": {
+   "name": "Algenfresser",
+   "excel_family": [
+    "KR064",
+    "KR065",
+    "KR066"
+   ],
+   "diet": "herbivore",
+   "stages": [
+    {
+     "excel": "KR064",
+     "level": 1,
+     "size_cm": 90.0,
+     "speed_m_s": 1.3,
+     "hp": 50.0,
+     "attack": 5.0,
+     "defense": 4.0,
+     "carry_kg": 40.0,
+     "xp_kill": 5.0,
+     "xp_plant": 12.0
+    },
+    {
+     "excel": "KR065",
+     "level": 6,
+     "size_cm": 171.0,
+     "speed_m_s": 2.5,
+     "hp": 95.0,
+     "attack": 9.0,
+     "defense": 7.0,
+     "carry_kg": 76.0,
+     "xp_kill": 5.0,
+     "xp_plant": 22.0
+    },
+    {
+     "excel": "KR066",
+     "level": 12,
+     "size_cm": 268.0,
+     "speed_m_s": 3.9,
+     "hp": 149.0,
+     "attack": 14.0,
+     "defense": 11.0,
+     "carry_kg": 119.0,
+     "xp_kill": 5.0,
+     "xp_plant": 35.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "darstellbar",
+   "open": "Algen gibt es im Ökosystem nicht (Gewässer haben nur einen Fischbestand, Alpha 1.5.1).",
+   "eats": {
+    "graze_forms": [],
+    "foods": [],
+    "meat": false,
+    "carrion": false
+   }
+  },
+  "samenfresser": {
+   "name": "Samenfresser",
+   "excel_family": [
+    "KR067",
+    "KR068",
+    "KR069"
+   ],
+   "diet": "herbivore",
+   "stages": [
+    {
+     "excel": "KR067",
+     "level": 1,
+     "size_cm": 90.0,
+     "speed_m_s": 1.3,
+     "hp": 50.0,
+     "attack": 5.0,
+     "defense": 4.0,
+     "carry_kg": 40.0,
+     "xp_kill": 5.0,
+     "xp_plant": 12.0
+    },
+    {
+     "excel": "KR068",
+     "level": 6,
+     "size_cm": 171.0,
+     "speed_m_s": 2.5,
+     "hp": 95.0,
+     "attack": 9.0,
+     "defense": 7.0,
+     "carry_kg": 76.0,
+     "xp_kill": 5.0,
+     "xp_plant": 22.0
+    },
+    {
+     "excel": "KR069",
+     "level": 12,
+     "size_cm": 268.0,
+     "speed_m_s": 3.9,
+     "hp": 149.0,
+     "attack": 14.0,
+     "defense": 11.0,
+     "carry_kg": 119.0,
+     "xp_kill": 5.0,
+     "xp_plant": 35.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [],
+    "foods": [
+     "F001"
+    ],
+    "meat": false,
+    "carrion": false
+   }
+  },
+  "rindenfresser": {
+   "name": "Rindenfresser",
+   "excel_family": [
+    "KR070",
+    "KR071",
+    "KR072"
+   ],
+   "diet": "herbivore",
+   "stages": [
+    {
+     "excel": "KR070",
+     "level": 1,
+     "size_cm": 90.0,
+     "speed_m_s": 1.3,
+     "hp": 50.0,
+     "attack": 5.0,
+     "defense": 4.0,
+     "carry_kg": 40.0,
+     "xp_kill": 5.0,
+     "xp_plant": 12.0
+    },
+    {
+     "excel": "KR071",
+     "level": 6,
+     "size_cm": 171.0,
+     "speed_m_s": 2.5,
+     "hp": 95.0,
+     "attack": 9.0,
+     "defense": 7.0,
+     "carry_kg": 76.0,
+     "xp_kill": 5.0,
+     "xp_plant": 22.0
+    },
+    {
+     "excel": "KR072",
+     "level": 12,
+     "size_cm": 268.0,
+     "speed_m_s": 3.9,
+     "hp": 149.0,
+     "attack": 14.0,
+     "defense": 11.0,
+     "carry_kg": 119.0,
+     "xp_kill": 5.0,
+     "xp_plant": 35.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "darstellbar",
+   "open": "Rinde ist keine Nahrungsquelle: Bäume sind Weltobjekte ohne Ökosystem-Biomasse.",
+   "eats": {
+    "graze_forms": [],
+    "foods": [],
+    "meat": false,
+    "carrion": false
+   }
+  },
+  "pilzfresser": {
+   "name": "Pilzfresser",
+   "excel_family": [
+    "KR073",
+    "KR074",
+    "KR075"
+   ],
+   "diet": "herbivore",
+   "stages": [
+    {
+     "excel": "KR073",
+     "level": 1,
+     "size_cm": 90.0,
+     "speed_m_s": 1.3,
+     "hp": 50.0,
+     "attack": 5.0,
+     "defense": 4.0,
+     "carry_kg": 40.0,
+     "xp_kill": 5.0,
+     "xp_plant": 12.0
+    },
+    {
+     "excel": "KR074",
+     "level": 6,
+     "size_cm": 171.0,
+     "speed_m_s": 2.5,
+     "hp": 95.0,
+     "attack": 9.0,
+     "defense": 7.0,
+     "carry_kg": 76.0,
+     "xp_kill": 5.0,
+     "xp_plant": 22.0
+    },
+    {
+     "excel": "KR075",
+     "level": 12,
+     "size_cm": 268.0,
+     "speed_m_s": 3.9,
+     "hp": 149.0,
+     "attack": 14.0,
+     "defense": 11.0,
+     "carry_kg": 119.0,
+     "xp_kill": 5.0,
+     "xp_plant": 35.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [],
+    "foods": [
+     "N002"
+    ],
+    "meat": false,
+    "carrion": false
+   }
+  },
+  "krautesser": {
+   "name": "Krautesser",
+   "excel_family": [
+    "KR076",
+    "KR077",
+    "KR078"
+   ],
+   "diet": "herbivore",
+   "stages": [
+    {
+     "excel": "KR076",
+     "level": 1,
+     "size_cm": 90.0,
+     "speed_m_s": 1.3,
+     "hp": 50.0,
+     "attack": 5.0,
+     "defense": 4.0,
+     "carry_kg": 40.0,
+     "xp_kill": 5.0,
+     "xp_plant": 12.0
+    },
+    {
+     "excel": "KR077",
+     "level": 6,
+     "size_cm": 171.0,
+     "speed_m_s": 2.5,
+     "hp": 95.0,
+     "attack": 9.0,
+     "defense": 7.0,
+     "carry_kg": 76.0,
+     "xp_kill": 5.0,
+     "xp_plant": 22.0
+    },
+    {
+     "excel": "KR078",
+     "level": 12,
+     "size_cm": 268.0,
+     "speed_m_s": 3.9,
+     "hp": 149.0,
+     "attack": 14.0,
+     "defense": 11.0,
+     "carry_kg": 119.0,
+     "xp_kill": 5.0,
+     "xp_plant": 35.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [
+     "kraut"
+    ],
+    "foods": [
+     "F003"
+    ],
+    "meat": false,
+    "carrion": false
+   }
+  },
+  "wiesenlaeufer": {
+   "name": "Wiesenläufer",
+   "excel_family": [
+    "KR079",
+    "KR080",
+    "KR081"
+   ],
+   "diet": "herbivore",
+   "stages": [
+    {
+     "excel": "KR079",
+     "level": 1,
+     "size_cm": 90.0,
+     "speed_m_s": 1.3,
+     "hp": 50.0,
+     "attack": 5.0,
+     "defense": 4.0,
+     "carry_kg": 40.0,
+     "xp_kill": 5.0,
+     "xp_plant": 12.0
+    },
+    {
+     "excel": "KR080",
+     "level": 6,
+     "size_cm": 171.0,
+     "speed_m_s": 2.5,
+     "hp": 95.0,
+     "attack": 9.0,
+     "defense": 7.0,
+     "carry_kg": 76.0,
+     "xp_kill": 5.0,
+     "xp_plant": 22.0
+    },
+    {
+     "excel": "KR081",
+     "level": 12,
+     "size_cm": 268.0,
+     "speed_m_s": 3.9,
+     "hp": 149.0,
+     "attack": 14.0,
+     "defense": 11.0,
+     "carry_kg": 119.0,
+     "xp_kill": 5.0,
+     "xp_plant": 35.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [
+     "gras",
+     "kraut"
+    ],
+    "foods": [],
+    "meat": false,
+    "carrion": false
+   }
+  },
+  "waldkuh": {
+   "name": "Waldkuh",
+   "excel_family": [
+    "KR082",
+    "KR083",
+    "KR084"
+   ],
+   "diet": "herbivore",
+   "stages": [
+    {
+     "excel": "KR082",
+     "level": 1,
+     "size_cm": 90.0,
+     "speed_m_s": 1.3,
+     "hp": 50.0,
+     "attack": 5.0,
+     "defense": 4.0,
+     "carry_kg": 40.0,
+     "xp_kill": 5.0,
+     "xp_plant": 12.0
+    },
+    {
+     "excel": "KR083",
+     "level": 6,
+     "size_cm": 171.0,
+     "speed_m_s": 2.5,
+     "hp": 95.0,
+     "attack": 9.0,
+     "defense": 7.0,
+     "carry_kg": 76.0,
+     "xp_kill": 5.0,
+     "xp_plant": 22.0
+    },
+    {
+     "excel": "KR084",
+     "level": 12,
+     "size_cm": 268.0,
+     "speed_m_s": 3.9,
+     "hp": 149.0,
+     "attack": 14.0,
+     "defense": 11.0,
+     "carry_kg": 119.0,
+     "xp_kill": 5.0,
+     "xp_plant": 35.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [
+     "strauch",
+     "kraut"
+    ],
+    "foods": [],
+    "meat": false,
+    "carrion": false
+   }
+  },
+  "baumkletterer": {
+   "name": "Baumkletterer",
+   "excel_family": [
+    "KR085",
+    "KR086",
+    "KR087"
+   ],
+   "diet": "herbivore",
+   "stages": [
+    {
+     "excel": "KR085",
+     "level": 1,
+     "size_cm": 90.0,
+     "speed_m_s": 1.3,
+     "hp": 50.0,
+     "attack": 5.0,
+     "defense": 4.0,
+     "carry_kg": 40.0,
+     "xp_kill": 5.0,
+     "xp_plant": 12.0
+    },
+    {
+     "excel": "KR086",
+     "level": 6,
+     "size_cm": 171.0,
+     "speed_m_s": 2.5,
+     "hp": 95.0,
+     "attack": 9.0,
+     "defense": 7.0,
+     "carry_kg": 76.0,
+     "xp_kill": 5.0,
+     "xp_plant": 22.0
+    },
+    {
+     "excel": "KR087",
+     "level": 12,
+     "size_cm": 268.0,
+     "speed_m_s": 3.9,
+     "hp": 149.0,
+     "attack": 14.0,
+     "defense": 11.0,
+     "carry_kg": 119.0,
+     "xp_kill": 5.0,
+     "xp_plant": 35.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "darstellbar",
+   "open": "Klettern an Bäumen ist nicht unterstützt (Bäume sind Weltobjekte, keine Kletterwege).",
+   "eats": {
+    "graze_forms": [],
+    "foods": [],
+    "meat": false,
+    "carrion": false
+   }
+  },
+  "bodenwuehler": {
+   "name": "Bodenwühler",
+   "excel_family": [
+    "KR088",
+    "KR089",
+    "KR090"
+   ],
+   "diet": "herbivore",
+   "stages": [
+    {
+     "excel": "KR088",
+     "level": 1,
+     "size_cm": 90.0,
+     "speed_m_s": 1.3,
+     "hp": 50.0,
+     "attack": 5.0,
+     "defense": 4.0,
+     "carry_kg": 40.0,
+     "xp_kill": 5.0,
+     "xp_plant": 12.0
+    },
+    {
+     "excel": "KR089",
+     "level": 6,
+     "size_cm": 171.0,
+     "speed_m_s": 2.5,
+     "hp": 95.0,
+     "attack": 9.0,
+     "defense": 7.0,
+     "carry_kg": 76.0,
+     "xp_kill": 5.0,
+     "xp_plant": 22.0
+    },
+    {
+     "excel": "KR090",
+     "level": 12,
+     "size_cm": 268.0,
+     "speed_m_s": 3.9,
+     "hp": 149.0,
+     "attack": 14.0,
+     "defense": 11.0,
+     "carry_kg": 119.0,
+     "xp_kill": 5.0,
+     "xp_plant": 35.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [],
+    "foods": [
+     "N005"
+    ],
+    "meat": false,
+    "carrion": false
+   }
+  },
+  "friedlicher": {
+   "name": "Friedlicher",
+   "excel_family": [
+    "KR091",
+    "KR092",
+    "KR093"
+   ],
+   "diet": "herbivore",
+   "stages": [
+    {
+     "excel": "KR091",
+     "level": 1,
+     "size_cm": 90.0,
+     "speed_m_s": 1.3,
+     "hp": 50.0,
+     "attack": 5.0,
+     "defense": 4.0,
+     "carry_kg": 40.0,
+     "xp_kill": 5.0,
+     "xp_plant": 12.0
+    },
+    {
+     "excel": "KR092",
+     "level": 6,
+     "size_cm": 171.0,
+     "speed_m_s": 2.5,
+     "hp": 95.0,
+     "attack": 9.0,
+     "defense": 7.0,
+     "carry_kg": 76.0,
+     "xp_kill": 5.0,
+     "xp_plant": 22.0
+    },
+    {
+     "excel": "KR093",
+     "level": 12,
+     "size_cm": 268.0,
+     "speed_m_s": 3.9,
+     "hp": 149.0,
+     "attack": 14.0,
+     "defense": 11.0,
+     "carry_kg": 119.0,
+     "xp_kill": 5.0,
+     "xp_plant": 35.0
+    }
+   ],
+   "body": "vierbeiner",
+   "status": "spielbar",
+   "eats": {
+    "graze_forms": [
+     "gras",
+     "kraut"
+    ],
+    "foods": [
+     "N001"
+    ],
+    "meat": false,
+    "carrion": false
+   }
+  },
+  "sporenlaeufer": {
+   "name": "Sporenläufer",
+   "excel_family": [
+    "KR094",
+    "KR095",
+    "KR096"
+   ],
+   "diet": "pilzwesen",
+   "stages": [
+    {
+     "excel": "KR094",
+     "level": 1,
+     "size_cm": 70.0,
+     "speed_m_s": 1.1,
+     "hp": 45.0,
+     "attack": 12.0,
+     "defense": 7.0,
+     "carry_kg": 15.0,
+     "xp_kill": 20.0,
+     "xp_plant": 10.0
+    },
+    {
+     "excel": "KR095",
+     "level": 6,
+     "size_cm": 147.0,
+     "speed_m_s": 2.3,
+     "hp": 94.0,
+     "attack": 25.0,
+     "defense": 14.0,
+     "carry_kg": 31.0,
+     "xp_kill": 42.0,
+     "xp_plant": 21.0
+    },
+    {
+     "excel": "KR096",
+     "level": 12,
+     "size_cm": 239.0,
+     "speed_m_s": 3.8,
+     "hp": 153.0,
+     "attack": 41.0,
+     "defense": 23.0,
+     "carry_kg": 51.0,
+     "xp_kill": 68.0,
+     "xp_plant": 34.0
+    }
+   ],
+   "body": "offen",
+   "status": "importiert",
+   "open": "Körperform offen: die Excel nennt nur „Kopf_Pilz“ (KT005) und „Prothese_Bein“ (KT015) – das beschreibt keinen Körperbau (Prompt 8 §3, Roadmap Muss 11)."
+  },
+  "myzelwaechter": {
+   "name": "Myzelwächter",
+   "excel_family": [
+    "KR097",
+    "KR098",
+    "KR099"
+   ],
+   "diet": "pilzwesen",
+   "stages": [
+    {
+     "excel": "KR097",
+     "level": 1,
+     "size_cm": 70.0,
+     "speed_m_s": 1.1,
+     "hp": 45.0,
+     "attack": 12.0,
+     "defense": 7.0,
+     "carry_kg": 15.0,
+     "xp_kill": 20.0,
+     "xp_plant": 10.0
+    },
+    {
+     "excel": "KR098",
+     "level": 6,
+     "size_cm": 147.0,
+     "speed_m_s": 2.3,
+     "hp": 94.0,
+     "attack": 25.0,
+     "defense": 14.0,
+     "carry_kg": 31.0,
+     "xp_kill": 42.0,
+     "xp_plant": 21.0
+    },
+    {
+     "excel": "KR099",
+     "level": 12,
+     "size_cm": 239.0,
+     "speed_m_s": 3.8,
+     "hp": 153.0,
+     "attack": 41.0,
+     "defense": 23.0,
+     "carry_kg": 51.0,
+     "xp_kill": 68.0,
+     "xp_plant": 34.0
+    }
+   ],
+   "body": "offen",
+   "status": "importiert",
+   "open": "Körperform offen: die Excel nennt nur „Kopf_Pilz“ (KT005) und „Prothese_Bein“ (KT015) – das beschreibt keinen Körperbau (Prompt 8 §3, Roadmap Muss 11)."
+  },
+  "kappenkrieger": {
+   "name": "Kappenkrieger",
+   "excel_family": [
+    "KR100",
+    "KR101",
+    "KR102"
+   ],
+   "diet": "pilzwesen",
+   "stages": [
+    {
+     "excel": "KR100",
+     "level": 1,
+     "size_cm": 70.0,
+     "speed_m_s": 1.1,
+     "hp": 45.0,
+     "attack": 12.0,
+     "defense": 7.0,
+     "carry_kg": 15.0,
+     "xp_kill": 20.0,
+     "xp_plant": 10.0
+    },
+    {
+     "excel": "KR101",
+     "level": 6,
+     "size_cm": 147.0,
+     "speed_m_s": 2.3,
+     "hp": 94.0,
+     "attack": 25.0,
+     "defense": 14.0,
+     "carry_kg": 31.0,
+     "xp_kill": 42.0,
+     "xp_plant": 21.0
+    },
+    {
+     "excel": "KR102",
+     "level": 12,
+     "size_cm": 239.0,
+     "speed_m_s": 3.8,
+     "hp": 153.0,
+     "attack": 41.0,
+     "defense": 23.0,
+     "carry_kg": 51.0,
+     "xp_kill": 68.0,
+     "xp_plant": 34.0
+    }
+   ],
+   "body": "offen",
+   "status": "importiert",
+   "open": "Körperform offen: die Excel nennt nur „Kopf_Pilz“ (KT005) und „Prothese_Bein“ (KT015) – das beschreibt keinen Körperbau (Prompt 8 §3, Roadmap Muss 11)."
+  },
+  "giftpilz": {
+   "name": "Giftpilz",
+   "excel_family": [
+    "KR103",
+    "KR104",
+    "KR105"
+   ],
+   "diet": "pilzwesen",
+   "stages": [
+    {
+     "excel": "KR103",
+     "level": 1,
+     "size_cm": 70.0,
+     "speed_m_s": 1.1,
+     "hp": 45.0,
+     "attack": 12.0,
+     "defense": 7.0,
+     "carry_kg": 15.0,
+     "xp_kill": 20.0,
+     "xp_plant": 10.0
+    },
+    {
+     "excel": "KR104",
+     "level": 6,
+     "size_cm": 147.0,
+     "speed_m_s": 2.3,
+     "hp": 94.0,
+     "attack": 25.0,
+     "defense": 14.0,
+     "carry_kg": 31.0,
+     "xp_kill": 42.0,
+     "xp_plant": 21.0
+    },
+    {
+     "excel": "KR105",
+     "level": 12,
+     "size_cm": 239.0,
+     "speed_m_s": 3.8,
+     "hp": 153.0,
+     "attack": 41.0,
+     "defense": 23.0,
+     "carry_kg": 51.0,
+     "xp_kill": 68.0,
+     "xp_plant": 34.0
+    }
+   ],
+   "body": "offen",
+   "status": "importiert",
+   "open": "Körperform offen: die Excel nennt nur „Kopf_Pilz“ (KT005) und „Prothese_Bein“ (KT015) – das beschreibt keinen Körperbau (Prompt 8 §3, Roadmap Muss 11)."
+  },
+  "leuchtpilz": {
+   "name": "Leuchtpilz",
+   "excel_family": [
+    "KR106",
+    "KR107",
+    "KR108"
+   ],
+   "diet": "pilzwesen",
+   "stages": [
+    {
+     "excel": "KR106",
+     "level": 1,
+     "size_cm": 70.0,
+     "speed_m_s": 1.1,
+     "hp": 45.0,
+     "attack": 12.0,
+     "defense": 7.0,
+     "carry_kg": 15.0,
+     "xp_kill": 20.0,
+     "xp_plant": 10.0
+    },
+    {
+     "excel": "KR107",
+     "level": 6,
+     "size_cm": 147.0,
+     "speed_m_s": 2.3,
+     "hp": 94.0,
+     "attack": 25.0,
+     "defense": 14.0,
+     "carry_kg": 31.0,
+     "xp_kill": 42.0,
+     "xp_plant": 21.0
+    },
+    {
+     "excel": "KR108",
+     "level": 12,
+     "size_cm": 239.0,
+     "speed_m_s": 3.8,
+     "hp": 153.0,
+     "attack": 41.0,
+     "defense": 23.0,
+     "carry_kg": 51.0,
+     "xp_kill": 68.0,
+     "xp_plant": 34.0
+    }
+   ],
+   "body": "offen",
+   "status": "importiert",
+   "open": "Körperform offen: die Excel nennt nur „Kopf_Pilz“ (KT005) und „Prothese_Bein“ (KT015) – das beschreibt keinen Körperbau (Prompt 8 §3, Roadmap Muss 11)."
+  }
+ },
+ "genetics": {
+  "mutation_sigma": 0.05,
+  "mutation_chance": 0.3,
+  "_note": "Jungtier: Mittelwert der Eltern, mit mutation_chance eine Normalabweichung σ = mutation_sigma × Bereich (Spielwerte)."
+ }
+}

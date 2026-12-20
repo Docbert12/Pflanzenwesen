@@ -14,7 +14,7 @@ const FINAL := [STATUS_SUCCEEDED, STATUS_FAILED, STATUS_CANCELLED]
 ## target: "position" | "entity" | "entity_or_carried" | "none"
 ## on_load: Verhalten beim Laden eines Spielstands (siehe docs/save_format.md)
 const TYPES := {
-	"move_to": {"capabilities": ["locomotion"], "target": "position", "interruptible": true, "reserves": false, "on_load": "replan",
+	"move_to": {"capabilities": ["locomotion"], "target": "position", "interruptible": true, "reserves": false, "on_load": "replan", "actors": ["creature", "animal"],
 		"description": "Zu einer Position gehen (Wegsuche über NavigationService)."},
 	"pick_up": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": true, "on_load": "cancel",
 		"description": "Eine Portion Nahrung von einer Quelle oder einen Gegenstand vom Boden aufnehmen."},
@@ -22,7 +22,7 @@ const TYPES := {
 		"description": "Getragene Nahrung essen; ohne Greiffähigkeit direkt an der Quelle (langsamer)."},
 	"drop": {"capabilities": [], "target": "none", "interruptible": false, "reserves": false, "on_load": "cancel",
 		"description": "Getragenen Gegenstand am eigenen Standort ablegen."},
-	"wait": {"capabilities": [], "target": "none", "interruptible": true, "reserves": false, "on_load": "continue",
+	"wait": {"capabilities": [], "target": "none", "interruptible": true, "reserves": false, "on_load": "continue", "actors": ["creature", "animal"],
 		"description": "Eine bestimmte Zeit warten."},
 	"request_food": {"capabilities": [], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Ein anderes Wesen in Reichweite (3 m) mit einer sichtbaren Geste um Nahrung bitten."},
@@ -98,6 +98,12 @@ const TYPES := {
 		"description": "Farbpulver (Ocker) auf einen Gegenstand oder einen Körper auftragen – Ausdruck ohne vorgegebene Bedeutung."},
 	"drum": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Mit dem gehaltenen Gegenstand auf Holz schlagen (Klang, hörbar ohne Sichtlinie) – ohne vorgegebene Bedeutung."},
+	"graze": {"capabilities": ["bite"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel", "actors": ["animal"],
+		"description": "Tier: Blätter einer Pflanze abweiden (Abfuhr aus dem Ökosystem, gebucht)."},
+	"feed": {"capabilities": ["bite"], "target": "entity", "interruptible": true, "reserves": true, "on_load": "cancel", "actors": ["animal"],
+		"description": "Tier: an einer Nahrungsquelle, einer Portion oder einem Kadaver fressen (Reservierung, kein Bissen doppelt)."},
+	"bite": {"capabilities": ["bite"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel", "actors": ["animal"],
+		"description": "Tier: ein Lebewesen in Reichweite beißen (vorhandenes Schadensmodell)."},
 	"build_ladder": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Aus zwei Holmen, Sprossen und Bindungen eine Leiter binden (Verbund)."},
 	"place_ladder": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
@@ -133,3 +139,8 @@ static func has_type(t: String) -> bool:
 
 static func info(t: String) -> Dictionary:
 	return TYPES.get(t, {})
+
+
+## Alpha 1.9: welche Akteure eine Handlung ausführen dürfen ("actors" in TYPES; ohne Angabe nur Pflanzenwesen).
+static func allows(t: String, kind: String) -> bool:
+	return kind in TYPES.get(t, {}).get("actors", ["creature"])
