@@ -1,0 +1,226 @@
+{
+  "_note": "Alpha 1.7 – Vererbung und Mutationen (Prompt 7 §3, §5, §9–11; docs/inheritance_and_mutations.md). Spielmodell, keine reale Genetik (unverified). Merkmale aus der Excel 13_Vererbung_Genetik (data/generated/excel/genetics.json: Erblichkeit, Mutationschance, Grenzen) und die in der Roadmap genannten Mutationen. Jedes Merkmal hat ein Gen im Bauplan, Wertebereich, betroffene Struktur, Kosten, Einfluss auf Fähigkeiten, Darstellung, Vererbungsregel und Status. Nicht unterstützte Merkmale bleiben aus (supported false mit Grund).",
+  "unverified": true,
+  "traits": {
+    "groesse": {
+      "name": "Größe",
+      "excel": "groesse",
+      "gene": "size_factor",
+      "kind": "float",
+      "range": [
+        0.8,
+        1.2
+      ],
+      "structure": "ganzer Körper",
+      "part_types": [
+        "torso"
+      ],
+      "effect": "Körperhöhe (height_m × neuer/alter Größenfaktor) und alle Teile; Masse wächst mit der Größe (Grundumsatz, Bewegungskosten, Energiespeicher)",
+      "costs": "Masse ~ Größe³",
+      "visible": "Höhe",
+      "supported": true
+    },
+    "kopfblaetter_anzahl": {
+      "name": "Kopfblätter",
+      "excel": "kopfblaetter_anzahl",
+      "gene": "leaf_count",
+      "kind": "int",
+      "range": [
+        0,
+        8
+      ],
+      "structure": "Kopf",
+      "part_types": [
+        "leaf"
+      ],
+      "effect": "mehr Blattfläche → mehr Licht (Photosynthese)",
+      "costs": "Blattpflege 0,25 W je Blatt",
+      "visible": "Zahl der Blätter am Kopf",
+      "supported": true
+    },
+    "hautfarbe": {
+      "name": "Hautfarbe",
+      "excel": "hautfarbe",
+      "gene": "skin_color",
+      "kind": "color",
+      "structure": "Haut",
+      "part_types": [
+        "torso",
+        "head"
+      ],
+      "effect": "nur Aussehen (keine eingebaute Bewertung; soziale Folgen nur aus Wahrnehmung und Erfahrung)",
+      "costs": "keine",
+      "visible": "Farbe",
+      "supported": true
+    },
+    "blattform": {
+      "name": "Blattform",
+      "excel": "blattform",
+      "gene": "leaf_shape",
+      "kind": "enum",
+      "values": [
+        "rund",
+        "spitz",
+        "gelappt"
+      ],
+      "structure": "Blätter",
+      "part_types": [
+        "leaf"
+      ],
+      "effect": "nur Aussehen",
+      "costs": "keine",
+      "visible": "Umriss der Blätter",
+      "supported": true
+    },
+    "arm_anzahl": {
+      "name": "Arm-Anzahl",
+      "excel": "arm_anzahl",
+      "supported": false,
+      "reason": "zusätzliche Arme brauchen Darstellung, Greiffähigkeit und Animation, die es nicht gibt (Prompt 7 §11: erst aktivieren, wenn implementiert)"
+    },
+    "widerstandsfaehigkeit": {
+      "name": "Widerstandsfähigkeit",
+      "excel": "widerstandsfaehigkeit",
+      "gene": "toughness",
+      "kind": "float",
+      "range": [
+        0.8,
+        1.3
+      ],
+      "default": 1.0,
+      "structure": "Gewebe",
+      "part_types": [
+        "torso",
+        "arm_upper",
+        "arm_lower",
+        "leg_upper",
+        "leg_lower"
+      ],
+      "effect": "Schaden an Körperteilen ÷ Widerstandsfähigkeit",
+      "costs": "Grundumsatz × Widerstandsfähigkeit (zäheres Gewebe kostet Erhaltung)",
+      "visible": "keine (nur funktional)",
+      "supported": true
+    },
+    "blattgroesse": {
+      "name": "Blattgröße",
+      "excel": "",
+      "gene": "leaf_size_mut",
+      "kind": "float",
+      "range": [
+        0.7,
+        1.5
+      ],
+      "default": 1.0,
+      "structure": "Blätter",
+      "part_types": [
+        "leaf"
+      ],
+      "effect": "Blattlänge × Faktor → Blattfläche × Faktor² → Licht",
+      "costs": "Blattpflege × Faktor²",
+      "visible": "größere oder kleinere Blätter",
+      "supported": true,
+      "inherit": 0.7,
+      "mutation": 0.12
+    },
+    "proportionen": {
+      "name": "Proportionen",
+      "excel": "",
+      "gene": "leg_factor",
+      "kind": "float",
+      "range": [
+        0.8,
+        1.2
+      ],
+      "structure": "Beine",
+      "part_types": [
+        "leg_upper",
+        "leg_lower",
+        "foot"
+      ],
+      "effect": "längere Beine → größere Schritte (Fortbewegung über den Bauplan)",
+      "costs": "mehr Masse in den Beinen",
+      "visible": "Beinlänge",
+      "supported": true,
+      "inherit": 0.7,
+      "mutation": 0.1
+    },
+    "pigment": {
+      "name": "Blattpigment",
+      "excel": "",
+      "gene": "leaf_color",
+      "kind": "color",
+      "structure": "Blätter",
+      "part_types": [
+        "leaf"
+      ],
+      "effect": "nur Aussehen",
+      "costs": "keine",
+      "visible": "Blattfarbe",
+      "supported": true,
+      "inherit": 0.8,
+      "mutation": 0.08
+    },
+    "energiebedarf": {
+      "name": "Energiebedarf",
+      "excel": "",
+      "gene": "basal_factor",
+      "kind": "float",
+      "range": [
+        0.8,
+        1.2
+      ],
+      "default": 1.0,
+      "structure": "Stoffwechsel",
+      "part_types": [
+        "torso"
+      ],
+      "effect": "Grundumsatz × Faktor",
+      "costs": "sparsamer Stoffwechsel → langsamer (Geschwindigkeit × √Faktor)",
+      "visible": "keine",
+      "supported": true,
+      "inherit": 0.75,
+      "mutation": 0.1
+    },
+    "wachstum": {
+      "name": "Wachstum",
+      "excel": "",
+      "gene": "growth_rate",
+      "kind": "float",
+      "range": [
+        0.8,
+        1.25
+      ],
+      "default": 1.0,
+      "structure": "Entwicklung",
+      "part_types": [
+        "torso"
+      ],
+      "effect": "Keimling wächst im Baum schneller, Jugendzeit kürzer (÷ Faktor)",
+      "costs": "Stickstoff je kg Gewebe × Faktor",
+      "visible": "keine",
+      "supported": true,
+      "inherit": 0.7,
+      "mutation": 0.1
+    }
+  },
+  "inheritance": {
+    "trait_weight": 0.35,
+    "max_reroll": 4,
+    "min_mass_kg": 6.0,
+    "max_mass_kg": 40.0,
+    "_note": "Jedes Merkmal: mit Erblichkeit (Excel bzw. inherit) der Wert des Grundbauplans des Baums, sonst eigene Streuung; liegt ein aufgenommenes Merkmal vor, ersetzt es mit trait_weight den Wert (Quelle in der Abstammung). Ungültige Baupläne werden neu gezogen (bis max_reroll), danach als nicht lebensfähig verworfen (kein Keim)."
+  },
+  "mutation": {
+    "rate_factor": 1.0,
+    "sigma_frac": 0.15,
+    "distribution": "normal, symmetrisch",
+    "_note": "Spontane Mutation je Merkmal mit Mutationschance (Excel bzw. mutation) × rate_factor; Größe normalverteilt mit σ = sigma_frac × Wertebereich, Grenzen eingehalten. Die Excel-Angabe „20+ / 20−“ ist nicht eindeutig: bis zur Klärung gilt diese symmetrische Standardverteilung (Prompt 7 §5). Keine Strahlung als Ursache vor Alpha 1.20; der Entwicklermodus kann eine Mutation ausdrücklich auslösen (gekennzeichnet)."
+  },
+  "uptake": {
+    "_note": "Merkmalsaufnahme über das Wurzelbeet (Prompt 7 §7): ein abgetrennter biologischer Körperteil eines toten Wesens überträgt nur die Merkmale, die zu seinem Teiltyp gehören (part_types); Prothesen und nicht-biologische Teile nie. Die Masse des Teils wird wie Biomasse verarbeitet (Trockenanteil dm_frac).",
+    "dm_frac": 0.25,
+    "n_frac_of_dm": 0.03,
+    "corpse_reach_m": 2.0,
+    "max_traits": 12
+  }
+}

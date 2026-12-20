@@ -27,16 +27,18 @@ static func step(tree: LifeTree, bio: float, cfg: Dictionary) -> Array:
 		if need_dm <= 1e-12:
 			ready.append(i)
 			continue
-		var want := minf(rate * bio, need_dm)
-		var by_n := tree.n_kg / maxf(1e-12, nf)
+		var gr := float(s.get("growth_rate", 1.0))           # Alpha 1.7: Merkmal „Wachstum“ (schneller, mehr Stickstoff je kg)
+		var nfs := nf * gr
+		var want := minf(rate * gr * bio, need_dm)
+		var by_n := tree.n_kg / maxf(1e-12, nfs)
 		var amt := minf(want, minf(tree.bio_dm, by_n))
 		if amt > 0.0:
 			tree.bio_dm -= amt
-			tree.n_kg -= amt * nf
+			tree.n_kg -= amt * nfs
 			s["dm"] = float(s["dm"]) + amt
-			s["n"] = float(s["n"]) + amt * nf
+			s["n"] = float(s["n"]) + amt * nfs
 			tree.book["to_slots_dm"] += amt
-			tree.book["to_slots_n"] += amt * nf
+			tree.book["to_slots_n"] += amt * nfs
 		if amt < want * 0.5:
 			s["paused_h"] = int(s.get("paused_h", 0)) + 1
 			tree.book["paused_h"] += 1.0

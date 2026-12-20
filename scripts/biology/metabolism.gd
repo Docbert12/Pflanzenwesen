@@ -55,12 +55,20 @@ func hunger() -> float:
 ## Alpha 1.3 (AP7): Faktor der Stoffwechselrate aus der Lufttemperatur (Kälte bremst, Hitze treibt an).
 ## 1,0 = wie bis Alpha 1.2. Kein Speicherzustand – LifeModule setzt ihn vor jedem Schritt (nur im Jahreslauf).
 var rate_factor: float = 1.0
+## Alpha 1.7: Faktoren aus den Genen (Genome.basal_factor / upkeep_factor); 1 = Startbevölkerung (keine neuen Gene).
+## Nicht gespeichert – Creature.refresh_body setzt sie aus den Genen.
+var basal_factor: float = 1.0
+var upkeep_factor: float = 1.0
 
 
 func step(dt: float, mass_kg: float, leaf_count: int, moved_m: float, action_w: float, light_w: float, cfg: Dictionary) -> Dictionary:
 	var m: Dictionary = cfg.get("metabolism", {})
 	var basal := float(m.get("basal_w_per_kg", 1.0)) * mass_kg
 	var upkeep := float(m.get("leaf_upkeep_w", 0.25)) * leaf_count
+	if basal_factor != 1.0:
+		basal *= basal_factor
+	if upkeep_factor != 1.0:
+		upkeep *= upkeep_factor
 	if rate_factor != 1.0:
 		basal *= rate_factor
 		upkeep *= rate_factor

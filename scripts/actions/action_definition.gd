@@ -87,6 +87,9 @@ const TYPES := {
 		"description": "Sich ausdrücklich einem Gründungsprojekt für einen weiteren Lebensbaum geben (zählt einmal und nur für dieses Projekt; das Wesen stirbt). Nie aus eigenem Verhalten."},
 	"inspect_tree": {"capabilities": [], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Einen nahen Lebensbaum ansehen (sichtbare Keimlinge, arbeitendes Beet)."},
+	# ── Alpha 1.7: Vererbung ──
+	"deposit_biological_part": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Einen biologischen Körperteil eines toten Wesens ins Wurzelbeet eines nahen Lebensbaums geben (überträgt nur die Merkmale dieses Teils; Prothesen nie)."},
 }
 
 

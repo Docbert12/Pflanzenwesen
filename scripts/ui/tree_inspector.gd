@@ -70,7 +70,26 @@ static func tree_text(life: LifeSimulation) -> String:
 					_num(100.0 * float(s["dm"]) / maxf(1e-9, float(s["target_dm"])), 0), str(s.get("status", "")), _num(float(s["mass_kg"]), 1), int(s.get("paused_h", 0))])
 		L.append("  Nachwuchsbedingungen: %s" % ("erfüllt – ein Keim startet" if tr.status_text == "" else tr.status_text))
 	L.append("")
-	L.append("[b]Grundbauplan[/b]: Zweibeiner der Startbevölkerung (Körpergenerator, eigener Startwert je Keim). Vererbung und Mutation folgen mit Alpha 1.7.")
+	var defs: Dictionary = TraitDefinition.load_all(life.db)
+	L.append("[b]Grundbauplan und Merkmale[/b] (Alpha 1.7): je Keim kombiniert aus dem Grundbauplan des Baums (Erblichkeit je Merkmal), aufgenommenen Merkmalen (Gewicht %s) und Mutation." % _num(float(life.db.config("genetics").get("inheritance", {}).get("trait_weight", 0.35))))
+	for t in tm.trees:
+		var tr: LifeTree = t
+		var parts: Array = []
+		for tid in TraitDefinition.supported(defs):
+			var v = TraitDefinition.value_of(defs[tid], tr.base_genes)
+			if v != null:
+				parts.append("%s %s" % [str(defs[tid]["name"]), _num(float(v)) if v is float else str(v)])
+		L.append("  %s: %s" % [tr.label, ", ".join(parts) if not parts.is_empty() else "(kein Grundbauplan)"])
+		if tr.traits.is_empty():
+			L.append("    Aufgenommene Merkmale: keine")
+		else:
+			for a in tr.traits.slice(maxi(0, tr.traits.size() - 6)):
+				var av = a["value"]
+				L.append("    aufgenommen: %s = %s aus %s" % [str(defs.get(str(a["trait"]), {}).get("name", a["trait"])), _num(float(av)) if av is float else str(av), str(a["source"])])
+		if int(tr.book.get("nonviable", 0.0)) > 0:
+			L.append("    nicht lebensfähige Baupläne (kein Keim gestartet): %d" % int(tr.book["nonviable"]))
+	if tm.forced_mutation != "":
+		L.append("  [color=orange]ENTWICKLERMODUS: nächster Keim mit Mutation „%s“ (ausdrücklich ausgelöst)[/color]" % tm.forced_mutation)
 	if not tm.projects.is_empty():
 		L.append("")
 		L.append("[b]Gründungsprojekte[/b]")
@@ -91,4 +110,65 @@ static func tree_text(life: LifeSimulation) -> String:
 			var cr: Creature = life.ctx.creatures.get(int(cid), null)
 			L.append("  %s (#%d): Baum %d, Generation %d, geboren Tag %s%s" % [str(r["name"]), int(cid), int(r["tree"]), int(r["generation"]),
 				_num(float(r["born_t"]) / life.ctx.day_night.day_length_s, 1), "" if cr == null or cr.alive else " – tot (%s)" % str(cr.death.get("cause", ""))])
+			var src: Array = []
+			for q in r.get("sources", []):
+				if str(q.get("from", "")) != "Grundbauplan":
+					src.append("%s aus %s" % [str(defs.get(str(q["trait"]), {}).get("name", q["trait"])), str(q["from"])])
+			var mu: Array = []
+			for m in r.get("mutations", []):
+				mu.append("%s %s → %s%s" % [str(defs.get(str(m["trait"]), {}).get("name", m["trait"])), str(m["from"]), str(m["to"]), " (ENTWICKLERMODUS)" if bool(m.get("forced", false)) else ""])
+			if not src.is_empty():
+				L.append("      Merkmale: " + "; ".join(src))
+			if not mu.is_empty():
+				L.append("      Mutationen: " + "; ".join(mu))
+		L.append("")
+		L.append(compare_text(life, int(kids[0])))
+	return "\n".join(L)
+
+
+static func _val(v) -> String:
+	if v == null:
+		return "–"
+	if v is float:
+		return _num(float(v))
+	return str(v)
+
+
+## Vergleichsansicht (Prompt 7 §16): je Merkmal Ausgangsmerkmal (Grundbauplan des Baums), aufgenommenes Merkmal (mit
+## Quelle), Wert beim Nachkommen, sichtbare Veränderung und tatsächliche funktionale Folge. Herkunft: „Grundbauplan“,
+## „aufgenommen“, „Mutation“ oder „eigene Streuung des Keims“ (Unsicherheit: Spielwerte, Annahmen laut genetics.json).
+static func compare_text(life: LifeSimulation, cid: int) -> String:
+	var tm = life.ctx.life_trees
+	var L: Array = []
+	if tm == null or not tm.lineage.records.has(cid):
+		return ""
+	var r: Dictionary = tm.lineage.records[cid]
+	var cr: Creature = life.ctx.creatures.get(cid, null)
+	var tr: LifeTree = tm.tree_by_id(int(r["tree"]))
+	if cr == null or tr == null:
+		return ""
+	var defs: Dictionary = TraitDefinition.load_all(life.db)
+	L.append("[b]Vergleich[/b] – %s (#%d), Baum %s · Spielwerte; Merkmale ohne Excel-Quelle sind Annahmen" % [cr.display_name, cid, tr.label])
+	L.append("  Merkmal | Ausgang (Baum) | aufgenommen | Nachkomme | Herkunft | sichtbar | Folge")
+	var src := {}
+	for q in r.get("sources", []):
+		src[str(q["trait"])] = str(q["from"])
+	var mut := {}
+	for m in r.get("mutations", []):
+		mut[str(m["trait"])] = m
+	for tid in TraitDefinition.supported(defs):
+		var t: Dictionary = defs[tid]
+		var base = TraitDefinition.value_of(t, tr.base_genes)
+		var child = TraitDefinition.value_of(t, cr.base_genes)
+		var taken := "–"
+		var origin := "eigene Streuung des Keims"
+		if src.has(tid):
+			origin = "Grundbauplan" if src[tid] == "Grundbauplan" else "aufgenommen"
+			if origin == "aufgenommen":
+				taken = src[tid]
+		if mut.has(tid):
+			origin = "Mutation" + (" (ENTWICKLERMODUS)" if bool(mut[tid].get("forced", false)) else "")
+		var differs := _val(base) != _val(child)
+		L.append("  %s | %s | %s | %s | %s | %s | %s" % [str(t.get("name", tid)), _val(base), taken, _val(child), origin,
+			str(t.get("visible", "")) if differs else "–", (str(t.get("effect", "")) + "; Kosten: " + str(t.get("costs", ""))) if differs else "wie Baum"])
 	return "\n".join(L)

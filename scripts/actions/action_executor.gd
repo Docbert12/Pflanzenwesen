@@ -32,7 +32,8 @@ func _init(p_ctx: LifeContext) -> void:
 		"put_into_container": PutIntoContainerAction.new(),
 		"dig": DigAction.new(), "take_bulk": TakeBulkAction.new(), "dump_bulk": DumpBulkAction.new(), "compact": CompactAction.new(),
 		"place_prop": PlacePropAction.new(), "fish": FishAction.new(), "deposit_food": DepositFoodAction.new(),
-		"bring_biomass_to_bed": BringBiomassAction.new(), "contribute_to_founding": ContributeFoundingAction.new(), "inspect_tree": InspectTreeAction.new()}
+		"bring_biomass_to_bed": BringBiomassAction.new(), "contribute_to_founding": ContributeFoundingAction.new(), "inspect_tree": InspectTreeAction.new(),
+		"deposit_biological_part": DepositPartAction.new()}
 
 
 ## Fordert eine Handlung an. Rückgabe {"result": ActionResult, "action": GameAction}.

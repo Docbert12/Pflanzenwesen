@@ -38,7 +38,7 @@ static func start_blocker(tree: LifeTree, ctx: LifeContext, cfg: Dictionary, ali
 
 
 ## Keim starten: Platz reservieren, Bauplan festlegen. Rückgabe: Platznummer oder −1.
-static func start(tree: LifeTree, ctx: LifeContext, cfg: Dictionary, seed_v: int) -> int:
+static func start(tree: LifeTree, ctx: LifeContext, cfg: Dictionary, seed_v: int, forced_mutation: String = "") -> int:
 	var slot := -1
 	for i in tree.slots.size():
 		if (tree.slots[i] as Dictionary).is_empty():
@@ -46,13 +46,20 @@ static func start(tree: LifeTree, ctx: LifeContext, cfg: Dictionary, seed_v: int
 			break
 	if slot < 0:
 		return -1
-	var genes := CreatureGenerator.make_genes(seed_v, ctx.db)
-	var plan := CreatureGenerator.build_plan(genes, seed_v, ctx.db)
-	var mass := plan.total_mass(ctx.sim.materials)
+	# Alpha 1.7: Bauplan aus Grundbauplan, aufgenommenen Merkmalen und Mutation (InheritanceSystem); ungültig → kein Keim
+	var comp := InheritanceSystem.compose(tree, seed_v, ctx, forced_mutation)
+	if not comp["ok"]:
+		tree.book["nonviable"] += 1.0
+		ctx.log_event("seed_nonviable", [], {"tree": tree.id, "seed": seed_v, "reason": str(comp["reason"])})
+		return -1
+	var genes: Dictionary = comp["genes"]
+	var mass := float(comp["mass_kg"])
 	var bc: Dictionary = cfg.get("body", {})
 	var tdm := mass * float(bc.get("dm_frac", 0.25))
-	tree.slots[slot] = {"seed": seed_v, "genes": genes.duplicate(true), "mass_kg": mass, "target_dm": tdm, "target_n": tdm * float(bc.get("n_frac_of_dm", 0.03)),
-		"dm": 0.0, "n": 0.0, "started_t": snappedf(ctx.now(), 0.01), "paused_h": 0, "stage": "keim", "stage_label": "Keim", "status": "wächst"}
+	var gr := Genome.growth_rate(genes)
+	tree.slots[slot] = {"seed": seed_v, "genes": genes.duplicate(true), "mass_kg": mass, "target_dm": tdm, "target_n": tdm * float(bc.get("n_frac_of_dm", 0.03)) * gr,
+		"dm": 0.0, "n": 0.0, "started_t": snappedf(ctx.now(), 0.01), "paused_h": 0, "stage": "keim", "stage_label": "Keim", "status": "wächst",
+		"sources": comp["sources"], "mutations": comp["mutations"], "growth_rate": gr}
 	tree.book["seedlings"] += 1.0
 	return slot
 
@@ -88,7 +95,7 @@ static func release(tree: LifeTree, slot: int, ctx: LifeContext, cfg: Dictionary
 	var seed_v := int(s["seed"])
 	cr.plan_seed = seed_v
 	cr.base_genes = (s["genes"] as Dictionary).duplicate(true)
-	cr.plan = CreatureGenerator.build_plan(cr.base_genes, seed_v, ctx.db)
+	cr.plan = Genome.build_plan(cr.base_genes, seed_v, ctx.db)
 	cr.position = release_position(tree, ctx, slot)
 	cr.heading = float(posmod(seed_v, 628)) / 100.0
 	cr.rng.seed = seed_v ^ 0x5bd1e995
@@ -111,7 +118,8 @@ static func release(tree: LifeTree, slot: int, ctx: LifeContext, cfg: Dictionary
 	tree.book["released_dm"] += float(s["dm"]) + float(se["dm"])
 	tree.book["released_n"] += float(s["n"])
 	tree.book["released"] += 1.0
-	lineage.add_child(cr.id, cr.display_name, tree.id, generation, ctx.now(), "Grundbauplan des Baums (Startwert %d), Gewebe %.2f kg TM" % [seed_v, float(s["dm"])], [])
+	lineage.add_child(cr.id, cr.display_name, tree.id, generation, ctx.now(), "Grundbauplan des Baums (Startwert %d), Gewebe %.2f kg TM" % [seed_v, float(s["dm"])], s.get("sources", []))
+	lineage.records[cr.id]["mutations"] = (s.get("mutations", []) as Array).duplicate(true)
 	tree.slots[slot] = {}
 	ctx.log_event("creature_born", [cr.id], {"tree": tree.id, "slot": slot, "mass_kg": cr.mass_kg, "dm": float(s["dm"]), "seed": seed_v})
 	return cr

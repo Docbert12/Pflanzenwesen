@@ -16,9 +16,15 @@ func damage_of(pid: String) -> float:
 
 
 ## Fügt Schaden zu. Rückgabe {"removed": Array} falls ein Teil verloren ging.
+## Alpha 1.7: Widerstandsfähigkeit aus den Genen (Genome.toughness); 1 = Startbevölkerung. Nicht gespeichert.
+var toughness: float = 1.0
+
+
 func damage_part(plan: BodyPlan, pid: String, amount: float, cause: String, t: float) -> Dictionary:
 	if not plan.parts.has(pid) or not plan.is_present(pid):
 		return {"ok": false, "removed": [], "message": "Teil '%s' nicht vorhanden." % pid}
+	if toughness != 1.0 and amount > 0.0:
+		amount /= toughness           # Alpha 1.7: Merkmal „Widerstandsfähigkeit“
 	var d := clampf(damage_of(pid) + amount, 0.0, 1.0)
 	part_damage[pid] = d
 	causes.append({"t": t, "part": pid, "amount": amount, "cause": cause})

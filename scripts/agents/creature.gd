@@ -86,6 +86,10 @@ func refresh_body(ctx: LifeContext) -> void:
 				caps[k] = float(caps[k]) * growth
 	mass_kg = plan.total_mass(ctx.sim.materials)
 	metabolism.update_capacity(mass_kg, ctx.cfg)
+	# Alpha 1.7: Wirkungen der vererbten Merkmale (bei der Startbevölkerung alle 1)
+	metabolism.basal_factor = Genome.basal_factor(base_genes)
+	metabolism.upkeep_factor = Genome.upkeep_factor(base_genes)
+	health.toughness = Genome.toughness(base_genes)
 	body_version += 1
 
 
@@ -95,6 +99,8 @@ func speed_m_s(ctx: LifeContext) -> float:
 	var lc: Dictionary = ctx.c("locomotion")
 	var m: Dictionary = ctx.c("metabolism")
 	var s := float(lc.get("base_speed_m_s", 1.0)) * float(caps.get("locomotion", 0.0))
+	if base_genes.has("basal_factor"):
+		s *= Genome.speed_factor(base_genes)        # Alpha 1.7: sparsamer Stoffwechsel ist langsamer
 	if metabolism.energy_fraction() < float(m.get("weakness_energy_fraction", 0.15)):
 		s *= float(m.get("weakness_speed_factor", 0.6))
 	return s
@@ -258,7 +264,7 @@ static func from_dict(d: Dictionary, materials: MaterialRegistry) -> Dictionary:
 	c.id = int(d["id"])
 	c.display_name = str(d["display_name"])
 	c.plan = pr["plan"]
-	c.base_genes = d.get("base_genes", {}).duplicate(true)
+	c.base_genes = Genome.normalize(d.get("base_genes", {}).duplicate(true))
 	c.plan_seed = int(d.get("plan_seed", 0))
 	c.health = Health.from_dict(d.get("health", {}))
 	c.metabolism = Metabolism.from_dict(d["metabolism"])

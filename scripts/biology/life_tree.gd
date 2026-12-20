@@ -12,7 +12,7 @@ extends RefCounted
 ## Bilanz Stickstoff:   Vorrat + Gewebe in Plätzen + Beet = Anfang + Boden + eingebracht − Verlust − freigegeben
 
 const BOOK_KEYS := ["fixed", "respired", "n_soil", "bed_dm", "bed_n", "bed_loss_dm", "bed_loss_n", "released_dm", "released_n",
-	"to_slots_dm", "to_slots_n", "seedlings", "released", "paused_h"]
+	"to_slots_dm", "to_slots_n", "seedlings", "released", "paused_h", "nonviable"]
 
 var id: int = 1
 var label: String = "Lebensbaum"
@@ -29,6 +29,8 @@ var start_n: float = 0.0
 var created_t: float = 0.0
 var founded_by: int = 0        # Gründungsprojekt (0 = Baum der Karte)
 var status_text: String = ""   # letzter Grund, warum kein Keim startet (Anzeige)
+var base_genes: Dictionary = {}  # Alpha 1.7: Grundbauplan des Baums (Gene)
+var traits: Array = []           # Alpha 1.7: aufgenommene Merkmale [{trait, value, source, part, t}]
 
 
 func _init() -> void:
@@ -83,7 +85,8 @@ func busy_slots() -> int:
 func to_dict() -> Dictionary:
 	return {"id": id, "label": label, "pos": [position.x, position.y, position.z], "crown_m2": crown_m2, "crown_cells": Array(crown_cells),
 		"bio_dm": bio_dm, "n_kg": n_kg, "slots": slots.duplicate(true), "bed": bed.duplicate(true), "book": book.duplicate(),
-		"start_dm": start_dm, "start_n": start_n, "created_t": created_t, "founded_by": founded_by}
+		"start_dm": start_dm, "start_n": start_n, "created_t": created_t, "founded_by": founded_by,
+		"base_genes": base_genes.duplicate(true), "traits": traits.duplicate(true)}
 
 
 static func from_dict(d: Dictionary) -> LifeTree:
@@ -105,4 +108,12 @@ static func from_dict(d: Dictionary) -> LifeTree:
 	t.start_n = float(d.get("start_n", 0.0))
 	t.created_t = float(d.get("created_t", 0.0))
 	t.founded_by = int(d.get("founded_by", 0))
+	t.base_genes = Genome.normalize((d.get("base_genes", {}) as Dictionary).duplicate(true))
+	for sl in t.slots:
+		if (sl as Dictionary).has("genes"):
+			Genome.normalize(sl["genes"])
+			for k in ["seed", "paused_h"]:
+				if sl.has(k):
+					sl[k] = int(sl[k])
+	t.traits = (d.get("traits", []) as Array).duplicate(true)
 	return t

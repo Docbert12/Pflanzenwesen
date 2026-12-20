@@ -17,6 +17,7 @@ var born: int = 0                      # Zähler für Namen der Jungwesen
 var _cfg: Dictionary = {}
 var _armed: bool = false
 var _founders_done: bool = false
+var forced_mutation: String = ""       # Alpha 1.7: Entwicklermodus – nächster Keim mit dieser Mutation (gekennzeichnet)
 
 
 func _init() -> void:
@@ -72,6 +73,7 @@ func on_new_game() -> void:
 	t.start_dm = t.bio_dm
 	t.start_n = t.n_kg
 	t.created_t = ctx.now()
+	t.base_genes = CreatureGenerator.make_genes(int(life.world.world_seed) * 13 + 707, life.db)   # Alpha 1.7: Grundbauplan
 	for i in int(_cfg.get("slots", 3)):
 		t.slots.append({})
 	trees.append(t)
@@ -157,7 +159,11 @@ func _hour() -> void:
 		tr.status_text = why
 		if why == "":
 			var rng: RandomNumberGenerator = ctx.rng_streams.stream("bio.tree")
-			ReproductionSystem.start(tr, ctx, _cfg, int(life.world.world_seed) * 31 + 900000 + int(tr.book["seedlings"]) * 7919 + tr.id * 104729 + rng.randi_range(0, 9999))
+			var fm := forced_mutation
+			var sl := ReproductionSystem.start(tr, ctx, _cfg, int(life.world.world_seed) * 31 + 900000 + int(tr.book["seedlings"] + tr.book["nonviable"]) * 7919 + tr.id * 104729 + rng.randi_range(0, 9999), fm)
+			if sl >= 0 and fm != "":
+				forced_mutation = ""
+				ctx.log_event("mutation_forced", [], {"tree": tr.id, "trait": fm, "note": "ENTWICKLERMODUS – ausdrücklich ausgelöst, keine Strahlung"}, "warning")
 	_juvenile_growth()
 
 
@@ -229,7 +235,7 @@ func _juvenile_growth() -> void:
 		if cr == null or not cr.alive or cr.growth >= 1.0:
 			continue
 		var age_d := (ctx.now() - float(lineage.records[cid]["born_t"])) / ctx.day_night.day_length_s
-		var g := clampf(g0 + (1.0 - g0) * age_d / days, g0, 1.0)
+		var g := clampf(g0 + (1.0 - g0) * age_d * Genome.growth_rate(cr.base_genes) / days, g0, 1.0)
 		if g >= 0.999:
 			g = 1.0
 		if absf(g - cr.growth) > 0.02 or g == 1.0:
@@ -268,6 +274,57 @@ func tree_near(pos: Vector3, reach: float) -> LifeTree:
 			bd = d
 			best = t
 	return best
+
+
+# ── Merkmalsaufnahme (Alpha 1.7, Prompt 7 §7) ───────
+
+## Nimmt einen biologischen Teil eines toten Wesens ins Beet: Teil (mit Anhängen) vom Körper entfernen, Masse als Biomasse
+## verarbeiten, Merkmale des Teiltyps (genetics.json → part_types) mit Quelle in den Merkmalsvorrat des Baums.
+func take_part(t: LifeTree, corpse: Creature, pid: String) -> Dictionary:
+	var gcfg: Dictionary = life.db.config("genetics")
+	var uc: Dictionary = gcfg.get("uptake", {})
+	var types := {}
+	var mass := 0.0
+	var ids: Array = [pid]
+	var plan: BodyPlan = corpse.plan
+	# Teil und alles, was daran hängt
+	var i := 0
+	while i < ids.size():
+		for q in plan.parts:
+			if str(plan.parts[q]["parent"]) == str(ids[i]) and plan.is_present(q) and not q in ids:
+				ids.append(q)
+		i += 1
+	for q in ids:
+		if DepositPartAction.is_biological(plan, q):
+			mass += plan.part_mass(q, ctx.sim.materials)
+			types[str(plan.parts[q]["type"])] = true
+	plan.remove_part(pid, "ins Wurzelbeet gegeben")
+	corpse.refresh_body(ctx)
+	var dm := mass * float(uc.get("dm_frac", 0.25))
+	var n := dm * float(uc.get("n_frac_of_dm", 0.03))
+	t.bed.append({"food": "teil:" + pid, "fresh_kg": mass, "dm": dm, "n": n, "left_s": float(_cfg.get("bed", {}).get("process_s_per_kg", 60.0)) * mass, "t": snappedf(ctx.now(), 0.1)})
+	t.book["bed_dm"] += dm
+	t.book["bed_n"] += n
+	var defs: Dictionary = TraitDefinition.load_all(life.db)
+	var got: Array = []
+	for tid in TraitDefinition.supported(defs):
+		var td: Dictionary = defs[tid]
+		var hit := false
+		for ty in td.get("part_types", []):
+			if types.has(str(ty)):
+				hit = true
+		if not hit:
+			continue
+		var v = TraitDefinition.value_of(td, corpse.base_genes)
+		if v == null:
+			continue
+		t.traits.append({"trait": tid, "value": v, "source": "%s (#%d, %s)" % [corpse.display_name, corpse.id, pid], "part": pid, "t": snappedf(ctx.now(), 0.1)})
+		got.append(tid)
+	while t.traits.size() > int(uc.get("max_traits", 12)):
+		t.traits.pop_front()
+	lineage.note_change(corpse.id, ctx.now(), "Teil „%s“ ins Wurzelbeet von %s gegeben (Merkmale: %s)" % [pid, t.label, ", ".join(got)])
+	ctx.log_event("part_to_bed", [corpse.id], {"tree": t.id, "part": pid, "kg": mass, "traits": got})
+	return {"message": "Teil „%s“ (%.2f kg) im Wurzelbeet; Merkmale: %s" % [pid, mass, ", ".join(got) if not got.is_empty() else "keine"], "traits": got, "kg": mass}
 
 
 # ── Gründungsprojekte (Plan L7) ─────────────────
@@ -315,6 +372,8 @@ func try_found(pid: int) -> Dictionary:
 	t.position = Vector3(site.x, ctx.nav.ground_y(ctx.nav.world_to_col(site)), site.z)
 	t.founded_by = pid
 	t.created_t = ctx.now()
+	var parent := tree_by_id(int(p["tree"]))
+	t.base_genes = parent.base_genes.duplicate(true) if parent != null else {}
 	var fc: Dictionary = _cfg.get("founding", {})
 	var r := sqrt(float(fc.get("crown_m2", 20.0)) / PI)
 	var cols: Array = []
@@ -366,6 +425,19 @@ func _max_tree_id() -> int:
 ## GEKENNZEICHNETE TESTAUSFÜHRUNG (Prompt 7 §12): registriert die angegebenen Wesen als Opfer ohne Handlung –
 ## nur für Tests und den Entwicklermodus, Ereignis „founding_test_victim“ als Warnung. Jedes Wesen stirbt mit der
 ## Ursache „Opfer (Gründungsprojekt #n, Test)“.
+## Alpha 1.7 (Prompt 7 §10): Entwicklermodus – der nächste Keim erhält eine Mutation dieses Merkmals. Ausdrücklich
+## ausgelöst und so gekennzeichnet (Ereignis „warning“, Abstammung „ENTWICKLERMODUS“); keine Strahlung, keine Physik.
+func force_mutation(tid: String) -> Dictionary:
+	var defs: Dictionary = TraitDefinition.load_all(life.db)
+	if not enabled:
+		return {"ok": false, "message": "Kein Lebensbaum mit Nachwuchs (Profil „statisch“)."}
+	if not defs.has(tid) or not bool(defs[tid].get("supported", false)):
+		return {"ok": false, "message": "Merkmal „%s“ ist nicht unterstützt%s." % [tid, (" (" + str(defs[tid].get("reason", "")) + ")") if defs.has(tid) else ""]}
+	forced_mutation = tid
+	ctx.log_event("mutation_armed", [], {"trait": tid, "note": "ENTWICKLERMODUS – ausdrücklich ausgelöst, keine Strahlung"}, "warning")
+	return {"ok": true, "message": "ENTWICKLERMODUS: der nächste Keim erhält eine Mutation von „%s“." % str(defs[tid]["name"])}
+
+
 func test_register(pid: int, cids: Array) -> Array:
 	var out: Array = []
 	for cid in cids:
@@ -396,7 +468,7 @@ func save_section() -> Dictionary:
 	for t in trees:
 		tl.append((t as LifeTree).to_dict())
 	return {"tree_on": true, "tree_trees": tl, "tree_lineage": lineage.to_dict(), "tree_projects": projects.duplicate(true),
-		"tree_next_project": next_project, "tree_done_h": done_h, "tree_born": born, "tree_founders": _founders_done}
+		"tree_next_project": next_project, "tree_done_h": done_h, "tree_born": born, "tree_founders": _founders_done}.merged({"tree_forced_mutation": forced_mutation} if forced_mutation != "" else {})
 
 
 func load_section(d: Dictionary) -> Dictionary:
@@ -406,6 +478,10 @@ func load_section(d: Dictionary) -> Dictionary:
 	trees.clear()
 	for td in d.get("tree_trees", []):
 		trees.append(LifeTree.from_dict(td))
+	# Migration Alpha 1.6 → 1.7: Bäume ohne Grundbauplan erhalten denselben wie in einem neuen Spiel (Startwert der Welt)
+	for t in trees:
+		if (t as LifeTree).base_genes.is_empty():
+			(t as LifeTree).base_genes = CreatureGenerator.make_genes(int(life.world.world_seed) * 13 + 707, life.db)
 	lineage.from_list(d.get("tree_lineage", []))
 	projects = (d.get("tree_projects", []) as Array).duplicate(true)
 	for p in projects:
@@ -417,6 +493,7 @@ func load_section(d: Dictionary) -> Dictionary:
 	done_h = int(d.get("tree_done_h", -1))
 	born = int(d.get("tree_born", 0))
 	_founders_done = bool(d.get("tree_founders", false))
+	forced_mutation = str(d.get("tree_forced_mutation", ""))
 	enabled = true
 	for t in trees:
 		if (t as LifeTree).founded_by != 0:
