@@ -11,6 +11,7 @@ extends RefCounted
 const METHODS := {
 	"lashing": {"label": "Umwickeln mit Pflanzenfasern", "binding_material": "plant_fiber", "creature_usable": true},
 	"test_fixture": {"label": "Fest montiert (Testausrüstung)", "binding_material": "", "creature_usable": false},
+	"ladder_binding": {"label": "Leiterbindung (Holme und Sprossen mit Schnur)", "binding_material": "plant_fiber", "creature_usable": true},
 }
 
 const HEAD_SHAPES := ["block", "lump", "ingot"]

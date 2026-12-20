@@ -239,6 +239,14 @@ func _t06_save() -> void:
 	var back := MaterialPiece.from_dict(JSON.parse_string(JSON.stringify(d)), ctx.sim.materials) if fl != null else null
 	_check("K6 Abschlag mit Kanten, Retusche und Herkunft übersteht Speichern/Laden; Stücke ohne Steinbearbeitung speichern nichts Neues",
 		back != null and back.shape == "flake" and TestInheritance._same(back.lithic, fl.lithic) and back.lithic["edges"][1]["retouch"] is int and not _nodule(ctx, "stone", 0.2, Vector3(8, 0, 8)).to_dict().has("lithic"))
+	# Wissen der Wesen aus 1.8 (Bedarfe, Übung im Werfen, Gänge zum Vorrat) übersteht Speichern/Laden
+	var cr: Creature = ctx.creatures[ctx.creatures.keys()[0]]
+	ProblemSolver.note_need(cr, "spitze", 0.7, "Test", ctx)
+	cr.tech["throw_count"] = 5
+	cr.tech["store_trips"] = {"2:0": 3}
+	var tb := ProceduralKnowledge.from_save(JSON.parse_string(JSON.stringify(ProceduralKnowledge.to_save(cr.tech))))
+	_check("K6 Bedarfe, Wurfübung und Vorratsgänge der Wesen überstehen Speichern/Laden (vorher gingen solche Einträge beim Laden verloren): Bedarf %s, Würfe %s" % [str(tb.get("needs", {}).keys()), str(tb.get("throw_count", "-"))],
+		tb.get("needs", {}).has("spitze") and tb.get("throw_count", 0) is int and int(tb["throw_count"]) == 5 and int(tb.get("store_trips", {}).get("2:0", 0)) == 3)
 
 
 func _flake(ctx: LifeContext, pos: Vector3, energy: float = 8.0, depth: float = 0.006) -> MaterialPiece:
@@ -616,6 +624,18 @@ func _t13_throw() -> void:
 	var rsp := ThrowSystem.throw(ctx, cr, victim.position + Vector3(0, 0.4, 0), victim.id, rng)
 	_check("W4 Speerwurf auf ein Wesen in 1,2 m: %s, Schaden %.3f am Rumpf (Wucht × %.2f × Speerfaktor %.0f)" % [str(rsp.get("message", "")), victim.health.damage_of("torso") - dmg0, float(ctx.tc("throw").get("damage_per_j", 0.01)), float(ctx.tc("throw").get("spear_factor", 3.0))],
 		int(rsp.get("hit", 0)) == victim.id and absf(victim.health.damage_of("torso") - dmg0 - float(rsp.get("damage", -1.0))) < 1e-9 and bool(rsp.get("spear", false)))
+	# W5: geschäftete Spitze – stumpfer Stab + spitzer Feuersteinabschlag, mit Fasern gebunden (Verbund)
+	var shaft := _rod(ctx, "wood", 0.9, 0.02, cr.position)
+	var point := _nodule(ctx, "flint", 0.06, cr.position)
+	point.lithic = {"kind": "flake", "tip_deg": 35.0}
+	var fib := MaterialPiece.make(ctx.sim.materials, "plant_fiber", "bundle", Vector3(0.3, 0.02, 0.02), 293.15, [])
+	fib.position = cr.position
+	ConstructionSystem.add_piece(ctx, fib)
+	var shaft_alone := ThrowSystem._is_spear(ctx, shaft.id)
+	var lash := ConstructionSystem.connect_lashing(ctx, cr.id, shaft.id, point.id, fib.id, "erfolgreich", "Speer")
+	var top := ConstructionSystem.top_id(ctx, shaft.id)
+	_check("W5 Geschäftete Spitze: stumpfer Stab allein kein Speer (%s), mit gebundenem Feuersteinabschlag (Spitze 35°) ein Speer – erkannt am Teil, nicht am Namen (%s)" % [str(shaft_alone), str(lash.get("message", lash.get("why", "")))],
+		not shaft_alone and lash.get("ok", false) and top != shaft.id and ThrowSystem._is_spear(ctx, top))
 
 
 # ── E1–E3: Farbe und Klang ─────────────────────────
@@ -941,6 +961,16 @@ func _t17_ladder() -> void:
 		t += DT
 	_check("L2 Wesen klettert hinaus: nach %.1f s oben (Höhe %.2f m, geklettert %.2f m) – Klettern dauert länger als Gehen" % [t, c2.position.y - nav.ground_y(shaft), float(c2.stats.get("climbed_m", 0.0))],
 		mv["result"].ok and nav.world_to_col(c2.position) == top and float(c2.stats.get("climbed_m", 0.0)) > 1.0 and t > depth / 0.4)
+	# L4 Speichern/Laden: Leiter steht wieder, der senkrechte Weg ist wieder da
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_ladder.json"
+	var sv: Dictionary = SaveManager.save(life, path)
+	var life2 := _env()
+	var lr := SaveManager.load_into(life2, path)
+	var way2: Dictionary = life2.ctx.nav.find_path(shaft, top) if lr.get("ok", false) else {"ok": false}
+	_check("L4 Leiter übersteht Speichern/Laden: %d Leiter, Weg aus dem Schacht nach dem Laden %s (%s)" % [life2.ctx.ladders.size(), str(way2["ok"]), str(lr.get("message", "")).substr(0, 120)],
+		sv.get("ok", false) and lr.get("ok", false) and life2.ctx.ladders.size() == 1 and way2["ok"])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	# Leiter aufnehmen → Weg weg
 	ToolUseSystem.hold(ctx, cr, int(r["id"]), "two")
 	LadderSystem.audit(ctx)

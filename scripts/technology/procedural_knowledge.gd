@@ -369,4 +369,12 @@ static func from_save(src: Dictionary) -> Dictionary:
 		t["watching"]["teacher"] = int(t["watching"]["teacher"])
 	t["explained"] = src.get("explained", {}).duplicate(true)
 	t["stats"] = src.get("stats", t["stats"]).duplicate(true)
+	# Alpha 1.8: weitere Einträge (needs, throw_count, store_trips, fiber_counts, seen_strikes, model_asked_*, …)
+	# unverändert übernehmen – vorher gingen sie beim Laden verloren (to_save schrieb sie schon).
+	for k in src:
+		if not t.has(k):
+			var v = src[k]
+			t[k] = v.duplicate(true) if (v is Dictionary or v is Array) else v
+	if t.has("throw_count"):
+		t["throw_count"] = int(t["throw_count"])
 	return t
