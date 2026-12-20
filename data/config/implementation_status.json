@@ -170,24 +170,28 @@
   },
   "genetics": {
     "groesse": {
-      "status": "partial",
-      "note": "Variation der Körpergröße im Generator (enger Bereich, siehe creature_defaults.json)."
+      "status": "implemented",
+      "note": "Alpha 1.7: vererbbar und mutierbar über den Lebensbaum (Größenfaktor 0,8–1,2 auf die Grundgröße; Excel 50–200 cm bleibt die äußere Grenze des Generators)."
     },
     "kopfblaetter_anzahl": {
-      "status": "partial",
-      "note": "Blattanzahl 1–3 beim Erzeugen, 0–8 per Hinzufügen/Entfernen."
+      "status": "implemented",
+      "note": "Alpha 1.7: vererbbar und mutierbar (±1, 0–8); bei der Startbevölkerung 1–3."
     },
     "hautfarbe": {
-      "status": "partial",
-      "note": "Farbwahl aus den Excel-Farben F001/F002/F005."
-    },
-    "blattform": {
-      "status": "partial",
-      "note": "Drei Blattformen (rund, spitz, gelappt)."
+      "status": "implemented",
+      "note": "Alpha 1.7: vererbbar und mutierbar (Farbton und Helligkeit); nur Aussehen, keine eingebaute Bewertung."
     },
     "arm_anzahl": {
       "status": "not_implemented",
-      "note": "Nur zwei Arme werden unterstützt."
+      "note": "Nur zwei Arme: zusätzliche Arme brauchen Darstellung, Greiffähigkeit und Animation (Prompt 7 §11) – in genetics.json als nicht unterstützt geführt."
+    },
+    "blattform": {
+      "status": "implemented",
+      "note": "Alpha 1.7: vererbbar und mutierbar (rund, spitz, gelappt); nur Aussehen."
+    },
+    "widerstandsfaehigkeit": {
+      "status": "implemented",
+      "note": "Alpha 1.7: Faktor 0,8–1,3 (Schaden ÷ Faktor, Grundumsatz × Faktor); die Excel-Spanne 1–10 hat keine Einheit und wird nicht übernommen (Annahme)."
     }
   },
   "palettes": {

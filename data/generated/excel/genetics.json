@@ -17,8 +17,10 @@
       "description": "Körpergröße in cm",
       "_excel_row": 2,
       "id_source": "abgeleitet aus 'Merkmal' (stabil über _id_registry.json)",
-      "game_status": "partial",
-      "game_status_note": "Variation der Körpergröße im Generator (enger Bereich, siehe creature_defaults.json)."
+      "game_status": "implemented",
+      "game_trait": "groesse",
+      "game_gene": "size_factor",
+      "game_status_note": "Alpha 1.7: vererbbar und mutierbar über den Lebensbaum (Größenfaktor 0,8–1,2 auf die Grundgröße; Excel 50–200 cm bleibt die äußere Grenze des Generators)."
     },
     {
       "id": "kopfblaetter_anzahl",
@@ -31,8 +33,10 @@
       "description": "Anzahl Blätter am Kopf",
       "_excel_row": 3,
       "id_source": "abgeleitet aus 'Merkmal' (stabil über _id_registry.json)",
-      "game_status": "partial",
-      "game_status_note": "Blattanzahl 1–3 beim Erzeugen, 0–8 per Hinzufügen/Entfernen."
+      "game_status": "implemented",
+      "game_trait": "kopfblaetter_anzahl",
+      "game_gene": "leaf_count",
+      "game_status_note": "Alpha 1.7: vererbbar und mutierbar (±1, 0–8); bei der Startbevölkerung 1–3."
     },
     {
       "id": "hautfarbe",
@@ -49,8 +53,10 @@
         "max_value"
       ],
       "id_source": "abgeleitet aus 'Merkmal' (stabil über _id_registry.json)",
-      "game_status": "partial",
-      "game_status_note": "Farbwahl aus den Excel-Farben F001/F002/F005."
+      "game_status": "implemented",
+      "game_trait": "hautfarbe",
+      "game_gene": "skin_color",
+      "game_status_note": "Alpha 1.7: vererbbar und mutierbar (Farbton und Helligkeit); nur Aussehen, keine eingebaute Bewertung."
     },
     {
       "id": "arm_anzahl",
@@ -64,7 +70,9 @@
       "_excel_row": 5,
       "id_source": "abgeleitet aus 'Merkmal' (stabil über _id_registry.json)",
       "game_status": "not_implemented",
-      "game_status_note": "Nur zwei Arme werden unterstützt."
+      "game_trait": "arm_anzahl",
+      "game_unsupported_reason": "zusätzliche Arme brauchen Darstellung, Greiffähigkeit und Animation, die es nicht gibt (Prompt 7 §11: erst aktivieren, wenn implementiert)",
+      "game_status_note": "Nur zwei Arme: zusätzliche Arme brauchen Darstellung, Greiffähigkeit und Animation (Prompt 7 §11) – in genetics.json als nicht unterstützt geführt."
     },
     {
       "id": "blattform",
@@ -81,8 +89,10 @@
         "max_value"
       ],
       "id_source": "abgeleitet aus 'Merkmal' (stabil über _id_registry.json)",
-      "game_status": "partial",
-      "game_status_note": "Drei Blattformen (rund, spitz, gelappt)."
+      "game_status": "implemented",
+      "game_trait": "blattform",
+      "game_gene": "leaf_shape",
+      "game_status_note": "Alpha 1.7: vererbbar und mutierbar (rund, spitz, gelappt); nur Aussehen."
     },
     {
       "id": "widerstandsfaehigkeit",
@@ -95,7 +105,10 @@
       "description": "Resistenz gegen Verletzungen",
       "_excel_row": 7,
       "id_source": "abgeleitet aus 'Merkmal' (stabil über _id_registry.json)",
-      "game_status": "data_only"
+      "game_status": "implemented",
+      "game_trait": "widerstandsfaehigkeit",
+      "game_gene": "toughness",
+      "game_status_note": "Alpha 1.7: Faktor 0,8–1,3 (Schaden ÷ Faktor, Grundumsatz × Faktor); die Excel-Spanne 1–10 hat keine Einheit und wird nicht übernommen (Annahme)."
     }
   ],
   "rejected": []

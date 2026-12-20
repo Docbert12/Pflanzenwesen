@@ -19,7 +19,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_traits, _t02_compose, _t03_mutation, _t04_part_uptake, _t05_visible_functional, _t06_invalid, _t07_save_load, _t08_start_population]:
+	for f in [_t01_traits, _t02_compose, _t03_mutation, _t04_part_uptake, _t05_visible_functional, _t06_invalid, _t07_save_load, _t08_start_population, _t09_measured]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Vererbungs-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -387,3 +387,36 @@ func _t08_start_population() -> void:
 		if cr.metabolism.basal_factor != 1.0 or cr.metabolism.upkeep_factor != 1.0 or cr.health.toughness != 1.0 or cr.base_genes.has("basal_factor"):
 			plain = false
 	_check("V8 Startbevölkerung: genau 50 Wesen, keine neuen Gene, alle Faktoren 1 – Verhalten und Stoffwechsel wie in Alpha 1.6 (§18.1)", ctx.creatures.size() == 50 and plain)
+
+
+# ── V9: messbar in der Simulation ───────────────────
+
+func _t09_measured() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var ids := ctx.creatures.keys()
+	ids.sort()
+	var a: Creature = ctx.creatures[int(ids[0])]
+	var b: Creature = ctx.creatures[int(ids[1])]
+	# gleiche Gene und gleicher Ort (nebeneinander im Freien), A mit Blattgröße 1,4
+	b.base_genes = a.base_genes.duplicate(true)
+	b.plan = Genome.build_plan(b.base_genes, a.plan_seed, db)
+	b.refresh_body(ctx)
+	a.base_genes["leaf_size_mut"] = 1.4
+	a.plan = Genome.build_plan(a.base_genes, a.plan_seed, db)
+	a.refresh_body(ctx)
+	b.position = a.position + Vector3(0.8, 0, 0)
+	var la0 := float(a.metabolism.totals["light_energy_j"])
+	var lb0 := float(b.metabolism.totals["light_energy_j"])
+	var ua0 := float(a.metabolism.totals["leaf_upkeep_j"])
+	var ub0 := float(b.metabolism.totals["leaf_upkeep_j"])
+	var hour := 24.0 * ctx.day_night.time_of_day(ctx.now())
+	for i in int(120.0 / DT):
+		life.step(DT)
+	var la := float(a.metabolism.totals["light_energy_j"]) - la0
+	var lb := float(b.metabolism.totals["light_energy_j"]) - lb0
+	var ua := float(a.metabolism.totals["leaf_upkeep_j"]) - ua0
+	var ub := float(b.metabolism.totals["leaf_upkeep_j"]) - ub0
+	_check("V9 Mutation wirkt messbar in der Simulation (120 s, zwei gleiche Wesen nebeneinander, Stunde %s): Blattgröße 1,4 bindet %.1f J Licht statt %.1f J, Blattpflege %.1f J statt %.1f J (× 1,96) – Nutzen und Kosten" % [str(snappedf(hour, 0.1)), la, lb, ua, ub],
+		lb > 0.0 and la > lb * 1.5 and absf(ua / maxf(1e-9, ub) - 1.96) < 0.01)
+	notes.append("Wasserbedarf der Wesen gibt es noch nicht (Plan 1.3 P2) – die Kosten größerer Blätter sind die Blattpflege, nicht Wasser.")

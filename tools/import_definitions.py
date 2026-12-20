@@ -358,6 +358,10 @@ def run_import(excel_path: Path, out_dir: Path, report_path: Path, write: bool, 
     wb_f = openpyxl.load_workbook(excel_path, read_only=True, data_only=False)
     wb_v = openpyxl.load_workbook(excel_path, read_only=True, data_only=True)
     status_cfg = load_json(CONFIG_DIR / "implementation_status.json") or {}
+    genetics_traits = {}
+    for tid, t in ((load_json(CONFIG_DIR / "genetics.json") or {}).get("traits", {}) or {}).items():
+        if t.get("excel"):
+            genetics_traits[t["excel"]] = {"trait": tid, "gene": t.get("gene", ""), "supported": bool(t.get("supported", False)), "reason": t.get("reason", "")}
     mapping_cfg = load_json(CONFIG_DIR / "material_mapping.json") or {"rules": []}
     id_registry_path = out_dir / "_id_registry.json"
     id_registry = load_json(id_registry_path) or {"schema_version": 1, "sheets": {}}
@@ -672,6 +676,17 @@ def run_import(excel_path: Path, out_dir: Path, report_path: Path, write: bool, 
                 continue
             st = status_map.get(e.get("id"), {"status": "data_only"})
             e["game_status"] = st.get("status", "data_only")
+            if sp["kind"] == "genetics":
+                # Alpha 1.7: Abbildung auf die Merkmale des Spiels (data/config/genetics.json, Prompt 7 §5)
+                tr = genetics_traits.get(e.get("id"))
+                if tr is None:
+                    issues.append(Issue("WARNING", name, r_idx, None, f"Merkmal '{e.get('id')}' ist in data/config/genetics.json nicht abgebildet – im Spiel nicht unterstützt."))
+                else:
+                    e["game_trait"] = tr["trait"]
+                    if tr.get("gene"):
+                        e["game_gene"] = tr["gene"]
+                    if not tr.get("supported", False):
+                        e["game_unsupported_reason"] = tr.get("reason", "")
             if st.get("note"):
                 e["game_status_note"] = st["note"]
             warns = [f"{i.where()}: {i.message}" for i in ri if i.severity == "WARNING"]

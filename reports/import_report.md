@@ -4,7 +4,7 @@
 - Werkzeug: `tools/import_definitions.py`, openpyxl 3.1.5
 - Formelzellen: 0 (openpyxl berechnet keine Formeln; gelesen werden gespeicherte Ergebnisse)
 - Ergebnis: **geschrieben** nach `data/generated/excel/`
-- Erstellt: 2026-12-20 16:47 UTC
+- Erstellt: 2026-12-20 20:26 UTC
 
 ## Übersicht
 
@@ -19,15 +19,15 @@
 | `components.json` | 04_Komponenten | 300 | 0 | 0 | 0 | 0 |
 | `elements.json` | 01_Elemente | 55 | 0 | 0 | 0 | 0 |
 | `environment_effects.json` | 20_Umwelt_Effekte | 5 | 0 | 0 | 0 | 0 |
-| `food.json` | 14_Nahrung_Konsum | 5 | 0 | 0 | 0 | 3 |
+| `food.json` | 14_Nahrung_Konsum | 5 | 0 | 0 | 0 | 0 |
 | `generator_parameters.json` | 09_Generator_Parameter | 8 | 0 | 0 | 0 | 0 |
-| `genetics.json` | 13_Vererbung_Genetik | 6 | 0 | 0 | 0 | 0 |
+| `genetics.json` | 13_Vererbung_Genetik | 6 | 0 | 0 | 0 | 6 |
 | `injuries.json` | 12_Verletzungen_Prothesen | 5 | 0 | 0 | 0 | 0 |
 | `interactions.json` | 18_Interaktionen | 5 | 0 | 0 | 0 | 0 |
 | `items.json` | 11_Werkzeuge_Items | 5 | 0 | 0 | 0 | 0 |
 | `material_catalog.json` | 03_Materialien | 300 | 0 | 0 | 0 | 0 |
 | `palettes.json` | 16_Farben_Paletten | 6 | 0 | 0 | 0 | 0 |
-| `plants.json` | 07_Pflanzen_Bäume | 20 | 0 | 0 | 0 | 2 |
+| `plants.json` | 07_Pflanzen_Bäume | 20 | 0 | 0 | 0 | 0 |
 | `raw_materials.json` | 02_Rohstoffe | 300 | 0 | 0 | 0 | 0 |
 | `species.json` | 06_Kreaturen | 108 | 0 | 0 | 0 | 0 |
 | `voxel_types.json` | 17_Voxel_Typen | 7 | 0 | 0 | 0 | 0 |
@@ -62,11 +62,12 @@ Quelle: `design/import_config/datenbasis_korrekturen.json`. Die Excel bleibt unv
 
 ## Unterschiede zu vorhandenen Definitionen
 
-- `plants.json`: `P018` geändert in game_status, game_status_note
-- `plants.json`: `P019` geändert in game_status, game_status_note
-- `food.json`: `N002` geändert in game_status_note
-- `food.json`: `N004` geändert in game_status, game_status_note
-- `food.json`: `N005` geändert in game_status, game_status_note
+- `genetics.json`: `arm_anzahl` geändert in game_status_note, game_trait, game_unsupported_reason
+- `genetics.json`: `blattform` geändert in game_gene, game_status, game_status_note, game_trait
+- `genetics.json`: `groesse` geändert in game_gene, game_status, game_status_note, game_trait
+- `genetics.json`: `hautfarbe` geändert in game_gene, game_status, game_status_note, game_trait
+- `genetics.json`: `kopfblaetter_anzahl` geändert in game_gene, game_status, game_status_note, game_trait
+- `genetics.json`: `widerstandsfaehigkeit` geändert in game_gene, game_status, game_status_note, game_trait
 
 ## Fehler (Zeile abgewiesen) (1)
 
