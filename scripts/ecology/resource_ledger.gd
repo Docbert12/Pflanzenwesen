@@ -1,8 +1,11 @@
 class_name ResourceLedger
 extends RefCounted
 ## Weltweite Nahrungsbilanz [kg]:
-##   Anfangsmenge + Testauffüllung + göttliche Gaben = Σ Quellen + Σ Gegenstände + gegessen
+##   Anfangsmenge + Testauffüllung + göttliche Gaben + gewachsen = Σ Quellen + Σ Gegenstände + gegessen + zu Streu
 ##   gegessen = assimiliert + Abfall (Abfall wird nur bilanziert, nicht als Weltobjekt erzeugt)
+## Alpha 1.5 (Ökosystem, Profil „kreislauf“): „gewachsen“ = Frucht, die Pflanzen aus ihrem Biomassehaushalt gebildet
+## haben; „zu Streu“ = abgefallene Frucht. Beide werden nur gespeichert, wenn sie nicht 0 sind (Profil „statisch“
+## schreibt dieselbe Bilanz wie bis Alpha 1.4).
 
 var initial_kg: float = 0.0
 var refill_kg: float = 0.0
@@ -12,6 +15,8 @@ var eaten_kg: float = 0.0
 var assimilated_kg: float = 0.0
 var waste_kg: float = 0.0
 var digest_efficiency: float = 0.8
+var grown_kg: float = 0.0        # Alpha 1.5: von Pflanzen gebildete Frucht
+var to_litter_kg: float = 0.0    # Alpha 1.5: abgefallene Frucht (Streu)
 
 
 func balance_error(ctx: LifeContext) -> float:
@@ -20,7 +25,7 @@ func balance_error(ctx: LifeContext) -> float:
 		s += ctx.foods[id].amount_kg
 	for id in ctx.items:
 		s += ctx.items[id].mass_kg
-	return (initial_kg + refill_kg + god_kg) - (s + eaten_kg)
+	return (initial_kg + refill_kg + god_kg + grown_kg) - (s + eaten_kg + to_litter_kg)
 
 
 func sources_total(ctx: LifeContext) -> float:
@@ -31,8 +36,13 @@ func sources_total(ctx: LifeContext) -> float:
 
 
 func to_dict() -> Dictionary:
-	return {"initial_kg": initial_kg, "refill_kg": refill_kg, "god_kg": god_kg, "taken_from_sources_kg": taken_from_sources_kg, "eaten_kg": eaten_kg,
+	var d := {"initial_kg": initial_kg, "refill_kg": refill_kg, "god_kg": god_kg, "taken_from_sources_kg": taken_from_sources_kg, "eaten_kg": eaten_kg,
 		"assimilated_kg": assimilated_kg, "waste_kg": waste_kg, "digest_efficiency": digest_efficiency}
+	if grown_kg != 0.0:
+		d["grown_kg"] = grown_kg
+	if to_litter_kg != 0.0:
+		d["to_litter_kg"] = to_litter_kg
+	return d
 
 
 static func from_dict(d: Dictionary) -> ResourceLedger:

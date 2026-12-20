@@ -44,13 +44,13 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 ### 3.1 Muss-Punkte (Roadmap Alpha 1.5)
 | Nr | Punkt | Status | Nachweis | Paket |
 |---|---|---|---|---|
-| M1 | Ressourcenmodell: Licht, Wasser, Bodennährstoffe (2 × 2 m), Biomasse, tote Biomasse, Austauschflüsse, dokumentiert | offen | – | AP1 |
+| M1 | Ressourcenmodell: Licht, Wasser, Bodennährstoffe (2 × 2 m), Biomasse, tote Biomasse, Austauschflüsse, dokumentiert | **erledigt** (AP1) | `docs/ecology.md` Abschnitt 2; `_t02_resource_model` (6 Prüfungen) | AP1 |
 | M2 | Ablauf: eine Pflanze vollständig, dann ein Pilz, dann alle kompatiblen Arten; Übersicht „importiert / darstellbar / spielbar“ | offen | – | AP2, AP3, AP7 |
-| M3 | Wachstum nach Licht, Wasser, Temperatur, Jahreszeit; Austrieb, Blüte, Frucht, Laubfall, Winterruhe; sichtbare Stufen | offen | – | AP2 |
+| M3 | Wachstum nach Licht, Wasser, Temperatur, Jahreszeit; Austrieb, Blüte, Frucht, Laubfall, Winterruhe; sichtbare Stufen | Modell **erledigt** (AP2); sichtbare Stufen offen | `_t03_berry_bush`; Bild `docs/bilder/alpha15_jahreslauf.png` | AP2, AP10 |
 | M4 | Vermehrung: Samen (Fallen, Wind), Keimung; Ausläufer, Sporen | offen | – | AP5 |
-| M5 | Zersetzung: tote Biomasse → Bodennährstoffe; Pilze auf Substrat | offen | – | AP3, AP4 |
+| M5 | Zersetzung: tote Biomasse → Bodennährstoffe; Pilze auf Substrat | Zersetzung **erledigt** (AP4); Pilze offen | `_t04_decomposition` (3 Prüfungen) | AP3, AP4 |
 | M6 | Konkurrenz und Dichte, Verarmung möglich | offen | – | AP6 |
-| M7 | Nahrung an echte Pflanzenteile gebunden, keine Doppelernte, nie zugleich Baumressource | offen | – | AP2 |
+| M7 | Nahrung an echte Pflanzenteile gebunden, keine Doppelernte, nie zugleich Baumressource | **erledigt** für den Beerenstrauch (AP2); Pilze mit AP3 | Frucht = Menge der FoodSource (E4); `_t03` A3/M7, `_t05` M2/M7 | AP2 |
 | M8 | Wirkstoffe: Heilkraut heilt, Giftpflanze schadet; Lernen aus eigener Erfahrung und Weitergabe | offen | – | AP8 |
 | M9 | Fernsimulation mit gleicher Bilanz, deterministisch | offen | – | AP9 |
 | M10 | Oberfläche: Ökosystem-Übersicht, Pflanzeninspektor | offen | – | AP10 |
@@ -59,15 +59,15 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 ### 3.2 Abnahme (Roadmap Alpha 1.5; Prompt 8 §21, Pflanzen- und Pilzteil)
 | Nr | Punkt | Status | Nachweis | Paket |
 |---|---|---|---|---|
-| A1 | Wachstum verbraucht die definierten Ressourcen; kein Wachstum ohne Ressourcen | offen | – | AP2 |
+| A1 | Wachstum verbraucht die definierten Ressourcen; kein Wachstum ohne Ressourcen | **erledigt** | `_t03`: ohne Licht, Wasser, Wärme, Bodenstickstoff kein Zuwachs | AP2 |
 | A2 | Pilze brauchen geeignetes Substrat | offen | – | AP3 |
-| A3 | Ernten dupliziert keine Nahrung | offen | – | AP2 |
+| A3 | Ernten dupliziert keine Nahrung | **erledigt** | `_t03` A3/M7 (Ernte gebucht, Bilanzen geschlossen) | AP2 |
 | A4 | Bilanz über ein Spieljahr | offen | – | AP12 |
-| A5 | Jahreszeitenwirkung | offen | – | AP2 |
+| A5 | Jahreszeitenwirkung | **erledigt** | `_t03` M3/A5, Bild Jahreslauf | AP2 |
 | A6 | Verarmung bei Übernutzung | offen | – | AP6 |
-| A7 | Speichern und Laden mitten im Wachstum | offen | – | AP2 ff. |
+| A7 | Speichern und Laden mitten im Wachstum | erledigt für AP1/AP2/AP4 (Modell und Welt); wird mit jedem AP erweitert | `_t03` A7, `_t05` A7 | AP2 ff. |
 | A8 | Leistung auf großer Karte | offen | – | AP12 |
-| A9 | „Lichtung“ verhaltensgleich zu Alpha 1.4 (E1) | offen | – | nach jedem AP |
+| A9 | „Lichtung“ verhaltensgleich zu Alpha 1.4 (E1) | nach AP1/AP2/AP4 gleich | Prüfsummen; `_t02` A9/E1 | nach jedem AP |
 
 ### 3.3 Übernommen aus Alpha 1.4 und früher
 | Nr | Punkt | Status | Nachweis | Paket |
@@ -83,11 +83,11 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | Nr | Punkt | Status | Nachweis | Paket |
 |---|---|---|---|---|
 | Q1 | Prüflinge Format 6 aus **unverändertem** Alpha-1.4-Code mit Ladeprüfung | **erledigt** | Abschnitt 1, `_t01_fixtures_alpha14` | AP0 |
-| Q2 | Prüfsummen „Lichtung“ nach jedem Arbeitspaket | offen | – | laufend |
+| Q2 | Prüfsummen „Lichtung“ nach jedem Arbeitspaket | laufend – gleich nach AP0, AP1/AP2/AP4 | `/home/claude/skripte/lichtung_pruefsummen.sh` | laufend |
 | Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | offen | – | AP12 |
 | Q4 | Versionsvergleich gegen `version/alpha-1.4`, jede Entfernung begründet | offen | – | AP12 |
-| Q5 | Definitionsfingerabdruck `alpha-1.5` | offen | – | laufend |
-| Q6 | Neues Fachdokument `docs/ecology.md` (Ressourcen, Wachstum, Vermehrung, Zersetzung, Konkurrenz, Grenzen) | offen | – | ab AP1 |
+| Q5 | Definitionsfingerabdruck `alpha-1.5` | laufend (Arbeitsstand eingetragen; `ecology.json` gehört jetzt zu den Definitionen) | `SaveSchema.SHIPPED_DEFINITIONS` | laufend |
+| Q6 | Neues Fachdokument `docs/ecology.md` (Ressourcen, Wachstum, Vermehrung, Zersetzung, Konkurrenz, Grenzen) | angelegt (AP1/AP2/AP4), wächst mit | `docs/ecology.md` | ab AP1 |
 | Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap, `docs/test_results.md`, `docs/architecture.md`, `docs/save_format.md` | offen | – | AP12 |
 | Q8 | Leitlinie nachziehen (+13 laut Alpha-Plan) | offen | – | AP12 |
 | Q9 | ZIP, Windows-Build, ein Bild je Abschnitt (D11); **Übergabedatei** an den Nutzer (D14 d) | offen | – | laufend, AP12 |
@@ -96,10 +96,10 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | AP | Inhalt | braucht | Status | Bemerkung |
 |---|---|---|---|---|
 | AP0 | Bestandsprüfung, Prüflinge aus 1.4, Prüfdatei `tests/test_ecology.gd`, Plan | – | **erledigt** (20.12.2026) | Chat |
-| AP1 | **Ressourcenmodell** (M1): Profil je Karte, Bodenraster (Nährstoff, Streu), Artentabelle, Modul `ecology.plants`, Buchung, Spielstand | AP0 | offen | – |
-| AP2 | **Eine Pflanze vollständig** (M2, M3, M7, A1, A3, A5): Beerenstrauch mit Biomasse, Jahreslauf, Frucht als Nahrungsquelle, Schaden und Tod | AP1 | offen | – |
+| AP1 | **Ressourcenmodell** (M1): Profil je Karte, Bodenraster (Nährstoff, Streu), Artentabelle, Modul `ecology.plants`, Buchung, Spielstand | AP0 | **erledigt** (20.12.2026) | zusammen mit AP2 und AP4 |
+| AP2 | **Eine Pflanze vollständig** (M2, M3, M7, A1, A3, A5): Beerenstrauch mit Biomasse, Jahreslauf, Frucht als Nahrungsquelle, Schaden und Tod | AP1 | **erledigt** (20.12.2026) | sichtbare Stufen mit AP10 |
 | AP3 | **Pilze** (M2, M5, A2): Myzel aus Streu, Fruchtkörper als Nahrung | AP2 | offen | – |
-| AP4 | **Zersetzung** (M5): Streu → Nährstoff + gebuchter Austausch | AP1 | offen | – |
+| AP4 | **Zersetzung** (M5): Streu → Nährstoff + gebuchter Austausch | AP1 | **erledigt** (20.12.2026) | vorgezogen, gehört zum Ressourcenmodell |
 | AP5 | **Vermehrung** (M4): Samenbank, Verbreitung, Keimung, Ausläufer, Sporen | AP2 | offen | – |
 | AP6 | **Konkurrenz und Dichte** (M6, A6): Licht, Nährstoff, Platz; Verarmung | AP5 | offen | – |
 | AP7 | **Weitere Arten** (M2): Artentabelle für alle kompatiblen Excel-Arten, Übersicht importiert/darstellbar/spielbar | AP6 | offen | – |
@@ -112,5 +112,19 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 ## 5. Vergleichsläufe „Lichtung“ (E1)
 Sollwerte unverändert aus Plan 1.3 Abschnitt 5 (`tools/state_hash.gd -- 120 spiel|werkstatt|kette`): `8a47aa1594d43d4b77048e00`, `dfcaaad48d16ffd95d1ff9b5`, `590346b6a35bfeae34110cce`. Geprüft nach AP0.
 
-## 6. Offene Punkte
-Wird mit den Arbeitspaketen gefüllt.
+## 6. Bestätigte und neue Entscheidungen (AP1, AP2, AP4)
+| Nr | Entscheidung | Grund |
+|---|---|---|
+| E1 | bestätigt: Profil in der Kartenvorlage (`ecology_profile`, Vorgabe `statisch`); Lichtung und Prüfkarte statisch, alle anderen Karten Kreislauf. Abschnitt im Profil statisch = nur `{"eco_profile": "statisch"}` | Prüfsummen „Lichtung“ gleich; Spielstände 1.4 der Kreislauf-Karten laden statisch |
+| E2 | bestätigt; Stickstoff der Pflanze als eigener Vorrat je Pflanze (nicht aus festen Gehalten berechnet), Frucht-N hängt fest an der Fruchtmasse | nur so sind Aufnahme, Laubfall mit Rückverlagerung und Tod exakt buchbar |
+| E3 | bestätigt; „Winterruhe“ ist ein Zustand der Anzeige (`dormant`), die Lebensstufe bleibt (jung/reif) | ein Strauch ist im Winter weiter reif; nach dem Winter treibt er aus derselben Stufe aus |
+| E4 | bestätigt; die Ernte wird beim nächsten Pflanzenschritt aus der Abnahme der Menge gebucht – kein Eingriff in die Handlungen der Wesen. Reservierte Frucht fällt nicht ab | eine Zahl, ein Weg der Entnahme wie bis 1.4 |
+| E11 | **Biotag:** Raten gelten je Biotag; ein Spieltag = 365 / (Tage je Spieljahr) Biotage | ein Spieljahr ist ein Wachstumsjahr, wie bei den Jahresmengen des Wasserkreislaufs |
+| E12 | **Startzustand:** Sträucher starten reif mit Streuung ±25 %, Blätter nach der Jahreszeit des Spielbeginns (Frühling 30 %) | ein Spiel im Frühling beginnt nicht mit vollem Laub |
+| E13 | **Zersetzung vorgezogen** (AP4 zusammen mit AP1): ohne Abbau wüchse die Streu nur an, die Stickstoffbilanz hätte keinen Rückweg | Ressourcenmodell ist erst mit dem Rückweg vollständig |
+
+## 7. Offene Punkte
+| Nr | Punkt | Stand |
+|---|---|---|
+| O1 | Fruchtmenge im Spiel: ein Strauch bildet im Jahreslauf der „Lichtung im Jahreslauf“ rund 0,4 kg Beeren (frisch), die Dürre im Frühsommer bremst. Ob das für die Wesen reicht, zeigt der Beobachtungslauf (AP12, Ü1) | offen, Spielwert |
+| O2 | Die Startbeeren (0,6–1,0 kg je Strauch aus dem Generator) fallen im Frühling nach und nach ab | so gewollt (keine versteckte Wiederherstellung, E8); Beobachtung in AP12 |

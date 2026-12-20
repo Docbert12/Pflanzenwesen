@@ -372,6 +372,11 @@ func ground_c(pos: Vector3) -> float:
 	return model.local_c(_ground_c, _water_c, pos.y - _level_m, water_near(pos))
 
 
+## Alpha 1.5: Bodentemperatur auf Höhe des Wasserspiegels, fern von Gewässern [°C] (Streuzersetzung).
+func ground_base_c() -> float:
+	return _ground_c if enabled else float(model.p["legacy_c"])
+
+
 ## Temperatur der Gewässer [°C].
 func water_c() -> float:
 	return _water_c if enabled else float(model.p["legacy_c"])

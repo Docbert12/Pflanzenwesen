@@ -17,6 +17,7 @@
   "start_area": {"biome": "Wiese", "near_water": true, "radius_m": 4.5},
   "geology_profile": "keins",
   "terrain_work": false,
+  "ecology_profile": "kreislauf",
   "_note": "Gelände und Generatorwerte wie „lichtung“ (generator_params leer = data/config/world.json). Unterschied nur das Klimaprofil.",
   "generator_params": {}
 }

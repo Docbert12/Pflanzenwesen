@@ -32,6 +32,7 @@
     "radius_m": 4.5
   },
   "geology_profile": "schichten",
+  "ecology_profile": "kreislauf",
   "generator_params": {
     "landscape": {
       "base_m": 17.5,

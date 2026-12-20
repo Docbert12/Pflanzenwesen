@@ -1,0 +1,691 @@
+class_name EcologySystem
+extends RefCounted
+## Ökosystem I (Alpha 1.5, docs/ecology.md): Pflanzen wachsen aus gebuchten Ressourcen, tote Biomasse zerfällt.
+##
+## RESSOURCENMODELL (Plan E2): Licht ist ein Energieeintrag (DayNightSystem.light × nutzbare Strahlung). Kohlenstoff
+## für neue Biomasse kommt als gebuchter Austausch aus der Luft („gebunden“), Atmung und Zersetzung geben ihn zurück
+## („veratmet“, „zersetzt“). Wasser begrenzt das Wachstum über die Bodenfeuchte des Wasserkreislaufs (dessen
+## Verdunstung über bewachsenem Land gilt als Transpiration – keine zweite Wasserbuchung). Neu sind zwei Raster von
+## 2 × 2 m: pflanzenverfügbarer Stickstoff „N“ (Stellvertreter aller Nährstoffe) und Streu (tote Biomasse, mit ihrem
+## Stickstoff). Jede Mengenänderung ist gebucht; audit() prüft beide Bilanzen:
+##   Trockenmasse: Bestand jetzt = Bestand am Anfang + gebunden − veratmet − zersetzt − geerntet + von außen
+##   Stickstoff:   Bestand jetzt = Bestand am Anfang + Eintrag − Auswaschung − geerntet + von außen
+## Bestand Trockenmasse = lebende Pflanzen + Früchte + Streu; Stickstoff = Boden + Pflanzen + Früchte + Streu.
+##
+## FRUCHT = NAHRUNGSQUELLE (Plan E4): Die Fruchtmasse einer Pflanze ist die Menge ihrer FoodSource (Frischmasse) –
+## dieselbe Zahl, keine Kopie. Was die Wesen davon nehmen, merkt der nächste Schritt als Ernte (Abnahme seit dem
+## eigenen letzten Schritt), Wachstum und Abfallen buchen zusätzlich in die Nahrungsbilanz („gewachsen“, „zu Streu“).
+##
+## ZEIT: Schritte im festen Raster der Simulationszeit (Spielstunden, wie der Wasserkreislauf) – unabhängig von der
+## Bildrate, gleich nach Speichern und Laden. Raten gelten je Biotag (ecology.json): ein Spieltag = bio_per_day Biotage.
+##
+## Das Modell kennt die Welt nicht: Licht, Temperatur, Feuchte und Jahreszeit kommen über Callables (env_*), die das
+## Modul ecology.plants setzt; Tests setzen eigene.
+
+const STATIC := "statisch"
+const CYCLE := "kreislauf"
+const PROFILES := [STATIC, CYCLE]
+const SEASONS := ["Frühling", "Sommer", "Herbst", "Winter"]
+const PARTS := ["leaf", "wood", "root", "reserve"]
+const PART_LABEL := {"leaf": "Blätter", "wood": "Holz", "root": "Wurzel", "reserve": "Reserve", "fruit": "Frucht"}
+const BOOK_KEYS := ["fixed", "respired", "decomposed", "harvested_dm", "added_dm", "to_litter_dm", "fruit_grown_dm",
+	"n_dep", "n_leach", "n_harvested", "n_added", "n_uptake", "n_mineral"]
+const PHASES := {"austrieb": "Austrieb", "bluete": "Blüte", "frucht": "Frucht", "laubfall": "Laubfall", "ruhe": "Winterruhe", "wachstum": "Wachstum"}
+
+var p: Dictionary = {}
+var profile: String = STATIC
+var grid_m: float = 2.0
+var gw: int = 0
+var gh: int = 0
+var cell_area: float = 4.0
+var map_w_m: float = 0.0
+var map_d_m: float = 0.0
+var soil_n := PackedFloat64Array()       # kg N je Rasterzelle
+var litter := PackedFloat64Array()       # kg Trockenmasse je Rasterzelle
+var litter_n := PackedFloat64Array()     # kg N in der Streu je Rasterzelle
+var plants: Dictionary = {}              # id -> Plant
+var next_id: int = 1
+var hour_s: float = 25.0                 # Spielstunde in Sekunden Simulationszeit
+var bio_per_day: float = 1.0             # Biotage je Spieltag
+var done_h: int = -1                     # letzte gerechnete Spielstunde (Index aus der Simulationszeit)
+var decomp_done: int = -1                # letzter gerechneter Zersetzungsschritt
+var steps: int = 0
+var book: Dictionary = {}
+var start_dm: float = 0.0
+var start_n: float = 0.0
+var errors: Array = []
+
+# Umwelt (vom Modul gesetzt). light(t) → 0…1, season(t) → 0…3, season_frac(t) → 0…1 innerhalb der Jahreszeit,
+# air_c(pos) → °C, soil_c() → °C, moist(pos) → 0…1 (Bodenfeuchte / Speicher)
+var env_light: Callable
+var env_season: Callable
+var env_season_frac: Callable
+var env_air_c: Callable
+var env_soil_c: Callable
+var env_moist: Callable
+
+var _species_cache: Dictionary = {}
+var _food_water: Dictionary = {}         # Excel-Nahrung → Wassergehalt (Frisch ↔ Trockenmasse)
+
+
+static func load_config() -> Dictionary:
+	var f := FileAccess.open("res://data/config/ecology.json", FileAccess.READ)
+	if f == null:
+		return {}
+	var d = JSON.parse_string(f.get_as_text())
+	return d if typeof(d) == TYPE_DICTIONARY else {}
+
+
+## Prüft die Konfiguration (Pflichtwerte, Formen, Arten). Rückgabe: Fehlertexte.
+static func check(cfg: Dictionary, excel_plants: Dictionary = {}) -> Array:
+	var errs: Array = []
+	for k in ["grid_m", "step_h", "decomp_step_h", "par_max_w_m2"]:
+		if float(cfg.get(k, 0.0)) <= 0.0:
+			errs.append("ecology.json: %s muss positiv sein." % k)
+	var forms: Dictionary = cfg.get("forms", {})
+	for fid in forms:
+		var f: Dictionary = forms[fid]
+		for k in ["crown_m2", "sla_m2_per_kg", "k_ext", "lue_kg_per_mj", "q10", "fruit_max_kg_dm", "min_living_kg"]:
+			if float(f.get(k, -1.0)) < 0.0:
+				errs.append("ecology.json: Form '%s' braucht %s ≥ 0." % [fid, k])
+		if not (float(f.get("t_min_c", 0.0)) < float(f.get("t_opt_c", 0.0)) and float(f.get("t_opt_c", 0.0)) < float(f.get("t_max_c", 0.0))):
+			errs.append("ecology.json: Form '%s' braucht t_min_c < t_opt_c < t_max_c." % fid)
+		for s in SEASONS:
+			var a: Dictionary = f.get("alloc", {}).get(s, {})
+			var sum := 0.0
+			for part in PARTS + ["fruit"]:
+				sum += float(a.get(part, 0.0))
+			if absf(sum - 1.0) > 1e-6:
+				errs.append("ecology.json: Form '%s', Verteilung im %s ergibt %.3f statt 1." % [fid, s, sum])
+	for sid in cfg.get("species", {}):
+		var sp: Dictionary = cfg["species"][sid]
+		if not forms.has(str(sp.get("form", ""))):
+			errs.append("ecology.json: Art '%s' hat die unbekannte Form '%s'." % [sid, str(sp.get("form", ""))])
+		if not excel_plants.is_empty() and not excel_plants.has(str(sid)):
+			errs.append("ecology.json: Art '%s' gibt es in den Excel-Pflanzen nicht." % sid)
+	return errs
+
+
+func setup(cfg: Dictionary, p_profile: String, size_x_m: float, size_z_m: float, p_hour_s: float, p_bio_per_day: float) -> void:
+	p = cfg
+	profile = p_profile if p_profile in PROFILES else STATIC
+	grid_m = float(p.get("grid_m", 2.0))
+	cell_area = grid_m * grid_m
+	map_w_m = size_x_m
+	map_d_m = size_z_m
+	gw = maxi(1, int(ceil(size_x_m / grid_m)))
+	gh = maxi(1, int(ceil(size_z_m / grid_m)))
+	hour_s = p_hour_s
+	bio_per_day = p_bio_per_day
+	soil_n = PackedFloat64Array()
+	litter = PackedFloat64Array()
+	litter_n = PackedFloat64Array()
+	plants.clear()
+	next_id = 1
+	done_h = -1
+	decomp_done = -1
+	steps = 0
+	book.clear()
+	for k in BOOK_KEYS:
+		book[k] = 0.0
+	_species_cache.clear()
+	errors.clear()
+
+
+func enabled() -> bool:
+	return profile == CYCLE
+
+
+## Startzustand des Bodens: Nährstoff und Streu je Rasterzelle nach Biom. biome_at(x_m, z_m) → Biomname ("" = keins).
+func init_soil(biome_at: Callable) -> void:
+	var sc: Dictionary = p.get("soil", {})
+	var n_def := float(sc.get("n_start_kg_m2", 0.008))
+	var l_def := float(sc.get("litter_start_kg_m2", 0.25))
+	var nb: Dictionary = sc.get("n_start_by_biome", {})
+	var lb: Dictionary = sc.get("litter_start_by_biome", {})
+	var lnf := float(sc.get("litter_n_frac", 0.012))
+	var n := gw * gh
+	soil_n.resize(n)
+	litter.resize(n)
+	litter_n.resize(n)
+	for gz in gh:
+		for gx in gw:
+			var i := gx + gz * gw
+			var b := str(biome_at.call((float(gx) + 0.5) * grid_m, (float(gz) + 0.5) * grid_m)) if biome_at.is_valid() else ""
+			var area := _cell_area_at(gx, gz)
+			soil_n[i] = float(nb.get(b, n_def)) * area
+			litter[i] = float(lb.get(b, l_def)) * area
+			litter_n[i] = litter[i] * lnf
+
+
+## Fläche einer Rasterzelle innerhalb der Karte (Randzellen können kleiner sein).
+func _cell_area_at(gx: int, gz: int) -> float:
+	var w := minf(grid_m, map_w_m - float(gx) * grid_m)
+	var d := minf(grid_m, map_d_m - float(gz) * grid_m)
+	return maxf(0.0, w) * maxf(0.0, d)
+
+
+func cell_of(pos: Vector3) -> int:
+	var gx := clampi(int(floor(pos.x / grid_m)), 0, gw - 1)
+	var gz := clampi(int(floor(pos.z / grid_m)), 0, gh - 1)
+	return gx + gz * gw
+
+
+# ── Arten ───────────────────────────────────────
+
+## Vollständige Werte einer Art: Form + aus Excel abgeleitete Werte + eigene Überschreibungen.
+func species(sid: String, excel: Dictionary = {}) -> Dictionary:
+	if _species_cache.has(sid):
+		return _species_cache[sid]
+	var spc: Dictionary = p.get("species", {}).get(sid, {})
+	if spc.is_empty():
+		return {}
+	var out: Dictionary = (p.get("forms", {}).get(str(spc.get("form", "")), {}) as Dictionary).duplicate(true)
+	var mod: Dictionary = p.get("excel_modifiers", {})
+	if not excel.is_empty():
+		out["lue_kg_per_mj"] = float(out.get("lue_kg_per_mj", 0.002)) * float(excel.get("growth_rate", 1.0))
+		var wilt := float(mod.get("wilt_base", 0.1)) + float(mod.get("wilt_per_water_need", 0.2)) * float(excel.get("water_need", 0.5))
+		out["water_wilt"] = wilt
+		out["water_crit"] = wilt + float(mod.get("water_span", 0.3))
+		out["light_need"] = float(excel.get("light_need", 0.7))
+		out["name"] = str(excel.get("name", sid))
+	for k in spc:
+		if not str(k).begins_with("_") and k != "form":
+			out[k] = spc[k]
+	out["id"] = sid
+	out["form"] = str(spc.get("form", ""))
+	out.get_or_add("water_wilt", 0.2)
+	out.get_or_add("water_crit", 0.5)
+	out.get_or_add("name", sid)
+	_species_cache[sid] = out
+	return out
+
+
+func set_food_water(food_id: String, water: float) -> void:
+	_food_water[food_id] = clampf(water, 0.0, 0.95)
+
+
+func fresh_per_dm(sp: Dictionary) -> float:
+	return 1.0 / (1.0 - float(_food_water.get(str(sp.get("food_id", "")), 0.0)))
+
+
+# ── Pflanzen anlegen ────────────────────────────
+
+## Neue Pflanze (reif, ausgewachsen mit Streuung; Blätter nach der Jahreszeit `season`). Biomasse und Stickstoff kommen in den Anfangsbestand
+## (wird mit begin_balance festgehalten). Die Frucht steht in der gebundenen Nahrungsquelle.
+func add_plant(sid: String, pos: Vector3, col: Vector2i, rng: RandomNumberGenerator, food: FoodSource = null, stage: String = "reif", season: int = 1) -> Plant:
+	var sp := species(sid)
+	if sp.is_empty():
+		return null
+	var pl := Plant.new()
+	pl.id = next_id
+	next_id += 1
+	pl.species = sid
+	pl.position = pos
+	pl.col = col
+	pl.cell = cell_of(pos)
+	pl.stage = stage
+	var spread := float(sp.get("start_spread", 0.25))
+	var mat: Dictionary = sp.get("mature", {})
+	var nf: Dictionary = sp.get("n_frac", {})
+	var leaf_f := float(sp.get("start_leaf_by_season", {}).get(SEASONS[clampi(season, 0, 3)], 1.0))
+	for part in PARTS:
+		var v := float(mat.get(part, 0.0)) * (1.0 + rng.randf_range(-spread, spread))
+		if part == "leaf":
+			v *= leaf_f
+		pl.set(part, v)
+		pl.n += v * float(nf.get(part, 0.0))
+	pl.age_d = 365.0 * rng.randf_range(2.0, 8.0)
+	if food != null:
+		pl.food_id = food.id
+		pl.fruit_seen_kg = food.amount_kg
+	plants[pl.id] = pl
+	return pl
+
+
+# ── Bilanz ──────────────────────────────────────
+
+func fruit_dm(pl: Plant, foods: Dictionary) -> float:
+	if pl.food_id == 0 or not foods.has(pl.food_id):
+		return 0.0
+	return (foods[pl.food_id] as FoodSource).amount_kg / fresh_per_dm(species(pl.species))
+
+
+func totals(foods: Dictionary) -> Dictionary:
+	var live := 0.0
+	var fruit := 0.0
+	var pn := 0.0
+	var fn := 0.0
+	for id in plants:
+		var pl: Plant = plants[id]
+		live += pl.living_dm()
+		pn += pl.n
+		var fd := fruit_dm(pl, foods)
+		fruit += fd
+		fn += fd * float(species(pl.species).get("n_frac", {}).get("fruit", 0.0))
+	var lit := 0.0
+	var ln := 0.0
+	var sn := 0.0
+	for i in litter.size():
+		lit += litter[i]
+		ln += litter_n[i]
+		sn += soil_n[i]
+	return {"plants_dm": live, "fruit_dm": fruit, "litter_dm": lit, "dm": live + fruit + lit,
+		"soil_n": sn, "plant_n": pn, "fruit_n": fn, "litter_n": ln, "n": sn + pn + fn + ln}
+
+
+## Hält den Anfangsbestand fest (nach dem Anlegen von Boden und Pflanzen).
+func begin_balance(foods: Dictionary) -> void:
+	var t := totals(foods)
+	start_dm = float(t["dm"])
+	start_n = float(t["n"])
+
+
+## Abweichungen beider Bilanzen [kg]; noch nicht gebuchte Ernte (seit dem letzten Schritt) zählt mit.
+func balance(foods: Dictionary) -> Dictionary:
+	var t := totals(foods)
+	var pend := _pending_harvest(foods)
+	var exp_dm := start_dm + float(book["fixed"]) - float(book["respired"]) - float(book["decomposed"]) - float(book["harvested_dm"]) + float(book["added_dm"]) + float(pend["dm"])
+	var exp_n := start_n + float(book["n_dep"]) - float(book["n_leach"]) - float(book["n_harvested"]) + float(book["n_added"]) + float(pend["n"])
+	return {"dm_err": float(t["dm"]) - exp_dm, "n_err": float(t["n"]) - exp_n, "dm": t["dm"], "n": t["n"], "totals": t}
+
+
+func _pending_harvest(foods: Dictionary) -> Dictionary:
+	var dm := 0.0
+	var n := 0.0
+	for id in plants:
+		var pl: Plant = plants[id]
+		if pl.food_id == 0:
+			continue
+		var sp := species(pl.species)
+		var amount := (foods[pl.food_id] as FoodSource).amount_kg if foods.has(pl.food_id) else 0.0
+		var d := (amount - pl.fruit_seen_kg) / fresh_per_dm(sp)
+		dm += d
+		n += d * float(sp.get("n_frac", {}).get("fruit", 0.0))
+	return {"dm": dm, "n": n}
+
+
+## Bucht Änderungen der Fruchtmenge seit dem letzten eigenen Schritt: Abnahme = Ernte durch die Wesen,
+## Zunahme = Zufuhr von außen (Testoption „Nachfüllen“, Göttermenü).
+func sync_fruit(foods: Dictionary) -> void:
+	for id in plants:
+		var pl: Plant = plants[id]
+		if pl.food_id == 0:
+			continue
+		var amount := (foods[pl.food_id] as FoodSource).amount_kg if foods.has(pl.food_id) else 0.0
+		var dfresh := amount - pl.fruit_seen_kg
+		if absf(dfresh) <= 0.0:
+			continue
+		var sp := species(pl.species)
+		var ddm := dfresh / fresh_per_dm(sp)
+		var dn := ddm * float(sp.get("n_frac", {}).get("fruit", 0.0))
+		if ddm < 0.0:
+			book["harvested_dm"] += -ddm
+			book["n_harvested"] += -dn
+		else:
+			book["added_dm"] += ddm
+			book["n_added"] += dn
+		pl.fruit_seen_kg = amount
+		if not foods.has(pl.food_id):
+			pl.food_id = 0          # Nahrungsquelle entfernt (Göttermenü): ihre Frucht ist als entnommen gebucht
+
+
+# ── Takt ────────────────────────────────────────
+
+## Rechnet alle bis `now` fälligen Spielstunden. Rückgabe: Anzahl der Schritte.
+func run_due(now: float, foods: Dictionary, ledger: ResourceLedger) -> int:
+	if not enabled() or hour_s <= 0.0:
+		return 0
+	var step_h := float(p.get("step_h", 1.0))
+	var cur := int(floor(now / (hour_s * step_h)))
+	if done_h < 0:
+		done_h = cur
+		decomp_done = int(floor(now / (hour_s * float(p.get("decomp_step_h", 6.0)))))
+		return 0
+	var n := 0
+	while done_h < cur:
+		done_h += 1
+		var t := float(done_h) * hour_s * step_h
+		sync_fruit(foods)
+		step_plants(t, step_h, foods, ledger)
+		n += 1
+	var dcur := int(floor(now / (hour_s * float(p.get("decomp_step_h", 6.0)))))
+	while decomp_done < dcur:
+		decomp_done += 1
+		step_soil(float(p.get("decomp_step_h", 6.0)))
+	steps += n
+	return n
+
+
+## Ein Pflanzenschritt über step_h Spielstunden zur Zeit t (Ende des Schritts).
+func step_plants(t: float, step_h: float, foods: Dictionary, ledger: ResourceLedger) -> void:
+	var bio := step_h / 24.0 * bio_per_day
+	var secs := step_h * 3600.0 * bio_per_day
+	var tm := t - 0.5 * step_h * hour_s
+	var light: float = env_light.call(tm) if env_light.is_valid() else 0.5
+	var season: int = env_season.call(t) if env_season.is_valid() else 1
+	var sfrac: float = env_season_frac.call(t) if env_season_frac.is_valid() else 0.5
+	var sname: String = SEASONS[clampi(season, 0, 3)]
+	var par_mj := float(p.get("par_max_w_m2", 450.0)) * light * secs / 1.0e6
+	var ids := plants.keys()
+	ids.sort()
+	for id in ids:
+		var pl: Plant = plants[id]
+		if pl.alive():
+			_grow(pl, bio, par_mj, sname, sfrac, foods, ledger)
+
+
+func _grow(pl: Plant, bio: float, par_mj: float, sname: String, sfrac: float, foods: Dictionary, ledger: ResourceLedger) -> void:
+	var sp := species(pl.species)
+	var t_c: float = env_air_c.call(pl.position) if env_air_c.is_valid() else 15.0
+	var moist: float = env_moist.call(pl.position) if env_moist.is_valid() else 1.0
+	var nf: Dictionary = sp.get("n_frac", {})
+	pl.age_d += bio
+	var winter := sname == "Winter"
+	pl.dormant = winter and bool(sp.get("deciduous", false)) and pl.leaf <= 1e-9
+	# Faktoren
+	var f_t := temp_factor(t_c, sp)
+	var f_w := clampf((moist - float(sp["water_wilt"])) / maxf(1e-6, float(sp["water_crit"]) - float(sp["water_wilt"])), 0.0, 1.0)
+	var lai := pl.leaf * float(sp.get("sla_m2_per_kg", 12.0)) / maxf(1e-6, float(sp.get("crown_m2", 1.0)))
+	var absorbed := 1.0 - exp(-float(sp.get("k_ext", 0.6)) * lai)
+	var gross := float(sp.get("lue_kg_per_mj", 0.002)) * par_mj * absorbed * float(sp.get("crown_m2", 1.0)) * f_t * f_w
+	# Erhaltungsatmung (Q10, Winterruhe gedämpft)
+	var rm: Dictionary = sp.get("rm_per_bioday", {})
+	var qf := pow(float(sp.get("q10", 2.0)), (t_c - 20.0) / 10.0)
+	if pl.dormant:
+		qf *= float(sp.get("winter_rm_factor", 0.5))
+	var maint := 0.0
+	for part in PARTS:
+		maint += float(rm.get(part, 0.0)) * float(pl.get(part)) * qf * bio
+	# Frühjahrsaustrieb aus der Reserve
+	var mat: Dictionary = sp.get("mature", {})
+	var leaf_target := minf(float(mat.get("leaf", 0.1)), float(sp.get("leaf_per_wood", 0.14)) * pl.wood)
+	if sname == "Frühling" and pl.leaf < leaf_target and pl.reserve > 0.0 and t_c > float(sp.get("t_min_c", 3.0)):
+		var gr0 := float(sp.get("growth_resp", 0.25))
+		var mv := minf(pl.reserve * float(sp.get("remob_per_bioday", 0.05)) * bio, (leaf_target - pl.leaf) / (1.0 - gr0))
+		pl.reserve -= mv
+		pl.leaf += mv * (1.0 - gr0)
+		book["respired"] += mv * gr0
+	var net := gross - maint
+	if net >= 0.0:
+		_allocate(pl, sp, net, gross, maint, bio, sname, foods, ledger)
+	else:
+		book["fixed"] += gross
+		book["respired"] += maint
+		var deficit := -net
+		for part in ["reserve", "leaf", "root", "wood"]:
+			var have := float(pl.get(part))
+			var take := minf(have, deficit)
+			pl.set(part, have - take)
+			deficit -= take
+			if deficit <= 0.0:
+				break
+		if deficit > 1e-15:
+			book["respired"] -= deficit     # nichts mehr zu veratmen: die Pflanze ist leer
+	# Abwurf und Umsatz → Streu
+	var lf := float(sp.get("leaf_fall_per_bioday", {}).get(sname, 0.0)) if bool(sp.get("deciduous", false)) else 0.0
+	if lf > 0.0 and pl.leaf > 0.0:
+		var fall := pl.leaf * minf(1.0, lf * bio)
+		if pl.leaf - fall < 1e-6:
+			fall = pl.leaf
+		_to_litter(pl, "leaf", fall, float(nf.get("leaf", 0.0)) * (1.0 - float(sp.get("n_resorb", 0.5))))
+	var to: Dictionary = sp.get("turnover_per_bioday", {})
+	for part in to:
+		var amt := float(pl.get(part)) * minf(1.0, float(to[part]) * bio)
+		if amt > 0.0:
+			_to_litter(pl, part, amt, float(nf.get(part, 0.0)))
+	var fdrop := float(sp.get("fruit_drop_per_bioday", {}).get(sname, 0.0))
+	if fdrop > 0.0 and pl.food_id != 0 and foods.has(pl.food_id):
+		var f: FoodSource = foods[pl.food_id]
+		var avail := f.available_kg()
+		var drop := minf(avail, f.amount_kg * minf(1.0, fdrop * bio))
+		if drop > 0.0:
+			_drop_fruit(pl, sp, f, drop, ledger)
+	# Schaden: Dürre, Frost (nicht in Winterruhe), Erholung
+	if f_w <= 0.0:
+		pl.damage += float(sp.get("drought_damage_per_bioday", 0.02)) * bio
+	if t_c < float(sp.get("frost_c", -18.0)) and not pl.dormant:
+		pl.damage += float(sp.get("frost_damage_per_bioday", 0.05)) * bio
+	if f_w > 0.5 and net > 0.0:
+		pl.damage = maxf(0.0, pl.damage - float(sp.get("recover_per_bioday", 0.02)) * bio)
+	# Lebensstufe und Phase
+	if pl.stage == "keimling" and pl.wood >= 0.1 * float(mat.get("wood", 1.0)):
+		pl.stage = "jung"
+	elif pl.stage == "jung" and pl.wood >= 0.5 * float(mat.get("wood", 1.0)):
+		pl.stage = "reif"
+	pl.phase = _phase(pl, sp, sname, sfrac, foods)
+	if pl.damage >= 1.0:
+		kill(pl, "Schaden (Dürre oder Frost)", foods, ledger)
+	elif pl.living_dm() < float(sp.get("min_living_kg", 0.05)):
+		kill(pl, "Kohlenstoffmangel (Reserve erschöpft)", foods, ledger)
+
+
+## Verteilt den Zuwachs (net = gross − maint ≥ 0) nach der Verteilung der Jahreszeit; Senken, die voll sind, geben
+## an die Reserve ab; ist auch die voll, wird entsprechend weniger gebunden. Stickstoffmangel bremst ebenso.
+func _allocate(pl: Plant, sp: Dictionary, net: float, gross: float, maint: float, bio: float, sname: String, foods: Dictionary, ledger: ResourceLedger) -> void:
+	var gr := float(sp.get("growth_resp", 0.25))
+	var g := net * (1.0 - gr)
+	var a: Dictionary = sp.get("alloc", {}).get(sname, {})
+	var mat: Dictionary = sp.get("mature", {})
+	var nf: Dictionary = sp.get("n_frac", {})
+	var room := {}
+	room["leaf"] = maxf(0.0, minf(float(mat.get("leaf", 0.1)), float(sp.get("leaf_per_wood", 0.14)) * maxf(pl.wood, 0.05)) - pl.leaf)
+	room["wood"] = maxf(0.0, float(mat.get("wood", 1.0)) - pl.wood)
+	room["root"] = maxf(0.0, float(mat.get("root", 0.3)) - pl.root)
+	room["reserve"] = maxf(0.0, float(mat.get("reserve", 0.2)) * float(sp.get("reserve_max_factor", 1.5)) - pl.reserve)
+	var f: FoodSource = foods.get(pl.food_id, null) if pl.food_id != 0 else null
+	var fruit_now := f.amount_kg / fresh_per_dm(sp) if f != null else 0.0
+	room["fruit"] = maxf(0.0, float(sp.get("fruit_max_kg_dm", 0.0)) - fruit_now) if (f != null and pl.stage == "reif") else 0.0
+	var put := {}
+	var spill := 0.0
+	for part in ["leaf", "wood", "root", "fruit"]:
+		var want := g * float(a.get(part, 0.0))
+		var take := minf(want, float(room[part]))
+		put[part] = take
+		spill += want - take
+	var want_r := g * float(a.get("reserve", 0.0)) + spill
+	put["reserve"] = minf(want_r, float(room["reserve"]))
+	# Stickstoff: Bedarf des Zuwachses gegen Angebot der Rasterzelle (anteilig der Wurzel)
+	var demand := 0.0
+	for part in put:
+		demand += float(put[part]) * float(nf.get(part, 0.0))
+	var scale := 1.0
+	if demand > 0.0:
+		var cap := maxf(0.0, soil_n[pl.cell]) * minf(1.0, float(sp.get("uptake_per_bioday", 0.02)) * bio) * minf(1.0, pl.root / maxf(1e-6, float(mat.get("root", 0.3))))
+		var uptake := minf(demand, cap)
+		scale = uptake / demand
+		soil_n[pl.cell] -= uptake
+		pl.n += uptake
+		book["n_uptake"] += uptake
+	var used := 0.0
+	for part in put:
+		var v := float(put[part]) * scale
+		used += v
+		if part == "fruit":
+			if v > 0.0:
+				var fresh := v * fresh_per_dm(sp)
+				var nfr := v * float(nf.get("fruit", 0.0))
+				pl.n -= nfr           # der Stickstoff der Frucht kam mit der Aufnahme in die Pflanze und geht in die Frucht
+				f.amount_kg += fresh
+				pl.fruit_seen_kg = f.amount_kg
+				ledger.grown_kg += fresh
+				book["fruit_grown_dm"] += v
+		else:
+			pl.set(part, float(pl.get(part)) + v)
+	# gebunden wird nur, was verbaut wurde (Senken- und Nährstoffgrenze), plus Erhaltung und Wachstumsatmung
+	var fixed := maint + used / (1.0 - gr)
+	book["fixed"] += minf(gross, fixed)
+	book["respired"] += maint + used / (1.0 - gr) * gr
+
+
+## Ein Teil der lebenden Pflanze wird Streu; n_frac_out = Stickstoffanteil, der mitgeht (Rest bleibt in der Pflanze).
+func _to_litter(pl: Plant, part: String, dm: float, n_frac_out: float) -> void:
+	pl.set(part, float(pl.get(part)) - dm)
+	var n_out := minf(pl.n, dm * n_frac_out)
+	pl.n -= n_out
+	litter[pl.cell] += dm
+	litter_n[pl.cell] += n_out
+	book["to_litter_dm"] += dm
+
+
+func _drop_fruit(pl: Plant, sp: Dictionary, f: FoodSource, fresh: float, ledger: ResourceLedger) -> void:
+	var dm := fresh / fresh_per_dm(sp)
+	f.amount_kg -= fresh
+	if f.amount_kg < 1e-12:
+		f.amount_kg = 0.0
+	pl.fruit_seen_kg = f.amount_kg
+	ledger.to_litter_kg += fresh
+	litter[pl.cell] += dm
+	litter_n[pl.cell] += dm * float(sp.get("n_frac", {}).get("fruit", 0.0))
+	book["to_litter_dm"] += dm
+
+
+## Tod: alle lebende Biomasse mit ihrem Stickstoff wird Streu, die Frucht fällt ab (soweit nicht reserviert).
+func kill(pl: Plant, cause: String, foods: Dictionary, ledger: ResourceLedger) -> void:
+	for part in PARTS:
+		var v := float(pl.get(part))
+		if v > 0.0:
+			pl.set(part, 0.0)
+			litter[pl.cell] += v
+			book["to_litter_dm"] += v
+	litter_n[pl.cell] += pl.n
+	pl.n = 0.0
+	if pl.food_id != 0 and foods.has(pl.food_id):
+		var f: FoodSource = foods[pl.food_id]
+		var drop := f.available_kg()
+		if drop > 0.0:
+			_drop_fruit(pl, species(pl.species), f, drop, ledger)
+	pl.stage = "tot"
+	pl.dormant = false
+	pl.cause = cause
+	pl.phase = ""
+
+
+func temp_factor(t_c: float, sp: Dictionary) -> float:
+	var t0 := float(sp.get("t_min_c", 3.0))
+	var to := float(sp.get("t_opt_c", 22.0))
+	var t1 := float(sp.get("t_max_c", 36.0))
+	if t_c <= t0 or t_c >= t1:
+		return 0.0
+	if t_c <= to:
+		return (t_c - t0) / (to - t0)
+	return (t1 - t_c) / (t1 - to)
+
+
+func _phase(pl: Plant, sp: Dictionary, sname: String, sfrac: float, foods: Dictionary) -> String:
+	if pl.dormant:
+		return "ruhe"
+	match sname:
+		"Frühling":
+			return "austrieb" if sfrac < 0.5 else ("bluete" if pl.stage == "reif" else "wachstum")
+		"Sommer":
+			return "frucht" if pl.stage == "reif" and fruit_dm(pl, foods) > 0.0 else "wachstum"
+		"Herbst":
+			return "laubfall" if bool(sp.get("deciduous", false)) else "wachstum"
+		_:
+			return "ruhe" if bool(sp.get("deciduous", false)) else "wachstum"
+
+
+## Ein Bodenschritt über step_h Spielstunden: Streu zerfällt (CO2 → Luft, N → Boden), Eintrag aus der Luft,
+## Auswaschung. Eine Temperatur und die Feuchte je Rasterzelle.
+func step_soil(step_h: float) -> void:
+	var bio := step_h / 24.0 * bio_per_day
+	var yrs := bio / 365.0
+	var dc: Dictionary = p.get("decomposition", {})
+	var sc: Dictionary = p.get("soil", {})
+	var t_c: float = env_soil_c.call() if env_soil_c.is_valid() else 10.0
+	var f_t := 0.0
+	if t_c > float(dc.get("t_stop_c", -2.0)):
+		f_t = pow(float(dc.get("q10", 2.0)), (t_c - float(dc.get("t_ref_c", 15.0))) / 10.0)
+	var k := float(dc.get("k_per_y", 0.8))
+	var mmin := float(dc.get("moist_min", 0.15))
+	var dep_per_m2 := float(sc.get("n_deposition_kg_m2_y", 0.0005)) * yrs
+	var leach := 1.0 - exp(-float(sc.get("n_leach_per_y", 0.03)) * yrs)
+	var dec_sum := 0.0
+	var min_sum := 0.0
+	var dep_sum := 0.0
+	var lea_sum := 0.0
+	for gz in gh:
+		for gx in gw:
+			var i := gx + gz * gw
+			if litter[i] > 0.0 and f_t > 0.0:
+				var m: float = env_moist.call(Vector3((float(gx) + 0.5) * grid_m, 0.0, (float(gz) + 0.5) * grid_m)) if env_moist.is_valid() else 1.0
+				var f_m := clampf(maxf(m, mmin), 0.0, 1.0)
+				var frac := 1.0 - exp(-k * f_t * f_m * yrs)
+				var d := litter[i] * frac
+				var dn := litter_n[i] * frac
+				litter[i] -= d
+				litter_n[i] -= dn
+				soil_n[i] += dn
+				dec_sum += d
+				min_sum += dn
+			var dep := dep_per_m2 * _cell_area_at(gx, gz)
+			var lo := soil_n[i] * leach
+			soil_n[i] += dep - lo
+			dep_sum += dep
+			lea_sum += lo
+	book["decomposed"] += dec_sum
+	book["n_mineral"] += min_sum
+	book["n_dep"] += dep_sum
+	book["n_leach"] += lea_sum
+
+
+# ── Speichern ───────────────────────────────────
+
+func to_dict() -> Dictionary:
+	var pls: Array = []
+	var ids := plants.keys()
+	ids.sort()
+	for id in ids:
+		pls.append((plants[id] as Plant).to_dict())
+	return {"eco_profile": profile, "eco_grid": [gw, gh, grid_m], "eco_soil_n_b64": Marshalls.raw_to_base64(soil_n.to_byte_array()),
+		"eco_litter_b64": Marshalls.raw_to_base64(litter.to_byte_array()), "eco_litter_n_b64": Marshalls.raw_to_base64(litter_n.to_byte_array()),
+		"eco_plants": pls, "eco_next_id": next_id, "eco_done_h": done_h, "eco_decomp_done": decomp_done, "eco_steps": steps,
+		"eco_book": book.duplicate(), "eco_start": {"dm": start_dm, "n": start_n}}
+
+
+## Übernimmt einen gespeicherten Zustand. setup() muss vorher mit derselben Karte gelaufen sein.
+func from_dict(d: Dictionary) -> Array:
+	var errs: Array = []
+	profile = str(d.get("eco_profile", STATIC))
+	if not profile in PROFILES:
+		return ["Ökosystem: unbekanntes Profil '%s'." % profile]
+	if profile == STATIC:
+		return errs
+	var g: Array = d.get("eco_grid", [])
+	if g.size() != 3 or int(g[0]) != gw or int(g[1]) != gh or absf(float(g[2]) - grid_m) > 1e-9:
+		return ["Ökosystem: Raster %s passt nicht zur Karte (%d × %d zu %s m)." % [str(g), gw, gh, str(grid_m)]]
+	soil_n = Marshalls.base64_to_raw(str(d.get("eco_soil_n_b64", ""))).to_float64_array()
+	litter = Marshalls.base64_to_raw(str(d.get("eco_litter_b64", ""))).to_float64_array()
+	litter_n = Marshalls.base64_to_raw(str(d.get("eco_litter_n_b64", ""))).to_float64_array()
+	if soil_n.size() != gw * gh or litter.size() != gw * gh or litter_n.size() != gw * gh:
+		return ["Ökosystem: Bodenraster hat die falsche Größe."]
+	plants.clear()
+	for pd in d.get("eco_plants", []):
+		if typeof(pd) != TYPE_DICTIONARY:
+			return ["Ökosystem: ungültiger Pflanzeneintrag."]
+		var pl := Plant.from_dict(pd)
+		if species(pl.species).is_empty():
+			return ["Ökosystem: Pflanze #%d hat die unbekannte Art '%s'." % [pl.id, pl.species]]
+		if pl.leaf < 0.0 or pl.wood < 0.0 or pl.root < 0.0 or pl.reserve < 0.0 or pl.n < 0.0:
+			return ["Ökosystem: Pflanze #%d hat eine negative Masse." % pl.id]
+		plants[pl.id] = pl
+	next_id = int(d.get("eco_next_id", 1))
+	done_h = int(d.get("eco_done_h", -1))
+	decomp_done = int(d.get("eco_decomp_done", -1))
+	steps = int(d.get("eco_steps", 0))
+	var bk: Dictionary = d.get("eco_book", {})
+	for k in BOOK_KEYS:
+		book[k] = float(bk.get(k, 0.0))
+	var st: Dictionary = d.get("eco_start", {})
+	start_dm = float(st.get("dm", 0.0))
+	start_n = float(st.get("n", 0.0))
+	return errs
+
+
+func living_count() -> int:
+	var n := 0
+	for id in plants:
+		if (plants[id] as Plant).alive():
+			n += 1
+	return n

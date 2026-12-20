@@ -1,0 +1,181 @@
+class_name PlantsModule
+extends SimModule
+## Ökologie, Teil Pflanzen und Pilze (Alpha 1.5, docs/ecology.md): verbindet das Modell EcologySystem mit der Welt
+## (Licht, Temperatur, Bodenfeuchte, Jahreszeit, Nahrungsquellen) und besitzt den optionalen Speicherabschnitt.
+##
+## Profil je Karte (Plan E1): „statisch“ – das Modul tut nichts, die Nahrung bleibt endlich wie bis Alpha 1.4
+## (Karte „Lichtung“, Gleichheitsnachweis über die Prüfsummen). „kreislauf“ – Pflanzen wachsen und zerfallen.
+## Ein Spielstand ohne diesen Abschnitt lädt im Profil „statisch“: er läuft so weiter, wie er gespeichert wurde.
+
+var eco := EcologySystem.new()
+var _armed: bool = false        # nach build_world: wartet auf on_new_game (neues Spiel) oder after_load (Laden)
+var _cfg: Dictionary = {}
+var _cell_m: float = 0.5
+
+
+func _init() -> void:
+	id = "ecology.plants"
+	title = "Ökologie: Pflanzen und Pilze"
+	depends_on = ["ecology.food", "world.climate"]
+	has_section = true
+	section_optional = true
+	load_order = 12
+
+
+func on_world_built() -> void:
+	_cfg = life.db.config("ecology")
+	_setup(EcologySystem.STATIC)
+	_armed = true
+
+
+func _setup(profile: String) -> void:
+	var size: Vector3i = ctx.terrain.size_cells()
+	_cell_m = ctx.terrain.cell_size()
+	var dn: DayNightSystem = ctx.day_night
+	var dpy := maxi(1, dn.calendar.days_per_year())
+	eco.setup(_cfg, profile, float(size.x) * _cell_m, float(size.z) * _cell_m, dn.day_length_s / 24.0, 365.0 / float(dpy))
+	for sid in _cfg.get("species", {}):
+		var sp := eco.species(str(sid), life.db.get_def("plants", str(sid)))
+		var fid := str(sp.get("food_id", ""))
+		if fid != "":
+			eco.set_food_water(fid, float(life.db.get_def("food", fid).get("water_content", 0.0)))
+	_bind_env()
+
+
+func _bind_env() -> void:
+	var dn: DayNightSystem = ctx.day_night
+	eco.env_light = func(t: float) -> float: return dn.light(t)
+	eco.env_season = func(t: float) -> int: return dn.calendar.season_index(t) if dn.seasons else 1
+	eco.env_season_frac = func(t: float) -> float:
+		var cal: GameCalendar = dn.calendar
+		return clampf((float(cal.day_of_season(t)) + dn.time_of_day(t)) / float(maxi(1, cal.days_per_season)), 0.0, 1.0)
+	eco.env_air_c = func(pos: Vector3) -> float: return _air_c(pos)
+	eco.env_soil_c = func() -> float: return _soil_c()
+	eco.env_moist = func(pos: Vector3) -> float: return _moist(pos)
+
+
+func _air_c(pos: Vector3) -> float:
+	if ctx.climate != null:
+		return float(ctx.climate.air_c(pos))
+	return 15.0
+
+
+func _soil_c() -> float:
+	if ctx.climate != null:
+		return float(ctx.climate.ground_base_c())
+	return 10.0
+
+
+func _moist(pos: Vector3) -> float:
+	if ctx.climate != null and ctx.climate.enabled and ctx.climate.hydro != null:
+		var f: float = ctx.climate.hydro.soil_fraction_at(int(pos.x / _cell_m), int(pos.z / _cell_m))
+		if f >= 0.0:
+			return f
+	return float(_cfg.get("moist_without_hydrology", 0.6))
+
+
+## Neues Spiel: im Profil „kreislauf“ Bodenraster anlegen und Pflanzen an die Nahrungsquellen binden.
+func on_new_game() -> void:
+	if not _armed:
+		return
+	_armed = false
+	var prof: String = life.map.ecology_profile if life.map != null else EcologySystem.STATIC
+	if prof != EcologySystem.CYCLE:
+		return
+	_setup(EcologySystem.CYCLE)
+	eco.init_soil(_biome_at)
+	var rng := RandomNumberGenerator.new()
+	var season: int = eco.env_season.call(ctx.now())
+	for fid in SaveManager.sorted_keys(ctx.foods):
+		var f: FoodSource = ctx.foods[fid]
+		if eco.species(f.kind).is_empty():
+			continue
+		rng.seed = int(life.world.world_seed) * 1000003 + f.plant_seed + 7717
+		var col := Vector2i(int(f.position.x / _cell_m), int(f.position.z / _cell_m))
+		eco.add_plant(f.kind, f.position, col, rng, f, "reif", season)
+	eco.begin_balance(ctx.foods)
+	ctx.log_event("ecology_start", [], {"profile": eco.profile, "plants": eco.plants.size(), "grid": eco.gw * eco.gh})
+
+
+func _biome_at(x_m: float, z_m: float) -> String:
+	var g: Dictionary = life.world.generated
+	if not g.has("biomes") or not g.has("biome_names"):
+		return ""
+	var size: Vector3i = ctx.terrain.size_cells()
+	var x := clampi(int(x_m / _cell_m), 0, size.x - 1)
+	var z := clampi(int(z_m / _cell_m), 0, size.z - 1)
+	var bi := int((g["biomes"] as PackedByteArray)[x + size.x * z])
+	var names: Array = g["biome_names"]
+	return str(names[bi]) if bi >= 0 and bi < names.size() else ""
+
+
+func tick(_dt: float, _zone: int) -> void:
+	if eco.enabled():
+		eco.run_due(ctx.now(), ctx.foods, ctx.ledger)
+
+
+func save_section() -> Dictionary:
+	if not eco.enabled():
+		return {"eco_profile": EcologySystem.STATIC}
+	return eco.to_dict()
+
+
+func load_section(d: Dictionary) -> Dictionary:
+	var prof := str(d.get("eco_profile", EcologySystem.STATIC))
+	if not prof in EcologySystem.PROFILES:
+		return {"ok": false, "code": "invalid", "message": "Abschnitt ecology.plants: unbekanntes Profil '%s'." % prof}
+	_setup(prof)
+	var errs := eco.from_dict(d)
+	if not errs.is_empty():
+		return {"ok": false, "code": "invalid", "message": "Abschnitt ecology.plants: " + "; ".join(errs)}
+	for id in eco.plants:
+		var pl: Plant = eco.plants[id]
+		if pl.food_id != 0 and not ctx.foods.has(pl.food_id):
+			return {"ok": false, "code": "invalid", "message": "Abschnitt ecology.plants: Pflanze #%d verweist auf die fehlende Nahrungsquelle #%d." % [pl.id, pl.food_id]}
+	_armed = false
+	return {"ok": true}
+
+
+func after_load() -> Array:
+	_armed = false        # ohne Abschnitt: Profil „statisch“ (Plan E1)
+	return []
+
+
+func metrics() -> Dictionary:
+	if not eco.enabled():
+		return {"profil": eco.profile}
+	var b := eco.balance(ctx.foods)
+	var t: Dictionary = b["totals"]
+	return {"profil": eco.profile, "pflanzen": eco.plants.size(), "lebend": eco.living_count(), "raster": eco.gw * eco.gh, "schritte": eco.steps,
+		"pflanzen_tm_kg": t["plants_dm"], "frucht_tm_kg": t["fruit_dm"], "streu_tm_kg": t["litter_dm"], "boden_n_kg": t["soil_n"],
+		"gebunden_kg": eco.book["fixed"], "veratmet_kg": eco.book["respired"], "zersetzt_kg": eco.book["decomposed"], "geerntet_tm_kg": eco.book["harvested_dm"],
+		"bilanzfehler_tm_kg": b["dm_err"], "bilanzfehler_n_kg": b["n_err"]}
+
+
+func audit() -> Array:
+	var problems: Array = []
+	if not eco.enabled():
+		return problems
+	var b := eco.balance(ctx.foods)
+	var scale_dm := maxf(1.0, eco.start_dm + float(eco.book["fixed"]) + float(eco.book["respired"]))
+	if absf(float(b["dm_err"])) > 1e-9 * scale_dm:
+		problems.append("Ökosystem: Trockenmasse – Buchungsfehler %s kg" % str(b["dm_err"]))
+	var scale_n := maxf(0.01, eco.start_n + float(eco.book["n_dep"]) + float(eco.book["n_uptake"]))
+	if absf(float(b["n_err"])) > 1e-9 * scale_n:
+		problems.append("Ökosystem: Stickstoff – Buchungsfehler %s kg" % str(b["n_err"]))
+	for id in eco.plants:
+		var pl: Plant = eco.plants[id]
+		if pl.leaf < -1e-12 or pl.wood < -1e-12 or pl.root < -1e-12 or pl.reserve < -1e-12 or pl.n < -1e-12:
+			problems.append("Ökosystem: Pflanze #%d mit negativer Masse" % pl.id)
+			break
+	return problems
+
+
+func dispose() -> void:
+	eco.env_light = Callable()
+	eco.env_season = Callable()
+	eco.env_season_frac = Callable()
+	eco.env_air_c = Callable()
+	eco.env_soil_c = Callable()
+	eco.env_moist = Callable()
+	eco.plants.clear()

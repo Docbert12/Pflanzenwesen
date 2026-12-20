@@ -1,0 +1,80 @@
+extends SceneTree
+## Alpha 1.5: Ökosystem über ein Spieljahr beobachten (Messwerkzeug, keine Prüfung).
+## godot --headless --path . -s res://tools/oekologie_jahr.gd -- [karte=lichtung_jahreslauf] [tage=32] [wesen=0] [dt=1.0] [csv=""]
+## Mit wesen=0 laufen nur Welt, Klima und Pflanzen (schnell); dt > 1/60 nur für Beobachtungen ohne Wesen.
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var a := OS.get_cmdline_user_args()
+	var map_id := str(a[0]) if a.size() > 0 else "lichtung_jahreslauf"
+	var days := float(a[1]) if a.size() > 1 else 32.0
+	var pop := int(a[2]) if a.size() > 2 else 0
+	var dt := float(a[3]) if a.size() > 3 else 1.0
+	var csv_path := str(a[4]) if a.size() > 4 else ""
+	var csv: FileAccess = FileAccess.open(csv_path, FileAccess.WRITE) if csv_path != "" else null
+	if csv != null:
+		csv.store_line("tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg")
+	var db := DefinitionDB.new()
+	db.load_all()
+	var sim := Simulation.new()
+	var world := VoxelWorld.new()
+	var objs := Node3D.new()
+	root.add_child(sim)
+	root.add_child(world)
+	root.add_child(objs)
+	sim.initialize()
+	sim.set_physics_process(false)
+	world.set_physics_process(false)
+	sim.settings["initial_population"] = pop
+	var life := LifeSimulation.new()
+	life.setup(sim, db, world, objs)
+	var r := life.new_game(int(db.config("world").get("seed", 12345)), map_id)
+	if not r.get("ok", false):
+		print("FEHLER ", r)
+		quit(1)
+		return
+	var pm: PlantsModule = life.modules.get_module("ecology.plants")
+	var dn: DayNightSystem = life.ctx.day_night
+	var day_s := dn.day_length_s
+	print("Karte %s, Profil %s, Pflanzen %d, Raster %d, Biotage je Spieltag %.2f" % [map_id, pm.eco.profile, pm.eco.plants.size(), pm.eco.gw * pm.eco.gh, pm.eco.bio_per_day])
+	var next_report := 0.0
+	var t0 := Time.get_ticks_msec()
+	while life.ctx.now() < days * day_s:
+		life.step(dt)
+		if life.ctx.now() >= next_report:
+			next_report += day_s * (0.25 if csv != null else 0.5)
+			var m := pm.metrics()
+			var leaf := 0.0
+			var res := 0.0
+			var wood := 0.0
+			var dmg := 0.0
+			var root_kg := 0.0
+			var phases := {}
+			for id in pm.eco.plants:
+				var pl: Plant = pm.eco.plants[id]
+				leaf += pl.leaf
+				res += pl.reserve
+				wood += pl.wood
+				root_kg += pl.root
+				dmg = maxf(dmg, pl.damage)
+				phases[pl.phase] = int(phases.get(pl.phase, 0)) + 1
+			var food := 0.0
+			for fid in life.ctx.foods:
+				if (life.ctx.foods[fid] as FoodSource).kind == "P007":
+					food += (life.ctx.foods[fid] as FoodSource).amount_kg
+			if csv != null:
+				csv.store_line(";".join([str(snappedf(life.ctx.now() / day_s, 0.01)), dn.season_name(life.ctx.now()), str(snappedf(life.ctx.climate.base_air_c(), 0.01)), str(snappedf(pm._moist(Vector3(10, 0, 10)), 0.001)),
+					str(int(m.get("lebend", 0))), str(leaf), str(wood), str(root_kg), str(res), str(food), str(m.get("streu_tm_kg", 0.0)), str(m.get("boden_n_kg", 0.0)),
+					str(m.get("gebunden_kg", 0.0)), str(m.get("veratmet_kg", 0.0)), str(m.get("zersetzt_kg", 0.0)), str(life.ctx.ledger.grown_kg), str(life.ctx.ledger.to_litter_kg)]))
+			print("Tag %5.1f %-9s %5.1f°C feucht %.2f | lebend %d Blatt %.2f Holz %.1f Res %.2f Beeren %.2f kg | Streu %.1f N %.3f | geb %.2f vera %.2f zers %.2f | Fehler TM %s N %s | max Schaden %.2f %s" % [
+				life.ctx.now() / day_s, dn.season_name(life.ctx.now()), life.ctx.climate.base_air_c(), pm._moist(Vector3(10, 0, 10)), int(m.get("lebend", 0)), leaf, wood, res, food,
+				float(m.get("streu_tm_kg", 0.0)), float(m.get("boden_n_kg", 0.0)), float(m.get("gebunden_kg", 0.0)), float(m.get("veratmet_kg", 0.0)), float(m.get("zersetzt_kg", 0.0)),
+				str(snappedf(float(m.get("bilanzfehler_tm_kg", 0.0)), 1e-12)), str(snappedf(float(m.get("bilanzfehler_n_kg", 0.0)), 1e-14)), dmg, str(phases)])
+	if csv != null:
+		csv.close()
+	print("Laufzeit %.1f s, Nahrungsbilanz %s, Prüfung %s" % [(Time.get_ticks_msec() - t0) / 1000.0, str(life.ctx.ledger.balance_error(life.ctx)), str(life.modules.audit_all())])
+	life.dispose()
+	quit(0)

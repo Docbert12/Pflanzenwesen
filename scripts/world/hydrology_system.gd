@@ -372,6 +372,14 @@ func snow_m3() -> float:
 	return snow_mm * land_total_m2 * 0.001
 
 
+## Alpha 1.5: Bodenfeuchte als Anteil des Speichers (0…1) an einer Geländespalte (für das Pflanzenwachstum).
+func soil_fraction_at(col_x: int, col_z: int) -> float:
+	if gw <= 0 or soil_mm.is_empty():
+		return -1.0
+	var i := clampi(col_x / per, 0, gw - 1) + clampi(col_z / per, 0, gh - 1) * gw
+	return clampf(soil_mm[i] / maxf(1e-9, float(p["soil_capacity_mm"])), 0.0, 1.0)
+
+
 func soil_mean_mm() -> float:
 	return soil_m3() * 1000.0 / land_total_m2 if land_total_m2 > 0.0 else 0.0
 

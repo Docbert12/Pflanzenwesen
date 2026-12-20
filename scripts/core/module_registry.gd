@@ -156,6 +156,12 @@ func world_built_all() -> void:
 		(m as SimModule).on_world_built()
 
 
+## Alpha 1.5: neues Spiel (LifeSimulation.new_game, nach den Nahrungsquellen).
+func new_game_all() -> void:
+	for m in order:
+		(m as SimModule).on_new_game()
+
+
 func tick_paused_all() -> void:
 	for m in order:
 		m.tick_paused()

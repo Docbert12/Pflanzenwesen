@@ -1,0 +1,106 @@
+# Ökosystem I – Pflanzen und Pilze (Alpha 1.5)
+
+Fachdokument zu `scripts/ecology/ecology_system.gd` (Modell), `scripts/ecology/plant.gd` (Pflanzendatensatz),
+`scripts/modules/plants_module.gd` (Modul `ecology.plants`) und `data/config/ecology.json` (Arten und Spielwerte).
+Plan und Aufgabenliste: `docs/plan_alpha_1_5.md`. Tests: `tests/test_ecology.gd` (`tools/run_ecology_tests.gd`).
+
+**Alle Zahlen in `ecology.json` sind Spielwerte** – Annahmen, an Größenordnungen aus Lehrbüchern angelehnt, aber aus
+keiner bestimmten Quelle übernommen. Die Datei trägt deshalb `"unverified": true`. Wo ein Wert aus den Excel-Daten der
+Pflanze abgeleitet ist, steht es dabei.
+
+## 1. Profil je Karte (Plan E1)
+
+| Profil | Karten | Verhalten |
+|---|---|---|
+| `statisch` | „Lichtung“, Prüfkarte; jeder Spielstand ohne Abschnitt `ecology.plants` | wie bis Alpha 1.4: endliche Nahrung, nichts wächst. Das Modul tut nichts; sein Abschnitt enthält nur `{"eco_profile": "statisch"}` |
+| `kreislauf` | „Lichtung im Jahreslauf“, alle Landschaftskarten, „Insel“ | Pflanzen wachsen aus gebuchten Ressourcen, Frucht wächst nach, tote Biomasse zerfällt |
+
+Das Profil steht in der Kartenvorlage (`"ecology_profile"`, Vorgabe `statisch`). Die „Lichtung“ bleibt so der
+Gleichheitsnachweis: ihre drei Prüfsummen (`tools/state_hash.gd`) sind nach jedem Arbeitspaket unverändert.
+Ein Spielstand aus Alpha 1.4 einer Kreislauf-Karte (z. B. Insel) hat keinen Abschnitt und lädt im Profil `statisch` –
+er läuft so weiter, wie er gespeichert wurde.
+
+## 2. Ressourcenmodell (Plan E2, Muss 1)
+
+| Ressource | Herkunft | Buchung |
+|---|---|---|
+| **Licht** | `DayNightSystem.light` (Sonnenstand, Jahreszeit, Wolken) × nutzbare Strahlung `par_max_w_m2` (450 W/m² bei voller Sonne) | Energieeintrag; nur der von den Blättern aufgenommene Teil wirkt (Beer-Lambert: 1 − e^(−k·Blattfläche)) |
+| **Kohlenstoff** | Luft | „gebunden“ (Luft → Pflanze), „veratmet“ (Pflanze → Luft), „zersetzt“ (Streu → Luft) – in kg Trockenmasse |
+| **Wasser** | Bodenfeuchte des Wasserkreislaufs (`HydrologySystem`, Raster 4 m) | begrenzt das Wachstum (Welkepunkt … volle Versorgung). Die Verdunstung über bewachsenem Land ist im Wasserkreislauf schon gebucht und gilt als Transpiration – keine zweite Wasserbuchung |
+| **Bodennährstoff „N“** | Raster 2 × 2 m, kg pflanzenverfügbarer Stickstoff (Stellvertreter aller Nährstoffe) | Aufnahme Boden → Pflanze, Mineralisierung Streu → Boden; Austausch mit der Umgebung: Eintrag aus der Luft, Auswaschung |
+| **Tote Biomasse (Streu)** | Raster 2 × 2 m, kg Trockenmasse mit ihrem Stickstoff | Laubfall, Umsatz von Holz und Wurzel, abgefallene Frucht, tote Pflanzen |
+
+**Bilanzen** (Konsistenzprüfung des Moduls, Toleranz 10⁻⁹ relativ):
+
+- Trockenmasse: lebende Pflanzen + Früchte + Streu = Anfang + gebunden − veratmet − zersetzt − geerntet + von außen
+- Stickstoff: Boden + Pflanzen + Früchte + Streu = Anfang + Eintrag − Auswaschung − geerntet + von außen
+
+„Von außen“ ist eine Zunahme der Fruchtmenge, die nicht aus dem Wachstum stammt (Testoption „Nachfüllen“).
+Startwerte des Bodens je Biom: `soil.n_start_by_biome`, `soil.litter_start_by_biome` (Randzellen anteilig ihrer Fläche).
+
+## 3. Zeitmaß
+
+Schritte im festen Raster der Simulationszeit: ein Pflanzenschritt je Spielstunde (`step_h`), ein Bodenschritt je
+sechs Spielstunden (`decomp_step_h`). Der Schritt hängt nur an der Simulationszeit – nicht an der Bildrate, nicht am
+Zeitraffer – und läuft nach Speichern und Laden genau so weiter. Raten gelten je **Biotag**: ein Spieltag entspricht
+365 / (Tage je Spieljahr) Biotagen (bei 32 Tagen 11,4), damit ein Spieljahr ein ganzes Wachstumsjahr ist – wie die
+Jahresmengen von Regen und Verdunstung im Wasserkreislauf.
+
+## 4. Pflanze (Plan E3, Muss 2–3)
+
+Datensatz `Plant`: Art, Ort, Rasterzelle, Lebensstufe (Samen, Keimling, jung, reif, tot), Winterruhe, Alter, Biomasse in
+Teilen (Blätter, Holz, Wurzel, Reserve; kg Trockenmasse), Stickstoff der lebenden Pflanze, Schaden 0…1, Phase für die
+Anzeige (Austrieb, Blüte, Frucht, Laubfall, Winterruhe) und – bei Fruchtträgern – die gebundene Nahrungsquelle.
+Die Pflanze ist die einzige Quelle der Wahrheit; ihr Weltobjekt zeigt nur an.
+
+**Arten:** Form (z. B. `strauch`) + aus Excel abgeleitete Werte + eigene Überschreibungen:
+Lichtnutzung × `growth_rate`; Welkepunkt = 0,1 + 0,2 × `water_need`, volle Wasserversorgung 0,3 darüber.
+
+**Ein Schritt** (je Spielstunde, `bio` = Biotage des Schritts):
+
+1. Faktoren: Temperatur (0 bei `t_min_c`, 1 bei `t_opt_c`, 0 bei `t_max_c`), Wasser (Bodenfeuchte zwischen Welkepunkt
+   und voller Versorgung), aufgenommenes Licht (Blattfläche = Blattmasse × spezifische Blattfläche / Kronenfläche).
+2. Bruttoassimilation = Lichtnutzung × Strahlung × aufgenommener Anteil × Kronenfläche × Temperatur- × Wasserfaktor.
+3. Erhaltungsatmung je Teil × Q10^((T − 20)/10); in der Winterruhe gedämpft.
+4. Austrieb: im Frühling, solange die Blätter unter dem Ziel liegen und es warm genug ist, wandert Reserve in Blätter
+   (mit Wachstumsatmung) – so treibt ein Strauch nach dem Winter aus, bevor er Licht nutzen kann.
+5. Zuwachs = (Brutto − Erhaltung) × (1 − Wachstumsatmung), verteilt nach der Jahreszeit (`alloc`). Ein ausgewachsener
+   Teil gibt an die Reserve ab; ist auch die voll, wird weniger gebunden (Senkengrenze). Stickstoff: der Zuwachs braucht
+   N nach dem Gehalt jedes Teils; die Pflanze nimmt aus ihrer Rasterzelle höchstens `uptake_per_bioday` des Vorrats je
+   Biotag (anteilig ihrer Wurzel). Fehlt N, wächst sie entsprechend weniger.
+6. Reicht die Assimilation nicht für die Erhaltung, zehrt die Pflanze von Reserve, Blättern, Wurzel, Holz.
+7. Laubfall (Herbst, Winter; die Hälfte des Blattstickstoffs wird vorher zurückgeholt), Umsatz von Holz und Wurzel,
+   Fruchtfall → Streu. Reservierte Frucht fällt nicht ab.
+8. Schaden: Dürre (Boden unter dem Welkepunkt), Frost unter `frost_c` außerhalb der Winterruhe; Erholung bei guter
+   Versorgung. Tod bei Schaden 1 oder wenn die lebende Masse unter `min_living_kg` fällt: alles wird Streu.
+
+## 5. Frucht = Nahrungsquelle (Plan E4, Muss 7)
+
+Die Fruchtmasse ist die Menge der gebundenen `FoodSource` (Frischmasse; Trockenmasse über den Wassergehalt der
+Excel-Nahrung). Es gibt keine zweite Zahl: Wachstum erhöht die Menge, Fruchtfall senkt sie, die Wesen nehmen wie bisher
+über Reservierungen. Der nächste Pflanzenschritt bucht die Abnahme seit dem eigenen letzten Schritt als Ernte.
+Die Nahrungsbilanz (`ResourceLedger`) lautet jetzt
+Anfang + Nachfüllen + Gaben + **gewachsen** = Quellen + Portionen + gegessen + **zu Streu**;
+die beiden neuen Posten werden nur gespeichert, wenn sie nicht 0 sind (Profil `statisch` schreibt die Bilanz wie bis 1.4).
+
+## 6. Zersetzung (Muss 5)
+
+Je Bodenschritt und Rasterzelle: Anteil 1 − e^(−k · f_T · f_M · t) der Streu wird abgebaut (k = 0,8 je Jahr bei 15 °C;
+f_T = Q10^((T − 15)/10) mit Q10 = 2, unter −2 °C keine Zersetzung; f_M = Bodenfeuchte, mindestens 0,15). Die abgebaute
+Trockenmasse geht als CO2 in die Luft, ihr Stickstoff in den Boden. Dazu Eintrag aus der Luft (0,5 g N je m² und Jahr)
+und Auswaschung (3 % des Vorrats je Jahr). Temperatur: Bodentemperatur des Klimas auf Höhe des Wasserspiegels.
+
+## 7. Spielstand (Plan E9)
+
+Format 6 bleibt; neuer optionaler Abschnitt `ecology.plants` (Version 1). Schlüssel mit Vorsilbe `eco_` (SaveManager.flat
+legt alle Abschnitte zusammen): Profil, Raster (Breite, Tiefe, Zellgröße), Bodenstickstoff, Streu und Streustickstoff
+(Base64, Float64), Pflanzen, nächste ID, letzte gerechnete Stunde und letzter Bodenschritt, Buchungen, Anfangsbestand.
+Beim Laden wird geprüft: Profil bekannt, Raster passt zur Karte, keine negative Masse, jede gebundene Nahrungsquelle
+vorhanden. `ecology.json` gehört seit 1.5 zu den Definitionen des Fingerabdrucks.
+
+## 8. Grenzen (Stand AP1/AP2/AP4)
+
+- Ein Nährstoff „N“ steht für alle; kein Phosphor, kein Kalium, keine Bodenart.
+- Licht ohne Beschattung durch andere Pflanzen (folgt mit AP6 Konkurrenz).
+- Pilze, Vermehrung, weitere Arten, Wirkstoffe, Fernsimulation, Oberfläche: folgende Arbeitspakete.
+- Die Frucht eines Strauchs ist eine Nahrungsquelle; einzelne Beeren gibt es nicht.

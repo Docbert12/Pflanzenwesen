@@ -52,6 +52,11 @@ func on_world_built() -> void:
 	pass
 
 
+## Alpha 1.5: neues Spiel – nach build_world und dem Anlegen der Nahrungsquellen, vor den Wesen (nicht beim Laden).
+func on_new_game() -> void:
+	pass
+
+
 ## Pause: Simulation steht, Netzwerk o. Ä. darf weiterlaufen. Kein Zustand der Welt ändert sich.
 func tick_paused() -> void:
 	pass

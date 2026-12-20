@@ -93,7 +93,7 @@ func _register_modules(extra: Array = []) -> bool:
 	for m in [CoreModule.new(), ZonesModule.new(), TimeModule.new(), ClimateModule.new(), ActorsModule.new(), ActionsModule.new(), ToolUseModule.new(), LifeModule.new(),
 			PerceptionModule.new(), TechPerceptionModule.new(), SettlementModule.new(), DecisionModule.new(), SocialModule.new(),
 			GodModule.new(), TechnologyModule.new(), WorkModule.new(), CommunicationModule.new(), FoodModule.new(),
-			ExplorationModule.new(), SkyAwarenessModule.new(), WaterModule.new(), EarthworksModule.new()] + extra:
+			ExplorationModule.new(), SkyAwarenessModule.new(), WaterModule.new(), EarthworksModule.new(), PlantsModule.new()] + extra:
 		modules.register(m)
 	if not modules.errors.is_empty() or not modules.resolve():
 		errors.append_array(modules.errors)
@@ -260,6 +260,7 @@ func new_game(world_seed: int, map_id: String = "", template: MapTemplate = null
 	if not build_world(world_seed, map_id, template):
 		return {"ok": false, "message": "Kartenvorlage nicht ladbar: " + "; ".join(errors)}
 	_create_food_sources(world_seed)
+	modules.new_game_all()     # Alpha 1.5: Ökosystem (Pflanzen an die Nahrungsquellen binden, Bodenraster)
 	var count := int(sim.settings.get("initial_population", 50))
 	var center: Vector3 = tree_node.position
 	var sr := PopulationSpawner.spawn(ctx, count, world_seed + int(ctx.c("population").get("seed_offset", 5000)), center)

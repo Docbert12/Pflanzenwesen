@@ -15,7 +15,7 @@ const FORMAT_VERSION := 6   # 6 = Alpha 1.1 (Kopf + Abschnitte je Modul mit eige
 const DEFINITION_DIRS := ["res://data/generated/excel", "res://data/materials", "res://data/maps"]
 const DEFINITION_FILES := ["res://data/config/life.json", "res://data/config/mind.json", "res://data/config/world.json", "res://data/config/voxel_palette.json",
 	"res://data/config/creature_defaults.json", "res://data/config/material_mapping.json", "res://data/settings/simulation.json",
-	"res://data/config/technology.json", "res://data/config/climate.json"]   # climate.json seit Alpha 1.3
+	"res://data/config/technology.json", "res://data/config/climate.json", "res://data/config/ecology.json"]   # climate.json seit Alpha 1.3, ecology.json seit Alpha 1.5
 const EXCLUDED := ["_manifest.json"]
 
 const REQUIRED := {"format_version": TYPE_FLOAT, "game_version": TYPE_STRING, "definitions": TYPE_DICTIONARY, "simulation": TYPE_DICTIONARY,
@@ -41,8 +41,10 @@ const SHIPPED_DEFINITIONS := {
 	"alpha-1.2": "0d52dc9ae14c16458f53fe17e72c7ed196a26a05b99b90b9115c179fb5ec61a0",
 	# Alpha 1.3 ausgeliefert 19.12.2026 (Commit 6f5ac4a): endgültiger Fingerabdruck.
 	"alpha-1.3": "4b746473db9916c06ab4847929dc6fa3bfe1d3282f73368d4cdf4721db5094d8",
-	# Alpha 1.4 in Arbeit (docs/plan_alpha_1_4.md Q5): Stand des letzten Arbeitspakets, endgültig bei der Lieferung.
+	# Alpha 1.4 ausgeliefert 20.12.2026 (Commit 1e9dd7e): endgültiger Fingerabdruck.
 	"alpha-1.4": "cf43221d9025aaecad4bc26f4da97802115e0b919ed1795c9cdc36f00ffb7c92",
+	# Alpha 1.5 in Arbeit (docs/plan_alpha_1_5.md Q5): Stand des letzten Arbeitspakets, endgültig bei der Lieferung.
+	"alpha-1.5": "04c90c87a38c9c3fc7a66150a9dcd647fe4e9b082088de53b72d58ad13004378",
 }
 
 

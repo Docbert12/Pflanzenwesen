@@ -1,0 +1,82 @@
+{
+  "_note": "Alpha 1.5 – Ökosystem I: Pflanzen und Pilze (docs/ecology.md). Alle Werte sind Spielwerte: Annahmen, an Größenordnungen aus Lehrbüchern angelehnt, aber nicht aus einer bestimmten Quelle übernommen (unverified). Massen in kg Trockenmasse (TM); die Frucht steht als Frischmasse in der Nahrungsquelle (Umrechnung über den Wassergehalt der Excel-Nahrung). Raten gelten je Biotag: ein Spieltag entspricht 365 / (Tage je Spieljahr) Biotagen, damit ein Spieljahr ein ganzes Wachstumsjahr ist – wie beim Wasserkreislauf (Jahresmengen eines Erdjahres).",
+  "unverified": true,
+  "profiles": {
+    "statisch": "wie bis Alpha 1.4: endliche Nahrung, nichts wächst (Karte „Lichtung“, Spielstände ohne Ökosystem-Abschnitt)",
+    "kreislauf": "Pflanzen und Pilze wachsen, vermehren sich und zersetzen sich; die Nahrung stammt aus dem Kreislauf"
+  },
+  "grid_m": 2.0,
+  "step_h": 1.0,
+  "decomp_step_h": 6.0,
+  "par_max_w_m2": 450.0,
+  "moist_without_hydrology": 0.6,
+  "_par_note": "photosynthetisch nutzbare Strahlung bei voller Mittagssonne (rund 45 % von 1.000 W/m² Globalstrahlung); das Licht 0…1 kommt aus DayNightSystem.light (Sonnenstand, Jahreszeit, Wolken)",
+  "soil": {
+    "n_start_kg_m2": 0.008,
+    "n_start_by_biome": {"Wald": 0.010, "Pilzwald": 0.012, "Wiese": 0.008, "Seeufer": 0.009, "Berg": 0.004, "Strand": 0.002},
+    "litter_start_kg_m2": 0.25,
+    "litter_start_by_biome": {"Wald": 0.40, "Pilzwald": 0.60, "Wiese": 0.20, "Seeufer": 0.25, "Berg": 0.08, "Strand": 0.02},
+    "litter_n_frac": 0.012,
+    "n_deposition_kg_m2_y": 0.0005,
+    "n_leach_per_y": 0.03,
+    "_note": "pflanzenverfügbarer Stickstoff „N“ steht stellvertretend für alle Bodennährstoffe. Eintrag aus der Luft und Auswaschung sind gebuchte Austauschflüsse mit der Umgebung"
+  },
+  "decomposition": {
+    "k_per_y": 0.8,
+    "t_ref_c": 15.0,
+    "q10": 2.0,
+    "t_stop_c": -2.0,
+    "moist_min": 0.15,
+    "_note": "Streuabbau erster Ordnung (Anteil k je Jahr) × Temperaturfaktor q10^((T − t_ref)/10) × Feuchtefaktor; die abgebaute Trockenmasse geht als CO2 in die Luft (gebucht), ihr Stickstoff in den Boden"
+  },
+  "forms": {
+    "strauch": {
+      "deciduous": true,
+      "crown_m2": 1.0,
+      "sla_m2_per_kg": 12.0,
+      "k_ext": 0.6,
+      "lue_kg_per_mj": 0.0022,
+      "t_min_c": 3.0,
+      "t_opt_c": 22.0,
+      "t_max_c": 36.0,
+      "rm_per_bioday": {"leaf": 0.012, "wood": 0.0006, "root": 0.005, "reserve": 0.0},
+      "q10": 2.0,
+      "growth_resp": 0.25,
+      "winter_rm_factor": 0.5,
+      "n_frac": {"leaf": 0.022, "wood": 0.004, "root": 0.010, "reserve": 0.008, "fruit": 0.010},
+      "n_resorb": 0.5,
+      "uptake_per_bioday": 0.02,
+      "mature": {"leaf": 0.12, "wood": 0.9, "root": 0.35, "reserve": 0.2},
+      "start_spread": 0.25,
+      "start_leaf_by_season": {"Frühling": 0.3, "Sommer": 1.0, "Herbst": 0.6, "Winter": 0.0},
+      "leaf_per_wood": 0.14,
+      "alloc": {
+        "Frühling": {"leaf": 0.55, "wood": 0.15, "root": 0.15, "reserve": 0.15, "fruit": 0.0},
+        "Sommer":   {"leaf": 0.10, "wood": 0.15, "root": 0.15, "reserve": 0.15, "fruit": 0.45},
+        "Herbst":   {"leaf": 0.0,  "wood": 0.10, "root": 0.20, "reserve": 0.45, "fruit": 0.25},
+        "Winter":   {"leaf": 0.0,  "wood": 0.0,  "root": 0.0,  "reserve": 1.0,  "fruit": 0.0}
+      },
+      "reserve_max_factor": 1.5,
+      "remob_per_bioday": 0.06,
+      "turnover_per_bioday": {"wood": 0.0002, "root": 0.002},
+      "leaf_fall_per_bioday": {"Frühling": 0.0, "Sommer": 0.002, "Herbst": 0.06, "Winter": 0.3},
+      "fruit_max_kg_dm": 0.6,
+      "fruit_drop_per_bioday": {"Frühling": 0.01, "Sommer": 0.006, "Herbst": 0.012, "Winter": 0.02},
+      "min_living_kg": 0.05,
+      "drought_damage_per_bioday": 0.008,
+      "frost_c": -18.0,
+      "frost_damage_per_bioday": 0.05,
+      "recover_per_bioday": 0.02,
+      "_note": "laubwerfender Strauch: Blätter, Holz, Wurzel, Reserve; Frucht ab Stufe „reif“. alloc = Verteilung des Zuwachses je Jahreszeit; was ein Teil nicht aufnehmen kann (ausgewachsen), geht in die Reserve; ist auch die voll, wird weniger Kohlenstoff gebunden"
+    }
+  },
+  "species": {
+    "P007": {"form": "strauch", "food_id": "N001", "_note": "Beerenstrauch (Excel): growth_rate 1,2 → Lichtnutzung × 1,2; water_need 0,5 → Welkepunkt 0,2, volle Versorgung ab 0,5"}
+  },
+  "excel_modifiers": {
+    "_note": "aus den Excel-Werten der Pflanze abgeleitet: Lichtnutzung × growth_rate; Welkepunkt = wilt_base + wilt_per_water_need × water_need, volle Wasserversorgung ab Welkepunkt + water_span",
+    "wilt_base": 0.1,
+    "wilt_per_water_need": 0.2,
+    "water_span": 0.3
+  }
+}

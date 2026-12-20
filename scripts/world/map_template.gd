@@ -31,6 +31,7 @@ var climate: Dictionary = {}         # Alpha 1.3: Angabe "climate" der Vorlage (
 var geology_profile: String = "keins"   # Alpha 1.4: Geologieprofil (data/config/geology.json)
 var geology: Dictionary = {}         # Alpha 1.4: Überschreibungen einzelner Werte des Profils
 var terrain_work: bool = true        # Alpha 1.4 (E1): graben Wesen dieser Karte von sich aus? „Lichtung“: nein
+var ecology_profile: String = "statisch"   # Alpha 1.5 (E1): „statisch“ (endliche Nahrung wie bis 1.4) oder „kreislauf“
 var extra_depth_m: float = 0.0       # Alpha 1.4 (D15): zusätzliche Tiefe für Schwarzstein und Tiefstein (in size_m enthalten)
 var base_size_m := Vector3.ZERO      # Größe laut Vorlagendatei, ohne die zusätzliche Tiefe
 var raw: Dictionary = {}
@@ -135,6 +136,9 @@ func _read() -> void:
 	if geology_profile != GeologyModel.NONE and (generator != "landschaft_v1" or generator_version < 2):
 		errors.append("Kartenvorlage '%s': Geologieprofil '%s' braucht den Generator landschaft_v1 ab Version 2." % [id, geology_profile])
 	terrain_work = bool(raw.get("terrain_work", true))
+	ecology_profile = str(raw.get("ecology_profile", EcologySystem.STATIC))
+	if not ecology_profile in EcologySystem.PROFILES:
+		errors.append("Kartenvorlage '%s': unbekanntes Ökosystem-Profil '%s' (vorhanden: %s)." % [id, ecology_profile, ", ".join(EcologySystem.PROFILES)])
 	base_size_m = size_m
 	_apply_depth()
 	if typeof(raw.get("generator_params", {})) != TYPE_DICTIONARY:
