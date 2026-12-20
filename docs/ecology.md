@@ -293,7 +293,7 @@ je eingeschaltet war. Grenzen und Vorgaben: `data/config/ecology.json` → `sand
 
 Bildschirmfoto: `tools/capture_sandbox_ui.gd` → `docs/bilder/alpha15_sandbox.png`.
 
-## 11. Grenzen (Stand AP1–AP11)
+## 11. Grenzen (Stand Lieferung Alpha 1.5)
 
 - Ein Nährstoff „N“ steht für alle; kein Phosphor, kein Kalium, keine Bodenart.
 - Beschattung nur innerhalb einer Rasterzelle (2 × 2 m), nicht über Nachbarzellen hinweg; Bäume kommen mit AP7.
@@ -305,3 +305,8 @@ Bildschirmfoto: `tools/capture_sandbox_ui.gd` → `docs/bilder/alpha15_sandbox.p
 - Darstellung: Kräuter mit den Modellen anderer Formen, Färbung als Tönung des ganzen Modells (eigene Modelle je Phase
   mit Alpha 1.23 „Grafik und Animation“); Pflanzen außerhalb von 45 m um den Kamerapunkt zeigen nur ihre Standorte.
 - Die Frucht eines Strauchs ist eine Nahrungsquelle; einzelne Beeren gibt es nicht.
+- **Tragfähigkeit (Plan O6):** Auf „Lichtung im Jahreslauf“ bilden die Pflanzen rund 35 kg Ernteteile im Jahr; 50 Wesen
+  brauchen rund 300 kg und verhungern im ersten Frühling (Beobachtungslauf AP12, `docs/test_results.md`). Erträge,
+  Wesen je Fläche und Energiebedarf sind Spielwerte. Gelöst wird es mit Alpha 1.5.1 (D17: essbare Wildpflanzen fürs
+  Frühjahr, Fischen, Sammeln und Lagern).
+- Beobachtet ist ein Spieljahr; das Gleichgewicht über mehrere Jahre (Streu, Bewuchs großer Karten) ist nicht gemessen.

@@ -1,6 +1,27 @@
-# Implementierungsstand (Alpha 1.4; darunter Alpha 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
+# Implementierungsstand (Alpha 1.5; darunter Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
 
 Statuswerte: **fertig + getestet** · **fertig, Sichtprüfung** · **teilweise** · **nicht implementiert (bewusst)**
+
+## Alpha 1.5 – Ökosystem I: Pflanzen und Pilze (20.12.2026)
+Aufgabenliste mit Nachweis: `docs/plan_alpha_1_5.md` Abschnitt 3 (Muss M1–M11, Abnahme A1–A9, Übernahmen Ü1–Ü6, Querschnitt Q1–Q9). Modelle und Grenzen: `docs/ecology.md`. Alle Prüfungen in `tests/test_ecology.gd` (`TestEcology`, `[Pflanzen, Pilze]`). Kurzfassung:
+
+| Bereich | Stand |
+|---|---|
+| Profil je Karte (`statisch` für „Lichtung“, `kreislauf` sonst); Spielstände bis 1.4 laden statisch | fertig + getestet (`_t01`, `_t02`) |
+| Ressourcenmodell: Licht, Bodenwasser, Bodenstickstoff und Streu je 2 × 2 m, Biomasse je Pflanze, zwei geschlossene Bilanzen | fertig + getestet (`_t02`, `_t05`); Jahresbilanz im Beobachtungslauf |
+| Beerenstrauch vollständig: Photosynthese, Atmung, Austrieb, Verteilung, Laubfall, Frucht, Schaden, Tod | fertig + getestet (`_t03`), Bild `alpha15_jahreslauf.png` |
+| Pilze auf Streu (Myzel, Fruchtkörper, Pilzatmung) | fertig + getestet (`_t06`), Bild `alpha15_pilze.png` |
+| Zersetzung der Streu nach Temperatur und Feuchte | fertig + getestet (`_t04`) |
+| Vermehrung: Samenbank, Fallen und Wind, Keimung, Ausläufer, Sporen | fertig + getestet (`_t07`), Bild `alpha15_vermehrung.png` |
+| Konkurrenz um Licht, Stickstoff und Platz; Verarmung ohne Wiederherstellung | fertig + getestet (`_t08`), Bild `alpha15_konkurrenz.png` |
+| 10 Excel-Arten spielbar, 10 importiert mit Grund; Ernteteil (Frucht, Fruchtkörper, Blätter, Knolle) = Nahrungsquelle | fertig + getestet (`_t09`), Bild `alpha15_arten.png` |
+| Wirkstoffe (Heilkraut, Giftpflanze, Pilz rot teils giftig) und Lernen daraus | fertig + getestet (`_t10`), Bild `alpha15_wirkstoffe.png` |
+| Verteilte Schritte und Fernsimulation | fertig + getestet (`_t11`), Messung `tools/oekologie_last.gd`, `tools/oekologie_grosse_karte.gd` |
+| Ökosystem-Übersicht, Pflanzeninspektor, sichtbare Stufen und Phasen | fertig + getestet (`_t12`), Bildschirmfoto `alpha15_oberflaeche.png` |
+| Sandbox-Modus nur ausdrücklich, sichtbar, gebucht, protokolliert | fertig + getestet (`_t13`), Bildschirmfoto `alpha15_sandbox.png` |
+| Nahrung reicht für die Bevölkerung | **nein** auf „Lichtung im Jahreslauf“ mit 50 Wesen (Beobachtungslauf, Plan O6) – wird mit Alpha 1.5.1 gelöst (D17) |
+| „Lichtung“ verhaltensgleich zu Alpha 1.4 | fertig + getestet (Prüfsummen gleich nach jedem Arbeitspaket) |
+| Aussehen auf einer Grafikkarte, Windows, Bedienung von Hand | nicht verifiziert |
 
 ## Alpha 1.4 – Gelände und Geologie (20.12.2026)
 Aufgabenliste mit Nachweis: `docs/plan_alpha_1_4.md` Abschnitt 3 (Muss M1–M10, Abnahme A1–A16, Übernahmen Ü1–Ü12). Modelle und Grenzen: `docs/terrain.md`. Alle Prüfungen in `tests/test_terrain.gd` (`TestTerrain`, `[Gelände, Geologie]`). Kurzfassung:

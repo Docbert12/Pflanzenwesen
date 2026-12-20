@@ -1,5 +1,4 @@
-test_nothing_removed (test_compare_versions.CompareVersionsTest.test_nothing_removed) ... ok
-test_removals_found (test_compare_versions.CompareVersionsTest.test_removals_found) ... # Versionsvergleich `/tmp/tmp_6u7frmi/alt` → `/tmp/tmp_6u7frmi/neu`
+.# Versionsvergleich `/tmp/tmpk3offr95/alt` → `/tmp/tmpk3offr95/neu`
 
 Dateien: **0 neu**, **1 entfernt**, **3 geändert** · Testprüfungen (Texte): 2 → 1
 
@@ -17,33 +16,19 @@ Dateien: **0 neu**, **1 entfernt**, **3 geändert** · Testprüfungen (Texte): 2
 - `scripts/a.gd`
 - `tests/t.gd`
 
-ok
-test_dry_run_writes_nothing_but_reports_diff (test_import_definitions.ImportTests.test_dry_run_writes_nothing_but_reports_diff) ... ok
-test_duplicate_id_detected (test_import_definitions.ImportTests.test_duplicate_id_detected) ... ok
-test_generated_ids_stable_after_row_reorder (test_import_definitions.ImportTests.test_generated_ids_stable_after_row_reorder) ... ok
-test_invalid_id_format_detected (test_import_definitions.ImportTests.test_invalid_id_format_detected) ... ok
-test_invalid_reference_detected_with_cell (test_import_definitions.ImportTests.test_invalid_reference_detected_with_cell) ... ok
-test_missing_vs_not_applicable (test_import_definitions.ImportTests.test_missing_vs_not_applicable) ... ok
-test_original_untouched_and_import_runs (test_import_definitions.ImportTests.test_original_untouched_and_import_runs) ... ok
-test_reimport_keeps_ids_and_reports_no_diff (test_import_definitions.ImportTests.test_reimport_keeps_ids_and_reports_no_diff) ... ok
-test_status_comes_only_from_config (test_import_definitions.ImportTests.test_status_comes_only_from_config) ... ok
-test_text_in_number_column_rejected (test_import_definitions.ImportTests.test_text_in_number_column_rejected) ... ok
-5498 Einträge, 96 Grundbegriffe, 0 Abweichungen; Katalog geschrieben.
-test_concepts_and_ids (test_import_inventions.TestImportInventions.test_concepts_and_ids) ... ok
-test_counts_match_overview (test_import_inventions.TestImportInventions.test_counts_match_overview) ... ok
-test_deterministic (test_import_inventions.TestImportInventions.test_deterministic) ... 5498 Einträge, 96 Grundbegriffe, 0 Abweichungen; Katalog geschrieben.
-ok
-test_excel_unchanged_and_ok (test_import_inventions.TestImportInventions.test_excel_unchanged_and_ok) ... ok
-test_nothing_active (test_import_inventions.TestImportInventions.test_nothing_active) ... ok
-test_corrections_applied_and_marked (test_import_inventions_real.TestImportCorrections.test_corrections_applied_and_marked) ... ok
-5862 Quellenzeilen → 2785 Katalogeinträge (echt 85, Variante 92, erzeugt 2608), 0 Abweichungen; Katalog geschrieben.
-test_activated_refs_exist (test_import_inventions_real.TestImportInventionsReal.test_activated_refs_exist) ... ok
-test_excel_unchanged_and_all_rows_kept (test_import_inventions_real.TestImportInventionsReal.test_excel_unchanged_and_all_rows_kept) ... ok
-test_merge_only_same_name_and_category (test_import_inventions_real.TestImportInventionsReal.test_merge_only_same_name_and_category) ... ok
-test_name_kinds (test_import_inventions_real.TestImportInventionsReal.test_name_kinds) ... ok
-test_nothing_active_no_order_no_effects (test_import_inventions_real.TestImportInventionsReal.test_nothing_active_no_order_no_effects) ... ok
-
+...........5498 Einträge, 96 Grundbegriffe, 0 Abweichungen; Katalog geschrieben.
+..5498 Einträge, 96 Grundbegriffe, 0 Abweichungen; Katalog geschrieben.
+....5862 Quellenzeilen → 2785 Katalogeinträge (echt 85, Variante 92, erzeugt 2608), 0 Abweichungen; Katalog geschrieben.
+.....Erfindungen: 2680 in 24 Zeitaltern (je 54–192)
+Spielstand: A 139, WA 9, P7 0, P8 88, P9 104, P10 95, P11 49, P12 63, L 2133
+Testbereich: 8, spekulativ: 120, in Entwicklung: 69
+geschrieben: /tmp/tmp16d8o90j/leitlinie.xlsx
+.Erfindungen: 2680 in 24 Zeitaltern (je 54–192)
+Spielstand: A 139, WA 9, P7 0, P8 88, P9 104, P10 95, P11 49, P12 63, L 2133
+Testbereich: 8, spekulativ: 120, in Entwicklung: 69
+Prüfung bestanden.
+...............
 ----------------------------------------------------------------------
-Ran 23 tests in 14.900s
+Ran 39 tests in 10.910s
 
 OK

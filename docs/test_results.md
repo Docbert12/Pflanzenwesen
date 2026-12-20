@@ -1,4 +1,4 @@
-# Testergebnisse (Alpha 1.4; darunter Alpha 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 6B und älter)
+# Testergebnisse (Alpha 1.5; darunter Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 6B und älter)
 
 Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.2026; Prompt 6: 22.11.2026; die Abschnitte zu Prompt 5 und Prompt 4 weiter unten sind vom 21.11. bzw. 19.11.2026. Protokolle liegen in `docs/test_reports/`.
 
@@ -19,6 +19,35 @@ Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.20
 - echte Grafikkarte;
 - Bedienung mit Maus und Tastatur von Hand. Die Szenentests rufen dieselben Funktionen auf, die auch die Knöpfe auslösen.
 - **echtes Ollama** (nicht erreichbar, kein Modell, keine GPU).
+
+## Gesamtergebnis (Alpha 1.5 – Ökosystem I: Pflanzen und Pilze, 20.12.2026)
+
+| Lauf | Godot 4.7.2 | Godot 4.5 |
+|---|---|---|
+| Ausgangsbasis Alpha 1.4 (Lieferläufe vom 20.12.2026) | 1.062/1.062 | 1.062/1.062 |
+| Projektimport, `tools/check_scripts.gd` | ohne Fehler | – |
+| `tests/run_tests.gd` vollständig auf einer Kopie des Lieferstands (Code gleich bis auf den Kommentar „ausgeliefert“ am Fingerabdruck in `save_schema.gd`; inkl. Dauerläufe, Beobachtungsläufe, Szenentests); beide Versionen liefen gleichzeitig auf den zwei Kernen | **1.162/1.162 (1.848,0 s)** | **1.162/1.162 (1.862,4 s)** |
+| davon Alpha 1.5 (`tests/test_ecology.gd`, `[Pflanzen, Pilze]`) | **100/100** | **100/100** |
+| Start aller Szenen (`tools/scene_smoke.gd`) | **10/10 ohne Fehler** | – |
+| Python-Tests (`tools/tests`) | **39/39** | – |
+| Leitlinie (`tools/build_leitlinie.py`) | A 133 → 139 (+6; Plan +13 – Samen → 1.11, Harz → 1.10) | – |
+| Prüfsummen „Lichtung“ nach 120 s (`tools/state_hash.gd`: Spiel, Testwerkstatt, Werkzeugkette) | identisch mit Alpha 1.4 (`8a47aa15…`, `dfcaaad4…`, `590346b6…`), geprüft nach jedem Arbeitspaket | – |
+| Versionsvergleich gegen `version/alpha-1.4` | nichts entfernt (keine Datei, Klasse, Funktion, Testprüfung oder Konfigurationsschlüssel); Testtexte 1.024 → 1.116 | – |
+
+**10-Minuten-Lauf Standardkarte** (50 Wesen, Lieferlauf): Ø 7,27 ms je Takt auf 4.7.2, 7,32 ms auf 4.5 (Ziel der Roadmap 8 ms); längster Takt rund 2,3 s beim Aufbau der Navigationscluster (bekannt). Berichte: `docs/test_reports/test_run_godot_4.7.2.txt`, `test_run_godot_4.5.txt`.
+
+Zwischenläufe auf Kopien (4.7.2): Stand AP1 1.096/1.097 (die Reihenfolge der Module erwartete noch kein neues Modul – angepasst, siehe CHANGELOG „Geänderte Prüfungen“), AP6 1.118/1.118, AP9 1.139/1.139. Ökologie-Tests allein: AP10 87/87, AP11 100/100.
+
+**Beobachtungslauf über ein Spieljahr** (`tools/oekologie_jahr.gd -- lichtung_jahreslauf 32 50 1/60`, 1.060 s; Werte je Vierteltag `docs/test_reports/alpha15_jahr_50wesen.csv`, Bild `docs/bilder/alpha15_beobachtung.png`): Bilanz Trockenmasse −2·10⁻¹² kg, Stickstoff −2·10⁻¹⁴ kg, Nahrung −5·10⁻¹¹ kg, Konsistenzprüfung ohne Befund. Pflanzen 66 → 152 (28 gekeimt, dazu Ausläufer), Streu 239 → 114 kg, im Jahr 35,4 kg Ernteteile gebildet. **Die 50 Wesen aßen die Startnahrung (27,8 kg) in rund 3 Spieltagen und waren bis Tag 5,75 alle verhungert** – im Frühling wächst noch keine Frucht nach (Plan 1.5, O6).
+
+**Leistung auf großen Karten** (`tools/oekologie_grosse_karte.gd`, 50 Wesen, Takt 1/60 s; `docs/test_reports/alpha15_grosse_karte_*.txt`):
+
+| Karte | Pflanzen (nah/fern) | Ökosystem je Takt Ø / max | ganzer Takt Ø / 99 % | teuerstes Modul |
+|---|---|---|---|---|
+| Tal 256 m, 3 Spielstunden | 1.201 (321/880) | 0,034 ms / 3,5 ms | 19,4 ms / 75,5 ms | Wasser 7,1 ms |
+| Experimentell 512 m, 1 Spielstunde | 4.674 (186/4.488) | 0,072 ms / 13,5 ms | 65,9 ms / 187,4 ms | Wasser 18,3 ms |
+
+Beim ersten Lauf (Tal 256 m) gab es einmal einen Takt von 6,3 s im Modul `actions` (nicht Ökosystem; Plan O7). Die Messung lief neben einem zweiten Prozess auf dem anderen Kern.
 
 ## Gesamtergebnis (Alpha 1.4 – Gelände und Geologie, 20.12.2026)
 

@@ -62,19 +62,19 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | A1 | Wachstum verbraucht die definierten Ressourcen; kein Wachstum ohne Ressourcen | **erledigt** | `_t03`: ohne Licht, Wasser, Wärme, Bodenstickstoff kein Zuwachs | AP2 |
 | A2 | Pilze brauchen geeignetes Substrat | **erledigt** | `_t06`: ohne Streu keine Fruchtkörper, Myzel schrumpft und verhungert; Fruchtkörper nur bei Feuchte | AP3 |
 | A3 | Ernten dupliziert keine Nahrung | **erledigt** | `_t03` A3/M7 (Ernte gebucht, Bilanzen geschlossen) | AP2 |
-| A4 | Bilanz über ein Spieljahr | offen | – | AP12 |
+| A4 | Bilanz über ein Spieljahr | **erledigt** (AP12) | Beobachtungslauf „Lichtung im Jahreslauf“ mit 50 Wesen über 32 Spieltage (`tools/oekologie_jahr.gd`): Abweichung Trockenmasse −2·10⁻¹² kg, Stickstoff −2·10⁻¹⁴ kg, Nahrungsbilanz −5·10⁻¹¹ kg, Konsistenzprüfung ohne Befund; `docs/test_reports/alpha15_jahr_50wesen.*`; Bild `docs/bilder/alpha15_beobachtung.png` | AP12 |
 | A5 | Jahreszeitenwirkung | **erledigt** | `_t03` M3/A5, Bild Jahreslauf | AP2 |
 | A6 | Verarmung bei Übernutzung | **erledigt** | `_t08`: täglich abgeerntet → kaum Samen, keine Keimlinge; ausgestorbene Fläche bleibt leer | AP6 |
-| A7 | Speichern und Laden mitten im Wachstum | erledigt für AP1/AP2/AP4 (Modell und Welt); wird mit jedem AP erweitert | `_t03` A7, `_t05` A7 | AP2 ff. |
-| A8 | Leistung auf großer Karte | offen | – | AP12 |
-| A9 | „Lichtung“ verhaltensgleich zu Alpha 1.4 (E1) | nach AP1/AP2/AP4 gleich | Prüfsummen; `_t02` A9/E1 | nach jedem AP |
+| A7 | Speichern und Laden mitten im Wachstum | **erledigt** (Modell, Welt, Pilze, Samenbank, Fernschritt, Sandbox) | `_t03` A7, `_t05` A7, `_t06`, `_t07`, `_t11` A7, `_t13` | AP2 ff. |
+| A8 | Leistung auf großer Karte | **erledigt** (AP12) | `tools/oekologie_grosse_karte.gd` mit 50 Wesen im Takt 1/60 s: „Tal 256 m“ 1.201 Pflanzen (321 nah) – Ökosystem Ø 0,034 ms, höchstens 3,5 ms je Takt (0,3 % der Modulzeit); „Experimentell 512 m“ 4.674 Pflanzen (186 nah) – Ø 0,072 ms, höchstens 13,5 ms (0,3 %); Bilanzen geschlossen. Teuerster Posten bleibt das Wasser (7 bzw. 18 ms). Dazu AP9: 3.000 Pflanzen verteilt höchstens 7,5 ms je Abschnitt. `docs/test_reports/alpha15_grosse_karte_*.txt` | AP12 |
+| A9 | „Lichtung“ verhaltensgleich zu Alpha 1.4 (E1) | **erledigt** – nach jedem Arbeitspaket AP0–AP12 gleich | Prüfsummen; `_t02` A9/E1 | nach jedem AP |
 
 ### 3.3 Übernommen aus Alpha 1.4 und früher
 | Nr | Punkt | Status | Nachweis | Paket |
 |---|---|---|---|---|
-| Ü1 | 1.3 P1 / 1.4 Ü1: Bevölkerung verhungert ohne nachwachsende Nahrung | offen | – | AP2, AP12 (Beobachtungslauf) |
+| Ü1 | 1.3 P1 / 1.4 Ü1: Bevölkerung verhungert ohne nachwachsende Nahrung | **beobachtet, nicht gelöst** – die Nahrung wächst jetzt nach, reicht aber auf „Lichtung im Jahreslauf“ nicht für 50 Wesen: Startnahrung (37 kg) nach rund 3 Spieltagen aufgegessen, alle verhungert bis Tag 5,75 (Frühling); neue Früchte erst ab Sommer, 35 kg Ernteteile im ganzen Jahr. Tragfähigkeit grob 5–6 Wesen. → offener Punkt O6, gelöst in Alpha 1.5.1 (D17) | Beobachtungslauf AP12; Bild `alpha15_beobachtung.png` | AP12 |
 | Ü2 | 1.3 P2: Wasserhaushalt der Wesen | offen | – | Kandidat; nur wenn Zeit bleibt |
-| Ü3 | 1.3 P5: Beobachtungslauf über ein ganzes Spieljahr | offen | – | AP12 |
+| Ü3 | 1.3 P5: Beobachtungslauf über ein ganzes Spieljahr | **erledigt** (AP12) | 32 Spieltage mit 50 Wesen, Werte je Vierteltag in `docs/test_reports/alpha15_jahr_50wesen.csv`; Pflanzen 66 → 152 (gekeimt 28, Ausläufer), Streu 239 → 114 kg | AP12 |
 | Ü4 | 1.2 O12: Bodentypen Schlamm und Pilzboden (hängen an Feuchte und Bewuchs) | offen | – | AP4 (Anzeige), sonst später |
 | Ü5 | 1.4 O1–O5: Tunnel, Grundwasser, Weg freimachen, weitere Erdarbeiten | offen – übernommen | – | → 1.8 und später |
 | Ü6 | Nicht verifiziert – Test beim Nutzer: Grafikkarte, Windows-Build, Bedienung von Hand, Ollama | offen | – | bleibt beim Nutzer |
@@ -83,14 +83,14 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | Nr | Punkt | Status | Nachweis | Paket |
 |---|---|---|---|---|
 | Q1 | Prüflinge Format 6 aus **unverändertem** Alpha-1.4-Code mit Ladeprüfung | **erledigt** | Abschnitt 1, `_t01_fixtures_alpha14` | AP0 |
-| Q2 | Prüfsummen „Lichtung“ nach jedem Arbeitspaket | laufend – gleich nach AP0, AP1/AP2/AP4 | `/home/claude/skripte/lichtung_pruefsummen.sh` | laufend |
-| Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | offen | – | AP12 |
-| Q4 | Versionsvergleich gegen `version/alpha-1.4`, jede Entfernung begründet | offen | – | AP12 |
-| Q5 | Definitionsfingerabdruck `alpha-1.5` | laufend (Arbeitsstand eingetragen; `ecology.json` gehört jetzt zu den Definitionen) | `SaveSchema.SHIPPED_DEFINITIONS` | laufend |
-| Q6 | Neues Fachdokument `docs/ecology.md` (Ressourcen, Wachstum, Vermehrung, Zersetzung, Konkurrenz, Grenzen) | angelegt (AP1/AP2/AP4), wächst mit | `docs/ecology.md` | ab AP1 |
-| Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap, `docs/test_results.md`, `docs/architecture.md`, `docs/save_format.md` | offen | – | AP12 |
-| Q8 | Leitlinie nachziehen (+13 laut Alpha-Plan) | offen | – | AP12 |
-| Q9 | ZIP, Windows-Build, ein Bild je Abschnitt (D11); **Übergabedatei** an den Nutzer (D14 d) | offen | – | laufend, AP12 |
+| Q2 | Prüfsummen „Lichtung“ nach jedem Arbeitspaket | **erledigt** – gleich nach jedem Arbeitspaket | `/home/claude/skripte/lichtung_pruefsummen.sh` | laufend |
+| Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | **erledigt** | 4.7.2 1.162/1.162 (1.848,0 s), 4.5 1.162/1.162 (1.862,4 s); Szenenstarts 10/10 ohne Fehler; Python 39/39 (`docs/test_results.md`) | AP12 |
+| Q4 | Versionsvergleich gegen `version/alpha-1.4`, jede Entfernung begründet | **erledigt** – nichts entfernt (keine Datei, Klasse, Funktion, Testprüfung oder Konfigurationsschlüssel) | `reports/versionsvergleiche/versionsvergleich_alpha-1.4_zu_alpha-1.5.md` | AP12 |
+| Q5 | Definitionsfingerabdruck `alpha-1.5` | **erledigt** (ausgeliefert eingetragen; `ecology.json` gehört zu den Definitionen) | `SaveSchema.SHIPPED_DEFINITIONS` | laufend |
+| Q6 | Neues Fachdokument `docs/ecology.md` (Ressourcen, Wachstum, Vermehrung, Zersetzung, Konkurrenz, Grenzen) | **erledigt** | `docs/ecology.md` | ab AP1 |
+| Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap, `docs/test_results.md`, `docs/architecture.md`, `docs/save_format.md` | **erledigt** | dazu `docs/implementation_status.md`, Spielstatus der Excel-Pflanzen und -Nahrung | AP12 |
+| Q8 | Leitlinie nachziehen (+13 laut Alpha-Plan) | **erledigt mit Abweichung:** A 133 → 139 (+6: Zersetzen, Wirkstoffe nutzen, wilde Pflanzen); Samen (noch kein Gegenstand der Wesen) → 1.11, Harz/Pech (keine Bäume, Pech braucht Feuer) → 1.10 | `docs/leitlinie.md`, Änderungsprotokoll der Roadmap | AP12 |
+| Q9 | ZIP, Windows-Build, ein Bild je Abschnitt (D11); **Übergabedatei** an den Nutzer (D14 d) | **erledigt** – Bilder je Arbeitspaket (`docs/bilder/alpha15_*.png`), ZIP und Windows-Build, Übergabe-Prompt `docs/UEBERGABE_alpha_1_5.md` | – | laufend, AP12 |
 
 ## 4. Arbeitspakete
 | AP | Inhalt | braucht | Status | Bemerkung |
@@ -107,7 +107,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | AP9 | **Fernsimulation** (M9) | AP7 | **erledigt** (20.12.2026) | dazu verteilte Schritte (60 Abschnitte je Stunde) |
 | AP10 | **Oberfläche** (M10): Übersicht, Pflanzeninspektor, sichtbare Stufen | AP2 | **erledigt** (20.12.2026) | `_t12_ui` 10/10, Bild `alpha15_oberflaeche.png` |
 | AP11 | **Sandbox** (M11) | AP7 | **erledigt** (20.12.2026) | `_t13_sandbox` 13/13, Bild `alpha15_sandbox.png` |
-| AP12 | **Abnahme und Lieferung** (A4, A8, Ü1, Ü3; Q3–Q9): Jahreslauf, Leistung, Tests, Doku, ZIP, Übergabedatei | alle | offen | – |
+| AP12 | **Abnahme und Lieferung** (A4, A8, Ü1, Ü3; Q3–Q9): Jahreslauf, Leistung, Tests, Doku, ZIP, Übergabedatei | alle | **erledigt** (20.12.2026) | Ü1 nicht gelöst (O6) |
 
 ## 5. Vergleichsläufe „Lichtung“ (E1)
 Sollwerte unverändert aus Plan 1.3 Abschnitt 5 (`tools/state_hash.gd -- 120 spiel|werkstatt|kette`): `8a47aa1594d43d4b77048e00`, `dfcaaad48d16ffd95d1ff9b5`, `590346b6a35bfeae34110cce`. Geprüft nach AP0.
@@ -135,8 +135,11 @@ Sollwerte unverändert aus Plan 1.3 Abschnitt 5 (`tools/state_hash.gd -- 120 spi
 ## 7. Offene Punkte
 | Nr | Punkt | Stand |
 |---|---|---|
-| O1 | Fruchtmenge im Spiel: ein Strauch bildet im Jahreslauf der „Lichtung im Jahreslauf“ rund 0,4 kg Beeren (frisch), die Dürre im Frühsommer bremst. Ob das für die Wesen reicht, zeigt der Beobachtungslauf (AP12, Ü1) | offen, Spielwert |
-| O2 | Die Startbeeren (0,6–1,0 kg je Strauch aus dem Generator) fallen im Frühling nach und nach ab | so gewollt (keine versteckte Wiederherstellung, E8); Beobachtung in AP12 |
-| O3 | Die Startpilze (0,5–1,0 kg Fruchtkörper je Pilz) zerfallen in den ersten zwei, drei Spieltagen; neue Fruchtkörper vor allem im Spätsommer und Herbst | so gewollt; Folgen für die Wesen in AP12 beobachten |
-| O4 | Die Streu der „Lichtung im Jahreslauf“ nahm im ersten Jahr ab (256 → 130 kg), weil nur Sträucher Laub lieferten | mit AP7 Gräser und Kräuter als Laublieferanten; Beobachtung in AP12 |
-| O5 | Gräser und Kräuter breiten sich über Samen und Ausläufer bis an die Platzgrenze aus (Gras 1 m², Kraut 0,8 m² je Pflanze); auf großen Karten werden es viele Datensätze | mit AP9 verteilt und fern seltener gerechnet (18 µs je Pflanzenschritt); Messung auf großer Karte in AP12 |
+| O1 | Fruchtmenge im Spiel: ein Strauch bildet im Jahreslauf der „Lichtung im Jahreslauf“ rund 0,4 kg Beeren (frisch), die Dürre im Frühsommer bremst | **beantwortet (AP12): reicht nicht für 50 Wesen** – siehe O6 |
+| O2 | Die Startbeeren (0,6–1,0 kg je Strauch aus dem Generator) fallen im Frühling nach und nach ab | beobachtet: mit 50 Wesen in drei Tagen aufgegessen, bevor viel abfällt |
+| O3 | Die Startpilze (0,5–1,0 kg Fruchtkörper je Pilz) zerfallen in den ersten zwei, drei Spieltagen; neue Fruchtkörper vor allem im Spätsommer und Herbst | beobachtet: mit 50 Wesen gegessen statt zerfallen; neue Fruchtkörper ab Sommer |
+| O4 | Die Streu der „Lichtung im Jahreslauf“ nahm im ersten Jahr ab (256 → 130 kg), weil nur Sträucher Laub lieferten | weiter so (239 → 114 kg im Beobachtungslauf): die Startstreu ist höher als das, was die Pflanzen in einem Jahr nachliefern; Gleichgewicht stellt sich erst über mehrere Jahre ein (nicht beobachtet) |
+| O5 | Gräser und Kräuter breiten sich über Samen und Ausläufer bis an die Platzgrenze aus (Gras 1 m², Kraut 0,8 m² je Pflanze); auf großen Karten werden es viele Datensätze | gemessen mit 4.674 Pflanzen (512 m): Ø 0,072 ms je Takt; eine voll bewachsene große Karte nach mehreren Spieljahren ist nicht gemessen (Vorlauf zu teuer in der Arbeitsumgebung) |
+| O6 | **Tragfähigkeit:** Auf „Lichtung im Jahreslauf“ (32 × 32 m) bilden die Pflanzen rund 35 kg Ernteteile im Jahr, 50 Wesen brauchen rund 300 kg. Dazu die Lücke im Frühling (erste Früchte im Sommer). Möglichkeiten: (a) Erträge anheben (Spielwerte in `ecology.json`, als Annahme gekennzeichnet), (b) weniger Wesen je Fläche bzw. größere Karten, (c) Energiebedarf der Wesen senken oder ihre Photosynthese stärken, (d) Vorräte und Haltbarmachen (1.11), (e) Bevölkerung passt sich mit Nachwuchs an (1.6) | **entschieden (D17, 20.12.2026):** wird als Alpha 1.5.1 gelöst – essbare Wildpflanzen fürs Frühjahr (Wildgetreide, Wildkohl, frühe Kräuter), Fischen, Sammeln und Lagern; erst danach Spielwerte |
+| O8 | Speichern vor dem ersten gerechneten Abschnitt (in der ersten Spielminute) schreibt einen leeren Nahbereich; Godot meldet dabei „Condition ret.is_empty()“ aus `Marshalls.raw_to_base64` in der Konsole (seit AP9, ohne Folgen: der Spielstand lädt und rechnet gleich weiter, alle Prüfungen bestehen) | in der Lieferung bekannt, nicht mehr geändert (der Lieferlauf war schon gestartet); Abhilfe in der nächsten Version: leeren Nahbereich als "" schreiben und beim Laden so lesen |
+| O7 | Einmalige Spitze von rund 6 s im Modul `actions` beim ersten Messlauf auf „Tal 256 m“ (nicht Ökosystem); im zweiten Lauf (512 m) 0,6 s | beobachtet, Ursache nicht untersucht → Leistung 1.21 |
