@@ -2310,5 +2310,14 @@
   "horn": {
    "unsupported": "Horn/Geweih: kein Körperteil der Pflanzenwesen – nicht unterstützt"
   }
+ },
+ "herd": {
+  "_note": "Fernsimulation (Plan T14): Herden in Zone C. cell_m = Rasterweite, in der Tiere einer Art zu einer Herde zusammengefasst werden; step_s = Bestandsschritt; margin_m = Abstand über die Grenze von Zone B hinaus. Spielwerte.",
+  "cell_m": 24.0,
+  "step_s": 30.0,
+  "check_s": 5.0,
+  "margin_m": 8.0,
+  "graze_radius_m": 12.0,
+  "hunt_radius_m": 40.0
  }
 }

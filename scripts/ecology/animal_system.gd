@@ -16,6 +16,9 @@ var cfg: Dictionary = {}
 var enabled: bool = false
 var map_id: String = ""
 var carcasses: Dictionary = {}       # id -> Carcass
+var herds: Dictionary = {}           # Alpha 1.9 (Plan T14): Herden-ID -> {id, species, members, pos, last_t} – Fernsimulation in Zone C
+var next_herd_id: int = 1
+var _herd_check_t: float = 0.0
 var book := {"start_kg": 0.0, "born_kg": 0.0, "grown_kg": 0.0, "to_carcass_kg": 0.0,
 	"carcass_eaten_kg": 0.0, "carcass_butchered_kg": 0.0, "carcass_decayed_kg": 0.0,
 	"eaten_plant_kg": 0.0, "eaten_food_kg": 0.0, "eaten_meat_kg": 0.0, "grazed_dm": 0.0, "dung_dm": 0.0}
@@ -186,9 +189,10 @@ func tick(dt: float) -> void:
 	var m: Dictionary = cfg.get("metabolism", {})
 	var day_s := float(ctx.c("day_night").get("day_length_s", 600.0))
 	rebuild_hash()
+	_herds_tick()
 	for id in living_ids():
 		var a: Animal = ctx.animals.get(id, null)
-		if a == null or not a.alive:
+		if a == null or not a.alive or a.herd_id != 0:
 			continue
 		var aw := _action_power(a)
 		var r := a.metabolism.step(dt, a.mass_kg, 0, a.tick_moved_m, aw, 0.0, {"metabolism": a.mcfg})
@@ -365,7 +369,7 @@ func rebuild_hash() -> void:
 	_hash.clear()
 	for id in living_ids():
 		var a: Animal = ctx.animals[id]
-		if not a.alive:
+		if not a.alive or a.herd_id != 0:
 			continue
 		var k := Vector2i(int(floor(a.position.x / HASH_M)), int(floor(a.position.z / HASH_M)))
 		if not _hash.has(k):
@@ -394,6 +398,186 @@ func alive_count() -> int:
 		if (ctx.animals[id] as Animal).alive:
 			n += 1
 	return n
+
+
+# ── Fernsimulation: Herden (Plan T14) ────────────
+## In Zone C (weiter als b_radius_m + Hysterese von jedem Fokuspunkt) werden Einzeltiere einer Art, die nahe beieinander
+## sind (herd.cell_m), zu einer Herde: kein Wahrnehmen, Entscheiden und Gehen mehr je Tier, sondern ein Bestandsschritt
+## je herd.step_s: Stoffwechsel jedes Mitglieds (dieselbe Formel), gemeinsames Weiden an Pflanzen um die Herdenmitte
+## (EcologySystem.graze, gebucht), Verhungern einzelner Mitglieder (Kadaver wie sonst); Fleischfresser-Herden reißen ein
+## Mitglied einer nahen Beuteherde (Kadaver, dann Fressen daran). Geburten gibt es nur bei Einzeltieren. Steigt die Herde in
+## Zone B/A auf, werden alle Mitglieder wieder Einzeltiere an ihrer gespeicherten Lage. Nichts verschwindet.
+
+func _hcfg() -> Dictionary:
+	return cfg.get("herd", {})
+
+
+func _herds_tick() -> void:
+	var z = ctx.zones
+	var now := ctx.now()
+	if z == null or not z.active:
+		if not herds.is_empty():
+			for hid in herds.keys():
+				_dissolve(int(hid))
+		return
+	var pts: Array = z._last_points
+	var br := float(z._cfg.get("b_radius_m", 96.0)) + float(z._cfg.get("hysteresis_m", 4.0)) + float(_hcfg().get("margin_m", 8.0))
+	# Herden auflösen, die in die Nähe kommen
+	for hid in herds.keys():
+		var h: Dictionary = herds[hid]
+		if _dist_pts(h["pos"], pts) <= br:
+			_dissolve(int(hid))
+	if now >= _herd_check_t:
+		_herd_check_t = now + float(_hcfg().get("check_s", 5.0))
+		var cell := float(_hcfg().get("cell_m", 24.0))
+		for id in living_ids():
+			var a: Animal = ctx.animals[id]
+			if not a.alive or a.herd_id != 0 or ctx.executor.running.has(a.id) and (ctx.executor.running[a.id] as GameAction).type in ["bite", "feed", "graze"]:
+				continue
+			if float(a.repro.get("pregnant_until", -1.0)) >= 0.0 or _dist_pts(a.position, pts) <= br + 4.0:
+				continue
+			var key := "%s:%d:%d" % [a.species_id, int(floor(a.position.x / cell)), int(floor(a.position.z / cell))]
+			var hid2 := 0
+			for k in herds:
+				if str(herds[k]["key"]) == key:
+					hid2 = int(k)
+			if hid2 == 0:
+				hid2 = next_herd_id
+				next_herd_id += 1
+				herds[hid2] = {"id": hid2, "key": key, "species": a.species_id, "members": [], "pos": a.position, "last_t": now}
+			_join(a, herds[hid2])
+	for hid in herds.keys():
+		var h2: Dictionary = herds[hid]
+		if now - float(h2["last_t"]) >= float(_hcfg().get("step_s", 30.0)):
+			_herd_step(h2, now - float(h2["last_t"]))
+			h2["last_t"] = now
+
+
+static func _dist_pts(p: Vector3, pts: Array) -> float:
+	var d := INF
+	for q in pts:
+		d = minf(d, Vector2(p.x - q.x, p.z - q.z).length())
+	return d
+
+
+func _join(a: Animal, h: Dictionary) -> void:
+	ctx.executor.cancel(a.id, "herd", "Tier geht in der Fernsimulation in einer Herde auf.")
+	ctx.executor.release_all_for(a.id, "Herde")
+	Locomotion.stop(a)
+	var mem: Array = h["members"]
+	var n := mem.size()
+	var c: Vector3 = h["pos"]
+	h["pos"] = (c * float(n) + a.position) / float(n + 1)
+	mem.append(a.id)
+	a.herd_id = int(h["id"])
+	for mid in mem:
+		var m: Animal = ctx.animals[mid]
+		m.herd_offset = m.position - (h["pos"] as Vector3)
+	ctx.log_event("herd_join", [a.id], {"herd": h["id"], "species": a.species_id, "members": mem.size()})
+
+
+func _dissolve(hid: int) -> void:
+	var h: Dictionary = herds.get(hid, {})
+	if h.is_empty():
+		return
+	for mid in h["members"]:
+		var m: Animal = ctx.animals.get(int(mid), null)
+		if m == null:
+			continue
+		m.herd_id = 0
+		m.position = (h["pos"] as Vector3) + m.herd_offset
+		var col := ctx.nav.world_to_col(m.position)
+		if ctx.nav.in_bounds(col):
+			m.position.y = ctx.nav.ground_y(col)
+		m.herd_offset = Vector3.ZERO
+		m.next_decision_t = ctx.now()
+		m.next_perception_t = ctx.now()
+	herds.erase(hid)
+	ctx.log_event("herd_split", [], {"herd": hid, "species": h["species"], "members": (h["members"] as Array).size()})
+	_order_dirty = true
+
+
+func _herd_step(h: Dictionary, dt: float) -> void:
+	var m: Dictionary = cfg.get("metabolism", {})
+	var sp := species(str(h["species"]))
+	var eats: Dictionary = sp.get("eats", {})
+	var alive: Array = []
+	for mid in h["members"]:
+		var a: Animal = ctx.animals.get(int(mid), null)
+		if a == null or not a.alive:
+			continue
+		a.metabolism.step(dt, a.mass_kg, 0, 0.0, 0.0, 0.0, {"metabolism": a.mcfg})
+		if a.metabolism.energy_j <= 0.0:
+			a.health.starvation = minf(1.0, a.health.starvation + float(m.get("starvation_damage_per_s", 0.002)) * dt)
+		if a.health.is_dead():
+			a.position = (h["pos"] as Vector3) + a.herd_offset
+			on_death(a, "verhungert (Herde, Fernsimulation)")
+			continue
+		alive.append(a)
+	# Weiden um die Herdenmitte (gleich verteilt auf die hungrigen Mitglieder)
+	var forms: Array = eats.get("graze_forms", [])
+	if not forms.is_empty() and ctx.ecology != null and ctx.ecology.enabled():
+		for a in alive:
+			if a.metabolism.hunger() < float(bcfg().get("hunger_eat", 0.35)):
+				continue
+			var want: float = (a.metabolism.energy_capacity_j - a.metabolism.energy_j) / maxf(1.0, float(m.get("leaf_energy_j_per_kg_dm", 60000.0)) * float(m.get("digest", {}).get("plant", 0.6)))
+			for pid in ctx.ecology.plants_near(h["pos"], float(_hcfg().get("graze_radius_m", 12.0))):
+				if want <= 1e-5:
+					break
+				var pl: Plant = ctx.ecology.plants[pid]
+				if not str(ctx.ecology.species(pl.species).get("form", "")) in forms:
+					continue
+				var g: Dictionary = ctx.ecology.graze(pl, want, 0.5)
+				if float(g["dm"]) > 0.0:
+					want -= float(g["dm"])
+					book["grazed_dm"] += float(g["dm"])
+					book["eaten_plant_kg"] += float(g["dm"])
+					a.position = (h["pos"] as Vector3) + a.herd_offset
+					digest(a, float(g["dm"]), leaf_props(), "plant")
+	# Fleischfresser-Herde: hungrig → ein Mitglied einer nahen Beuteherde wird gerissen, dann gefressen
+	var hunts: Array = eats.get("hunts", [])
+	if not hunts.is_empty() and not alive.is_empty():
+		var hungry := 0
+		for a in alive:
+			if a.metabolism.hunger() >= float(bcfg().get("hunger_hunt", 0.45)):
+				hungry += 1
+		if hungry > 0:
+			for k in herds:
+				var ph: Dictionary = herds[k]
+				if int(ph["id"]) == int(h["id"]) or not str(species(str(ph["species"])).get("diet", "")) in hunts:
+					continue
+				if Vector2((ph["pos"] as Vector3).x - (h["pos"] as Vector3).x, (ph["pos"] as Vector3).z - (h["pos"] as Vector3).z).length() > float(_hcfg().get("hunt_radius_m", 40.0)):
+					continue
+				var victim: Animal = null
+				for vid in ph["members"]:
+					var v: Animal = ctx.animals.get(int(vid), null)
+					if v != null and v.alive and (victim == null or v.mass_kg < victim.mass_kg):
+						victim = v
+				if victim != null:
+					victim.position = (ph["pos"] as Vector3) + victim.herd_offset
+					on_death(victim, "gerissen von %s (Herde, Fernsimulation)" % str(sp.get("name", h["species"])))
+					stats["kills"] += 1
+					var cc: Carcass = null
+					for cid in carcasses:
+						if (carcasses[cid] as Carcass).from_animal == victim.id:
+							cc = carcasses[cid]
+					if cc != null:
+						for a in alive:
+							if edible_kg(cc) <= 0.0:
+								break
+							a.position = (h["pos"] as Vector3) + a.herd_offset
+							eat_carcass(a, cc, float(bcfg().get("eat_kg", 0.15)) * 4.0 * maxf(0.3, a.mass_kg / 15.0))
+				break
+	# Mitglieder bewegen sich mit der Herde (Lage für Kadaver und Rückkehr)
+	var keep: Array = []
+	for mid in h["members"]:
+		var a2: Animal = ctx.animals.get(int(mid), null)
+		if a2 != null and a2.alive:
+			a2.position = (h["pos"] as Vector3) + a2.herd_offset
+			keep.append(mid)
+	h["members"] = keep
+	if keep.is_empty():
+		herds.erase(int(h["id"]))
 
 
 # ── Fressen (von den Handlungen aufgerufen) ──────
@@ -617,7 +801,12 @@ func save_section() -> Dictionary:
 	var cl: Array = []
 	for id in SaveManager.sorted_keys(carcasses):
 		cl.append((carcasses[id] as Carcass).to_dict())
-	return {"animals_on": enabled, "animals_map": map_id, "animals": al, "carcasses": cl, "animals_book": book.duplicate(), "animals_stats": stats.duplicate(true)}
+	var hl: Array = []
+	for hid in SaveManager.sorted_keys(herds):
+		var h: Dictionary = herds[hid]
+		hl.append({"id": h["id"], "key": h["key"], "species": h["species"], "members": (h["members"] as Array).duplicate(), "pos": [h["pos"].x, h["pos"].y, h["pos"].z], "last_t": h["last_t"]})
+	return {"animals_on": enabled, "animals_map": map_id, "animals": al, "carcasses": cl, "animals_book": book.duplicate(), "animals_stats": stats.duplicate(true)}.merged(
+		{"herds": hl, "next_herd_id": next_herd_id} if not herds.is_empty() else {})
 
 
 func load_section(d: Dictionary) -> Dictionary:
@@ -643,6 +832,13 @@ func load_section(d: Dictionary) -> Dictionary:
 		carcasses[c.id] = c
 	for k in d.get("animals_book", {}):
 		book[k] = float(d["animals_book"][k])
+	for hd in d.get("herds", []):
+		var mem: Array = []
+		for v in hd.get("members", []):
+			mem.append(int(v))
+		var hp: Array = hd["pos"]
+		herds[int(hd["id"])] = {"id": int(hd["id"]), "key": str(hd["key"]), "species": str(hd["species"]), "members": mem, "pos": Vector3(float(hp[0]), float(hp[1]), float(hp[2])), "last_t": float(hd["last_t"])}
+	next_herd_id = int(d.get("next_herd_id", 1))
 	var st: Dictionary = d.get("animals_stats", {})
 	for k in st:
 		stats[k] = st[k].duplicate() if st[k] is Dictionary else int(st[k])

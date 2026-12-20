@@ -22,6 +22,8 @@ var home := Vector3.ZERO             # Mitte des Reviers
 var target_id: int = 0               # Beute/Partner/Kadaver, auf den das Verhalten gerade zielt
 var chase_since_t: float = -1.0
 var book := {"eaten_kg": 0.0, "eaten_plant_kg": 0.0, "eaten_meat_kg": 0.0, "grown_kg": 0.0, "born_kg": 0.0, "dung_kg": 0.0, "birth_j": 0.0, "growth_j": 0.0}
+var herd_id: int = 0                 # Alpha 1.9 (Plan T14): Mitglied einer Herde in der Fernsimulation (0 = Einzeltier)
+var herd_offset := Vector3.ZERO      # Lage relativ zur Herdenmitte (für die Rückkehr als Einzeltier)
 var visible: Array = []              # letzte Wahrnehmung [{id, kind, d, species}] (nur Diagnose/Inspektor)
 var mcfg: Dictionary = {}            # Stoffwechselwerte der Art (nicht gespeichert, aus animals.json)
 
@@ -83,7 +85,8 @@ func to_dict() -> Dictionary:
 		"parents": parents.duplicate(), "generation": generation, "home": [home.x, home.y, home.z],
 		"behavior_state": behavior_state, "behavior_reason": behavior_reason, "goal": goal.duplicate(true),
 		"target_id": target_id, "chase_since_t": chase_since_t, "book": book.duplicate(), "stats": stats.duplicate(),
-		"rng": str(rng.state), "rng_seed": str(rng.seed), "next_decision_t": next_decision_t, "next_perception_t": next_perception_t}
+		"rng": str(rng.state), "rng_seed": str(rng.seed), "next_decision_t": next_decision_t, "next_perception_t": next_perception_t}.merged(
+			{"herd": herd_id, "herd_offset": [herd_offset.x, herd_offset.y, herd_offset.z]} if herd_id != 0 else {})
 
 
 static func _int_keys_out(d: Dictionary) -> Dictionary:
@@ -146,4 +149,7 @@ static func from_dict(d: Dictionary, materials: MaterialRegistry) -> Dictionary:
 	a.rng.state = int(str(d.get("rng", "0")))
 	a.next_decision_t = float(d.get("next_decision_t", 0.0))
 	a.next_perception_t = float(d.get("next_perception_t", 0.0))
+	a.herd_id = int(d.get("herd", 0))
+	var ho: Array = d.get("herd_offset", [0, 0, 0])
+	a.herd_offset = Vector3(float(ho[0]), float(ho[1]), float(ho[2]))
 	return {"ok": errs.is_empty(), "errors": errs, "animal": a}

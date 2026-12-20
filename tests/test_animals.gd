@@ -5,7 +5,7 @@ extends RefCounted
 ## Stoffwechsel, Flucht, Fortpflanzung, Wachstum, Tod), Modul und Spielstand. AP2: Jagd unter Tieren, Kadaver, Aas, Zerfall.
 ## AP5: Wesen und Tiere (Gefahr, Flucht, Jagd mit Wurf und Stoß, Zerlegen mit der Schneide, Fleisch essen).
 ## AP6: tierische Werkstoffe (Knochen spalten, Ahle, Nadel, Picke, Haut schaben, Sehnenschnur, Nähen, Körperhülle).
-## AP7: Bogen (Federmodell), Merkmale von Tieren über das Wurzelbeet.
+## AP7: Bogen (Federmodell), Merkmale von Tieren über das Wurzelbeet. AP4: Herden in der Fernsimulation.
 
 const DT := 1.0 / 60.0
 
@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	sc = MindScenarios.new(db)
 	for f in [_t01_actor_base, _t02_species, _t03_body, _t04_graze, _t05_feed_reserve, _t06_autonomous, _t07_flee, _t08_reproduction,
 			_t09_growth_stage, _t10_death_carcass, _t11_hunt, _t12_save, _t13_creature_flee, _t14_creature_hunt, _t15_butcher,
-			_t16_bone_tools, _t17_hide_garment, _t18_bow, _t19_animal_traits]:
+			_t16_bone_tools, _t17_hide_garment, _t18_bow, _t19_animal_traits, _t20_herds]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Tier-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -788,3 +788,50 @@ func _t19_animal_traits() -> void:
 			last = h
 	_check("Z19 Knochen: kein passendes Merkmal – gemeldet, nicht aktiviert (%s)" % str(last.get("message", "")).substr(0, 140),
 		(r2["result"] as ActionResult).ok and t.traits.size() == n1 and str(last.get("message", "")).contains("nicht unterstützt"))
+
+
+# ── Z20 Fernsimulation: Herden ───────────────────
+
+func _t20_herds() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	_clear_creatures(life)
+	var sys: AnimalSystem = ctx.animals_sys
+	var z = ctx.zones
+	z._cfg["mode"] = "an"
+	z._cfg["a_radius_m"] = 3.0
+	z._cfg["b_radius_m"] = 5.0
+	z._cfg["hysteresis_m"] = 1.0
+	sys.cfg["herd"]["margin_m"] = 2.0
+	z.set_focus([Vector3(1, 0, 1)])
+	var p := _free_spot(life, Vector3(24, 0, 24), 2.0)
+	var herd: Array = []
+	for k in 4:
+		herd.append(_animal(life, "grasfresser", _free_spot(life, p + Vector3(k * 0.7, 0, 0), 0.5), 0, 1.0, "f" if k % 2 == 0 else "m", 0.4))
+	var b0 := sys.balance()
+	_run(life, 70.0)
+	var in_herd := 0
+	for a in herd:
+		if (a as Animal).herd_id != 0:
+			in_herd += 1
+	var eco_b := ctx.ecology.balance(ctx.foods)
+	var b1 := sys.balance()
+	_check("Z20 Fern von der Kamera (Zone C): %d Tiere einer Art bilden eine Herde (%d Herde(n)), weiden gemeinsam (%.0f g gebucht), Bilanzen geschlossen (Tiere %.1e, Ökosystem %.1e)" % [in_herd, sys.herds.size(), float(sys.book["grazed_dm"]) * 1000.0, float(b1["mass_err"]), float(eco_b["dm_err"])],
+		in_herd == 4 and sys.herds.size() == 1 and absf(float(b1["mass_err"])) < 1e-6 and absf(float(eco_b["dm_err"])) < 1e-6)
+	var mass_h := 0.0
+	for a in herd:
+		mass_h += (a as Animal).mass_kg
+	z.set_focus([p])
+	_run(life, 2.0)
+	var back := 0
+	var near := true
+	for a in herd:
+		if (a as Animal).herd_id == 0:
+			back += 1
+		if ctx.distance_xz((a as Animal).position, p) > 6.0:
+			near = false
+	var mass_b := 0.0
+	for a in herd:
+		mass_b += (a as Animal).mass_kg
+	_check("Z20 Kamera kommt näher: die Herde löst sich wieder in %d Einzeltiere an ihrer Lage auf (Masse %.3f = %.3f kg), nichts verschwindet" % [back, mass_b, mass_h],
+		back == 4 and sys.herds.is_empty() and near and absf(mass_b - mass_h) < 1e-9)
