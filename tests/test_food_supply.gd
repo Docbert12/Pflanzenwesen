@@ -428,13 +428,21 @@ func _t04_stores() -> void:
 	StorageSystem.perceive(cr, ctx, 30.0)
 	cr.food_memory.clear()
 	var e_keep := cr.metabolism.energy_j
+	var season := ctx.day_night.calendar.season_index(ctx.now()) if ctx.day_night.seasons else 3
+	var sc_cfg: Dictionary = ctx.ecology_cfg("stores")
+	var eat_keep: Array = (sc_cfg.get("eat_seasons", [3, 0]) as Array).duplicate()
 	cr.metabolism.energy_j = cr.metabolism.energy_capacity_j * 0.25
-	var opts := DecisionSystem.evaluate(cr, ctx)
+	sc_cfg["eat_seasons"] = [3, 0] if season != 3 and season != 0 else [1, 2]      # Jahreszeit ohne Essen aus dem Vorrat
+	var oids0 := _option_ids(DecisionSystem.evaluate(cr, ctx))
+	sc_cfg["eat_seasons"] = [season]                                                # Jahreszeit mit Essen aus dem Vorrat
+	var oids1 := _option_ids(DecisionSystem.evaluate(cr, ctx))
+	sc_cfg["eat_seasons"] = [3, 0] if season != 3 and season != 0 else [1, 2]
+	cr.metabolism.energy_j = cr.metabolism.energy_capacity_j * 0.1                 # kritischer Hunger
+	var oids2 := _option_ids(DecisionSystem.evaluate(cr, ctx))
+	sc_cfg["eat_seasons"] = eat_keep
 	cr.metabolism.energy_j = e_keep
-	var oids := []
-	for o in opts:
-		oids.append(str(o["id"]))
-	_check("B3 Hungriges Wesen ohne bekannte Nahrung kennt den Vorrat: Option „fetch_store“ (aus dem Vorrat essen) wird angeboten", "fetch_store" in oids, str(oids))
+	_check("B3 Hungriges Wesen ohne bekannte Nahrung kennt den Vorrat: Option „fetch_store“ (aus dem Vorrat essen) im Winter und Frühling (%s), nicht in Sommer und Herbst (%s), in Not (kritischer Hunger) immer (%s)" % [str("fetch_store" in oids1), str("fetch_store" in oids0), str("fetch_store" in oids2)],
+		"fetch_store" in oids1 and not "fetch_store" in oids0 and "fetch_store" in oids2, "%s | %s | %s" % [str(oids1), str(oids0), str(oids2)])
 	# Speichern und Laden: Vorrat mit Art und Inhalt (eigenes Spiel auf „Lichtung im Jahreslauf“ – Spielstände laden nur
 	# Vorlagen aus data/maps)
 	var lj := _env()
@@ -511,6 +519,13 @@ func _t06_carrying() -> void:
 	life.new_game(12345, "lichtung_jahreslauf")
 	_check("B4 „Lichtung im Jahreslauf“: gemessenes Angebot %.0f kJ im Jahr trägt %d Wesen → Startbevölkerung %d (genau 50, Abnahme A1); Ereignis „carrying_capacity“ im neuen Spiel" % [float(lj["supply_kj"]), int(lj["capacity"]), life.ctx.creatures.size()],
 		int(lj["capacity"]) >= 50 and life.ctx.creatures.size() == 50 and _has_event(life, "carrying_capacity"))
+
+
+func _option_ids(opts: Array) -> Array:
+	var out := []
+	for o in opts:
+		out.append(str(o["id"]))
+	return out
 
 
 func _has_event(life: LifeSimulation, type: String) -> bool:

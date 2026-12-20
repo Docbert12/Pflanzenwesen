@@ -723,7 +723,7 @@
       "space_m2": 0.5,
       "crown_m2": 0.3,
       "lue_kg_per_mj": 0.003,
-      "fruit_max_kg_dm": 0.04,
+      "fruit_max_kg_dm": 0.1,
       "mature": {
         "leaf": 0.03,
         "wood": 0.0,
@@ -767,7 +767,7 @@
       "fruit_drop_per_bioday": {
         "Frühling": 0.004,
         "Sommer": 0.006,
-        "Herbst": 0.03,
+        "Herbst": 0.012,
         "Winter": 0.08
       },
       "seed": {
@@ -802,7 +802,9 @@
       },
       "_note": "Wildgetreide (eigene Art, keine Excel-Pflanze; Plan F2): mehrjähriges Gras mit essbaren Körnern als Ernteteil. Körner reifen im Sommer, fallen im Herbst aus (ein Viertel der ausfallenden Körner bleibt keimfähig in der Samenbank). Werte Annahme; trockenheitsverträglich wie Wildgetreide der Steppen (Welkepunkt 0,1, volle Versorgung ab 0,35); Körner beginnen schon im späten Frühling",
       "water_wilt": 0.1,
-      "water_crit": 0.35
+      "water_crit": 0.35,
+      "_note_ap4": "AP4: Kornertrag höher (höchster Ernteteil 0,1 statt 0,04 kg TM je Pflanze, rund 33 statt 13 kg Körner auf der „Lichtung im Jahreslauf“) und langsamerer Kornausfall im Herbst (1,2 % statt 3 % je Biotag). Begründung: Wildgetreidebestände sind ergiebig – Harlan (1967, Archaeology 20:197–201) erntete in Südostanatolien von Hand rund 1 kg Korn je Stunde. Die Werte selbst bleiben Annahmen (unverified).",
+      "unverified": true
     },
     "W002": {
       "form": "kraut",
@@ -1190,8 +1192,12 @@
       1,
       2
     ],
-    "max_hunger": 0.4,
-    "weight": 0.5,
+    "eat_seasons": [
+      3,
+      0
+    ],
+    "max_hunger": 0.6,
+    "weight": 0.8,
     "finish_weight": 0.7,
     "fetch_weight": 0.9,
     "target_kj_per_creature": 2000.0,
@@ -1215,7 +1221,8 @@
       "F002": 0.025,
       "F003": 0.03,
       "F004": 0.08
-    }
+    },
+    "_note_ap4": "AP4 (nach dem dritten Jahreslauf, Vorrat blieb leer): eingelagert wird bis Hunger 0,6 (= Suchschwelle; die Wesen lagen im Mittel bei 0,5, mit 0,4 lagerte fast niemand ein), Gewicht 0,8; gegessen wird aus dem Vorrat nur im Winter und Frühling (eat_seasons, Plan B3) oder bei kritischem Hunger – vorher wurde jede eingelagerte Portion gleich wieder geholt."
   },
   "behavior": {
     "_note": "Alpha 1.5.1 (Plan F7, D17 d): Kräfte sparen – im Profil Kreislauf senken hungrige Wesen Erkunden und Annäherung und ruhen mehr; Stärke steigt mit dem Hunger von save_from_hunger bis save_full_hunger. Grund: Messung tools/energie_haushalt.gd – Bewegung ist rund zwei Drittel des Energiebedarfs. Werte Annahme",
