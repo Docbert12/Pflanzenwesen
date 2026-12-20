@@ -1,0 +1,126 @@
+# Versionsvergleich `git:origin/version/alpha-1.3` → `.`
+
+Dateien: **57 neu**, **0 entfernt**, **56 geändert** · Testprüfungen (Texte): 896 → 1024
+
+## Entfernt (bitte jede Zeile begründen)
+- Testprüfung: „Graben/Verdichten vorbereitet, aber nachvollziehbar abgewiesen (keine Abbau-Mengenbilanz)“
+- Testprüfung: „M3/A1/W3 Standardkarte „Weite Landschaft“: 144 × 48 × 144 m, Grundfläche 20.736 m² = 20,25-fache der Lichtung (Seiten × √20 auf Chunkgrenzen), Generator landschaft_v1“
+- Testprüfung: „M3/A2 Neues Spiel „Weite Landschaft“: 50 Wesen im Startgebiet um den Lebensbaum, Welt 288 × 96 × 288 Zellen à 0,5 m = 144 × 48 × 144 m, gestreamt, Region speichert Größe und Generator“
+- Testprüfung: „M5 Variante 0,25 m der Standardkarte: gleiche physische Größe (144 × 48 × 144 m), doppelte Zellen je Achse, gleicher Generator und Startwert, nicht gelistet, eigene ID, als experimentell benannt“
+
+## Neu
+- `data/config/geology.json`
+- `data/config/terrain.json`
+- `data/materials/blackstone.json`
+- `data/materials/clay.json`
+- `data/materials/deepstone.json`
+- `data/materials/gravel.json`
+- `data/materials/limestone.json`
+- `data/materials/ore_rock.json`
+- `data/materials/sand.json`
+- `design/prompts/prompt_14_nses_nocterion_master.md`
+- `docs/bilder/alpha14_abbau.png`
+- `docs/bilder/alpha14_erdarbeit.png`
+- `docs/bilder/alpha14_erdbau.png`
+- `docs/bilder/alpha14_geologie.png`
+- `docs/bilder/alpha14_goetter_bloecke.png`
+- `docs/bilder/alpha14_oberflaeche.png`
+- `docs/bilder/alpha14_stabilitaet.png`
+- `docs/bilder/alpha14_wasser.png`
+- `docs/bilder/alpha14_wege.png`
+- `docs/plan_alpha_1_4.md`
+- `docs/terrain.md`
+- `scripts/actions/implementations/compact_action.gd`
+- `scripts/actions/implementations/dig_action.gd`
+- `scripts/actions/implementations/dump_bulk_action.gd`
+- `scripts/actions/implementations/place_prop_action.gd`
+- `scripts/actions/implementations/take_bulk_action.gd`
+- `scripts/modules/earthworks_module.gd`
+- `scripts/world/dig_planner.gd`
+- `scripts/world/earthworks_system.gd`
+- `scripts/world/geology_model.gd`
+- `scripts/world/stability_system.gd`
+- `scripts/world/terrain_materials.gd`
+- `tests/fixtures/save_v6_alpha13.json`
+- `tests/fixtures/save_v6_alpha13_insel.json`
+- `tests/fixtures/save_v6_alpha13_werkstatt.json`
+- `tests/fixtures/save_v6_alpha13_werkzeugkette.json`
+- `tests/test_terrain.gd`
+- `tools/bild_abbau.py`
+- `tools/bild_erdarbeit.py`
+- `tools/bild_erdbau.py`
+- `tools/bild_geologie.py`
+- `tools/bild_goetter.py`
+- `tools/bild_oberflaeche.py`
+- `tools/bild_stabilitaet.py`
+- `tools/bild_wasser.py`
+- `tools/bild_wege.py`
+- `tools/capture_block_ui.gd`
+- `tools/capture_god_blocks.gd`
+- `tools/capture_terrain.gd`
+- `tools/erdarbeit_bild.gd`
+- `tools/geologie_schnitt.gd`
+- `tools/observe_digging.gd`
+- `tools/observe_geology.gd`
+- `tools/run_terrain_tests.gd`
+- `tools/stabilitaet_schnitt.gd`
+- `tools/wasser_karte.gd`
+- `tools/wege_karte.gd`
+
+## Geändert
+- `CHANGELOG.md`
+- `CLAUDE.md`
+- `README.md`
+- `data/config/inventions_activated.json`
+- `data/config/mind.json`
+- `data/config/technology.json`
+- `data/config/voxel_palette.json`
+- `data/maps/experimentell_512.json`
+- `data/maps/huegelland.json`
+- `data/maps/insel.json`
+- `data/maps/lichtung.json`
+- `data/maps/lichtung_jahreslauf.json`
+- `data/maps/pruefkarte_schmal.json`
+- `data/maps/seenland.json`
+- `data/maps/tal_256.json`
+- `data/maps/waldtal.json`
+- `data/maps/weite_landschaft.json`
+- `data/materials/soil.json`
+- `data/materials/stone.json`
+- `docs/HANDOVER.md`
+- `docs/ROADMAP_ALPHA.md`
+- `docs/autolauf_protokoll.md`
+- `docs/plan_alpha_1_3.md`
+- `docs/save_format.md`
+- `project.godot`
+- `scripts/actions/action_definition.gd`
+- `scripts/actions/action_executor.gd`
+- `scripts/animation/creature_animator.gd`
+- `scripts/ecology/material_piece.gd`
+- `scripts/generation/object_generator.gd`
+- `scripts/god/god_commands.gd`
+- `scripts/god/intervention_system.gd`
+- `scripts/mind/decision_system.gd`
+- `scripts/mind/learning_system.gd`
+- `scripts/modules/climate_module.gd`
+- `scripts/persistence/save_schema.gd`
+- `scripts/technology/work_system.gd`
+- `scripts/ui/god_menu.gd`
+- `scripts/world/hydrology_system.gd`
+- `scripts/world/landscape_generator.gd`
+- `scripts/world/life_context.gd`
+- `scripts/world/life_simulation.gd`
+- `scripts/world/living_world.gd`
+- `scripts/world/map_template.gd`
+- `scripts/world/navigation_service.gd`
+- `scripts/world/region_store.gd`
+- `scripts/world/tide_system.gd`
+- `scripts/world/voxel_data.gd`
+- `scripts/world/voxel_world.gd`
+- `scripts/world/world_preview.gd`
+- `tests/run_tests.gd`
+- `tests/test_modules.gd`
+- `tests/test_suite.gd`
+- `tests/test_work_chain.gd`
+- `tests/test_world.gd`
+- `tests/test_world_large.gd`

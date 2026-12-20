@@ -123,7 +123,8 @@ class LeitlinieQuellenTest(unittest.TestCase):
                 if eintrag[3] not in ("A", "L"):
                     self.assertNotIn(V.alpha_von(art, code), ("offen", "nie"), code)
         self.assertEqual(V.alpha_von("v", "sprengen"), "nie")
-        erwartet = {"Gediegenes Kupfer hämmern": "0.6.1", "Malachit erkennen": "1.4", "Faustkeil": "1.8",
+        # Alpha 1.4: Erz im Gelände ist im Spiel (Spielstand A) – „Malachit erkennen“ gehört damit zu „heute im Spiel“
+        erwartet = {"Gediegenes Kupfer hämmern": "0.6.1", "Malachit erkennen": "0.6.1", "Faustkeil": "1.8",
                     "Ackerbau": "1.11", "Tongefäß": "1.13", "Kupfer schmelzen": "1.13", "Bronzepickel": "1.15",
                     "Sonnenkalender": "1.16", "Spitzhacke aus Eisen": "1.19", "Schwarzpulver": "nie"}
         for name, vid in erwartet.items():

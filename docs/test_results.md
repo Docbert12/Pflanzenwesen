@@ -1,4 +1,4 @@
-# Testergebnisse (Alpha 1.3; darunter Alpha 1.2, Alpha 1.1 und 0.6.1-prototype – Prompt 6B und älter)
+# Testergebnisse (Alpha 1.4; darunter Alpha 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 6B und älter)
 
 Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.2026; Prompt 6: 22.11.2026; die Abschnitte zu Prompt 5 und Prompt 4 weiter unten sind vom 21.11. bzw. 19.11.2026. Protokolle liegen in `docs/test_reports/`.
 
@@ -19,6 +19,30 @@ Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.20
 - echte Grafikkarte;
 - Bedienung mit Maus und Tastatur von Hand. Die Szenentests rufen dieselben Funktionen auf, die auch die Knöpfe auslösen.
 - **echtes Ollama** (nicht erreichbar, kein Modell, keine GPU).
+
+## Gesamtergebnis (Alpha 1.4 – Gelände und Geologie, 20.12.2026)
+
+| Lauf | Godot 4.7.2 | Godot 4.5 |
+|---|---|---|
+| Ausgangsbasis Alpha 1.3 (Lieferläufe vom 19.12.2026) | 934/934 | 934/934 |
+| Projektimport, `tools/check_scripts.gd` | ohne Fehler | – |
+| `tests/run_tests.gd` vollständig auf einer Kopie des Lieferstands (inkl. 10-Minuten-Dauerlauf Lichtung, 10-Minuten-Lauf Standardkarte, Beobachtungsläufe, Szenentests); beide Versionen liefen gleichzeitig auf den zwei Kernen | **1.062/1.062 (1.729,3 s)** | **1.062/1.062 (1.750,2 s)** |
+| davon Alpha 1.4 (`tests/test_terrain.gd`, `[Gelände, Geologie]`) | **128/128** | **128/128** |
+| Start aller Szenen (6 + Testwerkstatt + Werkzeugkette + Insel + Lichtung im Jahreslauf, je 240 Bilder, `tools/scene_smoke.gd`) | **10/10 ohne Fehler** | – |
+| Python-Tests (`tools/tests`) | **39/39** | – |
+| Leitlinie (`tools/build_leitlinie.py`) | A 100 → 133 (+33; Plan +42 – Stollen und Schüttgut im Behälter sind auf 1.8 verschoben) | – |
+| Prüfsummen „Lichtung“ nach 120 s (`tools/state_hash.gd`: Spiel, Testwerkstatt, Werkzeugkette) | identisch mit Alpha 1.3 (`8a47aa15…`, `dfcaaad4…`, `590346b6…`), geprüft nach jedem Arbeitspaket | – |
+| Versionsvergleich gegen `version/alpha-1.3` | keine Datei, Klasse, Funktion oder Konfigurationsschlüssel entfernt; vier geänderte Prüftexte, im CHANGELOG begründet | – |
+
+Zwischenläufe auf Kopien (4.7.2): Stand AP1 959/959, AP3 995/1.003 (acht Prüfungen erwarteten noch die alte Kartenhöhe bzw. `world.water` als letztes Modul – angepasst, siehe CHANGELOG), AP5 1.028/1.028, AP6 1.040/1.040, AP8 1.053/1.053.
+
+**10-Minuten-Lauf Standardkarte** (50 Wesen, Lieferlauf): Ø 7,33 ms je Takt auf 4.7.2, 7,49 ms auf 4.5 (Ziel der Roadmap 8 ms); längster Takt rund 2,2 s beim Aufbau der Navigationscluster (bekannt, Ü11).
+
+**Lastprobe Erdarbeiten** (`_t15_dig_load`, dieselbe Welt mit und ohne 20 grabende Wesen, je 60 s): 4.7.2 Ø 6,56 → 7,44 ms, 4.5 Ø 6,75 → 7,88 ms; Modul „Erdarbeiten“ unter 0,01 ms.
+
+**Gezielt geprüft, nicht entdeckt:** Abbau, Bau, Einsturz und Wasser werden in den Prüfungen gezielt aufgebaut. Die autonomen Erdarbeiten (Freigraben, Erdwall) sind echte Entscheidungen der Wesen; ob sie in langen Läufen sinnvoll oft vorkommen, ist **nicht beobachtet**.
+
+**Nicht geprüft in Alpha 1.4:** Aussehen von Gelände, Haufen, Balken und Hinweis auf einer Grafikkarte (alle Bilder aus Software-Rendering); Windows; Bedienung von Hand (Mauszeiger auf Blöcken, Göttermenü „Block entfernen/setzen“).
 
 ## Gesamtergebnis (Alpha 1.3 – Zeit, Himmel und Klima, 19.12.2026)
 Der Arbeitsrechner war an diesem Tag deutlich langsamer als bei der Lieferung von Alpha 1.2 (gleicher Stand: 1.642 s statt 972 s); einzelne Messungen schwanken um ±15 %.

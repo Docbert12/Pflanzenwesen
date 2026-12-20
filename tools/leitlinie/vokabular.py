@@ -17,7 +17,7 @@ Temperaturen sind gerundete reale Richtwerte (Lehrbuchwerte), keine Spielparamet
 STATUS_ORDER = ["A", "WA", "P7", "P8", "P9", "P10", "P11", "P12", "L"]
 
 STATUS_TEXT = {
-    "A": "im Spiel (v0.6.1)",
+    "A": "im Spiel",
     "WA": "Zusatz Weltarchitektur",
     "P7": "Prompt 7",
     "P8": "Prompt 8",
@@ -30,7 +30,8 @@ STATUS_TEXT = {
 
 STATUS_BESCHREIBUNG = {
     "A": "Physik und Handlung sind in v0.6.1 vorhanden (Schlagen, Brechen, Binden mit Fasern, Kupfer kalt verformen, "
-         "Tragen, Lagern, Einzelbau, Wissen weitergeben, strukturierte Mitteilungen).",
+         "Tragen, Lagern, Einzelbau, Wissen weitergeben, strukturierte Mitteilungen); seit Alpha 1.3 Jahreslauf, "
+         "seit Alpha 1.4 Graben, Verdichten, Aufschütten, Sand, Kies, Ton, Kalkstein, Erzgestein und Gesteinsschichten.",
     "WA": "Abbau und Graben im Gelände, Verdichten, Bauen mit Erde/Sand/Stein, Gruben, "
           "Tunnel, Einsturz, Materialhaufen und Behälterinhalt.",
     "P7": "Lebensbaum, Fortpflanzung, Vererbung, Mutationen, Gründung weiterer Bäume.",
@@ -148,10 +149,10 @@ VERFAHREN = {
                 True),
     # --- Zusatz Weltarchitektur ---
     "graben": ("Graben/Abbauen im Gelände", "Material aus dem Terrain lösen, Menge entsteht genau einmal",
-               "Muskelkraft", "WA", "", False),
-    "verdichten": ("Verdichten", "loses Material zu fester Struktur verdichten", "Muskelkraft", "WA", "", False),
+               "Muskelkraft", "A", "", False),
+    "verdichten": ("Verdichten", "loses Material zu fester Struktur verdichten", "Muskelkraft", "A", "", False),
     "aufschuetten": ("Aufschütten/Wall bauen", "Rasterzellen mit Erde/Sand/Stein füllen, Stabilität prüfen",
-                     "Muskelkraft", "WA", "", False),
+                     "Muskelkraft", "A", "", False),
     "stollen": ("Grube/Tunnel mit Abstützung", "Hohlraum im Terrain, Einsturz und Wasserfolgen",
                 "Muskelkraft", "WA", "", False),
     "behaelter": ("Schüttgut im Behälter tragen", "Haufen und Behälterinhalt mit realer Masse und Volumen",
@@ -390,7 +391,8 @@ MATERIALIEN = {
     "sonne": ("Sonnenlicht", "Energie", "", "A", "Pflanzenwesen gewinnen Energie über ihre Blätter", None),
     "kupfer": ("Kupfer", "Metall", "copper", "A",
                "nur vorhandene Stücke (Göttermenü/Testausrüstung); kein Vorkommen im Gelände", 1085.0),
-    "sand": ("Sand/Kies", "Naturstoff", "", "WA", "Weltarchitektur: loses Material", None),
+    "sand": ("Sand/Kies", "Naturstoff", "sand", "A", "seit Alpha 1.4: Sand und Kies im Gelände (Ufer, Strand, Bänke), "
+             "abbaubar, als Schüttgut tragbar, rutscht nach seinem Böschungswinkel", None),
     "samen": ("Samen", "Naturstoff", "", "P8", "Prompt 8: Samen sammeln und säen", None),
     "tier": ("Nutztier", "Lebewesen", "", "P8", "Prompt 8: Zähmung, Lastentiere", None),
     "pflanze": ("Kulturpflanze", "Lebewesen", "", "P8", "Prompt 8: Anbau", None),
@@ -401,7 +403,8 @@ MATERIALIEN = {
                     None),
     "keramik": ("Keramik (gebrannter Ton)", "Werkstoff", "ceramic", "L",
                 "nur als Testausrüstung (Tiegel); Herstellung braucht Ton und Brennen", None),
-    "ton": ("Ton/Lehm", "Naturstoff", "", "L", "fehlt als Material", None),
+    "ton": ("Ton/Lehm", "Naturstoff", "clay", "A", "seit Alpha 1.4: Lehm und Ton als Bodenschicht und Linsen, abbaubar, "
+            "verdichtbar, trägt kurze Decken; Formen und Brennen erst Alpha 1.13", None),
     "harz": ("Harz/Pech", "Naturstoff", "", "L", "fehlt als Material", None),
     "wachs": ("Wachs", "Naturstoff", "", "L", "fehlt als Material", 62.0),
     "oel": ("Pflanzenöl/Fett", "Naturstoff", "", "L", "fehlt als Material", None),
@@ -412,10 +415,13 @@ MATERIALIEN = {
     "sehne": ("Sehne/Darm", "tierisch", "", "L", "Tiere erst Prompt 8; Material fehlt", None),
     "muschel": ("Muschel/Schneckenhaus", "tierisch", "", "L", "fehlt", None),
     "salz": ("Salz", "Mineral", "", "L", "fehlt", 801.0),
-    "kalk": ("Kalk/Kalkstein", "Mineral", "", "L", "fehlt", None),
-    "ocker": ("Ocker/Erdfarbe", "Mineral", "", "L", "fehlt", None),
+    "kalk": ("Kalk/Kalkstein", "Mineral", "limestone", "A", "seit Alpha 1.4: Kalkstein als Gesteinsschicht, mit "
+             "hartem Werkzeug abbaubar; Kalkbrennen erst Alpha 1.13", None),
+    "ocker": ("Ocker/Erdfarbe", "Mineral", "", "A", "seit Alpha 1.4: Fund beim Graben (Fundobjekt); Farbe herstellen "
+              "erst Alpha 1.8", None),
     "holzkohle": ("Holzkohle", "Werkstoff", "", "L", "Verkohlen fehlt", None),
-    "erz": ("Erz (Kupfer-, Zinn-, Eisenerz)", "Mineral", "", "L", "Erz im Gelände fehlt", None),
+    "erz": ("Erz (Kupfer-, Zinn-, Eisenerz)", "Mineral", "ore_rock", "A", "seit Alpha 1.4: Erzgestein in Bändern, "
+            "Funde Malachit, gediegenes Kupfer, Zinnerz; Verhütten erst Alpha 1.15", None),
     "zinn": ("Zinn", "Metall", "", "L", "fehlt", 232.0),
     "bronze": ("Bronze", "Legierung", "", "L", "Kupfer + Zinn; Legieren fehlt", 950.0),
     "blei": ("Blei", "Metall", "", "L", "fehlt", 327.0),
@@ -463,9 +469,10 @@ MATERIALIEN = {
                    "vorhanden seit Alpha 1.3: Kalender mit vier Jahreszeiten, Sonnenlauf mit Tageslänge, Mond mit "
                    "Phasen, Sternenhimmel mit Sternbildern, Gezeiten auf Karten mit Meer (Klimaprofil „jahreslauf“; "
                    "die Karte „Lichtung“ bleibt ohne Jahreszeiten)", None),
-    "geologie": ("Gesteinsschichten, Fossilien, Erdbeben (Weltmodell)", "Weltmodell", "", "L",
-                 "fehlt: das Weltmodell kennt keine Schichtfolge, keine Fossilien, keine Eiszeitspuren und keine "
-                 "Erdbeben", None),
+    "geologie": ("Gesteinsschichten, Fossilien, Erdbeben (Weltmodell)", "Weltmodell", "", "A",
+                 "seit Alpha 1.4: Schichtfolge je Spalte (Boden, Ton, Kalkstein, Stein, Erzbänder, Schwarzstein, "
+                 "Tiefstein, Grundgestein), reproduzierbar aus dem Startwert, Fossilien als Fundobjekte; Eiszeitspuren "
+                 "und Erdbeben fehlen weiter", None),
 }
 
 # Lücken nach möglichem Zwischenschritt gruppiert (jeder Code mit Status "L" gehört genau einer Gruppe an).
@@ -473,13 +480,13 @@ MATERIALIEN = {
 LUECKEN_GRUPPEN = [
     ("Feuer, Ton und eigener Ofen",
      ["ton_formen", "ton_brennen", "holzkohle", "luftzufuhr", "ziegel", "kalk_brennen", "schmelzen", "giessen"],
-     ["ton", "keramik", "holzkohle", "ziegel", "kalk"],
+     ["keramik", "holzkohle", "ziegel"],
      "Vorgeschlagener Zwischenschritt: Zündung aus Prompt 12 vorziehen, Holzkohle, Luftzufuhr, Ton formen und "
      "brennen, eigener Schmelzofen – ersetzt den Testofen."),
     ("Erz und Legierungen",
      ["verhuetten", "legieren", "schmieden", "haerten", "loeten", "drahtziehen", "walzen"],
-     ["erz", "zinn", "bronze", "blei", "gold", "silber", "zink", "messing", "eisen", "stahl", "quecksilber", "platin"],
-     "Vorgeschlagener Zwischenschritt: Erz im Gelände (Weltarchitektur), Verhütten, Zinn und Bronze, später Eisen."),
+     ["zinn", "bronze", "blei", "gold", "silber", "zink", "messing", "eisen", "stahl", "quecksilber", "platin"],
+     "Vorgeschlagener Zwischenschritt: Verhütten, Zinn und Bronze, später Eisen (Erz im Gelände gibt es seit Alpha 1.4)."),
     ("Werkzeugformen und spanende Bearbeitung", ["abschlagen", "schneiden", "bohren", "schleifen", "drehen"], [],
      "Gesteuerter Bruch, Schneiden, Bohren, Schleifen – nötig für Klingen, Hacken, Pickel und genaue Teile."),
     ("Fasern, Seil und Textil", ["schnur", "flechten", "weben", "naehen", "kleidung"], ["seil", "textil"],
@@ -489,7 +496,7 @@ LUECKEN_GRUPPEN = [
     ("Tierische Werkstoffe (nach Prompt 8)", ["gerben"], ["knochen", "geweih", "leder", "wolle", "sehne", "muschel"],
      "Prompt 8 bringt Tiere, aber keine Werkstoffe aus ihnen."),
     ("Pflanzenstoffe, Haltbarmachen und Gärung", ["trocknen", "gaeren", "extrahieren", "destillieren"],
-     ["harz", "wachs", "oel", "salz", "ocker", "mikroben"],
+     ["harz", "wachs", "oel", "salz", "mikroben"],
      "Harz, Öl, Wachs, Trocknen, Gären – für Pflanzenwesen naheliegend, weil viele Stoffe aus Pflanzen stammen."),
     ("Wasser- und Windkraft, Schwimmen", ["wasserkraft", "windkraft", "auftrieb", "segeln", "hydraulik", "vakuum"], [],
      "Strömungskräfte auf Bauteile, Wind, Auftrieb von Gegenständen, Druck."),
@@ -517,10 +524,6 @@ LUECKEN_GRUPPEN = [
      ["nano", "quanten", "kernspaltung", "kernfusion", "raumfahrt", "rakete", "aerodynamik"],
      ["uran", "supraleiter", "nanomaterial"],
      "Nano- und Quantentechnik, Kernenergie, Fliegen und Raumfahrt."),
-    ("Jahreszeiten, Himmel und Erdgeschichte im Weltmodell", [], ["geologie"],
-     "Jahreszeiten (Sonnenstand, Tageslänge, Winter), Mond, Sterne und Gezeiten gibt es seit Alpha 1.3 im "
-     "Weltmodell. Offen bleiben Gesteinsschichten, Fossilien und Erdbeben – erst dann können Wesen auch "
-     "Erdgeschichte deuten."),
     ("Sprengen (nicht vorgesehen)", ["sprengen"], [],
      "Projektregel: keine realen Explosivstoff-Rezepte; nur Name und Funktion."),
 ]
@@ -545,7 +548,7 @@ def gruppe_von(art: str, code: str) -> str:
 # ---------------------------------------------------------------------------------------------------------------------
 ALPHA_VERSIONEN = [
     # (ID, Kurztitel)
-    ("0.6.1", "heute im Spiel (v0.6.1)"),
+    ("0.6.1", "heute im Spiel (v0.6.1 bis zur zuletzt gelieferten Alpha-Version)"),
     ("1.1", "Fundament: modulare Architektur, Speicherformat 6, Kartenvorlagen"),
     ("1.2", "Große Welt I: Chunk-Streaming, große Karte, Biome"),
     ("1.3", "Zeit, Himmel und Klima: Kalender, Jahreszeiten, Mond, Sterne, Wetter"),
@@ -574,7 +577,9 @@ ALPHA_RANG = {vid: i for i, (vid, _t) in enumerate(ALPHA_VERSIONEN)}
 
 ALPHA_PLAN_VERFAHREN = {
     # Zusatz Weltarchitektur
-    "graben": "1.4", "verdichten": "1.4", "aufschuetten": "1.4", "stollen": "1.4", "behaelter": "1.4",
+    # graben, verdichten, aufschuetten: seit Alpha 1.4 im Spiel (Spielstand A). Stollen (begehbare Tunnel) brauchen die
+    # mehrstöckige Wegsuche der Leiter (Plan 1.4, E13); Schüttgut im Behälter kommt mit Körben (Flechten, 1.8).
+    "stollen": "1.8", "behaelter": "1.8",
     # Prompt 7 / 8
     "fortpflanzung": "1.6", "zersetzen": "1.5",
     "landbau": "1.11", "bewaessern": "1.11", "tierhaltung": "1.11", "zucht": "1.11",
@@ -605,7 +610,7 @@ ALPHA_PLAN_VERFAHREN = {
     "sprengen": "nie",
 }
 ALPHA_PLAN_MATERIALIEN = {
-    "sand": "1.4", "erz": "1.4", "ton": "1.4", "kalk": "1.4", "ocker": "1.4", "geologie": "1.4",
+    # sand, erz, ton, kalk, ocker, geologie: seit Alpha 1.4 im Spiel (Spielstand A)
     "samen": "1.5", "pflanze": "1.5", "harz": "1.5",
     "seil": "1.8",
     "tier": "1.9", "knochen": "1.9", "geweih": "1.9", "leder": "1.9", "sehne": "1.9", "wolle": "1.9",

@@ -1,6 +1,20 @@
 # Pflanzenwesen – 3D-Voxel-Zivilisationssimulation
 
-**Stand: Alpha 1.3 – Zeit, Himmel und Klima** (19.12.2026). Enthält alles aus Alpha 1.2, Alpha 1.1 und v0.6.1 (Prompts 1–6B); neu sind Jahreszeiten, Himmel, Wetter, Wasserkreislauf, Zeitraffer und eine Insel im Meer mit Ebbe und Flut. Plan aller Versionen: `docs/ROADMAP_ALPHA.md`. Gebaut im Chat (Entscheidung D11), ohne automatischen Dauerlauf.
+**Stand: Alpha 1.4 – Gelände und Geologie** (20.12.2026). Enthält alles aus Alpha 1.3, 1.2, 1.1 und v0.6.1 (Prompts 1–6B); neu sind Gesteinsschichten, Graben, Bauen mit Erde, Einsturz, Wesen, die selbst graben, und Blöcke im Spiel nur als göttlicher Eingriff. Plan aller Versionen: `docs/ROADMAP_ALPHA.md`. Gebaut im Chat (Entscheidung D11), ohne automatischen Dauerlauf.
+
+**Neu in Alpha 1.4** (Modelle und Grenzen: `docs/terrain.md`, Nachweise: `docs/plan_alpha_1_4.md`, Bilder: `docs/bilder/alpha14_*.png`):
+- **Gesteinsschichten:** Unter der Erde liegen jetzt echte Schichten – Boden, Lehm und Ton, Sand und Kies an Ufern und Stränden, Kalkstein, Stein mit Erzbändern, darunter **Schwarzstein**, **Tiefstein** und ganz unten das unzerstörbare **Grundgestein** (Wunsch D15; die Landschaftskarten sind dafür 16 m tiefer). Gleicher Startwert = gleiche Schichten.
+- **Graben und Funde:** Wesen graben mit der Hand, einem Stab (Grabstock) oder einem Stein. Weicher Boden geht schnell, Fels braucht ein hartes Werkzeug. Was abgegraben wird, liegt als Haufen daneben – keine Menge entsteht doppelt oder verschwindet. Beim Graben kommen **Funde** zutage: Feuerstein, Fossilien, Malachit, gediegenes Kupfer, Ocker, Zinnerz, Goldkörner.
+- **3 Blöcke tief (Wunsch D16):** Ein Wesen gräbt höchstens 3 Blöcke unter sich. Tiefer kommt es nur über **Treppen** (Leitern kommen mit Alpha 1.8, Fahrstühle mit 1.18).
+- **Tragen und Bauen:** Schüttgut aus einem Haufen tragen (bis 3,5 kg mit beiden Händen), abladen und zu festen Blöcken **verdichten** – so entsteht eine Wand aus Erde.
+- **Was hält und was fällt:** Sand und Kies rutschen, bis der Hang flach genug ist. Decken aus Erde tragen über einem Gang nur kurz (Erde 2 Blöcke breit, Ton 4), Sand gar nicht – ein **Holzstab als Stütze** hält sie. Wer unter einer einstürzenden Decke steht, wird verletzt.
+- **Wasser folgt dem Gelände:** Gruben am See laufen voll, zugeschüttete Gewässer werden Land; auf der Insel wird ein Graben am Strand Teil des Meers, ein Wall Land. Grenze, gekennzeichnet: Gänge unter festem Boden bleiben trocken.
+- **Wege:** Nach jedem Graben und Bauen planen die Wesen neu. Durch eine 0,5 m schmale Lücke passt ein Wesen, ein großer Körper nicht. Tunnel sind noch nicht begehbar (kommt mit der Leiter, Alpha 1.8). Auf großen Karten gibt es keine Einbahn-Fallen mehr.
+- **Wesen graben von sich aus** (nur auf den Landschaftskarten): Wer eingeschlossen ist – etwa in einer Grube –, gräbt sich selbst eine Treppe hinaus, auch hungrig. Wer bauen möchte und keinen Stein kennt, gräbt Erde aus einer flachen Grube und stampft daraus eine Wand.
+- **Göttermenü:** Blöcke im Spiel nur als göttlicher Eingriff („Block entfernen“, „Block setzen“); die Wesen sehen ihn. Die freie Bearbeitung der Weltvorschau heißt jetzt **Entwicklermodus**.
+- **Was ist das für ein Block?** Zeigt man mit der Maus auf einen Block, steht da Material, Härte, Gewicht und wie weit er schon abgegraben ist; Balken über den Blöcken zeigen den Arbeitsfortschritt.
+- **Unverändert:** Die Karte „Lichtung“ verhält sich genau wie in Alpha 1.3 (Prüfsummen gleich). Alte Spielstände laden so, wie sie gespeichert wurden – auch mit ihrem alten Gelände.
+- **Bekannt und offen:** Die Wesen verhungern noch nach einigen Spieltagen (Nahrung wächst erst mit Alpha 1.5 nach). Tunnel begehbar und Leitern: Alpha 1.8. Auf einer Grafikkarte und unter Windows ist nichts davon ausprobiert – bitte testen.
 
 **Neu in Alpha 1.3** (Modelle und Grenzen: `docs/climate.md`, Nachweise: `docs/plan_alpha_1_3.md`, Bilder: `docs/bilder/alpha13_*.png`):
 - **Kalender und Jahreszeiten:** Das Jahr hat vier Jahreszeiten zu je 8 Spieltagen. Die Sonne steht je nach Jahreszeit höher oder tiefer, die Tage sind im Sommer lang und im Winter kurz – das ändert, wie viel Licht die Wesen bekommen.

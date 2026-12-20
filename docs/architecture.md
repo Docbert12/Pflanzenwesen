@@ -472,3 +472,38 @@ social → god → technology → work → communication → ecology.food → mi
 ## Änderungen an bestehendem Code (mit Grund)
 Vollständig im CHANGELOG, Abschnitt „Alpha 1.3“, je Arbeitspaket. Die wichtigsten: `LifeModule` rechnet Photosynthese und Stoffwechselrate in Welten mit Jahreszeiten nach der Lufttemperatur; `Metabolism.rate_factor`; `WaterModule` und `VoxelWorld.water_changed_cols` ohne Kopien und Aufrufe je Spalte (Leistung); `SaveSchema.DEFINITION_FILES` um `climate.json` ergänzt.
 
+# Ergänzungen aus Alpha 1.4 – Gelände und Geologie
+
+Details: `docs/plan_alpha_1_4.md` (Entscheidungen E1–E13, Aufgabenliste mit Nachweis), `docs/terrain.md` (Materialien, Geologie, Abbau, Tragen und Verbauen, Stabilität, Wasser, Wege, autonome Erdarbeiten, Göttermenü, Anzeige – mit Grenzen), `docs/save_format.md` (Format 6 bleibt; ein neuer optionaler Abschnitt).
+
+## Neues Modul
+Reihenfolge der Module: unverändert, `world.terrain` läuft als letztes Modul (nach `world.water`).
+
+| Modul-ID | Datei (`scripts/modules/`) | Aufgabe | Abschnitt |
+|---|---|---|---|
+| `world.terrain` | `earthworks_module.gd` | `ctx.earthworks` (`EarthworksSystem`): Arbeit an Zellen (Graben, Verdichten), Haufen, Funde, Erdbuch; darin `StabilitySystem` (Rutschen, Decken, Stützen) | `world.terrain` (optional; Schlüssel `dig_*`, eindeutig im flachen Spielstand) |
+
+## Welt-Schicht (Alpha 1.4)
+| Teil | Datei (`scripts/world/`) | Aufgabe |
+|---|---|---|
+| Bodenmaterialien | `terrain_materials.gd` `TerrainMaterials` | Abschnitt `ground` der Materialdateien: Porenraum, Auflockerung, Reibung, Böschungswinkel, Kohäsion, lose |
+| Geologie | `geology_model.gd` `GeologyModel` | Geologiewort je Spalte, Schichtfolge `cell_type`, Funde `find_at` (eigener 32-bit-Streuwert, gleich auf 4.7.2 und 4.5) |
+| Generator | `landscape_generator.gd` | Version 2 von `landschaft_v1` mit Geologie und 16 m mehr Tiefe; Version 1 bleibt für alte Regionen |
+| Erdarbeiten | `earthworks_system.gd` `EarthworksSystem` | Arbeit je Zelle, Wirkungsgrad nach Härte, Grabtiefe (D16), Haufen und Schüttgut, Verdichten, Erdbuch, Anzeige (`block_info`) |
+| Stabilität | `stability_system.gd` `StabilitySystem` | Regel (a) loses Material rutscht (nur gemachte Stufen), Regel (b) Decken aus Boden, Holzstützen, Einsturz trifft Wesen |
+| Planung | `dig_planner.gd` `DigPlanner` | eingeschlossenes Gebiet, Treppe aus einer Falle, Erdwall aus einer flachen Grube |
+| Gezeiten | `tide_system.gd` | neu: `update_column` (Nachführen einer Geländeänderung, gleich einer Neuberechnung), `rebuild` |
+| Wasserkreislauf | `hydrology_system.gd` | neu: `mark_survey`, `survey` (Gewässer nachmessen), Aufbau aus einer Liste von Gewässerspalten |
+| Navigation | `navigation_service.gd` | neu: `diag_ok`, symmetrische Diagonalen auf großen Karten; eine Oberfläche je Spalte (E13) |
+
+## Handlungen und Arbeit
+- Neue Handlungen (`scripts/actions/implementations/`): `dig`, `take_bulk`, `dump_bulk`, `compact`, `place_prop`.
+- `WorkSystem`: Ziele `freigraben` und `erdwall`, Schritte `dig`, `compact`, `goto`; Option `work:escape` im Entscheider (auch bei Hunger). Nur auf Karten mit `terrain_work` (`MapTemplate`).
+- Göttermenü (`GodCommands`, `InterventionSystem`): Eingriffe `remove_block`, `place_block`; Ereignis `ground_changed`.
+
+## Datenfluss einer Geländeänderung
+`WorldAccess.set_material` → `VoxelWorld.set_voxel` → Signal `terrain_changed(Zelle)` (bei einem abgelösten Felsverband für jede frei gewordene Zelle) → `NavigationService.on_terrain_changed` (Standhöhe der Spalte), `StabilitySystem.on_terrain_changed` (Spalten vormerken), `ClimateModule._on_terrain_changed` (Gezeitengebiet nachführen, Wasserkreislauf nachmessen lassen), `WaterSystem` (Spalte aktiv).
+
+## Änderungen an bestehendem Code (mit Grund)
+Vollständig im CHANGELOG, Abschnitt „Alpha 1.4“, je Arbeitspaket.
+

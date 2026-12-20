@@ -107,6 +107,8 @@ Seit den Entscheidungen des Nutzers vom 25.11.2026 sortiert die Leitlinie zusät
 
 **Stand Alpha 1.3 (19.12.2026, `python3 tools/build_leitlinie.py`):** A 100 (+5: der Jahreslauf – Jahreszeiten, Mond, Sterne, Gezeiten – ist im Weltmodell vorhanden), WA 24, P7 0, P8 86, P9 91, P10 94, P11 35, P12 61, L 2.189.
 
+**Stand Alpha 1.4 (20.12.2026):** A 133 (+33: Graben, Verdichten, Aufschütten, Sand und Kies, Ton und Lehm, Kalkstein, Ocker, Erz im Gelände und Gesteinsschichten sind im Spiel), WA 9 (Stollen und Schüttgut im Behälter, jetzt für 1.8 geplant), P7 0, P8 88, P9 104, P10 94, P11 49, P12 63, L 2.140. Die Lückengruppe „Jahreszeiten, Himmel und Erdgeschichte im Weltmodell“ ist geschlossen (die Tabelle unten ist der Stand der Prompts und bleibt zum Vergleich stehen).
+
 Von den 2.207 Lücken-Erfindungen hängen 1.064 an **genau einem** Zwischenschritt, 1.143 an mehreren.
 
 | Zwischenschritt | hängen nur daran | betroffen | ab Zeitalter |

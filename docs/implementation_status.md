@@ -1,6 +1,26 @@
-# Implementierungsstand (Alpha 1.3; darunter Alpha 1.2, Alpha 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
+# Implementierungsstand (Alpha 1.4; darunter Alpha 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
 
 Statuswerte: **fertig + getestet** · **fertig, Sichtprüfung** · **teilweise** · **nicht implementiert (bewusst)**
+
+## Alpha 1.4 – Gelände und Geologie (20.12.2026)
+Aufgabenliste mit Nachweis: `docs/plan_alpha_1_4.md` Abschnitt 3 (Muss M1–M10, Abnahme A1–A16, Übernahmen Ü1–Ü12). Modelle und Grenzen: `docs/terrain.md`. Alle Prüfungen in `tests/test_terrain.gd` (`TestTerrain`, `[Gelände, Geologie]`). Kurzfassung:
+
+| Bereich | Stand |
+|---|---|
+| Bodenmaterialien Sand, Kies, Lehm/Ton, Kalkstein, Erzgestein, Schwarzstein, Tiefstein mit belegten Werten (Abschnitt `ground`) | fertig + getestet (`_t02`) |
+| Geologie im Generator (Version 2 von `landschaft_v1`, 16 m tiefere Karten, Grundgestein unten); alte Regionen behalten Version 1 | fertig + getestet (`_t03`, `_t04`), Bild `alpha14_geologie.png` |
+| Abbau mit Hand/Stab/Stein, Wirkungsgrad nach Härte, Funde (Feuerstein, Fossil, Malachit, gediegenes Kupfer, Ocker, Zinnerz, Gold) | fertig + getestet (`_t05`, `_t06`, `_t07`) |
+| Grabtiefe 3 Blöcke unter dem Standplatz (D16) | fertig + getestet (`_t05`, `_t11`) |
+| Schüttgut tragen, abladen, verdichten; Erdbuch ausgeglichen | fertig + getestet (`_t08`) |
+| Stabilität: Rutschen, Decken, Holzstützen, Einsturz trifft Wesen | fertig + getestet (`_t09`) |
+| Gruben, Tunnel und Wasser: Gezeitengebiet und Gewässer folgen dem Gelände, Grenze gekennzeichnet | fertig + getestet (`_t10`); Grundwasser bewusst nicht |
+| Navigation nach Geländeänderungen, Treppen, Körpergröße, symmetrische Diagonalen | fertig + getestet (`_t11`); Tunnel nicht begehbar (E13, kommt mit 1.8) |
+| Autonome Erdarbeiten: Freigraben, Erdwall (nur Karten mit `terrain_work`) | fertig + getestet (`_t12`) |
+| Göttermenü: Block entfernen/setzen als Eingriff; Weltvorschau als Entwicklermodus | fertig + getestet (`_t13`), Bildschirmfoto |
+| Anzeige: Block unter dem Mauszeiger, Arbeitsfortschritt am Block | fertig + getestet (`_t14`), Bildschirmfoto |
+| Leistung: 50 Wesen, 20 graben | fertig + getestet (`_t15`, Prüfrechner) |
+| „Lichtung“ verhaltensgleich zu Alpha 1.3 | fertig + getestet (Prüfsummen gleich nach jedem Arbeitspaket) |
+| Aussehen auf einer Grafikkarte, Windows, Bedienung von Hand | nicht verifiziert |
 
 ## Alpha 1.3 – Zeit, Himmel und Klima (19.12.2026)
 Aufgabenliste mit Nachweis: `docs/plan_alpha_1_3.md` Abschnitt 3 (Muss M1–M10, Abnahme A1–A11). Modelle: `docs/climate.md`. Alle Prüfungen in `tests/test_climate.gd` (`TestClimate`). Kurzfassung:

@@ -94,7 +94,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | A13 | Fossilien sind Fundobjekte | **erledigt** | Prüfung „A13 Fossilien sind Fundobjekte“ | AP3 |
 | A14 | Abbau im Spielstand erhalten | **erledigt** | Abbau: `_t07_dig_save`, `_t06`; Bau: Prüfungen „A14 Bau im Spielstand erhalten“ und „A14 Nach dem Laden abladen“ (`_t08_carry_build`) | AP3, AP4 |
 | A15 | 50 Wesen mit Grabtätigkeit ohne Leistungseinbruch | **erledigt** | Prüfung „A15/Ü4 50 Wesen auf ‚Weite Landschaft‘ …“ (`_t15_dig_load`): gleiche Welt mit und ohne Erdarbeiten über 60 s – Ø 6,60 ms → 7,57 ms je Takt (+0,97 ms; Grenze +25 % bzw. +2 ms, unter 16,7 ms), Modul „Erdarbeiten“ 0,007 ms | AP11; Messung auf dem Prüfrechner (2 Kerne, kein Grafikchip), Software ohne Darstellung |
-| A16 | „Lichtung“ verhaltensgleich zu Alpha 1.3 (E1) | offen | – | nach jedem AP |
+| A16 | „Lichtung“ verhaltensgleich zu Alpha 1.3 (E1) | **erledigt** | Prüfsummen „Lichtung“ nach jedem Arbeitspaket und im Lieferstand identisch mit Alpha 1.3 (Spiel, Testwerkstatt, Werkzeugkette) | alle AP |
 
 ### 3.3 Übernommen aus Alpha 1.3 (`docs/plan_alpha_1_3.md` Abschnitt 6) und früher
 | Nr | Aufgabe | Status | Nachweis | Bemerkung |
@@ -116,14 +116,14 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | Nr | Aufgabe | Status | Nachweis | Bemerkung |
 |---|---|---|---|---|
 | Q1 | Prüflinge Format 6 aus **unverändertem** Alpha-1.3-Code (Lichtung, Werkstatt, Werkzeugkette, Insel) mit Ladeprüfung | **erledigt** | `tests/fixtures/save_v6_alpha13*.json` (4 Prüflinge), `TestTerrain._t01_fixtures_alpha13` (16 Prüfungen) | AP0 |
-| Q2 | Prüfsummen „Lichtung“ nach jedem Arbeitspaket | offen | Abschnitt 5 | laufend |
-| Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | offen | – | AP12 |
-| Q4 | Versionsvergleich gegen `version/alpha-1.3`, jede Entfernung begründet | offen | – | AP12 |
-| Q5 | Definitionsfingerabdruck `alpha-1.4` | offen | – | AP12 |
-| Q6 | Neues Fachdokument `docs/terrain.md` (Materialien, Geologie, Abbau, Stabilität, Wasser, Grenzen) | teilweise | Abschnitte 1 (Bodenmaterialien), 2 (Geologie), 3 (Abbau), 4 (Tragen, Abladen, Verbauen), 5 (Stabilität), 6 (Gruben, Tunnel und Wasser), 7 (Wege), 8 (Wesen graben von sich aus), 9 (Göttermenü), 10 (Anzeige) | ab AP1 laufend |
-| Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap, `docs/test_results.md`, `docs/architecture.md`, `docs/save_format.md`, `docs/implementation_status.md` | offen | – | laufend, AP12 |
-| Q8 | Leitlinie nachziehen (+42 laut Alpha-Plan) | offen | – | AP12 |
-| Q9 | ZIP, Windows-Build, Bilder; am Ende jedes Abschnitts ein Bild für den Nutzer (D11) | offen | – | laufend |
+| Q2 | Prüfsummen „Lichtung“ nach jedem Arbeitspaket | **erledigt** | Abschnitt 5; nach jedem Arbeitspaket gleich | alle AP |
+| Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | **erledigt** | 1.062/1.062 auf 4.7.2 (1.729,3 s) und 4.5 (1.750,2 s), Szenen 10/10, Python 39/39 (`docs/test_results.md`) | AP12 |
+| Q4 | Versionsvergleich gegen `version/alpha-1.3`, jede Entfernung begründet | **erledigt** | `reports/versionsvergleiche/versionsvergleich_alpha-1.3_zu_alpha-1.4.md`: nichts entfernt, vier geänderte Prüftexte begründet | AP12 |
+| Q5 | Definitionsfingerabdruck `alpha-1.4` | **erledigt** | `SaveSchema.SHIPPED_DEFINITIONS["alpha-1.4"]` | AP12 |
+| Q6 | Neues Fachdokument `docs/terrain.md` (Materialien, Geologie, Abbau, Stabilität, Wasser, Grenzen) | **erledigt** | Abschnitte 1 (Bodenmaterialien), 2 (Geologie), 3 (Abbau), 4 (Tragen, Abladen, Verbauen), 5 (Stabilität), 6 (Gruben, Tunnel und Wasser), 7 (Wege), 8 (Wesen graben von sich aus), 9 (Göttermenü), 10 (Anzeige) | ab AP1 laufend |
+| Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap, `docs/test_results.md`, `docs/architecture.md`, `docs/save_format.md`, `docs/implementation_status.md` | **erledigt** | README, CHANGELOG, HANDOVER, Roadmap (Status, Änderungsprotokoll), `docs/test_results.md`, `docs/architecture.md`, `docs/implementation_status.md`, `docs/save_format.md` | AP12 |
+| Q8 | Leitlinie nachziehen (+42 laut Alpha-Plan) | **erledigt** | A 100 → 133 (+33 statt +42: Stollen und Schüttgut im Behälter auf 1.8 verschoben, Roadmap-Änderungsprotokoll) | AP12 |
+| Q9 | ZIP, Windows-Build, Bilder; am Ende jedes Abschnitts ein Bild für den Nutzer (D11) | **erledigt** | Bilder je Abschnitt (`docs/bilder/alpha14_*.png`), ZIP und Windows-Build bei der Lieferung | alle AP |
 
 ## 4. Arbeitspakete
 Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_terrain.gd`, Einzelstart `tools/run_terrain_tests.gd`), vollständigem Testlauf auf einer Kopie (`tools/volllauf_schnappschuss.sh`), Prüfsummen „Lichtung“, Status in Abschnitt 3, CHANGELOG, Protokollzeile, Push auf `wip/alpha-1.4`, einem Bild für den Nutzer.
@@ -142,7 +142,7 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_terrain.gd`, Ein
 | AP9 | **Göttermenü und Entwicklermodus** (M9): Blockbearbeitung des Spielers gekennzeichnet | AP3 | **erledigt** (20.12.2026) | Chat; Bild `docs/bilder/alpha14_goetter_bloecke.png` |
 | AP10 | **Oberfläche** (M10): Material beim Zeigen auf einen Block, Arbeitsfortschritt am Block | AP3 | **erledigt** (20.12.2026) | Chat; Bild `docs/bilder/alpha14_oberflaeche.png` |
 | AP11 | **Leistung** (A15, Ü4): 50 Wesen mit Grabtätigkeit, Messung je Modul | AP8 | **erledigt** (20.12.2026) | Chat; Messung in den Gelände-Tests (kein eigenes Bild – Zahlen im Protokoll) |
-| AP12 | **Abnahme und Lieferung** (Q3–Q9) | alle | offen | – |
+| AP12 | **Abnahme und Lieferung** (Q3–Q9) | alle | **erledigt** (20.12.2026) | Lieferläufe 1.062/1.062 auf 4.7.2 und 4.5, Szenen 10/10, Python 39/39, Versionsvergleich, Leitlinie A 133 |
 
 ## 5. Vergleichsläufe „Lichtung“ (E1)
 Sollwerte wie in `docs/plan_alpha_1_3.md` Abschnitt 5 (unverändert seit Alpha 1.2):
@@ -153,7 +153,7 @@ Sollwerte wie in `docs/plan_alpha_1_3.md` Abschnitt 5 (unverändert seit Alpha 1
 | `tools/state_hash.gd -- 120 werkstatt` | `dfcaaad48d16ffd95d1ff9b5` |
 | `tools/state_hash.gd -- 120 kette` | `590346b6a35bfeae34110cce` |
 
-Bestätigt auf dem Lieferstand von Alpha 1.3 (19.12.2026), nach AP0 bis AP11.
+Bestätigt auf dem Lieferstand von Alpha 1.3 (19.12.2026), nach AP0 bis AP11 und im Lieferstand.
 
 ## 6. Offene Punkte
 Wird mit den Arbeitspaketen gefüllt.
