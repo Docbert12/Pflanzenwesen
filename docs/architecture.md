@@ -547,3 +547,32 @@ Vollständig im CHANGELOG, Abschnitt „Alpha 1.5“, je Arbeitspaket. Die wicht
 `BeliefStore`/`CommunicationSystem`/`ClaimEvaluator` (Wirkstoffe und Lernen), `LivingWorld` (Übersicht, Pflanzenansicht,
 Statuszeile), `SaveSchema.DEFINITION_FILES` um `ecology.json` ergänzt.
 
+
+# Ergänzungen aus Alpha 1.5.1 – Nahrung reicht
+
+Details: `docs/plan_alpha_1_5_1.md` (Entscheidungen F1–F9, Aufgabenliste mit Nachweis), `docs/ecology.md` Abschnitte 4b
+(Wildpflanzen), 12 (Fische), 13 (Sammeln und Lagern), 14 (Kräfte sparen), `docs/save_format.md` (Format 6 bleibt; ein neuer
+optionaler Abschnitt).
+
+## Neues Modul
+Reihenfolge der Module: `ecology.fish` läuft nach `ecology.plants` (Ladereihenfolge 13, hängt von `ecology.plants` ab).
+
+| Modul-ID | Datei (`scripts/modules/`) | Aufgabe | Abschnitt |
+|---|---|---|---|
+| `ecology.fish` | `fish_module.gd` `FishModule` | `ctx.fish` (`FishSystem`): Gewässer aus dem Wasser der Ausgangslage, Fischbestand je Gewässer (logistischer Zuwachs, Tod, Fang – gebucht), Fang wird Nahrungsgegenstand (Nahrungsbilanz „gefangen“); Profil „statisch“: aus | `ecology.fish` (optional) |
+
+## Neue Teile
+| Teil | Datei | Aufgabe |
+|---|---|---|
+| Fischbestand | `scripts/ecology/fish_system.gd` `FishSystem` | Gewässer, Bestand, Ufer, eigene Erfolgsrate je Wesen (Laplace aus Versuchen und Fängen), Konsistenzprüfung |
+| Fischen | `scripts/agents/fishing_behavior.gd` `FishingBehavior`, `scripts/actions/implementations/fish_action.gd` | Option „fish“ im `DecisionSystem`, Handlung `fish` im `ActionExecutor` |
+| Vorrat | `scripts/settlement/food_store_system.gd` `FoodStoreSystem`, `scripts/actions/implementations/deposit_food_action.gd` | Vorratsplatz = Lager mit `kind = "nahrung"`; Optionen „store_food“ (Sommer, Herbst) und „fetch_store“; Verderb je Spielstunde gebucht |
+| Tragfähigkeit | `PopulationSpawner.start_count` | Startbevölkerung = min(`initial_population`, gemessenes Angebot ÷ Bedarf) – nur Profil „kreislauf“, nur gemessene Karten |
+| Wahrnehmung | `Perception.food_candidates` | Raster 4 m für Nahrungsquellen, höchstens 40 nächste je Blick |
+| Register | `EntityRegistry.physical_ids` | Wärme und Phasen gehen nur über physikalische Objekte |
+
+## Änderungen an bestehendem Code (mit Grund)
+Vollständig im CHANGELOG, Abschnitt „Alpha 1.5.1“, je Arbeitspaket. Die wichtigsten: `EcologySystem.check` und
+`PlantsModule` (eigene Arten und Nahrung ohne Excel, Wildbestand, `harvest_from_reserve`, `harvest_start_frac`),
+`ResourceLedger` (`caught_kg`, `spoiled_kg`), `StoragePlace.kind`, `StorageSystem` (Nahrungslager getrennt vom Materiallager),
+`DecisionSystem` (Fischen, Vorrat, Kräfte sparen nur im Profil „kreislauf“), `PlantViews.max_nodes` 2.400.
