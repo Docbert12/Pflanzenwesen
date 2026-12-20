@@ -1,7 +1,7 @@
 # Übergabe nach Alpha 1.5 – Prompts für neue Chats
 
 Stand: 20.12.2026, nach der Lieferung von **Alpha 1.5 – Ökosystem I: Pflanzen und Pilze** (`main` = Zweig
-`version/alpha-1.5`, Commit (Hash im Nachtrag auf main)). Diese Datei gibt es nach der Entscheidung D14 d.
+`version/alpha-1.5`, Commit 651918f). Diese Datei gibt es nach der Entscheidung D14 d.
 
 So geht es weiter: Einen neuen Chat öffnen und den passenden Block unten **ganz** hineinkopieren. Prompt A ist der
 **Bau-Chat**, er baut weiter. Prompt B ist der **Prüf-Chat**, er prüft Alpha 1.5 unabhängig. Beide können
