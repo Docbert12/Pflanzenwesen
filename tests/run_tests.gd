@@ -563,7 +563,7 @@ func _scene_tests_large_world() -> void:
 	await process_frame
 	var m := lw._map
 	_check("M10b Übersichtskarte (Taste M) öffnet sich: 144 × 144 Bildpunkte, Weltgröße 144 × 144 m = 20.736 m², Blockgröße",
-		m.visible and m.img_size == Vector2i(144, 144) and m._info.text.begins_with("144 × 144 m = 20.736 m² (20,25-fache Fläche der Lichtung) · 48 m hoch · Blockgröße 0,50 m")
+		m.visible and m.img_size == Vector2i(144, 144) and m._info.text.begins_with("144 × 144 m = 20.736 m² (20,25-fache Fläche der Lichtung) · 64 m hoch · Blockgröße 0,50 m")
 		and m._title.text.find("Weite Landschaft") >= 0, "%s · %s · %.0f ms" % [m.img_size, m._info.text, m.build_ms])
 	var kinds := {}
 	for mk in m.markers():

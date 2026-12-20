@@ -30,7 +30,8 @@ func _init(p_ctx: LifeContext) -> void:
 		"demonstrate_procedure": DemonstrateProcedureAction.new(), "practice_procedure": PracticeProcedureAction.new(),
 		"deposit_in_storage": DepositInStorageAction.new(), "place_building_part": PlaceBuildingPartAction.new(),
 		"put_into_container": PutIntoContainerAction.new(),
-		"dig": DigAction.new(), "take_bulk": TakeBulkAction.new(), "dump_bulk": DumpBulkAction.new(), "compact": CompactAction.new()}
+		"dig": DigAction.new(), "take_bulk": TakeBulkAction.new(), "dump_bulk": DumpBulkAction.new(), "compact": CompactAction.new(),
+		"place_prop": PlacePropAction.new()}
 
 
 ## Fordert eine Handlung an. Rückgabe {"result": ActionResult, "action": GameAction}.

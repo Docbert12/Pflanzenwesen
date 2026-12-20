@@ -1098,8 +1098,9 @@ func _t12_map_templates() -> void:
 	var std: MapTemplate = all.get("weite_landschaft", null)
 	var ok_std: bool = std != null and std.errors.is_empty() and std.generator == LandscapeGenerator.ID
 	var inf := MapPreview.info(std) if ok_std else {}
-	_check("M3/A1/W3 Standardkarte „Weite Landschaft“: 144 × 48 × 144 m, Grundfläche 20.736 m² = 20,25-fache der Lichtung (Seiten × √20 auf Chunkgrenzen), Generator landschaft_v1",
-		ok_std and std.size_m == Vector3(144, 48, 144) and is_equal_approx(float(inf["area_m2"]), 20736.0) and is_equal_approx(float(inf["factor"]), 20.25)
+	# Alpha 1.4 (D15): die Karte ist 16 m tiefer als ihre Vorlagendatei (48 m) – Schwarzstein und Tiefstein
+	_check("M3/A1/W3 Standardkarte „Weite Landschaft“: 144 × 64 × 144 m (Vorlagendatei 48 m + 16 m tiefe Schichten), Grundfläche 20.736 m² = 20,25-fache der Lichtung (Seiten × √20 auf Chunkgrenzen), Generator landschaft_v1",
+		ok_std and std.size_m == Vector3(144, 64, 144) and std.base_size_m == Vector3(144, 48, 144) and is_equal_approx(float(inf["area_m2"]), 20736.0) and is_equal_approx(float(inf["factor"]), 20.25)
 		and absf(float(inf["factor"]) - 20.0) < 1.0 and bool(inf["chunk_aligned"]) and std.check_cfg(std.world_cfg(base)).is_empty(),
 		str(inf))
 	# 2. Blockgröße und physische Größe stimmen überein (A2) – für jede Vorlage
@@ -1129,7 +1130,7 @@ func _t12_map_templates() -> void:
 			continue
 		var r := MapPreview.render(t, base)
 		prev[id] = r
-		prev_ok = prev_ok and r.get("ok", false) and bool(r["start_found"]) and t.size_m == Vector3(144, 48, 144) and t.check_cfg(t.world_cfg(base)).is_empty()
+		prev_ok = prev_ok and r.get("ok", false) and bool(r["start_found"]) and t.size_m == Vector3(144, 64, 144) and t.check_cfg(t.world_cfg(base)).is_empty()
 	_check("M10a/E4 Waldtal, Seenland, Hügelland: gültig, gleiche Größe wie die Standardkarte, Startgebiet gefunden, Vorschau erzeugt", prev_ok)
 	if prev_ok:
 		var share := func(id: String, biome: String) -> float:
@@ -1165,7 +1166,7 @@ func _t12_map_templates() -> void:
 	var t512: MapTemplate = all.get("experimentell_512", null)
 	var m4: bool = t256 != null and t512 != null and t256.errors.is_empty() and t512.errors.is_empty()
 	if m4:
-		m4 = (t256.size_m == Vector3(256, 48, 256) and t512.size_m == Vector3(512, 48, 512) and is_equal_approx(float(MapPreview.info(t256)["factor"]), 64.0)
+		m4 = (t256.size_m == Vector3(256, 64, 256) and t512.size_m == Vector3(512, 64, 512) and is_equal_approx(float(MapPreview.info(t256)["factor"]), 64.0)
 			and is_equal_approx(float(MapPreview.info(t512)["factor"]), 256.0) and t256.order > std.order and t512.order > std.order and not t512.listed
 			and t256.check_cfg(t256.world_cfg(base)).is_empty() and t512.check_cfg(t512.world_cfg(base)).is_empty()
 			and bool(MapPreview.info(t256)["chunk_aligned"]) and bool(MapPreview.info(t512)["chunk_aligned"]))
@@ -1188,9 +1189,9 @@ func _t12_map_templates() -> void:
 		near = near and Vector2(cr.position.x, cr.position.z).distance_to(Vector2(tree.x, tree.z)) <= 12.0
 	var reg := RegionStore.save(life)
 	var phys := Vector3(w.data.size) * w.data.cell_size
-	_check("M3/A2 Neues Spiel „Weite Landschaft“: 50 Wesen im Startgebiet um den Lebensbaum, Welt 288 × 96 × 288 Zellen à 0,5 m = 144 × 48 × 144 m, gestreamt, Region speichert Größe und Generator",
-		life.ctx.creatures.size() == 50 and inside and near and w.data.size == Vector3i(288, 96, 288) and is_equal_approx(w.data.cell_size, 0.5) and phys.is_equal_approx(Vector3(144, 48, 144))
-		and w.streamer != null and life.map.id == "weite_landschaft" and reg["generator"] == "landschaft_v1" and reg["size"] == [288, 96, 288],
+	_check("M3/A2 Neues Spiel „Weite Landschaft“: 50 Wesen im Startgebiet um den Lebensbaum, Welt 288 × 128 × 288 Zellen à 0,5 m = 144 × 64 × 144 m, gestreamt, Region speichert Größe und Generator",
+		life.ctx.creatures.size() == 50 and inside and near and w.data.size == Vector3i(288, 128, 288) and is_equal_approx(w.data.cell_size, 0.5) and phys.is_equal_approx(Vector3(144, 64, 144))
+		and w.streamer != null and life.map.id == "weite_landschaft" and reg["generator"] == "landschaft_v1" and reg["size"] == [288, 128, 288],
 		"%d Wesen, Baum %s, %d ms" % [life.ctx.creatures.size(), str(tree), load_ms])
 	var st: Vector2i = prev["weite_landschaft"]["start"] if prev.has("weite_landschaft") else Vector2i(-1, -1)
 	var tc := Vector2i(int(tree.x / 0.5), int(tree.z / 0.5))
@@ -1519,8 +1520,9 @@ func _t15_water_module() -> void:
 	var wm := lich.modules.get_module("world.water") as WaterModule
 	var t0 := lw.water.total()
 	_run(lich, 1.0)
+	# Alpha 1.4 (AP3): nach dem Wasser läuft nur noch das Modul der Erdarbeiten (world.terrain)
 	_check("Ü2 Wasser ist ein Modul im Simulationspfad (world.water nach ecology.food); VoxelWorld rechnet es nicht mehr selbst",
-		wm != null and lich.modules.ids()[-1] == "world.water" and lw.water_sim_driven and lw.water.steps == 10 and int(wm.stats["steps"]) == 10,
+		wm != null and lich.modules.ids()[-2] == "world.water" and lich.modules.ids()[-1] == "world.terrain" and lw.water_sim_driven and lw.water.steps == 10 and int(wm.stats["steps"]) == 10,
 		"Schritte %d nach 1 s" % lw.water.steps)
 	_check("E3 Lichtung: See bleibt in Ruhe (keine aktive Spalte, Gesamtmenge exakt gleich)", lw.water.active.is_empty() and lw.water.total() == t0 and lw.water.last_pairs == 0,
 		"%.4f m³, aktiv %d" % [lw.water.total(), lw.water.active.size()])
@@ -1639,7 +1641,7 @@ func _t16_exploration() -> void:
 	var lex := lich.modules.get_module("mind.exploration") as ExplorationModule
 	var ids: Array = lich.modules.ids()
 	_check("M8a Erkundungswissen ist ein Modul (mind.exploration nach ecology.food, vor world.water); Lichtung ohne Planungsgrenze",
-		lex != null and lich.ctx.exploration == lex and ids.find("mind.exploration") == ids.find("ecology.food") + 1 and ids[-1] == "world.water"
+		lex != null and lich.ctx.exploration == lex and ids.find("mind.exploration") == ids.find("ecology.food") + 1 and ids.find("world.water") > ids.find("mind.exploration")
 		and not lex.restricting() and lex.nx == 4 and lex.nz == 4, str(ids))
 	_run(lich, 3.0)
 	var all_seen := true
@@ -2208,8 +2210,8 @@ func _t19_block_size() -> void:
 	# (1) Vorlagenvariante mit anderer Blockgröße, nur im Speicher
 	var wl := MapTemplate.load_id("weite_landschaft")
 	var v := wl.with_cell_size(0.25)
-	_check("M5 Variante 0,25 m der Standardkarte: gleiche physische Größe (144 × 48 × 144 m), doppelte Zellen je Achse, gleicher Generator und Startwert, nicht gelistet, eigene ID, als experimentell benannt",
-		v.errors.is_empty() and is_equal_approx(v.cell_size_m, 0.25) and v.size_m == wl.size_m and v.size_cells == Vector3i(576, 192, 576) and v.generator == wl.generator
+	_check("M5 Variante 0,25 m der Standardkarte: gleiche physische Größe (144 × 64 × 144 m), doppelte Zellen je Achse, gleicher Generator und Startwert, nicht gelistet, eigene ID, als experimentell benannt",
+		v.errors.is_empty() and is_equal_approx(v.cell_size_m, 0.25) and v.size_m == wl.size_m and v.size_cells == Vector3i(576, 256, 576) and v.generator == wl.generator
 		and v.default_seed == wl.default_seed and not v.listed and v.id != wl.id and v.name.find("experimentell") >= 0 and v.raw.get("generator_params", {}) == wl.raw.get("generator_params", {}),
 		"%s %s %s %s" % [v.id, v.size_cells, v.name, str(v.errors)])
 	var same := wl.with_cell_size(0.5)

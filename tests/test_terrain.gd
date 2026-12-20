@@ -7,6 +7,7 @@ extends RefCounted
 ## AP2: Geologie im Generator – Geologiewort je Spalte, Schichten, Sand, Ton, Erz, Funde; alte Regionen ohne Geologie.
 ## AP3: Abbau – Handlung „dig“, Arbeitsfortschritt je Zelle, Werkzeugeinfluss, Schüttgut mit gleicher Masse, Funde, Spielstand.
 ## AP4: Tragen, Abladen, Verbauen – Ladungen bis zur Tragegrenze, Mengenbilanz, Verdichten (Volumen ändert sich, Masse nicht).
+## AP5: Stabilität – loses Material rutscht, Decken aus Boden tragen nur kurz, Holzstützen, Einsturz trifft Wesen.
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, Klimaprofil, mit Meer]
@@ -35,7 +36,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha13, _t02_block_materials, _t03_geology_rules, _t04_geology_world, _t05_dig, _t06_dig_finds, _t07_dig_save, _t08_carry_build]:
+	for f in [_t01_fixtures_alpha13, _t02_block_materials, _t03_geology_rules, _t04_geology_world, _t05_dig, _t06_dig_finds, _t07_dig_save, _t08_carry_build, _t09_stability]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Gelände-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1227,5 +1228,220 @@ func _t08_carry_build() -> void:
 		sh != null and set_stone["ok"] and ctx.terrain.type_at(cst) == stone and _heaps(life, "stone").is_empty() and _ledger_gap(ew) < 1e-6, "%d Schläge | %s" % [set_stone["strikes"], str(set_stone["last"].get("message", ""))])
 	var problems := life.audit()
 	_check("Q Konsistenzprüfung nach Tragen, Abladen und Verbauen ohne Befund", problems.is_empty(), "; ".join(problems).substr(0, 300))
+	_remove_with_backups(path)
+
+
+# ── AP5 / M5, A7: Stabilität ───────
+
+## Ebene Fläche aus Stein für einen Versuch: füllt die Spalten x0 … x0+w−1, z0 … z0+d−1 bis zur höchsten Oberfläche
+## des Felds auf. Rückgabe: Höhe der Fläche (erste freie Zelle).
+func _platform(life: LifeSimulation, x0: int, z0: int, w: int, d: int) -> int:
+	var ta := life.ctx.terrain
+	var top := 0
+	for z in range(z0, z0 + d):
+		for x in range(x0, x0 + w):
+			top = maxi(top, ta.surface_height(x, z))
+	var stone := life.world.palette.id_of("stone")
+	for z in range(z0, z0 + d):
+		for x in range(x0, x0 + w):
+			for y in range(ta.surface_height(x, z), top):
+				ta.set_material(Vector3i(x, y, z), stone, "test")
+	return top
+
+
+## Tunnelversuch auf der Fläche: Wände bei x0 und x0+width+1, dazwischen `width` freie Zellen, darüber eine Decke
+## aus `roof` über die ganze Länge. Rückgabe: Liste der Deckenzellen über dem freien Raum.
+func _tunnel(life: LifeSimulation, x0: int, z: int, h: int, width: int, wall: int, roof: int) -> Array:
+	var ta := life.ctx.terrain
+	ta.set_material(Vector3i(x0, h, z), wall, "test")
+	ta.set_material(Vector3i(x0 + width + 1, h, z), wall, "test")
+	var cells: Array = []
+	for x in range(x0, x0 + width + 2):
+		ta.set_material(Vector3i(x, h + 1, z), roof, "test")
+		if x > x0 and x < x0 + width + 1:
+			cells.append(Vector3i(x, h + 1, z))
+	return cells
+
+
+func _count_type(life: LifeSimulation, t: int, x0: int, x1: int, z0: int, z1: int, y0: int, y1: int) -> int:
+	var n := 0
+	for z in range(z0, z1):
+		for x in range(x0, x1):
+			for y in range(y0, y1):
+				if life.ctx.terrain.type_at(Vector3i(x, y, z)) == t:
+					n += 1
+	return n
+
+
+func _t09_stability() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_stabilitaet.json"
+	_remove_with_backups(path)
+	var life := sc.env(4711, 2)
+	var ctx := life.ctx
+	var ta := ctx.terrain
+	var ew: EarthworksSystem = ctx.earthworks
+	var st: StabilitySystem = ew.stability
+	var pal := life.world.palette
+	var cs := ta.cell_size()
+	var ids: Array = ctx.creatures.keys()
+	ids.sort()
+	var a: Creature = ctx.creatures[ids[0]]
+	var b: Creature = ctx.creatures[ids[1]]
+	var soil := pal.id_of("soil")
+	var sand := pal.id_of("sand")
+	var clay := pal.id_of("clay")
+	var stone := pal.id_of("stone")
+	var gravel := pal.id_of("gravel")
+	sc.run(life, 2.0)
+	_check("M5 Unberührtes Gelände wird nicht geprüft: ohne Geländeänderung gibt es keine vorgemerkten Spalten und keine Bewegung – gewachsener Boden steht", st.dirty.is_empty() and int(st.totals["slumped"]) == 0 and int(st.totals["collapsed"]) == 0)
+	# Versuchsfläche aus Stein in einer Ecke der Karte (30 × 20 Spalten), alle Versuche stehen darauf
+	var ox := 3
+	var oz := 3
+	var h := _platform(life, ox, oz, 30, 20)
+	var px := ox + 4
+	var pz := oz + 4
+	a.position = Vector3((ox + 28.5) * cs, float(h) * cs, (oz + 18.5) * cs)
+	b.position = Vector3((ox + 27.5) * cs, float(h) * cs, (oz + 18.5) * cs)
+	ctx.rebuild_spatial_hash()
+	sc.run(life, 2.0)
+	# (a) Rutschen: ein Turm aus Sand, vier Zellen hoch
+	for y in range(h, h + 4):
+		ta.set_material(Vector3i(px, y, pz), sand, "test")
+	var sand0 := _count_type(life, sand, px - 4, px + 5, pz - 4, pz + 5, h, h + 6)
+	life.step(DT)
+	var after_one := int(st.totals["slumped"])
+	sc.run(life, 4.0)
+	var sand1 := _count_type(life, sand, px - 4, px + 5, pz - 4, pz + 5, h, h + 6)
+	var max1 := 0
+	var max2 := 0
+	for z in range(pz - 3, pz + 4):
+		for x in range(px - 3, px + 4):
+			var hc := ta.surface_height(x, z)
+			if ta.type_at(Vector3i(x, hc - 1, z)) != sand:
+				continue
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				max1 = maxi(max1, hc - ta.surface_height(x + d.x, z + d.y))
+				max2 = maxi(max2, hc - ta.surface_height(x + 2 * d.x, z + 2 * d.y))
+	_check("M5a/A7 Loses Material rutscht: ein Turm aus vier Zellen Sand steht nicht – die Zellen rutschen Takt für Takt auf die Nachbarspalten (nicht alle auf einmal), bis keine Sandspalte mehr als eine Zelle über ihrer Nachbarin und der übernächsten liegt; keine Zelle Sand geht verloren",
+		sand0 == 4 and sand1 == 4 and after_one == 1 and int(st.totals["slumped"]) >= 2 and ta.surface_height(px, pz) - h <= 2 and max1 <= 1 and max2 <= 1 and st.dirty.is_empty(),
+		"gerutscht %d Zellen, Turmhöhe %d → %d, größte Stufe %d, über zwei Spalten %d" % [st.totals["slumped"], 4, ta.surface_height(px, pz) - h, max1, max2])
+	# Kies ebenso; bindiger Boden (Erde, Ton) und Fels stehen als Turm
+	var gx := ox + 13
+	var hg := h
+	for y in range(hg, hg + 3):
+		ta.set_material(Vector3i(gx, y, pz), gravel, "test")
+	var bx := ox + 19
+	var hb := h
+	for y in range(hb, hb + 3):
+		ta.set_material(Vector3i(bx, y, pz), soil, "test")
+		ta.set_material(Vector3i(bx + 2, y, pz), clay, "test")
+		ta.set_material(Vector3i(bx + 4, y, pz), stone, "test")
+	var slumped_before := int(st.totals["slumped"])
+	sc.run(life, 4.0)
+	_check("M5a Böschungswinkel je Material: ein Turm aus Kies rutscht wie Sand; Türme aus Erde, Ton und Stein (drei Zellen hoch) bleiben stehen – bindiger Boden und Fels rutschen nicht",
+		ta.surface_height(gx, pz) - hg <= 2 and _count_type(life, gravel, gx - 3, gx + 4, pz - 3, pz + 4, hg, hg + 4) == 3 and int(st.totals["slumped"]) > slumped_before
+		and ta.surface_height(bx, pz) == hb + 3 and ta.surface_height(bx + 2, pz) == hb + 3 and ta.surface_height(bx + 4, pz) == hb + 3,
+		"Kies %d hoch, Erde %d, Ton %d, Stein %d" % [ta.surface_height(gx, pz) - hg, ta.surface_height(bx, pz) - hb, ta.surface_height(bx + 2, pz) - hb, ta.surface_height(bx + 4, pz) - hb])
+	# (b) Decken: Tunnel mit 1, 2 und 3 Zellen Breite unter einer Decke aus Erde
+	var tz := oz + 11
+	var ht := h
+	var col0 := int(st.totals["collapsed"])
+	var r1 := _tunnel(life, ox, tz, ht, 1, soil, soil)
+	var r2 := _tunnel(life, ox + 5, tz, ht, 2, soil, soil)
+	var r3 := _tunnel(life, ox + 11, tz, ht, 3, soil, soil)
+	sc.run(life, 2.0)
+	var holds := func(cells: Array, t: int) -> Array:
+		var out: Array = []
+		for c in cells:
+			out.append(ta.type_at(c) == t)
+		return out
+	var mid3: Vector3i = r3[1]
+	_check("M5a/A7 Decke aus Erde: über einem Gang von einer oder zwei Zellen Breite hält sie (jede Deckenzelle grenzt an eine gestützte); über drei Zellen fällt die mittlere Zelle senkrecht auf den Boden des Gangs – als Erde, eine Zelle bleibt eine Zelle",
+		holds.call(r1, soil) == [true] and holds.call(r2, soil) == [true, true] and holds.call(r3, soil) == [true, false, true] and ta.type_at(Vector3i(mid3.x, ht, mid3.z)) == soil
+		and int(st.totals["collapsed"]) == col0 + 1, "1 breit %s, 2 breit %s, 3 breit %s, eingestürzt %d" % [str(holds.call(r1, soil)), str(holds.call(r2, soil)), str(holds.call(r3, soil)), int(st.totals["collapsed"]) - col0])
+	# Ton trägt weiter, Sand gar nicht, Fels wie bisher
+	var col1 := int(st.totals["collapsed"])
+	var rc3 := _tunnel(life, ox, tz + 3, ht, 3, soil, clay)
+	var rc5 := _tunnel(life, ox + 7, tz + 3, ht, 5, soil, clay)
+	var rs3 := _tunnel(life, ox + 16, tz + 3, ht, 3, soil, stone)
+	sc.run(life, 2.0)
+	var clay_ok: bool = holds.call(rc3, clay) == [true, true, true] and holds.call(rc5, clay) == [true, true, false, true, true] and holds.call(rs3, stone) == [true, true, true]
+	var col2 := int(st.totals["collapsed"])
+	var rsand := _tunnel(life, ox + 23, tz + 3, ht, 2, soil, sand)
+	sc.run(life, 3.0)
+	_check("M5a Überhänge je Material: eine Decke aus Ton trägt über drei Zellen und verliert über fünf Zellen nur die mittlere; eine Decke aus Stein trägt wie bisher; eine Decke aus Sand trägt gar nicht – beide Zellen über dem Gang fallen",
+		clay_ok and col2 == col1 + 1 and holds.call(rsand, sand) == [false, false] and int(st.totals["collapsed"]) == col2 + 2 and _count_type(life, sand, ox + 21, ox + 30, tz + 1, tz + 6, ht, ht + 3) == 4,
+		"Ton 3: %s, Ton 5: %s, Stein 3: %s, Sand 2: %s" % [str(holds.call(rc3, clay)), str(holds.call(rc5, clay)), str(holds.call(rs3, stone)), str(holds.call(rsand, sand))])
+	# Holzstütze: unter der mittleren Zelle eines drei Zellen breiten Gangs
+	var T := ctx.sim.thermal.ambient_temperature_k
+	var col3 := int(st.totals["collapsed"])
+	# Bauablauf wie in echt: erst ist der Gang zwei Zellen breit (die dritte Zelle steht noch), dann kommt die Stütze
+	# unter die künftige Mitte, dann wird die dritte Zelle weggenommen
+	var rp := _tunnel(life, ox, tz + 6, ht, 3, soil, soil)
+	var pm: Vector3i = rp[1]
+	var last_cell := Vector3i((rp[2] as Vector3i).x, ht, pm.z)
+	ta.set_material(last_cell, soil, "test")
+	var short_rod: Dictionary = ConstructionSystem.new_piece(ctx, "wood", "rod", Vector3(0.3, 0.03, 0.03), T, ta.cell_center(Vector3i(pm.x, ht, pm.z)), "test", "kurzer Stab")
+	var rod: Dictionary = ConstructionSystem.new_piece(ctx, "wood", "rod", Vector3(0.5, 0.04, 0.04), T, Vector3((pm.x + 0.8) * cs, float(ht) * cs, (pm.z - 1 + 0.5) * cs), "test", "Stab")
+	var stone_rod: Dictionary = ConstructionSystem.new_piece(ctx, "stone", "lump", Vector3(0.1, 0.1, 0.1), T, ta.cell_center(Vector3i(pm.x, ht, pm.z)), "test", "Stein")
+	var too_short: Dictionary = st.add_prop(short_rod["piece"], Vector3i(pm.x, ht, pm.z))
+	var not_wood: Dictionary = st.add_prop(stone_rod["piece"], Vector3i(pm.x, ht, pm.z))
+	var no_roof: Dictionary = st.check_prop_cell(Vector3i(ox + 12, ht, tz + 6))
+	# das Wesen setzt die Stütze selbst
+	a.position = Vector3((pm.x + 0.5) * cs, float(ht) * cs, (pm.z - 1 + 0.5) * cs)
+	ctx.rebuild_spatial_hash()
+	sc.set_hunger(a, 0.0)
+	var eq := _act(life, a, "equip_tool", int(rod["id"]))
+	var placed := _act(life, a, "place_prop", 0, ta.cell_center(Vector3i(pm.x, ht, pm.z)), {"cell": [pm.x, ht, pm.z]})
+	ta.set_material(last_cell, 0, "test")
+	sc.run(life, 3.0)
+	var with_prop: Array = holds.call(rp, soil)
+	_check("M5b Holzstütze: ein Wesen stellt einen Holzstab unter die künftige Mitte der Decke, dann wird der Gang auf drei Zellen verbreitert – die Decke hält ganz (ohne Stütze fiele die mittlere Zelle); ein zu kurzer Stab, ein Stein und eine Stelle ohne Decke werden abgewiesen",
+		eq["ok"] and placed["ok"] and with_prop == [true, true, true] and int(st.totals["collapsed"]) == col3 and st.props.has(Vector3i(pm.x, ht, pm.z)) and a.held_object_id == 0
+		and not too_short["ok"] and too_short["code"] == "too_short" and not not_wood["ok"] and not_wood["code"] == "not_a_prop" and not no_roof["ok"] and no_roof["code"] == "no_roof",
+		"aufnehmen: %s | %s | Decke %s | %s | %s | %s" % [eq["message"], placed["message"], str(with_prop), too_short["message"], not_wood["message"], no_roof["message"]])
+	# Spielstand: Stütze und vorgemerkte Spalten bleiben erhalten
+	ta.set_material(Vector3i(px + 2, ta.surface_height(px + 2, pz), pz), sand, "test")
+	ta.set_material(Vector3i(px + 2, ta.surface_height(px + 2, pz), pz), sand, "test")
+	ta.set_material(Vector3i(px + 2, ta.surface_height(px + 2, pz), pz), sand, "test")
+	var dirty_n := st.dirty.size()
+	var sv := SaveManager.save(life, path)
+	var life2 := _env()
+	var lr := SaveManager.load_into(life2, path)
+	var ok2: bool = lr["ok"]
+	var st2: StabilitySystem = life2.ctx.earthworks.stability if ok2 else null
+	var kept: bool = ok2 and st2.props.has(Vector3i(pm.x, ht, pm.z)) and st2.dirty.size() == dirty_n and dirty_n > 0 and int(st2.totals["collapsed"]) == int(st.totals["collapsed"])
+	var slump2 := 0
+	var roof2: Array = []
+	if ok2:
+		for id in life2.ctx.creatures:
+			(life2.ctx.creatures[id] as Creature).behavior_enabled = false
+		var before := int(st2.totals["slumped"])
+		sc.run(life2, 4.0)
+		slump2 = int(st2.totals["slumped"]) - before
+		for c in rp:
+			roof2.append(life2.ctx.terrain.type_at(c) == soil)
+	_check("A7/A14 Stabilität im Spielstand: die Stütze und die zur Prüfung vorgemerkten Spalten werden gespeichert – nach dem Laden rutscht der noch unruhige Sand weiter und die gestützte Decke hält",
+		sv["ok"] and kept and slump2 >= 1 and roof2 == [true, true, true] and st2.dirty.is_empty(), "%s | %d vorgemerkte Spalten, nach dem Laden %d Zellen gerutscht, Decke %s" % [str(lr.get("message", "")).substr(0, 80), dirty_n, slump2, str(roof2)])
+	# Einsturz trifft ein Wesen: die Stütze wird weggenommen, ein Wesen steht im Gang
+	sc.run(life, 4.0)
+	b.position = Vector3((pm.x + 0.5) * cs, float(ht) * cs, (pm.z + 0.5) * cs)
+	a.position = Vector3((pm.x + 0.5) * cs, float(ht) * cs, (pm.z - 3 + 0.5) * cs)
+	ctx.rebuild_spatial_hash()
+	var vit0 := b.health.vitality()
+	var dmg0 := b.health.damage_of(b.plan.root_id())
+	(rod["piece"] as MaterialPiece).position += Vector3(4.0, 0, 3.0)
+	var hit0 := int(st.totals["hit"])
+	sc.run(life, 3.0)
+	var ev := 0
+	for e in life.sim.event_log.all_entries():
+		if str(e.get("type", "")) == "terrain_collapsed" and int((e.get("data", {}) as Dictionary).get("hit", 0)) == 1:
+			ev += 1
+	_check("A7 Einsturz gefährdet Wesen: wird die Stütze weggenommen, trägt sie nicht mehr – die Deckenzelle fällt, das Wesen im Gang wird getroffen (Schaden am Rumpf, Ereignis mit Warnung) und steht danach auf dem Schutt, nicht darin",
+		not st.props.has(Vector3i(pm.x, ht, pm.z)) and holds.call(rp, soil) == [true, false, true] and int(st.totals["hit"]) == hit0 + 1 and b.health.damage_of(b.plan.root_id()) > dmg0 and b.alive
+		and absf(b.position.y - float(ht + 1) * cs) < 1e-6 and ev == 1, "Schaden am Rumpf %.2f → %.2f, Lebenskraft %.2f → %.2f" % [dmg0, b.health.damage_of(b.plan.root_id()), vit0, b.health.vitality()])
+	var problems := life.audit()
+	_check("Q Konsistenzprüfung nach Rutschen, Einsturz und Stützen ohne Befund", problems.is_empty(), "; ".join(problems).substr(0, 300))
 	_remove_with_backups(path)
 

@@ -28,6 +28,17 @@
     "max_strikes_per_action": 40,
     "heap_reach_m": 1.0
   },
+  "stability": {
+    "_note": "Stabilität (docs/terrain.md Abschnitt 5), geprüft nur im Umkreis einer Geländeänderung. Rutschen: loses Material (Sand, Kies) nach seinem Böschungswinkel in ganzen Zellen. Decken: roof_overhang_cells = wie viele Zellen eine Decke aus diesem Material über die letzte gestützte Zelle hinausragen darf (0 = trägt gar nicht); Material ohne Eintrag (Fels) wird nicht geprüft. Eine Holzstütze (Holzstab, lang genug für die Lücke) stützt die Zelle über sich. collapse_damage: Schaden am Rumpf eines Wesens unter einer fallenden Decke (Anteil 0–1).",
+    "enabled": true,
+    "max_moves_per_tick": 4,
+    "max_columns_per_tick": 16,
+    "roof_overhang_cells": {"soil": 1, "clay": 2, "sand": 0, "gravel": 0},
+    "prop_material": "wood",
+    "prop_max_gap_cells": 4,
+    "prop_tolerance_m": 0.05,
+    "collapse_damage": 0.15
+  },
   "heap": {
     "_note": "Schüttgut liegt als Haufen am Boden: Masse wie abgebaut, Volumen = Masse / Schüttdichte (Dichte / (1 + Auflockerung)). Abgeladenes Schüttgut kommt auf einen Haufen desselben Materials, dessen Rand höchstens merge_radius_m entfernt ist; der Abraum einer Grabstelle sammelt sich im weiteren Umkreis site_radius_m. Haufen verschiedener Materialien liegen nebeneinander. Form: Kegel mit dem Böschungswinkel des Materials (Gestein: rubble_repose_deg).",
     "merge_radius_m": 1.0,

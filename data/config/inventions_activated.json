@@ -706,18 +706,21 @@
       },
       "tools": [
         "bloße Hände (tragen, stampfen)",
-        "gehaltener Stab oder Stein (stampfen schneller)"
+        "gehaltener Stab oder Stein (stampfen schneller)",
+        "Holzstab als Stütze unter einer Decke aus Erde oder Ton"
       ],
       "actions": [
         "take_bulk",
         "dump_bulk",
-        "compact"
+        "compact",
+        "place_prop"
       ],
       "steps": [
         "Ladung vom Haufen aufnehmen (höchstens die Tragegrenze)",
         "zur Baustelle tragen",
         "abladen – die Ladung geht im Haufen dort auf",
-        "liegt die Masse einer Zelle bereit: die Zelle feststampfen"
+        "liegt die Masse einer Zelle bereit: die Zelle feststampfen",
+        "unter einer Decke aus Boden: einen Holzstab als Stütze setzen, bevor der Gang breiter wird"
       ],
       "time_energy": {
         "config": [
@@ -733,7 +736,8 @@
           "Masse im Haufen sinkt um Zellvolumen × Dichte",
           "loses Volumen schrumpft auf das Zellvolumen",
           "Masse bleibt gleich",
-          "Ladung ≤ Tragegrenze"
+          "Ladung ≤ Tragegrenze",
+          "gestützte Deckenzelle fällt nicht"
         ]
       },
       "animations": [
@@ -745,7 +749,8 @@
       "tests": [
         "[Gelände, Geologie] A3 Transport benötigt Zeit und Tragfähigkeit",
         "[Gelände, Geologie] A4/M4c Verbauen verbraucht reale Mengen",
-        "[Gelände, Geologie] A6/M4b Verdichten"
+        "[Gelände, Geologie] A6/M4b Verdichten",
+        "[Gelände, Geologie] M5b Holzstütze"
       ]
     }
   ],

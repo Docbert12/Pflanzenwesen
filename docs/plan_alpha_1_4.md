@@ -66,9 +66,9 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | M4a | Abbau → Schüttgut mit gleicher Masse | **erledigt** | Prüfungen „M4a Abbau → Schüttgut mit gleicher Masse“, „M4a Zweite Zelle“, „M4a/A12 Massenbilanz des Abbaus“ (13 Zellen aus sechs Materialien, 3.609,4 kg = Haufen + Funde) | AP3 |
 | M4b | Verdichten ändert das Volumen, nicht die Masse | **erledigt** | Prüfung „A6/M4b Verdichten ändert das Volumen, nicht die Masse“: 175 kg, lose 0,15625 m³ → Zelle 0,125 m³ | AP4 |
 | M4c | Platzieren verbraucht reale Mengen | **erledigt** | Prüfungen „A4/M4c Verbauen verbraucht reale Mengen“, „A4/M4c Platzieren“ | AP4 |
-| M5a | Böschungswinkel je Material, Überhänge | offen | – | AP5 |
-| M5b | Tunnel brauchen Abstützung (Holzstützen) | offen | – | AP5 |
-| M5c | Stabilitätsmodell dokumentiert | offen | – | AP5, `docs/terrain.md` |
+| M5a | Böschungswinkel je Material, Überhänge | **erledigt** | `StabilitySystem`; Prüfungen „M5a/A7 Loses Material rutscht“, „M5a Böschungswinkel je Material“, „M5a/A7 Decke aus Erde“, „M5a Überhänge je Material“ (`_t09_stability`) | AP5 |
+| M5b | Tunnel brauchen Abstützung (Holzstützen) | **erledigt** | Handlung `place_prop`, Prüfung „M5b Holzstütze“ | AP5; Wesen setzen Stützen bisher auf Anweisung |
+| M5c | Stabilitätsmodell dokumentiert | **erledigt** | `docs/terrain.md` Abschnitt 5, Bild `docs/bilder/alpha14_stabilitaet.png` (`tools/stabilitaet_schnitt.gd`) | AP5 |
 | M6 | Gruben, Tunnel und Wasser: Spaltenmodell erweitert, Grundwasser optional, Grenzen gekennzeichnet | offen | – | AP6 |
 | M7 | Navigation aktualisiert betroffene Wege; kleine Tunnel bleiben für große Körper unpassierbar | offen | – | AP7 |
 | M8 | Autonome Nutzung aus eigenem Bedarf: Weg freimachen, Graben, Wall, Grube, Baumaterial gewinnen; Ollama nur Vorschlag | offen | – | AP8 |
@@ -84,7 +84,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | A4 | §17.6 Platzieren verbraucht reale Mengen | **erledigt** | Prüfungen „A4/M4c …“: mit 164,4 kg im Haufen entsteht keine Zelle Erde (175 kg) | AP4 |
 | A5 | §17.7 Abbau, Transport und Wiederaufbau erhalten Masse | **erledigt** | Prüfungen „A5 Massenerhaltung …“ (Ladung in der Hand, nach Transport), Bilanz in „A6“, „A14“ und „Bruchstein“; `EarthworksSystem.ledger()` | AP4; Abweichung 0 kg |
 | A6 | §17.8 Verdichtung erhält Masse bei veränderlichem Volumen | **erledigt** | Prüfung „A6/M4b …“ | AP4 |
-| A7 | §17.9 Instabile Bereiche reagieren nach dem dokumentierten Modell | offen | – | AP5 |
+| A7 | §17.9 Instabile Bereiche reagieren nach dem dokumentierten Modell | **erledigt** | Prüfungen „A7 …“ in `_t09_stability`: Rutschen, Einsturz, Spielstand, „A7 Einsturz gefährdet Wesen“ (Schaden am Rumpf 0,15) | AP5 |
 | A8 | §17.10 Terrainänderungen aktualisieren Wege | offen | – | AP7 |
 | A9 | §17.11 Kleine Tunnel bleiben für große Körper unpassierbar | offen | – | AP7 |
 | A10 | §17.12 Wasser verhält sich innerhalb seines dokumentierten Modells konsistent | offen | – | AP6 |
@@ -119,7 +119,7 @@ Status: **offen** · **teilweise** · **erledigt**. „Erledigt“ nur mit Nachw
 | Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | offen | – | AP12 |
 | Q4 | Versionsvergleich gegen `version/alpha-1.3`, jede Entfernung begründet | offen | – | AP12 |
 | Q5 | Definitionsfingerabdruck `alpha-1.4` | offen | – | AP12 |
-| Q6 | Neues Fachdokument `docs/terrain.md` (Materialien, Geologie, Abbau, Stabilität, Wasser, Grenzen) | teilweise | Abschnitte 1 (Bodenmaterialien), 2 (Geologie), 3 (Abbau), 4 (Tragen, Abladen, Verbauen) | ab AP1 laufend |
+| Q6 | Neues Fachdokument `docs/terrain.md` (Materialien, Geologie, Abbau, Stabilität, Wasser, Grenzen) | teilweise | Abschnitte 1 (Bodenmaterialien), 2 (Geologie), 3 (Abbau), 4 (Tragen, Abladen, Verbauen), 5 (Stabilität) | ab AP1 laufend |
 | Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap, `docs/test_results.md`, `docs/architecture.md`, `docs/save_format.md`, `docs/implementation_status.md` | offen | – | laufend, AP12 |
 | Q8 | Leitlinie nachziehen (+42 laut Alpha-Plan) | offen | – | AP12 |
 | Q9 | ZIP, Windows-Build, Bilder; am Ende jedes Abschnitts ein Bild für den Nutzer (D11) | offen | – | laufend |
@@ -134,7 +134,7 @@ Jedes AP endet mit: neuen Prüfungen für das Neue (`tests/test_terrain.gd`, Ein
 | AP2 | **Geologie im Generator** (M2, A11, Ü3): Geologieprofile je Vorlage, Schichten, Tonlinsen, Sand an Ufern, Einschlüsse (E3); „Lichtung“ unverändert | AP1 | **erledigt** (19.12.2026) | Chat; Gelände-Tests siehe Protokoll, Prüfsummen gleich; Bild `docs/bilder/alpha14_geologie.png` |
 | AP3 | **Abbau** (M3a, M3c, M3d, M4a, A1, A2, A12–A14): Handlung `dig`, Arbeitsfortschritt je Block (E4), Werkzeugeinfluss, Schüttgut mit gleicher Masse, Funde | AP2 | **erledigt** (20.12.2026) | Chat; Gelände-Tests und Volllauf siehe Protokoll; Bild `docs/bilder/alpha14_abbau.png` |
 | AP4 | **Tragen, Aufschütten, Platzieren, Verdichten** (M3b, M4b, M4c, A3–A6): Haufen (E5), Teilmengen nach Tragfähigkeit, Zelle füllen, `compact` | AP3 | **erledigt** (20.12.2026) | Chat; Gelände-Tests und Volllauf siehe Protokoll; Bild `docs/bilder/alpha14_erdbau.png` |
-| AP5 | **Stabilität und Einsturz** (M5, A7): Böschungswinkel, Spannweite von Erddecken, Holzstützen (E6) | AP4 | offen | – |
+| AP5 | **Stabilität und Einsturz** (M5, A7): Böschungswinkel, Spannweite von Erddecken, Holzstützen (E6) | AP4 | **erledigt** (20.12.2026) | Chat; Gelände-Tests und Volllauf siehe Protokoll; Bild `docs/bilder/alpha14_stabilitaet.png` |
 | AP6 | **Gruben, Tunnel und Wasser** (M6, A10, Ü2): Gruben laufen voll, Grenzen gekennzeichnet, Gezeitengebiet und Wasserkreislauf folgen dem Gelände (E7) | AP3 | offen | – |
 | AP7 | **Navigation** (M7, A8, A9, Ü9): Wege nach Geländeänderung, Tunnel und Körpergröße | AP3 | offen | – |
 | AP8 | **Autonome Nutzung** (M8): Weg freimachen, Baumaterial gewinnen, Grube, Wall über Arbeits- und Entscheidungssystem (E8) | AP4, AP7 | offen | – |
@@ -152,7 +152,7 @@ Sollwerte wie in `docs/plan_alpha_1_3.md` Abschnitt 5 (unverändert seit Alpha 1
 | `tools/state_hash.gd -- 120 werkstatt` | `dfcaaad48d16ffd95d1ff9b5` |
 | `tools/state_hash.gd -- 120 kette` | `590346b6a35bfeae34110cce` |
 
-Bestätigt auf dem Lieferstand von Alpha 1.3 (19.12.2026), nach AP0, AP1, AP2, AP3 und AP4.
+Bestätigt auf dem Lieferstand von Alpha 1.3 (19.12.2026), nach AP0 bis AP5.
 
 ## 6. Offene Punkte
 Wird mit den Arbeitspaketen gefüllt.

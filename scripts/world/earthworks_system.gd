@@ -25,6 +25,7 @@ var work: Dictionary = {}                 # Vector3i → {"j": Arbeit, "t": letz
 var finds_taken: Dictionary = {}          # Vector3i → true
 var build: Dictionary = {}                # Vector3i → {"j", "t", "type", "by"}: Arbeitsfortschritt beim Verbauen (AP4)
 var totals := {"cells_dug": 0, "kg_dug": 0.0, "work_j": 0.0, "finds": 0, "kg_finds": 0.0, "work_lost_j": 0.0, "cells_placed": 0, "kg_placed": 0.0, "build_j": 0.0}
+var stability := StabilitySystem.new()   # AP5: Rutschen, Decken, Holzstützen
 var errors: Array = []
 var _protected: Dictionary = {}
 var _acc: float = 0.0
@@ -34,6 +35,7 @@ func setup(p_life, p_ctx: LifeContext) -> void:
 	life = p_life
 	ctx = p_ctx
 	cfg = ctx.db.config("terrain")
+	stability.setup(self, p_ctx)
 
 
 ## Nach dem Bau einer Welt: Kennwerte der Blocktypen lesen, Zustand leeren.
@@ -51,6 +53,7 @@ func on_world_built() -> bool:
 		var t := ctx.world.palette.id_of(str(k))
 		if t > 0:
 			_protected[t] = true
+	stability.on_world_built()
 	return errors.is_empty()
 
 
@@ -648,6 +651,7 @@ func settle_objects(x: int, z: int) -> void:
 ## Abgebrochene Arbeit verfällt: nach progress_keep_s ohne Arbeit sinkt der Fortschritt je Sekunde um
 ## progress_decay_per_s der vollen Arbeit. Einträge, deren Zelle sich geändert hat, entfallen.
 func tick(dt: float) -> void:
+	stability.tick(dt)
 	_acc += dt
 	if _acc < TICK_S:
 		return
@@ -721,7 +725,9 @@ func to_section() -> Dictionary:
 	for cell in fc:
 		ft.append([cell.x, cell.y, cell.z])
 	# Schlüssel mit eigenem Namen: SaveManager.flat legt alle Abschnitte in EINE Ebene (das Modul „work“ hat schon „work“)
-	return {"dig_work": w, "dig_finds_taken": ft, "dig_totals": totals.duplicate(true), "dig_build": _entries(build)}
+	var out := {"dig_work": w, "dig_finds_taken": ft, "dig_totals": totals.duplicate(true), "dig_build": _entries(build)}
+	out.merge(stability.to_section())
+	return out
 
 
 func from_section(d: Dictionary) -> void:
@@ -730,6 +736,7 @@ func from_section(d: Dictionary) -> void:
 	_read_entries(d.get("dig_build", []), build)
 	for cl in d.get("dig_finds_taken", []):
 		finds_taken[Vector3i(int(cl[0]), int(cl[1]), int(cl[2]))] = true
+	stability.from_section(d)
 	var tt: Dictionary = d.get("dig_totals", {})
 	for k in totals:
 		if tt.has(k):
@@ -746,6 +753,7 @@ func audit() -> Array:
 			continue
 		if float(e["j"]) < 0.0 or float(e["j"]) >= required_j(int(e["type"])) + 1e-6:
 			out.append("Erdarbeiten: Arbeitsfortschritt an %s außerhalb 0 … voll." % str(cell))
+	out.append_array(stability.audit())
 	for cell in build:
 		var be: Dictionary = build[cell]
 		if not ctx.terrain.in_bounds(cell) or float(be["j"]) < 0.0 or float(be["j"]) >= required_build_j(int(be["type"])) + 1e-6:

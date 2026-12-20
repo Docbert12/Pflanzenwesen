@@ -209,3 +209,50 @@ Der Abschnitt `world.terrain` enthält zusätzlich `dig_build` (Fortschritt ange
 - Ein Haufen ist kein Hindernis und rutscht nicht; er kann beliebig groß werden.
 - Wesen tragen, schütten und verbauen bisher nur auf Anweisung; die eigene Nutzung kommt mit Arbeitspaket 8.
 
+## 5. Stabilität (AP5)
+
+Zwei Regeln, keine Bodenmechanik (E6). Technik: `StabilitySystem` (`ctx.earthworks.stability`), Werte in `terrain.json` → `stability`. Bild: `docs/bilder/alpha14_stabilitaet.png`.
+
+### 5.1 Wann geprüft wird
+Geprüft wird nur dort, wo sich das Gelände **geändert** hat: jede geänderte Zelle merkt die Spalten im Umkreis von zwei Zellen zur Prüfung vor. Gewachsenes, unberührtes Gelände steht – auch ein steiler Hang des Generators. Je Takt werden höchstens 16 Spalten geprüft und höchstens 4 Zellen bewegt; ein Einsturz läuft deshalb über mehrere Takte ab. Jede Bewegung merkt ihre Umgebung erneut vor, bis alles in Ruhe ist.
+
+### 5.2 Regel (a): loses Material rutscht
+Lose sind Sand und Kies (`ground.loose` der Materialdatei). Ist die oberste Zelle einer Spalte lose, rutscht sie auf eine Nachbarspalte, wenn
+- die Nachbarspalte um mehr als `allow1` Zellen tiefer liegt, oder
+- die übernächste Spalte in derselben Richtung um mehr als `allow2` Zellen tiefer liegt (und die Nachbarspalte tiefer als die eigene).
+
+`allow1 = max(1, ⌊tan φ⌋)`, `allow2 = max(1, ⌊2·tan φ⌋)` mit dem Böschungswinkel φ des Materials. Für Sand (32°) und Kies (35°) sind beide Werte 1: eine Stufe von einem Block hält, zwei Blöcke nicht, und über zwei Spalten steigt das Gelände höchstens um einen Block (rund 27° – der Böschungswinkel, abgerundet auf ganze Zellen). Von mehreren Richtungen gewinnt die tiefste Nachbarspalte.
+
+Bindiger Boden (Erde, Ton) und Fels rutschen nicht.
+
+### 5.3 Regel (b): Decken aus Boden
+Eine Zelle aus Boden (Erde, Gras, Ton, Sand, Kies) mit **Luft darunter** ist eine Deckenzelle. Sie hält nur, wenn in ihrer Schicht – über feste Nachbarzellen erreichbar – höchstens `roof_overhang_cells` Zellen entfernt eine Zelle steht, die **von unten gestützt** ist (fester Boden oder eine Holzstütze) oder die aus Fels ist.
+
+| Material | Überstand | Folge |
+|---|---|---|
+| Sand, Kies | 0 | trägt keine Decke – jede Zelle über einem Hohlraum fällt |
+| Erde | 1 | ein Gang von 1 oder 2 Blöcken Breite bleibt offen; bei 3 Blöcken fällt die Mitte |
+| Lehm und Ton | 2 | trägt bis 4 Blöcke; bei 5 fällt die Mitte |
+| Fels (Stein, Kalkstein, Erzgestein, Schwarzstein, Tiefstein) | nicht geprüft | trägt Überhänge wie bisher (`SupportSystem`: was mit dem Grundgestein verbunden ist, hält) |
+
+Eine Zelle, die nicht hält, fällt **senkrecht** bis auf den Boden unter ihr und liegt dort als Zelle ihres Materials (aus Gras wird Erde). Die Überstände sind Spielwerte.
+
+### 5.4 Holzstützen
+Ein **Holzstab**, der vom Boden bis zur Decke reicht (Länge mindestens Lückenhöhe − 5 cm, Lücke höchstens 4 Blöcke), stützt die Zelle über sich wie fester Boden. Ein Wesen setzt ihn mit der Handlung `place_prop` (Ziel: die Bodenzelle). Die Stütze bleibt ein Gegenstand und füllt die Zelle nicht – der Gang bleibt begehbar. Wird sie weggenommen oder verschoben, trägt sie nicht mehr, und die Decke wird neu geprüft.
+
+Wer einen Gang breiter machen will, als die Decke trägt, setzt deshalb **zuerst** die Stütze und nimmt dann die nächste Zelle weg.
+
+### 5.5 Gefahr für Wesen
+Steht ein Wesen unter einer fallenden Deckenzelle, wird es getroffen: Schaden am Rumpf (15 % je Zelle, Spielwert), ein Ereignis mit Warnung, und es steht danach auf dem Schutt – nicht darin. Ein Wesen auf einer Spalte, die nachrutscht, sinkt mit ihr; eines, bei dem die Zelle ankommt, steht danach obenauf.
+
+### 5.6 Masse und Spielstand
+Eine Zelle, die rutscht oder fällt, wandert als Zelle: es geht keine Masse verloren und es entsteht keine. Lose Gegenstände auf der Spalte sinken mit, an der Ankunftsstelle liegen sie obenauf. Im Abschnitt `world.terrain` stehen `dig_unstable` (vorgemerkte Spalten), `dig_props` (Stützen) und `dig_stability_totals` – ein Einsturz, der beim Speichern noch läuft, läuft nach dem Laden weiter.
+
+### 5.7 Grenzen
+- Keine Kräfte, keine Lasten: die Regeln kennen nur Nachbarschaft und Abstand. Eine dicke Decke trägt so weit wie eine dünne.
+- Bindiger Boden steht als senkrechte Wand beliebiger Höhe.
+- Haufen rutschen nicht und zählen nicht als Gelände.
+- Wasser ändert die Regeln nicht (nasser Sand rutscht wie trockener).
+- Stützen gibt es nur aus Holz und nur senkrecht; Balken, Bögen und Mauerwerk kommen mit dem Bauen (Alpha 1.12).
+- Fels, der den Halt verliert, löst sich wie bisher als Bruchstück (`SupportSystem`), nicht nach diesen Regeln.
+

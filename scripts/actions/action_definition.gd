@@ -73,6 +73,8 @@ const TYPES := {
 		"description": "Die getragene Ladung Schüttgut abladen: sie geht in einem Haufen desselben Materials auf oder bildet einen neuen."},
 	"compact": {"capabilities": ["grasp"], "target": "position", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Aus dem Schüttgut eines Haufens eine feste Geländezelle stampfen (verbraucht die Masse einer Zelle; das lose Volumen schrumpft auf das Zellvolumen)."},
+	"place_prop": {"capabilities": ["grasp"], "target": "position", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Den gehaltenen Holzstab als Stütze unter eine Decke stellen (trägt die Zelle über sich wie fester Boden)."},
 }
 
 
@@ -82,7 +84,7 @@ const LABELS := {"move_to": "Gehen", "pick_up": "Aufnehmen", "eat": "Essen", "dr
 	"inspect_object": "Untersuchen", "equip_tool": "In die Hand nehmen", "strike_target": "Schlagen", "deform_material": "Verformen",
 	"connect_parts": "Verbinden", "disconnect_parts": "Lösen", "place_in_heater": "In die Heizung setzen", "pour_into_mold": "Gießen",
 	"demonstrate_procedure": "Vorführen", "practice_procedure": "Üben",
-	"deposit_in_storage": "Einlagern", "place_building_part": "Verbauen", "put_into_container": "In den Tiegel legen", "dig": "Graben", "take_bulk": "Schüttgut aufnehmen", "dump_bulk": "Schüttgut abladen", "compact": "Verbauen und Verdichten"}
+	"deposit_in_storage": "Einlagern", "place_building_part": "Verbauen", "put_into_container": "In den Tiegel legen", "dig": "Graben", "take_bulk": "Schüttgut aufnehmen", "dump_bulk": "Schüttgut abladen", "compact": "Verbauen und Verdichten", "place_prop": "Stütze setzen"}
 
 const TECH_TYPES := ["inspect_object", "equip_tool", "strike_target", "deform_material", "connect_parts", "disconnect_parts",
 	"place_in_heater", "pour_into_mold", "demonstrate_procedure", "practice_procedure",
