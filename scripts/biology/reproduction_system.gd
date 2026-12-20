@@ -12,7 +12,7 @@ extends RefCounted
 ## Warum gerade kein Keim startet ("" = er kann starten).
 static func start_blocker(tree: LifeTree, ctx: LifeContext, cfg: Dictionary, alive: int, food_kj: float, season: int) -> String:
 	var sc: Dictionary = cfg.get("start", {})
-	var limit := int(cfg.get("population_limit", 80))
+	var limit := int(cfg.get("population_limit", 50))
 	var growing := 0
 	if ctx.life_trees != null:
 		for t in ctx.life_trees.trees:
