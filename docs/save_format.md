@@ -120,6 +120,11 @@ Scheitert Schritt 2, bleibt die alte Datei unberührt. Scheitert Schritt 4, lieg
 | `communication` | **(neu in 3)** Gesprächsprotokoll (≤ 200 Äußerungen), nächste Äußerungs-ID, Zähler |
 | `ai_note` | **(neu in 3)** Klartext: was gespeichert ist und was nicht |
 
+| `material_pieces[].lithic` | **(neu in Alpha 1.8, Format 6 bleibt)** nur wenn belegt: Steinbearbeitung (Kanten mit Winkel, Länge, Retusche; Spitze; Narben), Faser- und Schnurwerte (Qualität, Durchmesser, Reißkraft), Geflecht (Art, Hohlraum), Farbschicht; Ganzzahlen werden beim Laden normalisiert |
+| `technology.chronicle` | **(neu in Alpha 1.8, optional)** Erfindungs-Chronik: Einträge (Name, Erkenner oder eigene Erfindung, Wesen, Zeit, Herkunft, Ablauf, Spielername), nächste ID |
+| `technology.ladders` | **(neu in Alpha 1.8, optional)** aufgestellte Leitern: Verbund-ID, untere und obere Spalte; beim Laden werden die Leiterwege der Wegsuche neu gesetzt |
+| `creatures[].mind.tech.needs/throw_count/store_trips/fiber_counts` | **(neu in Alpha 1.8)** Bedarfe der Problemlöse-Schleife (Stärke, Zeit, Grund), Wurfübung, Gänge zum Vorrat je Jahreszeit, Flechtzähler; seit 1.8 werden solche zusätzlichen Einträge beim Laden übernommen |
+
 **Nicht gespeichert (Format 3):** offene Modellanfragen, Netzwerkverbindungen, Warteschlange, Modellname, Dienstadresse, Zugangsschlüssel. Modell und Adresse sind Anwendungseinstellungen (`user://ai_settings.json`); ein Spielstand lädt ohne Modell und ohne Ollama.
 
 Es werden keine Node-Referenzen gespeichert, nur Daten. Darstellung, Netze, Kollision und Wege werden beim Laden neu erzeugt.

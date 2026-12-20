@@ -576,3 +576,33 @@ Vollständig im CHANGELOG, Abschnitt „Alpha 1.5.1“, je Arbeitspaket. Die wic
 `PlantsModule` (eigene Arten und Nahrung ohne Excel, Wildbestand, `harvest_from_reserve`, `harvest_start_frac`),
 `ResourceLedger` (`caught_kg`, `spoiled_kg`), `StoragePlace.kind`, `StorageSystem` (Nahrungslager getrennt vom Materiallager),
 `DecisionSystem` (Fischen, Vorrat, Kräfte sparen nur im Profil „kreislauf“), `PlantViews.max_nodes` 2.400.
+
+# Ergänzungen aus Alpha 1.8 – Steinwerkzeuge, Fasern, Werfen, Chronik, Leiter
+
+Details: `docs/plan_alpha_1_8.md` (Entscheidungen S1–S15), `docs/tools_and_construction.md` (Abschnitt „Ergänzungen aus
+Alpha 1.8“), `docs/experimentation.md` (Problemlöse-Schleife), `docs/inventions_catalog.md` (Chronik, Ideenkatalog).
+**Kein neues Modul:** alles hängt am Modul `technology` (Abschnitt `technology`, neue optionale Felder `chronicle`, `ladders`).
+
+## Neue Teile
+| Teil | Datei | Aufgabe |
+|---|---|---|
+| Abschlagen | `scripts/technology/knapping_system.gd` `KnappingSystem` | Kern mit Kanten, Vorhersage und Schlag, Abschlag, Retusche, Absplisse |
+| Form → Funktion | `scripts/technology/lithic_form.gd` `LithicForm` | Funktionen nur aus Geometrie (schneiden, schaben, hacken, stechen, bohren; binden, Behälter, abdecken, fangen) |
+| Abtrag | `scripts/technology/abrasion_system.gd` `AbrasionSystem` | Archard-Abtrag: Schneiden, Schaben, Bohren, Schleifen; Werkzeugverschleiß; Farbpulver |
+| Fasern | `scripts/technology/fiber_system.gd` `FiberSystem` | Fasern aus Pflanzen (gebucht), Schnur mit Reißkraft, Korb/Matte/Netz, Behälterinhalt |
+| Werfen | `scripts/technology/throw_system.gd` `ThrowSystem` | Abwurf aus dem Schwung, Wurfparabel, Treffer, Wucht, Übung, Speer |
+| Ausdruck | `scripts/technology/expression_system.gd` `ExpressionSystem` | Farbe auftragen, Trommeln mit Hörweite |
+| Problemlösen | `scripts/mind/problem_solver.gd` `ProblemSolver` | Bedarfe, Hindernisse, Ideen mit Herkunft und Sicherheit → Pläne für `ExperimentSystem` |
+| Chronik | `scripts/technology/invention_chronicle.gd` `InventionChronicle`, `data/config/chronicle.json`, `scripts/ui/chronicle_panel.gd` (Taste J) | Erkenner an Ergebnissen, Herkunft, eigene Erfindungen, Benennen |
+| Ideenkatalog | `scripts/technology/idea_catalog.gd` `IdeaCatalog`, `data/generated/leitlinie/erfindungen.json` | mögliche Leitlinien-Erfindungen als Hinweis für das Modell und als Nachschlagewerk |
+| Leiter | `scripts/technology/ladder_system.gd` `LadderSystem` | Leiter prüfen, binden, aufstellen, Last prüfen, Wiederherstellen; Wege über `NavigationService.links` |
+| Handlungen | `scripts/actions/implementations/knap_action.gd`, `abrade_action.gd`, `fiber_work_action.gd`, `throw_action.gd`, `express_action.gd`, `ladder_action.gd` | `knap`, `retouch`, `abrade`, `fiber_work`, `throw`, `paint`, `drum`, `build_ladder`, `place_ladder` |
+
+## Änderungen an bestehendem Code (mit Grund)
+Vollständig im CHANGELOG, Abschnitt „Alpha 1.8“. Die wichtigsten: `MaterialPiece` (Formen `flake`, `cord`, `basket`, `mat`,
+`net`; Feld `lithic` nur wenn belegt), `ObjectGenerator` (Netze dieser Formen), `ExperimentSystem` (Operationen `knap`,
+`retouch`, `abrade`, `fiber`; Pläne der Problemlöse-Schleife), `Perception` (hörbare Ereignisse ohne Sichtlinie),
+`NavigationService` (Verbindungen `links` mit Kosten, `can_step` beachtet sie), `Locomotion` (Klettern an Leitern),
+`TakeBulkAction`/`DumpBulkAction` (Korb als Behälter), `EcologySystem` (Buchung `fiber_dm`), `ConnectionDefinition`
+(Methode `ladder_binding`), `ProceduralKnowledge.from_save` (weitere Wissenseinträge werden nicht mehr verworfen),
+`ContextBuilder`/`ResponseValidator`/`experiment_schema.json` (neue Operationen, Bedarfe, Katalog-Hinweise).
