@@ -130,6 +130,12 @@ static func broadcast(ctx: LifeContext, ev: Dictionary) -> void:
 		var q := 0.0
 		if oid == actor or oid == target:
 			q = float(oc.get("self_quality", 1.0))
+		elif bool(ev.get("audible", false)):
+			# Alpha 1.8: Klang – gehört ohne Sichtlinie, Reichweite = Hörweite des Ereignisses (visibility_m)
+			var dist_a := cr.position.distance_to(pos)
+			if dist_a > vis:
+				continue
+			q = clampf(1.0 - 0.7 * dist_a / maxf(vis, 0.1), 0.0, 1.0)
 		else:
 			var reach := minf(vis, radius_base * float(cr.caps.get("perception", 1.0)))
 			var eye := cr.position + Vector3(0, eye_h, 0)

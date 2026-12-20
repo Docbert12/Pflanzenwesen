@@ -2,7 +2,7 @@ class_name TestStoneTools
 extends RefCounted
 ## Abnahmetests Alpha 1.8 – Steinwerkzeuge, Schneiden, Fasern und Werfen (Plan: docs/plan_alpha_1_8.md).
 ## Die Datei wächst mit jedem Arbeitspaket. AP1: gezieltes Abschlagen (KnappingSystem, LithicForm). AP2: Materialabtrag
-## (AbrasionSystem: Schneiden, Schaben, Bohren, Schleifen). AP3: Fasern, Schnur, Geflechte (FiberSystem), Korb als Behälter. AP4: Werfen (ThrowSystem).
+## (AbrasionSystem: Schneiden, Schaben, Bohren, Schleifen). AP3: Fasern, Schnur, Geflechte (FiberSystem), Korb als Behälter. AP4: Werfen (ThrowSystem). AP5: Farbe und Klang (ExpressionSystem).
 
 const DT := 1.0 / 60.0
 
@@ -20,7 +20,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_material, _t02_predict, _t03_strike, _t04_retouch, _t05_function, _t06_save, _t07_knap_action, _t08_cut, _t09_scrape_drill, _t10_grind, _t11_fibers, _t12_basket, _t13_throw]:
+	for f in [_t01_material, _t02_predict, _t03_strike, _t04_retouch, _t05_function, _t06_save, _t07_knap_action, _t08_cut, _t09_scrape_drill, _t10_grind, _t11_fibers, _t12_basket, _t13_throw, _t14_expression]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Stein-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -614,3 +614,63 @@ func _t13_throw() -> void:
 	var rsp := ThrowSystem.throw(ctx, cr, victim.position + Vector3(0, 0.4, 0), victim.id, rng)
 	_check("W4 Speerwurf auf ein Wesen in 1,2 m: %s, Schaden %.3f am Rumpf (Wucht × %.2f × Speerfaktor %.0f)" % [str(rsp.get("message", "")), victim.health.damage_of("torso") - dmg0, float(ctx.tc("throw").get("damage_per_j", 0.01)), float(ctx.tc("throw").get("spear_factor", 3.0))],
 		int(rsp.get("hit", 0)) == victim.id and absf(victim.health.damage_of("torso") - dmg0 - float(rsp.get("damage", -1.0))) < 1e-9 and bool(rsp.get("spear", false)))
+
+
+# ── E1–E3: Farbe und Klang ─────────────────────────
+
+func _t14_expression() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var ids := ctx.creatures.keys()
+	ids.sort()
+	var cr: Creature = ctx.creatures[int(ids[0])]
+	var ochre := _nodule(ctx, "clay", 0.3, cr.position + Vector3(0.4, 0, 0))
+	ochre.origin = "find:ochre"
+	ochre.label = "Ocker"
+	var slab := _nodule(ctx, "stone", 2.0, cr.position + Vector3(0.6, 0, 0))
+	var clay0 := _mass_of(ctx, "clay")
+	var r := {}
+	for k in 120:
+		r = AbrasionSystem.work(ctx, "grind", slab, ochre, 1.0, 20.0)
+	var powder: MaterialPiece = null
+	for id in ctx.material_pieces:
+		var p: MaterialPiece = ctx.material_pieces[id]
+		if str(p.lithic.get("kind", "")) == "pigment":
+			powder = p
+	_check("E1 Ocker auf Stein geschliffen: Farbpulver %.1f g (Farbe %s); Ton gesamt gleich" % [powder.mass_kg * 1000.0 if powder else 0.0, str(powder.lithic.get("color", "")) if powder else "-"],
+		powder != null and powder.mass_kg > 0.0005 and absf(_mass_of(ctx, "clay") - clay0) < 1e-12, str(r))
+	if powder == null:
+		return
+	var watcher: Creature = ctx.creatures[int(ids[1])]
+	watcher.position = cr.position + Vector3(2.0, 0, 0)
+	ctx.rebuild_spatial_hash()
+	var stone := _nodule(ctx, "stone", 0.4, cr.position + Vector3(0.5, 0, 0.3))
+	var obs0 := int(ctx.observation_stats.get("observations", 0))
+	var m_stone := stone.mass_kg
+	var pk := powder.mass_kg
+	var rp := ExpressionSystem.paint(ctx, cr, powder, stone, null, 0.001)
+	_check("E2 Farbe auf einen Stein aufgetragen (%s): 1 g wandert vom Pulver zum Stein; andere in der Nähe sehen es (%d Beobachtungen)" % [str(rp.get("message", "")), int(ctx.observation_stats.get("observations", 0)) - obs0],
+		rp.get("ok", false) and absf(stone.mass_kg - m_stone - 0.001) < 1e-12 and absf(pk - powder.mass_kg - 0.001) < 1e-12 and int(ctx.observation_stats.get("observations", 0)) > obs0)
+	var rb := ExpressionSystem.paint(ctx, cr, powder, null, cr, 0.0005)
+	_check("E2 Farbe auf den eigenen Körper: Farbschicht %s am Wesen; keine eingebaute Bedeutung" % str(cr.social.get("paint", {})), rb.get("ok", false) and not (cr.social.get("paint", {}) as Dictionary).is_empty())
+	# Klang
+	var stick := _rod(ctx, "wood", 0.4, 0.025, cr.position)
+	ToolUseSystem.hold(ctx, cr, stick.id, "one")
+	var log := _rod(ctx, "wood", 0.6, 0.12, cr.position + Vector3(0.4, 0, 0))
+	var rock := _nodule(ctx, "stone", 3.0, cr.position + Vector3(0.4, 0, 0.4))
+	var rd := ExpressionSystem.drum(ctx, cr, log)
+	var rs := ExpressionSystem.drum(ctx, cr, rock)
+	_check("E3 Trommeln: Holz klingt weiter (hörbar bis %.0f m) als Stein (%.0f m) – Hörweite aus Schlagenergie und Resonanz" % [float(rd.get("hearing_m", 0.0)), float(rs.get("hearing_m", 0.0))],
+		rd.get("ok", false) and float(rd["hearing_m"]) > float(rs["hearing_m"]) * 2.0)
+	# Hören ohne Sichtlinie, nur in der Hörweite
+	var near: Creature = ctx.creatures[int(ids[2])]
+	var far: Creature = ctx.creatures[int(ids[3])]
+	near.position = cr.position + Vector3(0, 0, float(rd["hearing_m"]) * 0.5)
+	far.position = cr.position + Vector3(0, 0, float(rd["hearing_m"]) * 1.5)
+	ctx.rebuild_spatial_hash()
+	ctx.last_observers.clear()
+	ExpressionSystem.drum(ctx, cr, log)
+	var heard := {}
+	for o in ctx.last_observers:
+		heard[int(o["id"])] = true
+	_check("E3 Klang kommt ohne Sichtlinie an: in halber Hörweite gehört (%s), in 1,5-facher nicht (%s)" % [str(heard.has(near.id)), str(heard.has(far.id))], heard.has(near.id) and not heard.has(far.id))

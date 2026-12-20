@@ -94,6 +94,10 @@ const TYPES := {
 		"description": "Material abtragen: schneiden, schaben, bohren (Werkzeug in der Hand) oder schleifen (Werkstück in der Hand auf Sand oder Stein)."},
 	"throw": {"capabilities": ["grasp"], "target": "entity_or_position", "interruptible": false, "reserves": false, "on_load": "cancel",
 		"description": "Den gehaltenen Gegenstand auf ein Ziel werfen (Wurfparabel, Wucht aus dem Schwung)."},
+	"paint": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Farbpulver (Ocker) auf einen Gegenstand oder einen Körper auftragen – Ausdruck ohne vorgegebene Bedeutung."},
+	"drum": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Mit dem gehaltenen Gegenstand auf Holz schlagen (Klang, hörbar ohne Sichtlinie) – ohne vorgegebene Bedeutung."},
 	"fiber_work": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Faserarbeit: Fasern von einer Pflanze nehmen, ein Faserbündel zur Schnur drehen oder Fasern zu Korb, Matte oder Netz flechten."},
 	# ── Alpha 1.7: Vererbung ──

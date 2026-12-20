@@ -382,5 +382,28 @@
     "damage_per_j": 0.01,
     "spear_factor": 3.0,
     "duration_s": 0.9
+  },
+  "expression": {
+    "_note": "Alpha 1.8 (ExpressionSystem): Farbe aus Pigmentquellen (pigments: Herkunft des Fundes → Farbe), Pulver durch Schleifen; Klang: Hörweite = hearing_m_per_sqrt_j · √(Schlagenergie · drum_energy_frac) · Resonanz des Materials (Holz klingt, Stein dumpf). Spielwerte, keine vorgegebene Bedeutung.",
+    "powder_label": "Farbpulver",
+    "pigments": {
+      "ochre": {
+        "origin": "find:ochre",
+        "color": "#A64B2A",
+        "name": "Ocker"
+      }
+    },
+    "paint_s": 8.0,
+    "paint_visibility_m": 8.0,
+    "drum_energy_frac": 0.6,
+    "hearing_m_per_sqrt_j": 12.0,
+    "resonance": {
+      "default": 0.3,
+      "wood": 1.0,
+      "stone": 0.25,
+      "flint": 0.3,
+      "copper": 0.8,
+      "ceramic": 0.6
+    }
   }
 }

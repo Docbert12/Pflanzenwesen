@@ -103,7 +103,10 @@ static func work(ctx: LifeContext, op: String, tool: MaterialPiece, piece: Mater
 	if kg <= 0.0:
 		return {"ok": true, "removed_kg": 0.0, "done": false, "message": "kein Abtrag"}
 	var res := {"ok": true, "removed_kg": kg, "done": false, "ratio": ratio, "water": water}
-	var debris := _debris(ctx, piece, str(DEBRIS[op]))
+	var pig := ExpressionSystem.pigment_color(ctx, piece) if op == "grind" else ""
+	var debris := _debris(ctx, piece, str(ctx.tc("expression").get("powder_label", "Farbpulver")) if pig != "" else str(DEBRIS[op]))
+	if pig != "":
+		debris.lithic = {"kind": "pigment", "color": pig}
 	var de := piece.thermal_energy_j * kg / piece.mass_kg
 	piece.mass_kg -= kg
 	piece.thermal_energy_j -= de
