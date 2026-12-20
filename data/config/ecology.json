@@ -33,6 +33,8 @@
     "strauch": {
       "deciduous": true,
       "crown_m2": 1.0,
+      "space_m2": 1.5,
+      "height_m": 1.5,
       "sla_m2_per_kg": 12.0,
       "k_ext": 0.6,
       "lue_kg_per_mj": 0.0022,
@@ -72,8 +74,7 @@
         "germ_per_bioday": 0.004,
         "germ_t_min_c": 8.0,
         "germ_moist": 0.4,
-        "max_per_cell": 1,
-        "_note": "Samen = Anteil frac_of_fruit der abfallenden Frucht (Trockenmasse, Stickstoff wie die Frucht); fallen unter den Strauch (stay) und in die 8 Nachbarzellen. Keimung je Samen und Biotag germ_per_bioday × Jahreszeit, ab germ_t_min_c und Bodenfeuchte germ_moist, höchstens max_per_cell Sträucher je Rasterzelle. Wesen tragen Samen erst mit Tieren/Landwirtschaft (1.9/1.11)"
+        "_note": "Samen = Anteil frac_of_fruit der abfallenden Frucht (Trockenmasse, Stickstoff wie die Frucht); fallen unter den Strauch (stay) und in die 8 Nachbarzellen. Keimung je Samen und Biotag germ_per_bioday × Jahreszeit, ab germ_t_min_c und Bodenfeuchte germ_moist, nur wo in der Rasterzelle noch Platz für eine ausgewachsene Pflanze ist (space_m2 der Form). Wesen tragen Samen erst mit Tieren/Landwirtschaft (1.9/1.11)"
       },
       "seedling_split": {"leaf": 0.4, "root": 0.4, "wood": 0.2},
       "drought_damage_per_bioday": 0.008,
@@ -116,7 +117,6 @@
         "germ_moist": 0.5,
         "litter_min_kg_m2": 0.15,
         "exclusion_cells": 1,
-        "max_per_cell": 1,
         "_note": "Sporen = Anteil frac_of_fruit zerfallender Fruchtkörper; fliegen mit dem Wind auf targets Zellen (Entfernung exponentiell, Mittel mean_m, in Windrichtung ± spread_deg; außerhalb der Karte = Ausfuhr). Ein neues Myzel entsteht aus establish_kg Sporenmasse, wo genug Streu liegt, der Boden feucht ist und im Umkreis exclusion_cells kein Pilz wächst"
       },
       "drought_damage_per_bioday": 0.006,

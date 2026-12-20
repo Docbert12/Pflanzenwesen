@@ -73,6 +73,7 @@ var died_by: Dictionary = {}             # Todesursache → Anzahl
 ## Legt die Nahrungsquelle einer Pflanze an, die zum ersten Mal Frucht bildet: food_factory(pl) → FoodSource (oder null)
 var food_factory: Callable
 var env_wind: Callable                   # () → Vector2: Windbewegung in x/z [m/s] (wohin der Wind weht)
+var env_shade: Callable                  # (pos) → 0…1: Lichtanteil unter Kronen fremder Objekte (Lebensbaum); ohne = 1
 
 # Umwelt (vom Modul gesetzt). light(t) → 0…1, season(t) → 0…3, season_frac(t) → 0…1 innerhalb der Jahreszeit,
 # air_c(pos) → °C, soil_c() → °C, moist(pos) → 0…1 (Bodenfeuchte / Speicher)
@@ -425,16 +426,84 @@ func step_plants(t: float, step_h: float, foods: Dictionary, ledger: ResourceLed
 	var sfrac: float = env_season_frac.call(t) if env_season_frac.is_valid() else 0.5
 	var sname: String = SEASONS[clampi(season, 0, 3)]
 	var par_mj := float(p.get("par_max_w_m2", 450.0)) * light * secs / 1.0e6
-	var ids := plants.keys()
-	ids.sort()
-	for id in ids:
+	var order := _step_order()
+	var shade := _canopy_shade()
+	for id in order:
 		var pl: Plant = plants[id]
 		if not pl.alive():
 			continue
 		if str(species(pl.species).get("kind", KIND_PLANT)) == KIND_FUNGUS:
 			_grow_fungus(pl, bio, sname, foods, ledger)
 		else:
-			_grow(pl, bio, par_mj, sname, sfrac, foods, ledger)
+			var tree: float = env_shade.call(pl.position) if env_shade.is_valid() else 1.0
+			_grow(pl, bio, par_mj * float(shade.get(id, 1.0)) * tree, sname, sfrac, foods, ledger)
+
+
+## Reihenfolge eines Pflanzenschritts (Konkurrenz um Bodenstickstoff, AP6): je Rasterzelle die Pflanze mit der
+## größten Wurzel zuerst – sie erschließt den Vorrat zuerst; bei Gleichstand die kleinere ID. Fest und gleich nach dem Laden.
+func _step_order() -> Array:
+	var ids := plants.keys()
+	ids.sort_custom(func(a, b):
+		var pa: Plant = plants[a]
+		var pb: Plant = plants[b]
+		if pa.cell != pb.cell:
+			return pa.cell < pb.cell
+		if pa.root != pb.root:
+			return pa.root > pb.root
+		return a < b)
+	return ids
+
+
+## Lichtkonkurrenz (AP6): in jeder Rasterzelle beschatten höhere Pflanzen niedrigere. Lichtanteil einer Pflanze =
+## e^(−k · Blattflächenindex aller höheren Pflanzen der Zelle) (Beer-Lambert über der Zellfläche). Höhe ~ (Holz + Blätter)^(1/3)
+## relativ zur ausgewachsenen Größe der Art × `height_m`. Rückgabe: Pflanzen-ID → Faktor (nur Faktoren < 1).
+func _canopy_shade() -> Dictionary:
+	var by_cell := {}
+	for id in plants:
+		var pl: Plant = plants[id]
+		if not pl.alive() or pl.leaf <= 0.0:
+			continue
+		var sp := species(pl.species)
+		if str(sp.get("kind", KIND_PLANT)) == KIND_FUNGUS:
+			continue
+		if not by_cell.has(pl.cell):
+			by_cell[pl.cell] = []
+		(by_cell[pl.cell] as Array).append(id)
+	var out := {}
+	for c in by_cell:
+		var lst: Array = by_cell[c]
+		if lst.size() < 2:
+			continue
+		lst.sort_custom(func(a, b):
+			var ha := plant_height(plants[a])
+			var hb := plant_height(plants[b])
+			return ha > hb if ha != hb else a < b)
+		var area := maxf(0.25, _cell_area_at(int(c) % gw, int(c) / gw) * land_of(int(c)))
+		var lai_above := 0.0
+		for id in lst:
+			var pl: Plant = plants[id]
+			var sp := species(pl.species)
+			if lai_above > 0.0:
+				out[id] = exp(-float(sp.get("k_ext", 0.6)) * lai_above)
+			lai_above += pl.leaf * float(sp.get("sla_m2_per_kg", 12.0)) / area
+	return out
+
+
+## Höhe einer Pflanze [m]: `height_m` der Art × ((Holz + Blätter) / ausgewachsen)^(1/3).
+func plant_height(pl: Plant) -> float:
+	var sp := species(pl.species)
+	var mat: Dictionary = sp.get("mature", {})
+	var full := maxf(1e-6, float(mat.get("wood", 0.0)) + float(mat.get("leaf", 0.0)))
+	return float(sp.get("height_m", 1.0)) * pow(clampf((pl.wood + pl.leaf) / full, 0.0, 8.0), 1.0 / 3.0)
+
+
+## Platzbedarf einer Pflanze [m²]: `space_m2` der Art × Größe (^(2/3)), Keimlinge mindestens 2 % davon.
+func plant_space(pl: Plant) -> float:
+	var sp := species(pl.species)
+	var mat: Dictionary = sp.get("mature", {})
+	var full := maxf(1e-6, float(mat.get("wood", 0.0)) + float(mat.get("leaf", 0.0)) + float(mat.get("root", 0.0)))
+	var f := clampf((pl.wood + pl.leaf + pl.root) / full, 0.0, 1.0)
+	return float(sp.get("space_m2", 1.5)) * maxf(0.02, pow(f, 2.0 / 3.0))
 
 
 func _grow(pl: Plant, bio: float, par_mj: float, sname: String, sfrac: float, foods: Dictionary, ledger: ResourceLedger) -> void:
@@ -858,16 +927,27 @@ func step_seeds(t: float, step_h: float) -> void:
 			seeds.erase(c)
 
 
-## Belegung je Rasterzelle: Anzahl lebender Pflanzen je Form-Art („pflanze“/„pilz“).
+## Belegung je Rasterzelle: „Zelle:pilz“ → Anzahl Pilze, „Zelle:pflanze“ → belegte Fläche der Pflanzen [m²]
+## (ausgewachsener Platzbedarf; ein Keimling belegt schon den Platz, den er einmal braucht).
 func _occupancy() -> Dictionary:
 	var occ := {}
 	for id in plants:
 		var pl: Plant = plants[id]
 		if not pl.alive():
 			continue
-		var key := "%d:%s" % [pl.cell, str(species(pl.species).get("kind", KIND_PLANT))]
-		occ[key] = int(occ.get(key, 0)) + 1
+		var sp := species(pl.species)
+		var kind := str(sp.get("kind", KIND_PLANT))
+		var key := "%d:%s" % [pl.cell, kind]
+		if kind == KIND_FUNGUS:
+			occ[key] = int(occ.get(key, 0)) + 1
+		else:
+			occ[key] = float(occ.get(key, 0.0)) + float(sp.get("space_m2", 1.5))
 	return occ
+
+
+## Freie Fläche einer Rasterzelle für Pflanzen [m²] (Landfläche − ausgewachsener Platzbedarf der vorhandenen).
+func _free_area(c: int, occ: Dictionary) -> float:
+	return _cell_area_at(c % gw, c / gw) * land_of(c) - float(occ.get("%d:%s" % [c, KIND_PLANT], 0.0))
 
 
 ## Keimung in einer Zelle; Rückgabe: verbleibende Samenmasse.
@@ -892,7 +972,9 @@ func _germinate(c: int, sid: String, sp: Dictionary, kg: float, bio: float, snam
 			if int(occ.get("%d:%s" % [nc, KIND_FUNGUS], 0)) > 0:
 				return kg
 	var key := "%d:%s" % [c, kind]
-	var room := int(sd.get("max_per_cell", 1)) - int(occ.get(key, 0))
+	var room := 1
+	if kind != KIND_FUNGUS:
+		room = int(floor(_free_area(c, occ) / maxf(0.01, float(sp.get("space_m2", 1.5)))))
 	if room <= 0:
 		return kg
 	var expect := (kg / unit) * float(sd.get("germ_per_bioday", 0.01)) * gs * bio
@@ -904,7 +986,10 @@ func _germinate(c: int, sid: String, sp: Dictionary, kg: float, bio: float, snam
 		var pl := _new_plant(sid, sp, pos + Vector3(rng.randf_range(-0.45, 0.45) * grid_m, 0.0, rng.randf_range(-0.45, 0.45) * grid_m), c, unit, "keimling")
 		kg -= unit
 		book["germinated"] += 1.0
-		occ[key] = int(occ.get(key, 0)) + 1
+		if kind == KIND_FUNGUS:
+			occ[key] = int(occ.get(key, 0)) + 1
+		else:
+			occ[key] = float(occ.get(key, 0.0)) + float(sp.get("space_m2", 1.5))
 		pl.age_d = 0.0
 	return kg
 
@@ -942,7 +1027,7 @@ func _runner(pl: Plant, sp: Dictionary, bio: float, sname: String) -> void:
 	var cand: Array = []
 	var occ := _occupancy()
 	for c in _forage_cells(pl.cell, 1):
-		if c != pl.cell and land_of(c) >= 0.5 and int(occ.get("%d:%s" % [c, KIND_PLANT], 0)) < int(sp.get("seed", {}).get("max_per_cell", 1)):
+		if c != pl.cell and land_of(c) >= 0.5 and _free_area(c, occ) >= float(sp.get("space_m2", 1.5)):
 			cand.append(c)
 	if cand.is_empty():
 		return

@@ -114,7 +114,7 @@ mit Tieren und Landwirtschaft, 1.9/1.11).
 | Fallen (Strauch) | Anteil `stay` (60 %) in die eigene Zelle, der Rest gleichmäßig in die 8 Nachbarzellen – ohne Zufall |
 | Wind (Pilzsporen) | auf `targets` (4) Zellen; Entfernung exponentiell mit Mittel `mean_m` (20 m) in Windrichtung ± `spread_deg` (60°); außerhalb der Karte = **Ausfuhr** (gebucht) |
 | Verlust | Keimfähigkeit geht mit `loss_per_y` verloren (Strauch 0,3 je Jahr, Sporen 2 je Jahr) → Streu |
-| Keimung (Strauch) | je Samen und Biotag `germ_per_bioday` × Stärke der Jahreszeit (Frühling 1, Sommer 0,3); nur ab `germ_t_min_c` (8 °C) und Bodenfeuchte `germ_moist` (0,4), auf Land, höchstens `max_per_cell` Sträucher je Rasterzelle. Ein Keimling bekommt die Masse eines Samens (2 g: 40 % Blätter, 40 % Wurzel, 20 % Holz) |
+| Keimung (Strauch) | je Samen und Biotag `germ_per_bioday` × Stärke der Jahreszeit (Frühling 1, Sommer 0,3); nur ab `germ_t_min_c` (8 °C) und Bodenfeuchte `germ_moist` (0,4), auf Land, nur wo in der Rasterzelle Platz für eine ausgewachsene Pflanze ist (`space_m2`, Abschnitt 8). Ein Keimling bekommt die Masse eines Samens (2 g: 40 % Blätter, 40 % Wurzel, 20 % Holz) |
 | Neues Myzel (Pilz) | aus `establish_kg` (20 g) Sporenmasse, wo mindestens `litter_min_kg_m2` Streu liegt, der Boden feucht ist und im Umkreis einer Zelle kein Pilz wächst |
 | Ausläufer | Art mit `runner`: eine reife Pflanze setzt je Biotag mit Wahrscheinlichkeit `per_bioday` × Jahreszeit aus ihrer Reserve (`kg`, mit anteiligem Stickstoff) eine junge Pflanze in eine freie Nachbarzelle. Der Beerenstrauch hat keine |
 
@@ -127,14 +127,27 @@ ihre Nahrungsquelle bleibt mit Menge 0 bestehen, damit Verweise der Wesen gülti
 Landanteil je Rasterzelle: Anteil der Spalten ohne Wasser in der Ausgangslage (Meer, Seen, Bäche); Boden und Streu
 starten anteilig, gekeimt wird nur auf Zellen mit mindestens halber Landfläche.
 
-## 8. Zersetzung (Muss 5)
+## 8. Konkurrenz und Dichte (Muss 6, Abnahme A6)
+
+| Ressource | Regel |
+|---|---|
+| **Licht** | In jeder Rasterzelle beschatten höhere Pflanzen niedrigere: Lichtanteil = e^(−k · Blattflächenindex aller höheren Pflanzen der Zelle). Höhe = `height_m` × ((Holz + Blätter) / ausgewachsen)^(1/3). Unter der Krone des Lebensbaums zusätzlich der Schattenfaktor der Photosynthese (`shade_factor_under_crown`, 0,35) |
+| **Bodenstickstoff** | Pflanzen einer Rasterzelle rechnen nach Wurzelmasse (größte zuerst): die größere Wurzel erschließt den Vorrat zuerst; über die Zeit zehrt sie ihn auf |
+| **Platz** | Je Pflanze ein ausgewachsener Platzbedarf `space_m2` (Strauch 1,5 m²). Gekeimt (und per Ausläufer gesetzt) wird nur, wo in der Rasterzelle Platz für eine ausgewachsene Pflanze bleibt (Landfläche − Platzbedarf der vorhandenen); eine leere Zelle von 4 m² fasst zwei Sträucher |
+| **Streu (Pilze)** | Im Umkreis einer Zelle wächst nur ein Pilz; Pilze teilen sich die Streu mit der Zersetzung |
+
+**Verarmung:** Wird jede Frucht geerntet, fallen keine Samen; ohne Samen keimt nichts nach. Stirbt eine Art auf einer
+Fläche aus und liegen dort keine Samen, bleibt sie leer (keine versteckte Wiederherstellung, Plan E8) – bis Samen
+hineinfallen oder Sporen hineinwehen.
+
+## 9. Zersetzung (Muss 5)
 
 Je Bodenschritt und Rasterzelle: Anteil 1 − e^(−k · f_T · f_M · t) der Streu wird abgebaut (k = 0,8 je Jahr bei 15 °C;
 f_T = Q10^((T − 15)/10) mit Q10 = 2, unter −2 °C keine Zersetzung; f_M = Bodenfeuchte, mindestens 0,15). Die abgebaute
 Trockenmasse geht als CO2 in die Luft, ihr Stickstoff in den Boden. Dazu Eintrag aus der Luft (0,5 g N je m² und Jahr)
 und Auswaschung (3 % des Vorrats je Jahr). Temperatur: Bodentemperatur des Klimas auf Höhe des Wasserspiegels.
 
-## 9. Spielstand (Plan E9)
+## 10. Spielstand (Plan E9)
 
 Format 6 bleibt; neuer optionaler Abschnitt `ecology.plants` (Version 1). Schlüssel mit Vorsilbe `eco_` (SaveManager.flat
 legt alle Abschnitte zusammen): Profil, Raster (Breite, Tiefe, Zellgröße), Bodenstickstoff, Streu und Streustickstoff
@@ -147,10 +160,10 @@ Zahlen im Spielstand laufen über JSON; Godot liest 17-stellige Zahlen nicht imm
 geladener Spielstand rechnet deshalb gleich bis auf Rundung weiter (geprüft mit relativ 10⁻¹²), wie Wasserkreislauf und
 Gelände. Die Raster stehen bitgenau im Spielstand (Base64).
 
-## 10. Grenzen (Stand AP1–AP5)
+## 11. Grenzen (Stand AP1–AP6)
 
 - Ein Nährstoff „N“ steht für alle; kein Phosphor, kein Kalium, keine Bodenart.
-- Licht ohne Beschattung durch andere Pflanzen (folgt mit AP6 Konkurrenz).
+- Beschattung nur innerhalb einer Rasterzelle (2 × 2 m), nicht über Nachbarzellen hinweg; Bäume kommen mit AP7.
 - Pilze sind ortsfest; neue Pilze entstehen aus Sporen.
 - Samen werden nicht von Tieren oder Wesen verbreitet (Tiere 1.9, Landwirtschaft 1.11).
 - Weitere Arten, Wirkstoffe, Fernsimulation, Oberfläche: folgende Arbeitspakete.

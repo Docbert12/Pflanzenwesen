@@ -5,6 +5,7 @@ extends RefCounted
 ## AP0: ECHTE Spielstände aus Alpha 1.4 (Format 6, vor jeder Codeänderung von 1.5 erzeugt) bleiben ladbar.
 ## AP1: Ressourcenmodell (Profile, Bodenraster, Artentabelle, Buchung). AP2: Beerenstrauch vollständig. AP4: Zersetzung.
 ## AP3: Pilze (Myzel lebt von Streu, Fruchtkörper als Nahrungsquelle). AP5: Vermehrung (Samenbank, Keimung, Ausläufer, Sporen).
+## AP6: Konkurrenz und Dichte (Licht in der Zelle, Krone des Lebensbaums, Bodenstickstoff, Platz), Verarmung bei Übernutzung.
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, mit Erdarbeiten, mit Meer]
@@ -26,7 +27,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi, _t07_reproduction]:
+	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi, _t07_reproduction, _t08_competition]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Ökologie-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -668,8 +669,15 @@ func _t07_reproduction() -> void:
 		var bl := eg.balance(bb[2])
 		res[case[0]] = [seedl, per_cell, absf(float(bl["dm_err"])) < 1e-12 and absf(float(bl["n_err"])) < 1e-14, (bb[0] as Plant).cell]
 	var sp_ok: Array = res["Frühling, warm, feucht"]
-	_check("M4 Keimung: im warmen, feuchten Frühling keimen Samen zu Keimlingen – höchstens ein Strauch je Rasterzelle (die Zelle des stehenden Strauchs bleibt frei); im Winter, bei Kälte (unter %.0f °C) und bei Trockenheit (unter %.2f) keimt nichts; Bilanzen geschlossen" % [float(sdc["germ_t_min_c"]), float(sdc["germ_moist"])],
-		int(sp_ok[0]) >= 1 and not (sp_ok[1] as Dictionary).has(int(sp_ok[3])) and int(res["Winter"][0]) == 0 and int(res["zu kalt"][0]) == 0 and int(res["zu trocken"][0]) == 0
+	var space := float(cfg["forms"]["strauch"]["space_m2"])
+	var cap_free := int(floor(4.0 / space))
+	var cap_bush := int(floor((4.0 - space) / space))
+	var dens_ok := true
+	for c in (sp_ok[1] as Dictionary):
+		if int(sp_ok[1][c]) > (cap_bush if int(c) == int(sp_ok[3]) else cap_free):
+			dens_ok = false
+	_check("M4/M6 Keimung: im warmen, feuchten Frühling keimen Samen zu Keimlingen – nur so viele, wie ausgewachsen Platz haben (%.1f m² je Strauch: %d in einer leeren Rasterzelle, %d neben dem stehenden Strauch); im Winter, bei Kälte (unter %.0f °C) und bei Trockenheit (unter %.2f) keimt nichts; Bilanzen geschlossen" % [space, cap_free, cap_bush, float(sdc["germ_t_min_c"]), float(sdc["germ_moist"])],
+		int(sp_ok[0]) >= 1 and dens_ok and int(res["Winter"][0]) == 0 and int(res["zu kalt"][0]) == 0 and int(res["zu trocken"][0]) == 0
 		and bool(sp_ok[2]) and bool(res["Winter"][2]), str(res))
 	# Verlust der Keimfähigkeit
 	var el := _model({"air_c": 15.0, "moist": 0.7, "season": 3}, 12.0)
@@ -773,3 +781,95 @@ func _t07_reproduction() -> void:
 	_check("M4/M7 Eine neue Pflanze bekommt ihre Nahrungsquelle, sobald sie zum ersten Mal Frucht bildet: neue FoodSource (eigene ID, Menge 0) an ihrer Stelle, Nahrungsbilanz unverändert",
 		nf != null and life.ctx.foods.size() == nfoods + 1 and nf.amount_kg == 0.0 and np.food_id == nf.id and nf.position == np.position and absf(life.ctx.ledger.balance_error(life.ctx) - bal0) < 1e-12 and life.audit().is_empty(),
 		str(life.audit()))
+
+
+# ── AP6 / M6, A6: Konkurrenz, Dichte, Verarmung ────
+
+func _t08_competition() -> void:
+	var cfg := EcologySystem.load_config()
+	# Licht: Keimling unter einem Strauch gegen Keimling allein
+	var o := {"air_c": 20.0, "moist": 0.7, "season": 1, "light": 0.8}
+	var e := _model(o, 12.0)
+	var b := _bush(e, 0.0, 1)
+	var bush: Plant = b[0]
+	var k_under := e._new_plant("P007", e.species("P007"), bush.position + Vector3(0.3, 0, 0.3), bush.cell, 0.002, "keimling")
+	var k_alone := e._new_plant("P007", e.species("P007"), Vector3(9.0, 0, 9.0), e.cell_of(Vector3(9.0, 0, 9.0)), 0.002, "keimling")
+	var sh := e._canopy_shade()
+	e.begin_balance(b[2])
+	_hours(e, b[2], ResourceLedger.new(), 24 * 4)
+	var bl := e.balance(b[2])
+	_check("M6 Lichtkonkurrenz: ein Keimling unter einem Strauch derselben Rasterzelle bekommt nur e^(−k·Blattflächenindex) des Lichts (%.0f %%) und wächst in 4 Spieltagen weniger (%.1f g) als ein Keimling allein (%.1f g); der Strauch selbst ist unbeschattet; Bilanz geschlossen" % [100.0 * float(sh.get(k_under.id, 1.0)), 1000.0 * k_under.living_dm(), 1000.0 * k_alone.living_dm()],
+		float(sh.get(k_under.id, 1.0)) < 0.9 and not sh.has(bush.id) and not sh.has(k_alone.id) and k_under.living_dm() < 0.8 * k_alone.living_dm() and absf(float(bl["dm_err"])) < 1e-12,
+		"Schatten %s" % str(sh))
+	# Krone des Lebensbaums
+	var e2 := _model(o, 12.0)
+	var b2 := _bush(e2, 0.0, 1)
+	var e3 := _model(o, 12.0)
+	e3.env_shade = func(_pos: Vector3) -> float: return 0.35
+	var b3 := _bush(e3, 0.0, 1)
+	_hours(e2, b2[2], ResourceLedger.new(), 24 * 2)
+	_hours(e3, b3[2], ResourceLedger.new(), 24 * 2)
+	_check("M6 Unter der Krone des Lebensbaums (Lichtanteil 0,35) bindet ein Strauch weniger Kohlenstoff als im Freien (%.4f kg zu %.4f kg)" % [float(e3.book["fixed"]), float(e2.book["fixed"])],
+		float(e3.book["fixed"]) < 0.6 * float(e2.book["fixed"]) and float(e3.book["fixed"]) > 0.0, "")
+	# Bodenstickstoff: die größere Wurzel zuerst – die junge Pflanze bekommt neben dem Strauch weniger als allein
+	var e4 := _model(o, 12.0)
+	var b4 := _bush(e4, 0.0, 1)
+	var big: Plant = b4[0]
+	var small := e4._new_plant("P007", e4.species("P007"), big.position + Vector3(0.2, 0, -0.2), big.cell, 0.05, "jung")
+	e4.soil_n[big.cell] = 0.002
+	var ord := e4._step_order()
+	var e5 := _model(o, 12.0)
+	var alone := e5._new_plant("P007", e5.species("P007"), big.position + Vector3(0.2, 0, -0.2), big.cell, 0.05, "jung")
+	e5.soil_n[big.cell] = 0.002
+	var g0 := small.leaf + small.wood + small.root
+	_hours(e4, b4[2], ResourceLedger.new(), 24 * 4)
+	_hours(e5, {}, ResourceLedger.new(), 24 * 4)
+	var g_small := small.leaf + small.wood + small.root - g0
+	var g_alone := alone.leaf + alone.wood + alone.root - g0
+	_check("M6 Konkurrenz um Bodenstickstoff: in einer Rasterzelle erschließt die größere Wurzel den knappen Vorrat zuerst (Reihenfolge nach Wurzelmasse); der Strauch zehrt ihn auf; eine junge Pflanze baut in 4 Spieltagen neben dem Strauch weniger Gewebe auf (%.2f g) als allein (%.2f g)" % [1000.0 * g_small, 1000.0 * g_alone],
+		ord.find(big.id) < ord.find(small.id) and g_small < 0.8 * g_alone and g_alone > 0.0, "")
+	# A6: Übernutzung – wer alle Früchte erntet, nimmt den Sträuchern die Samen
+	var counts := []
+	for harvest in [false, true]:
+		var eh := _model({"air_c": 18.0, "moist": 0.7, "light": 0.7}, 12.0)
+		var bh := _bush(eh, 0.3, 1)
+		var fh: FoodSource = bh[1]
+		var ledh := ResourceLedger.new()
+		eh.done_h = int(8 * 24)                 # Beginn: Sommer (Tag 8)
+		eh.decomp_done = int(8 * 4)
+		eh.begin_balance(bh[2])
+		var taken := 0.0
+		for day in 24 + 6:                      # Sommer, Herbst, Winter bis in den Frühling
+			_hours(eh, bh[2], ledh, 24)
+			if harvest and fh.amount_kg > 0.0:
+				fh.reserved[1] = fh.amount_kg
+				taken += fh.take_reserved(1, fh.amount_kg)
+				fh.reserved.clear()
+		var seedl := 0
+		for id in eh.plants:
+			if (eh.plants[id] as Plant).stage == "keimling":
+				seedl += 1
+		counts.append([float(eh.book["seed_dm"]), seedl, taken, absf(float(eh.balance(bh[2])["dm_err"])) < 1e-12])
+	_check("A6 Verarmung bei Übernutzung: wird ein Strauch täglich ganz abgeerntet (%.2f kg), bildet er kaum Samen (%.2f g statt %.2f g) und im nächsten Frühling keimt nichts (%d Keimlinge statt %d); Bilanzen geschlossen" % [float(counts[1][2]), 1000.0 * float(counts[1][0]), 1000.0 * float(counts[0][0]), int(counts[1][1]), int(counts[0][1])],
+		float(counts[1][0]) < 0.1 * float(counts[0][0]) and int(counts[1][1]) == 0 and int(counts[0][1]) >= 1 and bool(counts[0][3]) and bool(counts[1][3]), str(counts))
+	# E8: keine versteckte Wiederherstellung – eine ausgestorbene Fläche bleibt leer
+	var ex := _model({"air_c": 15.0, "moist": 0.7}, 12.0)
+	var bx := _bush(ex, 0.0, 1)
+	ex.kill(bx[0], "Testeingriff", bx[2], ResourceLedger.new())
+	ex.seeds.clear()
+	ex.begin_balance(bx[2])
+	_hours(ex, bx[2], ResourceLedger.new(), 24 * 32)
+	_check("A6/E8 Keine versteckte Wiederherstellung: stirbt die Art auf einer Fläche aus und liegen keine Samen mehr dort, wächst ein ganzes Spieljahr nichts nach", ex.living_count() == 0 and float(ex.book["germinated"]) == 0.0, "lebend %d" % ex.living_count())
+	# Dichte: auch bei sehr vielen Samen nicht mehr Pflanzen, als Platz haben
+	var ed := _model({"air_c": 15.0, "moist": 0.7, "season": 0}, 12.0)
+	for c in ed.gw * ed.gh:
+		ed._bank_add(c, "P007", 1.0)
+	ed.begin_balance({})
+	_hours(ed, {}, ResourceLedger.new(), 24 * 8)
+	var occ := ed._occupancy()
+	var over := 0
+	for c in ed.gw * ed.gh:
+		if ed._free_area(c, occ) < -1e-9:
+			over += 1
+	_check("M6 Dichte: auch aus 500 Samen je Rasterzelle keimen nur so viele Sträucher, wie ausgewachsen Platz haben (%d Keimlinge auf %d Zellen, keine Zelle überbelegt)" % [ed.living_count(), ed.gw * ed.gh],
+		ed.living_count() > 0 and ed.living_count() <= ed.gw * ed.gh * int(floor(4.0 / float(cfg["forms"]["strauch"]["space_m2"]))) and over == 0, "überbelegt %d" % over)

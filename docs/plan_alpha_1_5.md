@@ -49,7 +49,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | M3 | Wachstum nach Licht, Wasser, Temperatur, Jahreszeit; Austrieb, Blüte, Frucht, Laubfall, Winterruhe; sichtbare Stufen | Modell **erledigt** (AP2); sichtbare Stufen offen | `_t03_berry_bush`; Bild `docs/bilder/alpha15_jahreslauf.png` | AP2, AP10 |
 | M4 | Vermehrung: Samen (Fallen, Wind), Keimung; Ausläufer, Sporen | **erledigt** (AP5) | `_t07_reproduction` (9 Prüfungen); `docs/ecology.md` Abschnitt 7 | AP5 |
 | M5 | Zersetzung: tote Biomasse → Bodennährstoffe; Pilze auf Substrat | **erledigt** (AP3, AP4) | `_t04_decomposition`, `_t06_fungi`; Bild `docs/bilder/alpha15_pilze.png` | AP3, AP4 |
-| M6 | Konkurrenz und Dichte, Verarmung möglich | offen | – | AP6 |
+| M6 | Konkurrenz und Dichte, Verarmung möglich | **erledigt** (AP6) | `_t08_competition` (6 Prüfungen); `docs/ecology.md` Abschnitt 8; Bild `docs/bilder/alpha15_konkurrenz.png` | AP6 |
 | M7 | Nahrung an echte Pflanzenteile gebunden, keine Doppelernte, nie zugleich Baumressource | **erledigt** (Strauch AP2, Pilze AP3) | Frucht = Menge der FoodSource (E4); `_t03` A3/M7, `_t05` M2/M7, `_t06` A3/M7 | AP2, AP3 |
 | M8 | Wirkstoffe: Heilkraut heilt, Giftpflanze schadet; Lernen aus eigener Erfahrung und Weitergabe | offen | – | AP8 |
 | M9 | Fernsimulation mit gleicher Bilanz, deterministisch | offen | – | AP9 |
@@ -64,7 +64,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | A3 | Ernten dupliziert keine Nahrung | **erledigt** | `_t03` A3/M7 (Ernte gebucht, Bilanzen geschlossen) | AP2 |
 | A4 | Bilanz über ein Spieljahr | offen | – | AP12 |
 | A5 | Jahreszeitenwirkung | **erledigt** | `_t03` M3/A5, Bild Jahreslauf | AP2 |
-| A6 | Verarmung bei Übernutzung | offen | – | AP6 |
+| A6 | Verarmung bei Übernutzung | **erledigt** | `_t08`: täglich abgeerntet → kaum Samen, keine Keimlinge; ausgestorbene Fläche bleibt leer | AP6 |
 | A7 | Speichern und Laden mitten im Wachstum | erledigt für AP1/AP2/AP4 (Modell und Welt); wird mit jedem AP erweitert | `_t03` A7, `_t05` A7 | AP2 ff. |
 | A8 | Leistung auf großer Karte | offen | – | AP12 |
 | A9 | „Lichtung“ verhaltensgleich zu Alpha 1.4 (E1) | nach AP1/AP2/AP4 gleich | Prüfsummen; `_t02` A9/E1 | nach jedem AP |
@@ -101,7 +101,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | AP3 | **Pilze** (M2, M5, A2): Myzel aus Streu, Fruchtkörper als Nahrung | AP2 | **erledigt** (20.12.2026) | beide Pilzarten |
 | AP4 | **Zersetzung** (M5): Streu → Nährstoff + gebuchter Austausch | AP1 | **erledigt** (20.12.2026) | vorgezogen, gehört zum Ressourcenmodell |
 | AP5 | **Vermehrung** (M4): Samenbank, Verbreitung, Keimung, Ausläufer, Sporen | AP2 | **erledigt** (20.12.2026) | Ausläufer als Mechanismus (Beerenstrauch ohne) |
-| AP6 | **Konkurrenz und Dichte** (M6, A6): Licht, Nährstoff, Platz; Verarmung | AP5 | offen | – |
+| AP6 | **Konkurrenz und Dichte** (M6, A6): Licht, Nährstoff, Platz; Verarmung | AP5 | **erledigt** (20.12.2026) | – |
 | AP7 | **Weitere Arten** (M2): Artentabelle für alle kompatiblen Excel-Arten, Übersicht importiert/darstellbar/spielbar | AP6 | offen | – |
 | AP8 | **Wirkstoffe** (M8): Heilkraut, Giftpflanze, Lernen | AP7 | offen | – |
 | AP9 | **Fernsimulation** (M9) | AP7 | offen | – |
@@ -125,6 +125,7 @@ Sollwerte unverändert aus Plan 1.3 Abschnitt 5 (`tools/state_hash.gd -- 120 spi
 | E6 | bestätigt (AP3): Pilz = Datensatz mit Myzel (Teil „Wurzel“), ortsfest, Myzel durchzieht 3 × 3 Rasterzellen; Pilzatmung als eigener Posten der Bilanz | ein Myzel nur in seiner 2-m-Zelle hätte die Streu in einem Spieltag aufgezehrt; eigener Posten hält Pflanzenatmung und Pilzatmung auseinander |
 | E7 | bestätigt (AP5): Samenbank Art → kg je Rasterzelle (Anzahl = Masse / Samenmasse); Sporen in derselben Bank; Verbreitung durch Fallen ohne Zufall, durch Wind mit eigenem Zufallsstrom; Ausfuhr über den Kartenrand gebucht | tausende Samen als Einzeldinge wären zu teuer; Masse und Stickstoff bleiben exakt |
 | E15 | **Nahrungsquelle erst mit der ersten Frucht** einer neuen Pflanze; tote Pflanzen ohne Frucht verlassen die Liste, ihre Nahrungsquelle bleibt mit Menge 0 | keine leeren Nahrungsquellen für Keimlinge (Wahrnehmung geht über alle Quellen); Verweise der Wesen bleiben gültig |
+| E16 | **Platz statt Höchstzahl:** je Art ein ausgewachsener Platzbedarf (`space_m2`); gekeimt wird nur, wo Platz für eine ausgewachsene Pflanze bleibt. Licht: Beer-Lambert innerhalb der Rasterzelle nach Höhe; Stickstoff: Reihenfolge nach Wurzelmasse | ersetzt das vorläufige `max_per_cell` aus AP5; verschiedene Arten (AP7) teilen sich eine Zelle nach ihrer Größe |
 | E14 | **Speichern und Laden:** gleich bis auf Rundung (relativ 10⁻¹²) – Godot liest 17-stellige JSON-Zahlen nicht immer bitgenau zurück | gleiche Regel wie Wasserkreislauf und Gelände; Raster bleiben bitgenau (Base64) |
 
 ## 7. Offene Punkte

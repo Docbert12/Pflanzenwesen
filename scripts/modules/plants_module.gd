@@ -55,6 +55,7 @@ func _bind_env() -> void:
 	eco.env_soil_c = func() -> float: return _soil_c()
 	eco.env_moist = func(pos: Vector3) -> float: return _moist(pos)
 	eco.env_wind = func() -> Vector2: return _wind()
+	eco.env_shade = func(pos: Vector3) -> float: return Photosynthesis.shade_at(ctx, pos)
 	eco.food_factory = func(pl: Plant) -> FoodSource: return _make_food(pl)
 
 
@@ -234,4 +235,7 @@ func dispose() -> void:
 	eco.env_air_c = Callable()
 	eco.env_soil_c = Callable()
 	eco.env_moist = Callable()
+	eco.env_wind = Callable()
+	eco.env_shade = Callable()
+	eco.food_factory = Callable()
 	eco.plants.clear()

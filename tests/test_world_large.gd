@@ -1520,9 +1520,10 @@ func _t15_water_module() -> void:
 	var wm := lich.modules.get_module("world.water") as WaterModule
 	var t0 := lw.water.total()
 	_run(lich, 1.0)
-	# Alpha 1.4 (AP3): nach dem Wasser läuft nur noch das Modul der Erdarbeiten (world.terrain)
+	# Alpha 1.4 (AP3): nach dem Wasser läuft das Modul der Erdarbeiten (world.terrain);
+	# Alpha 1.5 (AP1): danach das Ökosystem (ecology.plants)
 	_check("Ü2 Wasser ist ein Modul im Simulationspfad (world.water nach ecology.food); VoxelWorld rechnet es nicht mehr selbst",
-		wm != null and lich.modules.ids()[-2] == "world.water" and lich.modules.ids()[-1] == "world.terrain" and lw.water_sim_driven and lw.water.steps == 10 and int(wm.stats["steps"]) == 10,
+		wm != null and lich.modules.ids()[-3] == "world.water" and lich.modules.ids()[-2] == "world.terrain" and lich.modules.ids()[-1] == "ecology.plants" and lw.water_sim_driven and lw.water.steps == 10 and int(wm.stats["steps"]) == 10,
 		"Schritte %d nach 1 s" % lw.water.steps)
 	_check("E3 Lichtung: See bleibt in Ruhe (keine aktive Spalte, Gesamtmenge exakt gleich)", lw.water.active.is_empty() and lw.water.total() == t0 and lw.water.last_pairs == 0,
 		"%.4f m³, aktiv %d" % [lw.water.total(), lw.water.active.size()])
