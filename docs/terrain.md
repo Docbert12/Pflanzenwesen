@@ -344,3 +344,12 @@ Im Spiel verändert der Spieler das Gelände **nur als göttlichen Eingriff**. B
 
 Die freie Blockbearbeitung der **Weltvorschau** (Startbildschirm → „Weltvorschau“) heißt jetzt „ENTWICKLERMODUS – Blockbearbeitung“, mit dem Hinweis, dass sie zum Prüfen der Voxelwelt dient und kein Teil des Spiels ist.
 
+## 10. Anzeige: Block unter dem Mauszeiger, Arbeitsfortschritt (AP10)
+
+Bild: `docs/bilder/alpha14_oberflaeche.png` (`tools/capture_block_ui.gd`, `tools/bild_oberflaeche.py`).
+
+- **Hinweis am Mauszeiger** (Lebenssimulation, alle 0,25 s): Block und Material, Härte und Masse je Block, „lose (rutscht)“ bei Sand und Kies, „unzerstörbar“ beim Grundgestein, wie weit der Block abgegraben (bzw. eine leere Zelle verdichtet) ist und welche Wesen daran arbeiten, Zelle. Liegt der Zeiger über einem Bedienfeld, verschwindet der Hinweis.
+- Das ist **Spielerwissen**: die Wesen kennen davon nur, was sie selbst erfahren. **Funde** in einem Block verrät die Anzeige nicht.
+- **Arbeitsfortschritt am Block**: über jeder Zelle, an der gegraben wird, ein orangefarbener Balken, über jeder, die verdichtet wird, ein grüner; die Länge ist der Fortschritt (höchstens 48 Balken).
+- Technik: `EarthworksSystem.block_info(Zelle)`, `block_text(info)`, `work_markers(n)`; `LivingWorld.block_tip_text(Strahl)`.
+

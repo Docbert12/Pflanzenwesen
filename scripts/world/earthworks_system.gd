@@ -486,6 +486,73 @@ func dump_piece(p: MaterialPiece, pos: Vector3) -> MaterialPiece:
 # ── Verbauen (AP4) ───────────────────────────────
 
 ## Arbeit [J], um eine Zelle dieses Blocktyps aus Schüttgut festzustampfen.
+## Alpha 1.4 (AP10, M10): Angaben zu einem Block für die Anzeige beim Zeigen (Spielerwissen – die Wesen kennen
+## davon nur, was sie selbst erfahren). Funde in der Zelle werden nicht verraten.
+## {"ok", "cell", "type", "name", "material", "material_name", "hardness", "kg", "loose", "anchored", "dig", "build", "by"}
+func block_info(cell: Vector3i) -> Dictionary:
+	var ta := ctx.terrain
+	if not ta.in_bounds(cell) or not ta.is_loaded(cell):
+		return {"ok": false}
+	var t := ta.type_at(cell)
+	var info := {"ok": true, "cell": cell, "type": t, "name": ta.type_name(t) if t != 0 else "Luft", "dig": progress(cell) if t != 0 else 0.0,
+		"build": build_progress(cell) if t == 0 else 0.0, "anchored": ctx.world.palette.is_anchored(t), "by": []}
+	var w: Dictionary = work.get(cell, build.get(cell, {}))
+	for id in w.get("by", {}):
+		(info["by"] as Array).append(int(id))
+	(info["by"] as Array).sort()
+	if t != 0 and mats.has(t):
+		var mid := mats.material_id(t)
+		var m := ctx.sim.materials.get_material(mid)
+		info["material"] = mid
+		info["material_name"] = m.display_name if m != null else mid
+		info["hardness"] = m.w("hardness", 0.0) if m != null else 0.0
+		info["kg"] = mats.cell_mass_kg(t, cell_m())
+		info["loose"] = mats.is_loose(t)
+	return info
+
+
+## Text zu block_info für den Hinweis am Mauszeiger (zwei Zeilen: was es ist; Werte und laufende Arbeit).
+static func block_text(info: Dictionary) -> String:
+	if not info.get("ok", false):
+		return ""
+	var c: Vector3i = info["cell"]
+	var s := "Block: %s" % str(info["name"])
+	if info.has("material_name") and str(info["material_name"]) != str(info["name"]):
+		s += " · Material: %s" % str(info["material_name"])
+	s += "\n"
+	if info.has("hardness"):
+		s += "Härte %.1f · %.0f kg je Block" % [float(info["hardness"]), float(info["kg"])]
+	if info.get("loose", false):
+		s += " · lose (rutscht)"
+	if info.get("anchored", false):
+		s += " · unzerstörbar"
+	if float(info.get("dig", 0.0)) > 0.0:
+		s += " · abgegraben zu %.0f %%" % (float(info["dig"]) * 100.0)
+	if float(info.get("build", 0.0)) > 0.0:
+		s += " · verdichtet zu %.0f %%" % (float(info["build"]) * 100.0)
+	if not (info.get("by", []) as Array).is_empty():
+		s += " · Arbeit von " + ", ".join((info["by"] as Array).map(func(i): return "#%d" % i))
+	return s + " · Zelle %d/%d/%d" % [c.x, c.y, c.z]
+
+
+## Zellen mit laufender Arbeit (Graben oder Verdichten) für die Darstellung: [{cell, dig, build}], höchstens n.
+func work_markers(n: int = 48) -> Array:
+	var out: Array = []
+	var keys: Array = work.keys()
+	keys.sort()
+	for k in keys:
+		if out.size() >= n:
+			break
+		out.append({"cell": k, "dig": progress(k), "build": 0.0})
+	var bk: Array = build.keys()
+	bk.sort()
+	for k in bk:
+		if out.size() >= n:
+			break
+		out.append({"cell": k, "dig": 0.0, "build": build_progress(k)})
+	return out
+
+
 func required_build_j(t: int) -> float:
 	return required_j(t) * float(c("build").get("work_factor", 0.5))
 

@@ -14,6 +14,7 @@ extends RefCounted
 ##      symmetrische Diagonalregel auf großen Karten (O13).
 ## AP8: Autonome Nutzung – Freigraben aus einer Grube, Erdwall aus einer flachen Grube, nur mit terrain_work.
 ## AP9: Göttermenü – Block entfernen/setzen als göttlicher Eingriff, Weltvorschau als Entwicklermodus.
+## AP10: Oberfläche – Angaben zum Block beim Zeigen (Spielerwissen), Arbeitsfortschritt am Block.
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, Klimaprofil, mit Meer]
@@ -42,7 +43,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha13, _t02_block_materials, _t03_geology_rules, _t04_geology_world, _t05_dig, _t06_dig_finds, _t07_dig_save, _t08_carry_build, _t09_stability, _t10_water, _t11_navigation, _t12_autonomy, _t13_god_blocks]:
+	for f in [_t01_fixtures_alpha13, _t02_block_materials, _t03_geology_rules, _t04_geology_world, _t05_dig, _t06_dig_finds, _t07_dig_save, _t08_carry_build, _t09_stability, _t10_water, _t11_navigation, _t12_autonomy, _t13_god_blocks, _t14_block_ui]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Gelände-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -2406,4 +2407,68 @@ func _t13_god_blocks() -> void:
 
 func root_node() -> Node:
 	return Engine.get_main_loop().root
+
+
+# ── AP10 / M10: Oberfläche ───────
+
+func _t14_block_ui() -> void:
+	var life := _map_env("weite_landschaft", 1)
+	if life == null:
+		_check("M10 Weite Landschaft", false, "nicht ladbar")
+		return
+	var ctx := life.ctx
+	var ew: EarthworksSystem = ctx.earthworks
+	var ta := ctx.terrain
+	var pal := life.world.palette
+	# eine Zelle Erde, eine Zelle Sand, Grundgestein, eine Zelle mit Fund
+	var soil_c := Vector3i(-1, -1, -1)
+	var sand_c := Vector3i(-1, -1, -1)
+	var find_c := Vector3i(-1, -1, -1)
+	for z in range(10, ta.size_cells().z - 10, 3):
+		if soil_c.x >= 0 and sand_c.x >= 0 and find_c.x >= 0:
+			break
+		for x in range(10, ta.size_cells().x - 10, 3):
+			if not ta.is_loaded(Vector3i(x, 1, z)):
+				continue
+			var hh := ta.surface_height(x, z)
+			for y in range(hh - 1, maxi(1, hh - 12), -1):
+				var c := Vector3i(x, y, z)
+				var t := ta.type_at(c)
+				if soil_c.x < 0 and t == pal.id_of("soil") and y == hh - 1:
+					soil_c = c
+				if sand_c.x < 0 and t == pal.id_of("sand") and y == hh - 1:
+					sand_c = c
+				if find_c.x < 0 and t != 0 and y < hh - 2 and ew.find_for(c, t) != "":
+					find_c = c
+	var bed := Vector3i(soil_c.x, 0, soil_c.z)
+	var si := ew.block_info(soil_c)
+	var st := EarthworksSystem.block_text(si)
+	var sa := EarthworksSystem.block_text(ew.block_info(sand_c))
+	var be := EarthworksSystem.block_text(ew.block_info(bed))
+	var fi := ew.block_info(find_c)
+	var ft := EarthworksSystem.block_text(fi)
+	_check("M10 Anzeige beim Zeigen auf einen Block (Spielerwissen): Name, Material, Härte und Masse je Block; Sand als „lose (rutscht)“, Grundgestein als „unzerstörbar“; ein Fund in der Zelle wird nicht verraten",
+		si["ok"] and st.contains("Erde") and st.contains("Härte") and st.contains("kg je Block") and sa.contains("lose") and be.contains("unzerstörbar") and find_c.x >= 0
+		and not fi.has("find") and not ft.to_lower().contains("fund") and not ft.contains(ew.find_for(find_c, ta.type_at(find_c))),
+		"%s | %s | %s | %s" % [st, sa, be, ft])
+	# Arbeitsfortschritt: an der Erdzelle ein Drittel der Arbeit, an einer leeren Zelle Verdichtungsarbeit aus einem Haufen
+	var need := ew.required_j(ta.type_at(soil_c))
+	ew.apply_work(soil_c, need / 3.0, 7, ta.cell_center(soil_c) + Vector3(0, 0.5, 0))
+	var heap := ew.add_bulk(ta.cell_center(soil_c) + Vector3(1.0, 0.5, 0.0), "soil", 400.0, ctx.sim.thermal.ambient_temperature_k, 1.0)
+	var bc := Vector3i(soil_c.x + 2, ta.surface_height(soil_c.x + 2, soil_c.z), soil_c.z)
+	var br := ew.apply_build(bc, heap.id if heap != null else 0, ew.required_build_j(pal.id_of("soil")) * 0.5, 7)
+	var t1 := EarthworksSystem.block_text(ew.block_info(soil_c))
+	var t2 := EarthworksSystem.block_text(ew.block_info(bc))
+	var marks := ew.work_markers(48)
+	var mk_dig := false
+	var mk_build := false
+	for m in marks:
+		mk_dig = mk_dig or (m["cell"] == soil_c and absf(float(m["dig"]) - 1.0 / 3.0) < 0.02)
+		mk_build = mk_build or (m["cell"] == bc and float(m["build"]) > 0.4)
+	_check("M10 Arbeitsfortschritt am Block: eine Zelle zu einem Drittel abgegraben zeigt „abgegraben zu 33 %%“ und wer daran arbeitet, eine halb verdichtete Zelle „verdichtet zu 50 %%“; beide stehen in der Liste für die Balken über den Zellen",
+		t1.contains("abgegraben zu 33 %") and t1.contains("#7") and t2.contains("verdichtet zu 50 %") and mk_dig and mk_build, "%s | %s | %s" % [t1, t2, str(br.get("message", ""))])
+	var src := FileAccess.get_file_as_string("res://scripts/world/living_world.gd")
+	_check("M10 Lebenssimulation: Hinweis am Mauszeiger (Block unter dem Zeiger) und Balken für den Arbeitsfortschritt sind eingebaut (Aufnahme: docs/bilder/alpha14_oberflaeche.png)",
+		src.contains("func _refresh_block_tip") and src.contains("func _refresh_work_marks") and src.contains("block_tip_text"))
+	sc.cleanup()
 

@@ -53,6 +53,9 @@ var _perf: PerformanceMonitor
 var _dev_panel: PanelContainer
 var _top_label: Label
 var _msg: Label
+var _block_tip: Label                 # AP10: Block unter dem Mauszeiger (Spielerwissen)
+var _work_marks: Node3D               # AP10: Arbeitsfortschritt an Blöcken
+var _work_mark_nodes: Array = []
 var _pause_btn: Button
 var _dev_btn: Button
 var _refill_box: CheckBox
@@ -280,6 +283,69 @@ func _process(delta: float) -> void:
 	if _ui_accum >= 0.25:
 		_ui_accum = 0.0
 		_refresh_ui()
+		_refresh_block_tip()
+		_refresh_work_marks()
+
+
+## AP10 (M10): Block unter dem Mauszeiger anzeigen – Material, Härte, Masse, laufende Arbeit. Spielerwissen.
+func _refresh_block_tip() -> void:
+	if _block_tip == null or life == null or life.ctx.earthworks == null:
+		return
+	var vp := get_viewport()
+	var mp := vp.get_mouse_position()
+	var hovered := vp.gui_get_hovered_control()
+	if hovered != null and hovered != _block_tip:
+		_block_tip.visible = false
+		return
+	var text := block_tip_text(camera.project_ray_origin(mp), camera.project_ray_normal(mp))
+	_block_tip.visible = text != ""
+	_block_tip.text = text
+	_block_tip.position = Vector2(minf(mp.x + 16.0, vp.get_visible_rect().size.x - _block_tip.size.x - 8.0), mp.y + 18.0)
+
+
+## Text zum Block, auf den ein Strahl zeigt (auch für Tests und Aufnahmen aufrufbar).
+func block_tip_text(origin: Vector3, dir: Vector3) -> String:
+	var h := world.raycast(origin, dir, 120.0)
+	if not h.get("hit", false):
+		return ""
+	return EarthworksSystem.block_text(life.ctx.earthworks.block_info(h["cell"]))
+
+
+## AP10 (M10): Arbeitsfortschritt am Block – über jeder Zelle, an der gegraben (orange) oder verdichtet (grün) wird,
+## ein flacher Balken, so lang wie der Fortschritt.
+func _refresh_work_marks() -> void:
+	if life == null or life.ctx.earthworks == null:
+		return
+	if _work_marks == null:
+		_work_marks = Node3D.new()
+		_work_marks.name = "Arbeitsfortschritt"
+		add_child(_work_marks)
+	var marks: Array = life.ctx.earthworks.work_markers(48)
+	var cs := world.data.cell_size
+	while _work_mark_nodes.size() < marks.size():
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1, 1, 1)
+		mi.mesh = bm
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.no_depth_test = true
+		mi.material_override = mat
+		_work_marks.add_child(mi)
+		_work_mark_nodes.append(mi)
+	for i in _work_mark_nodes.size():
+		var mi: MeshInstance3D = _work_mark_nodes[i]
+		if i >= marks.size():
+			mi.visible = false
+			continue
+		var m: Dictionary = marks[i]
+		var c: Vector3i = m["cell"]
+		var f := maxf(float(m["dig"]), float(m["build"]))
+		var digging := float(m["dig"]) > 0.0
+		mi.visible = f > 0.0
+		mi.scale = Vector3(cs * maxf(0.05, f), cs * 0.08, cs * 0.18)
+		mi.position = Vector3((c.x + 0.5) * cs - cs * (1.0 - maxf(0.05, f)) * 0.5, (c.y + 1) * cs + cs * 0.12, (c.z + 0.5) * cs)
+		(mi.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.6, 0.2) if digging else Color(0.4, 0.9, 0.4)
 
 
 # ── Darstellung ───────────────────────────────────
@@ -1028,6 +1094,21 @@ func _build_ui() -> void:
 	_msg.add_theme_font_size_override("font_size", 13)
 	_msg.modulate = Color(1, 0.95, 0.7)
 	root.add_child(_msg)
+	# AP10: Block unter dem Mauszeiger
+	_block_tip = Label.new()
+	_block_tip.add_theme_font_size_override("font_size", 12)
+	_block_tip.modulate = Color(0.85, 0.95, 1.0)
+	_block_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tip_bg := StyleBoxFlat.new()
+	tip_bg.bg_color = Color(0.05, 0.06, 0.08, 0.95)
+	tip_bg.set_content_margin_all(4)
+	_block_tip.add_theme_stylebox_override("normal", tip_bg)
+	_block_tip.visible = false
+	var tip_layer := CanvasLayer.new()    # eigene Ebene: über allen Seitenleisten
+	tip_layer.layer = 50
+	tip_layer.name = "Blockhinweis"
+	add_child(tip_layer)
+	tip_layer.add_child(_block_tip)
 	# Leistung
 	_perf = PerformanceMonitor.new()
 	root.add_child(_perf)
