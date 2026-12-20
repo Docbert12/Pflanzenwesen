@@ -1293,7 +1293,7 @@ func _refresh_ui() -> void:
 	# Prompt 13 §9: simulierte Zeit (Datum, Uhr), gewünschte und erreichte Beschleunigung und reale Laufzeit getrennt
 	var lapse := "" if time_lapse <= 1 else "  · %d× (erreicht %s×)" % [time_lapse, ("%.1f" % time_lapse_reached).replace(".", ",")]
 	_top_label.text = "  %s · %s · %s · Licht %.0f %%%s%s%s" % [ctx.day_night.date_text(t), ctx.day_night.clock_text(t), ctx.day_night.phase_name(t),
-		ctx.day_night.light(t) * 100, lapse, "  · PAUSE" if get_tree().paused else "", "  · ENTWICKLERMODUS" if ctx.dev_mode else ""]
+		ctx.day_night.light(t) * 100, lapse, "  · PAUSE" if get_tree().paused else "", ("  · ENTWICKLERMODUS" if ctx.dev_mode else "") + ("  · SANDBOX (Ökosystem)" if ctx.ecology != null and ctx.ecology.sandbox else "")]
 	if _lapse_btn != null:
 		_lapse_btn.tooltip_text = time_text()
 	_population.refresh(life, selected_id)

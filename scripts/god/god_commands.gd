@@ -16,6 +16,9 @@ extends RefCounted
 ## oberste Zelle der Spalte an der gewählten Position weg, „Block setzen“ setzt eine Zelle obenauf. Beides steht in
 ## der Liste der Eingriffe, Wesen in Sichtweite sehen den Boden verschwinden bzw. erscheinen. Die freie
 ## Blockbearbeitung der Weltvorschau ist als Entwicklermodus gekennzeichnet und gehört nicht zum Spiel.
+## Alpha 1.5 (AP11, M11): **Sandbox des Ökosystems** – „Samen ausbringen“, „Pflanze setzen“, „Bodenstickstoff
+## ergänzen“, „Streu ergänzen“ (Felder "species", "amount_kg", Position oder Ziel-Wesen). Nur ausführbar, wenn der
+## Sandbox-Modus ausdrücklich eingeschaltet ist (EcologySystem.set_sandbox); sonst gibt es keine Wiederherstellung.
 
 ## Formen für „Material platzieren“ (Prompt 6). Maße in m; Masse = Dichte · Formvolumen.
 ## Stab und Bündel haben feste, kleine Maße (greifbar); der Würfel nutzt size_m.
@@ -27,8 +30,11 @@ const PIECE_SHAPES := {
 }
 
 const KINDS := {"gift_food": "Nahrung schenken", "place_material": "Material platzieren", "heal": "Verletzung heilen",
-	"remove_block": "Block entfernen (Gelände)", "place_block": "Block setzen (Gelände)"}
+	"remove_block": "Block entfernen (Gelände)", "place_block": "Block setzen (Gelände)",
+	"eco_seed": "Sandbox: Samen ausbringen", "eco_plant": "Sandbox: Pflanze setzen", "eco_soil": "Sandbox: Bodenstickstoff ergänzen",
+	"eco_litter": "Sandbox: Streu ergänzen"}
 const BLOCK_KINDS := ["remove_block", "place_block"]
+const ECO_KINDS := ["eco_seed", "eco_plant", "eco_soil", "eco_litter"]
 const FOODS := ["N001", "N002"]
 
 
@@ -133,6 +139,22 @@ static func prepare(ctx: LifeContext, cmd_in: Dictionary) -> Dictionary:
 					cmd["cell"] = bc["cell"]
 					cmd["position"] = ctx.terrain.cell_center(bc["cell"])
 					cmd["block_type"] = bc["type_name"]
+		"eco_seed", "eco_plant", "eco_soil", "eco_litter":
+			var eco: EcologySystem = ctx.ecology
+			var ep = cmd.get("position", null)
+			if not (ep is Vector3) and target != null:
+				ep = target.position + Vector3(sin(target.heading), 0.0, cos(target.heading)) * float(gc.get("gift_distance_m", 0.55))
+			if eco == null:
+				errs.append("Kein Ökosystem in diesem Spiel.")
+			elif not (ep is Vector3):
+				errs.append("weder Position noch Ziel-Wesen gewählt")
+			else:
+				cmd["position"] = ep
+				if kind in ["eco_seed", "eco_plant"]:
+					cmd["species"] = str(cmd.get("species", "P007"))
+				var dk: Dictionary = eco.sandbox_cfg().get("defaults_kg", {})
+				cmd["amount_kg"] = float(cmd.get("amount_kg", dk.get(kind, 0.0)))
+				errs.append_array(eco.sandbox_check(kind, str(cmd.get("species", "")), float(cmd["amount_kg"]), ep))
 		"heal":
 			if target == null:
 				errs.append("Heilen braucht ein Ziel-Wesen.")
@@ -236,6 +258,21 @@ static func describe(ctx: LifeContext, cmd: Dictionary) -> String:
 				var t := ctx.terrain.type_at(cl) if cmd["kind"] == "remove_block" else ctx.world.palette.id_of(str(cmd.get("block_type", "soil")))
 				L.append("Umfang: ein Block %s (0,5 m) %s bei Zelle %s – göttlicher Eingriff, steht in der Liste der Eingriffe" % [ctx.world.palette.display_name(t) if t > 0 else "?",
 					"entfernen" if cmd["kind"] == "remove_block" else "setzen", str(cl)])
+		"eco_seed", "eco_plant", "eco_soil", "eco_litter":
+			var sid := str(cmd.get("species", ""))
+			var sname := sid
+			if ctx.ecology != null and not ctx.ecology.species(sid).is_empty():
+				sname = str(ctx.ecology.species(sid).get("name", sid))
+			match kind:
+				"eco_seed":
+					L.append("Umfang: %s g Samen bzw. Sporen von %s in die Samenbank der Rasterzelle" % [str(snappedf(1000.0 * float(cmd.get("amount_kg", 0.0)), 0.1)), sname])
+				"eco_plant":
+					L.append("Umfang: ein Keimling %s" % sname)
+				"eco_soil":
+					L.append("Umfang: %s g Stickstoff in den Boden der Rasterzelle" % str(snappedf(1000.0 * float(cmd.get("amount_kg", 0.0)), 0.1)))
+				"eco_litter":
+					L.append("Umfang: %s kg Streu auf den Boden der Rasterzelle" % str(snappedf(float(cmd.get("amount_kg", 0.0)), 0.01)))
+			L.append("Sandbox: ergänzt sichtbar, wird als Zufuhr gebucht und steht im Protokoll des Ökosystems und in der Liste der Eingriffe")
 		"heal":
 			var hp: Dictionary = cmd.get("heal_preview", {})
 			var parts: Array = []

@@ -10,6 +10,7 @@ extends RefCounted
 ## AP8: Wirkstoffe (Heilkraut heilt, Giftpflanze schadet, Pilz rot teils giftig) und Lernen daraus.
 ## AP9: verteilte Schritte (Abschnitte je Stunde) und Fernsimulation (fern alle 6 Stunden ein Schritt).
 ## AP10: Oberfläche – Ökosystem-Übersicht, Pflanzeninspektor, sichtbare Stufen und Phasen (Pflanzenansicht).
+## AP11: Sandbox-Modus – nur ausdrücklich, sichtbar (Ereignis, Übersicht, Liste der Eingriffe), gebucht und protokolliert.
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, mit Erdarbeiten, mit Meer]
@@ -31,7 +32,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi, _t07_reproduction, _t08_competition, _t09_species, _t10_effects, _t11_far, _t12_ui]:
+	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi, _t07_reproduction, _t08_competition, _t09_species, _t10_effects, _t11_far, _t12_ui, _t13_sandbox]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Ökologie-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1340,3 +1341,167 @@ func _t12_ui() -> void:
 	_check("M3 Zerfallene Pflanze: ihr Modell wird abgebaut (%d)" % int(r3["abgebaut"]), int(r3["abgebaut"]) >= 1 and not pv.nodes.has(seed.id), str(r3))
 	pv.clear()
 	pvs.clear()
+
+
+# ── AP11: Sandbox ───────
+
+func _sb_bal_ok(e: EcologySystem, foods: Dictionary) -> bool:
+	var b := e.balance(foods)
+	return absf(float(b["dm_err"])) < 1e-12 * maxf(1.0, float(b["dm"])) and absf(float(b["n_err"])) < 1e-12 * maxf(0.01, float(b["n"]))
+
+
+func _t13_sandbox() -> void:
+	# statische Karte: keine Sandbox
+	var ls := _env()
+	ls.sim.settings["initial_population"] = 0
+	ls.new_game(12345, "lichtung")
+	var pms: PlantsModule = ls.modules.get_module("ecology.plants")
+	var rs := pms.set_sandbox(true)
+	var ps := GodCommands.prepare(ls.ctx, {"kind": "eco_plant", "species": "P018", "position": Vector3(20, 0, 20)})
+	_check("M11 Karte mit Profil „statisch“: der Sandbox-Modus lässt sich nicht einschalten, Ergänzungen werden abgelehnt (Begründung: nichts wächst nach)",
+		not bool(rs["ok"]) and not pms.eco.sandbox and not bool(ps["ok"]) and "; ".join(ps["errors"]).contains("Kreislauf"), str(rs) + " " + str(ps["errors"]))
+	# Kreislauf: von sich aus aus
+	var life := _env()
+	life.sim.settings["initial_population"] = 3
+	life.new_game(12345, "lichtung_jahreslauf")
+	var pm: PlantsModule = life.modules.get_module("ecology.plants")
+	var e := pm.eco
+	var gi := life.ctx.interventions
+	var cr: Creature = life.ctx.creatures.values()[0]
+	for id in life.ctx.creatures:
+		life.ctx.creatures[id].behavior_enabled = false
+	_run(life, 1.0)
+	var foods := life.ctx.foods
+	var add0 := float(e.book["added_dm"])
+	var hist0 := gi.history.size()
+	var r_off := gi.execute({"kind": "eco_seed", "species": "P018", "target_id": cr.id, "amount_kg": 0.005})
+	_check("M11/E8 Sandbox von sich aus aus: eine Ergänzung wird abgelehnt (keine versteckte Wiederherstellung), nichts gebucht, kein Eintrag in der Liste der Eingriffe",
+		not e.sandbox and not bool(r_off["ok"]) and str(r_off["message"]).contains("Sandbox-Modus ist aus") and float(e.book["added_dm"]) == add0 and gi.history.size() == hist0 and e.sandbox_log.is_empty(),
+		str(r_off["message"]))
+	var d_plain: Dictionary = e.to_dict()
+	var gi_plain: Dictionary = gi.to_dict()
+	_check("M11 Spielstand ohne Sandbox: keine neuen Felder (eco_sandbox, Sandbox-Summen der Eingriffe) – ältere Spielstände und Prüfsummen unverändert",
+		not d_plain.has("eco_sandbox") and not d_plain.has("eco_sandbox_log") and not gi_plain.has("sandbox"), "")
+	# ausdrücklich einschalten
+	var r_on := pm.set_sandbox(true)
+	var ev_on := false
+	for en in life.sim.event_log.recent(20):
+		if str(en["type"]) == "eco_sandbox" and bool(en["data"].get("on", false)):
+			ev_on = true
+	_check("M11 Einschalten nur ausdrücklich: steht als Warnung im Ereignisprotokoll und im Protokoll des Ökosystems",
+		bool(r_on["ok"]) and e.sandbox and ev_on and e.sandbox_log.size() == 1 and str(e.sandbox_log[0]["kind"]) == "ein", str(r_on))
+	# vier Ergänzungen
+	var cs := life.ctx.terrain.cell_size()
+	var pos_list: Array = []
+	var res: Array = []
+	var n_plants := e.plants.size()
+	var p_free := Vector3.ZERO
+	var occ := e._occupancy()
+	var best := -1.0
+	for c in e.gw * e.gh:
+		var fa := e._free_area(c, occ)
+		if fa > best and e.land_of(c) >= 0.99:
+			best = fa
+			p_free = Vector3((float(c % e.gw) + 0.5) * e.grid_m, 0.0, (float(c / e.gw) + 0.5) * e.grid_m)
+	var c_free := e.cell_of(p_free)
+	var bank0 := float(e.seeds.get(c_free, {}).get("P012", 0.0))
+	var sn0 := e.soil_n[c_free]
+	var lit0 := e.litter[c_free]
+	for cmd in [{"kind": "eco_seed", "species": "P012", "position": p_free, "amount_kg": 0.005},
+			{"kind": "eco_plant", "species": "P018", "position": p_free},
+			{"kind": "eco_soil", "position": p_free, "amount_kg": 0.002},
+			{"kind": "eco_litter", "position": p_free, "amount_kg": 0.5}]:
+		res.append(gi.execute(cmd))
+	var all_ok := true
+	for r in res:
+		all_ok = all_ok and bool(r["ok"])
+	var newest: Plant = null
+	for id in e.plants:
+		if newest == null or int(id) > newest.id:
+			newest = e.plants[id]
+	var unit := float(e.species("P018")["seed"].get("establish_kg", e.species("P018")["seed"].get("kg", 0.002)))
+	var exp_add := 0.005 + unit + 0.5
+	_check("M11 Ergänzungen im Sandbox-Modus: Samen in die Samenbank (+5 g Klee), ein Keimling Heilkraut, 2 g Bodenstickstoff, 0,5 kg Streu – alle in derselben Rasterzelle",
+		all_ok and e.plants.size() == n_plants + 1 and newest.species == "P018" and newest.stage == "keimling" and absf(float(e.seeds[c_free]["P012"]) - bank0 - 0.005) < 1e-15
+		and absf(e.soil_n[c_free] - sn0 - 0.002) < 1e-12 and absf(e.litter[c_free] - lit0 - 0.5) < 1e-12,
+		str(res.map(func(r): return r["message"])))
+	_check("M11 Ergänzungen sind als Zufuhr gebucht (Trockenmasse +%s kg = Samen + Keimling + Streu) – beide Bilanzen bleiben geschlossen, Konsistenzprüfung ohne Befund" % str(snappedf(exp_add, 1e-6)),
+		absf(float(e.book["added_dm"]) - add0 - exp_add) < 1e-12 and _sb_bal_ok(e, foods) and life.audit().is_empty(), str(life.audit()))
+	var seen := 0
+	var evs := 0
+	for r in res:
+		if bool(r["ok"]):
+			seen += int(r["record"].get("observed_by", 0))
+	for en in life.sim.event_log.recent(60):
+		if str(en["type"]) == "plants_appeared":
+			evs += 1
+	var hist_sb := 0
+	for h in gi.history:
+		if bool(h["result"].get("sandbox", false)):
+			hist_sb += 1
+	_check("M11 Sichtbar und protokolliert: jede Ergänzung steht in der Liste der Eingriffe (%d), im Ereignisprotokoll als „Pflanzen/Boden ergänzt“ (%d, Wesen in Sichtweite nehmen es wahr) und im Protokoll des Ökosystems (%d Einträge)" % [hist_sb, evs, e.sandbox_log.size()],
+		hist_sb == 4 and evs == 4 and e.sandbox_log.size() == 5 and int(gi.eco_totals.get("eco_plant", 0)) == 1, "wahrgenommen %d" % seen)
+	# Wesen in der Nähe sehen es
+	var obs0 := int(life.ctx.observation_stats.get("observations", 0))
+	var r_near := gi.execute({"kind": "eco_litter", "target_id": cr.id, "amount_kg": 0.2})
+	_check("M11 Ein Wesen daneben nimmt die Ergänzung wahr wie andere sichtbare Eingriffe (Ereignis „plants_appeared“, Gewicht 0,3)",
+		bool(r_near["ok"]) and int(r_near["record"].get("observed_by", 0)) >= 1 and int(life.ctx.observation_stats.get("observations", 0)) > obs0, str(r_near.get("message", "")))
+	var ov := EcologyPanel.overview_text(life)
+	_check("M11 Ökosystem-Übersicht zeigt die Sandbox deutlich: „Sandbox EIN“, Zahl der Ergänzungen, Masse und letzte Ergänzung", ov.contains("Sandbox EIN") and ov.contains("5 Ergänzungen"), ov)
+	# Grenzen
+	var bad: Array = []
+	bad.append(GodCommands.prepare(life.ctx, {"kind": "eco_seed", "species": "P012", "position": p_free, "amount_kg": 5.0}))
+	bad.append(GodCommands.prepare(life.ctx, {"kind": "eco_seed", "species": "P001", "position": p_free, "amount_kg": 0.005}))
+	bad.append(GodCommands.prepare(life.ctx, {"kind": "eco_soil", "position": Vector3(-5, 0, -5), "amount_kg": 0.002}))
+	# Platz: in einer leeren Rasterzelle (4 m²) passen zwei Sträucher (je 1,5 m² ausgewachsen), der dritte nicht
+	var em := _model({"season": 1}, 8.0)
+	em.set_sandbox(true, 0.0)
+	var placed := 0
+	var third := {}
+	for k in 3:
+		var ra := em.sandbox_apply("eco_plant", "P007", 0.0, Vector3(1.0 + 0.3 * k, 0, 1.0), 0.0)
+		if bool(ra["ok"]):
+			placed += 1
+		else:
+			third = ra
+	bad.append({"ok": placed != 2 or third.is_empty(), "errors": [str(third.get("message", "")), "gesetzt %d" % placed]})
+	var bad_ok := true
+	for b in bad:
+		bad_ok = bad_ok and not bool(b["ok"])
+	_check("M11 Grenzen: zu viel auf einmal, eine nicht spielbare Art, außerhalb der Karte und ein Strauch ohne Platz werden abgelehnt", bad_ok, str(bad.map(func(b): return b["errors"])))
+	# Speichern und Laden
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(e.to_dict(), "", false, true))
+	var e3 := _model({"season": 1}, float(e.map_w_m))
+	var errs := e3.from_dict(saved)
+	var gsave: Dictionary = JSON.parse_string(JSON.stringify(gi.to_dict()))
+	var gi2 := InterventionSystem.new(life.ctx)
+	gi2.load_dict(gsave)
+	_check("M11 Spielstand: Schalter und Protokoll der Sandbox (Ein, vier Ergänzungen) und die Summen in der Liste der Eingriffe bleiben nach dem Laden gleich",
+		errs.is_empty() and e3.sandbox and e3.sandbox_log.size() == e.sandbox_log.size() and JSON.stringify(e3.sandbox_totals()) == JSON.stringify(e.sandbox_totals()) and JSON.stringify(gi2.eco_totals) == JSON.stringify(gi.eco_totals),
+		str(errs))
+	# ausschalten
+	var r_aus := pm.set_sandbox(false)
+	var r_after := gi.execute({"kind": "eco_soil", "position": p_free, "amount_kg": 0.002})
+	var ov2 := EcologyPanel.overview_text(life)
+	_check("M11 Ausschalten: weitere Ergänzungen abgelehnt; die bisherigen bleiben im Protokoll und in der Übersicht („Sandbox aus“, 5 Ergänzungen)",
+		bool(r_aus["ok"]) and not e.sandbox and not bool(r_after["ok"]) and str(e.sandbox_log[-1]["kind"]) == "aus" and ov2.contains("Sandbox aus") and ov2.contains("5 Ergänzungen") and e.to_dict().has("eco_sandbox_log"), ov2)
+	# Göttermenü
+	var gm := GodMenu.new()
+	gm.life = life
+	Engine.get_main_loop().root.add_child(gm)
+	var listed := 0
+	for i in gm._kind.item_count:
+		if str(gm._kind.get_item_metadata(i)) in GodCommands.ECO_KINDS:
+			listed += 1
+	gm.set_kind("eco_seed")
+	var sp_vis: bool = gm._species_row.visible and gm._species.item_count == e.p["species"].size()
+	gm._target_mode.select(1)
+	gm.picked_position = p_free
+	var cmd := gm.build_command()
+	var sb_vis := gm._sandbox.visible and not gm._sandbox.button_pressed
+	gm._sandbox.button_pressed = true
+	var on_after := e.sandbox
+	gm.queue_free()
+	_check("M11 Oberfläche: das Göttermenü führt die vier Sandbox-Ergänzungen mit Wahl der Art und Menge; der Schalter „Sandbox-Modus“ ist auf Kreislauf-Karten sichtbar und schaltet ausdrücklich",
+		listed == 4 and sp_vis and str(cmd.get("species", "")) != "" and float(cmd.get("amount_kg", 0.0)) > 0.0 and sb_vis and on_after, str(cmd))
+	pm.set_sandbox(false)

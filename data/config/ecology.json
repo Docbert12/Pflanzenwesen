@@ -800,5 +800,27 @@
     "avoid_p": 0.6,
     "avoid_evidence": 0.9,
     "heal_p": 0.6
+  },
+  "sandbox": {
+    "_comment": "AP11 (Muss 11, E8): Sandbox-Modus nur ausdrücklich (Göttermenü). Jede Ergänzung wird als Zufuhr gebucht (Bilanz bleibt geschlossen), steht im Protokoll des Ökosystems, in der Liste der Eingriffe und in der Übersicht. Grenzen je Ergänzung in kg (Samen und Streu Trockenmasse, Boden Stickstoff); eine Pflanze wird als ein Keimling der Art gesetzt. Spielwerte, Annahme.",
+    "limits_kg": {
+      "eco_seed": [
+        0.0005,
+        0.05
+      ],
+      "eco_soil": [
+        0.0005,
+        0.01
+      ],
+      "eco_litter": [
+        0.1,
+        2.0
+      ]
+    },
+    "defaults_kg": {
+      "eco_seed": 0.005,
+      "eco_soil": 0.002,
+      "eco_litter": 0.5
+    }
   }
 }

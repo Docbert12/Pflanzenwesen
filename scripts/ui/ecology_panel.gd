@@ -113,6 +113,11 @@ static func overview_text(life: LifeSimulation) -> String:
 			far += 1
 	L.append("[b]Bilanz[/b]: Trockenmasse %s kg, Stickstoff %s kg Abweichung · %d Spielstunden gerechnet, %d Pflanzen fern (alle %d Stunden ein Schritt)" % [
 		str(snappedf(float(b["dm_err"]), 1e-9)), str(snappedf(float(b["n_err"]), 1e-12)), eco.steps, far, int(eco.p.get("far_step_h", 6))])
+	if eco.sandbox or not eco.sandbox_log.is_empty():
+		var st := eco.sandbox_totals()
+		L.append("[color=#f2a600][b]Sandbox %s[/b][/color]: %d Ergänzungen (Trockenmasse %s kg, Stickstoff %s g, als Zufuhr gebucht)%s" % [
+			"EIN" if eco.sandbox else "aus", int(st["count"]), _num(float(st["dm"]), 3), _num(1000.0 * float(st["n"]), 1),
+			(" · zuletzt: " + str(st["last"])) if str(st["last"]) != "" else ""])
 	L.append("[i]Pflanze anklicken: Pflanzeninspektor. Taste P: Übersicht schließen.[/i]")
 	return "\n".join(L)
 

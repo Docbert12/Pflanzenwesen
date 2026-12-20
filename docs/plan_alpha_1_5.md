@@ -54,7 +54,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | M8 | Wirkstoffe: Heilkraut heilt, Giftpflanze schadet; Lernen aus eigener Erfahrung und Weitergabe | **erledigt** (AP8) | `_t10_effects` (8 Prüfungen); `docs/ecology.md` Abschnitt 6a; Bild `docs/bilder/alpha15_wirkstoffe.png` | AP8 |
 | M9 | Fernsimulation mit gleicher Bilanz, deterministisch | **erledigt** (AP9) – Einzelpflanzen in größeren Schritten statt Biomassefelder (E10, begründet) | `_t11_far` (6 Prüfungen); Messung `tools/oekologie_last.gd`; Bild `docs/bilder/alpha15_fernsimulation.png` | AP9 |
 | M10 | Oberfläche: Ökosystem-Übersicht, Pflanzeninspektor | **erledigt** (AP10) | `_t12_ui`; Bild `docs/bilder/alpha15_oberflaeche.png` | AP10 |
-| M11 | Sandbox-Modus nur ausdrücklich, sichtbar und protokolliert | offen | – | AP11 |
+| M11 | Sandbox-Modus nur ausdrücklich, sichtbar und protokolliert | **erledigt** (AP11) | `_t13_sandbox`; Bild `docs/bilder/alpha15_sandbox.png` | AP11 |
 
 ### 3.2 Abnahme (Roadmap Alpha 1.5; Prompt 8 §21, Pflanzen- und Pilzteil)
 | Nr | Punkt | Status | Nachweis | Paket |
@@ -106,7 +106,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | AP8 | **Wirkstoffe** (M8): Heilkraut, Giftpflanze, Lernen | AP7 | **erledigt** (20.12.2026) | dazu Pilz rot teils giftig |
 | AP9 | **Fernsimulation** (M9) | AP7 | **erledigt** (20.12.2026) | dazu verteilte Schritte (60 Abschnitte je Stunde) |
 | AP10 | **Oberfläche** (M10): Übersicht, Pflanzeninspektor, sichtbare Stufen | AP2 | **erledigt** (20.12.2026) | `_t12_ui` 10/10, Bild `alpha15_oberflaeche.png` |
-| AP11 | **Sandbox** (M11) | AP7 | offen | – |
+| AP11 | **Sandbox** (M11) | AP7 | **erledigt** (20.12.2026) | `_t13_sandbox` 13/13, Bild `alpha15_sandbox.png` |
 | AP12 | **Abnahme und Lieferung** (A4, A8, Ü1, Ü3; Q3–Q9): Jahreslauf, Leistung, Tests, Doku, ZIP, Übergabedatei | alle | offen | – |
 
 ## 5. Vergleichsläufe „Lichtung“ (E1)

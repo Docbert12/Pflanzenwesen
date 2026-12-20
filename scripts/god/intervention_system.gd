@@ -15,6 +15,8 @@ var next_id: int = 1
 var totals := {"food_kg": 0.0, "material_kg": {}, "healed_damage": 0.0, "count": 0}
 # Alpha 1.4 (AP9): Blockeingriffe – im Spielstand nur, wenn es welche gab (ältere Spielstände unverändert)
 var terrain_totals := {"removed": 0, "placed": 0, "kg_removed": {}, "kg_placed": {}}
+# Alpha 1.5 (AP11): Sandbox-Ergänzungen je Art – im Spielstand nur, wenn es welche gab
+var eco_totals: Dictionary = {}
 var effects: Array = []          # sichtbare Leuchtmarken {pos, kind, until_t} (nur Darstellung)
 const HISTORY_MAX := 200
 const SELECTABLE := ["raise_arms", "food_given", "food_requested", "request_declined", "food_offered", "offer_not_accepted",
@@ -111,6 +113,21 @@ func execute(cmd_in: Dictionary) -> Dictionary:
 			rec["result"] = {"cell": [cell.x, cell.y, cell.z], "type": str(ctx.world.palette.types.get(t, {}).get("key", str(t))), "material": mid, "kg": kg, "change": key, "detached": int(r.get("detached", 0))}
 			ev = {"type": "ground_changed", "actor": 0, "target": 0, "position": cpos,
 				"consequences": {"change": "verschwunden" if removing else "erschienen", "material": mid, "intervention": id}, "visibility_m": vis}
+		"eco_seed", "eco_plant", "eco_soil", "eco_litter":
+			# AP11: Sandbox des Ökosystems – Zufuhr gebucht, im Protokoll des Ökosystems; sichtbar als „Pflanzen/Boden erscheinen“
+			var epos: Vector3 = cmd["position"]
+			var sr: Dictionary = ctx.ecology.sandbox_apply(str(cmd["kind"]), str(cmd.get("species", "")), float(cmd.get("amount_kg", 0.0)), epos, now)
+			if not sr["ok"]:
+				return {"ok": false, "message": "Sandbox nicht möglich: %s" % str(sr["message"]), "record": {}}
+			var se: Dictionary = sr["entry"]
+			eco_totals[str(cmd["kind"])] = int(eco_totals.get(str(cmd["kind"]), 0)) + 1
+			rec["result"] = {"sandbox": true, "text": se["text"], "species": se["species"], "dm": se["dm"], "n": se["n"], "cell": se["cell"], "plant": se["plant"]}
+			var gy := epos.y
+			if ctx.terrain != null:
+				var cs := ctx.terrain.cell_size()
+				gy = float(ctx.terrain.surface_height(int(epos.x / cs), int(epos.z / cs))) * cs
+			ev = {"type": "plants_appeared", "actor": 0, "target": 0, "position": Vector3(epos.x, gy, epos.z),
+				"consequences": {"sandbox": str(cmd["kind"]), "text": se["text"], "intervention": id}, "visibility_m": vis}
 		"heal":
 			var cr := ctx.creature(int(cmd["target_id"]))
 			var plan := GodCommands.heal_plan(cr, float(cmd["heal_amount"]))
@@ -162,6 +179,8 @@ func to_dict() -> Dictionary:
 	var out := {"history": history.duplicate(true), "next_id": next_id, "totals": totals.duplicate(true), "effects": eff}
 	if int(terrain_totals["removed"]) + int(terrain_totals["placed"]) > 0:
 		out["terrain"] = terrain_totals.duplicate(true)
+	if not eco_totals.is_empty():
+		out["sandbox"] = eco_totals.duplicate()
 	return out
 
 
@@ -176,6 +195,10 @@ func load_dict(d: Dictionary) -> void:
 	var tt: Dictionary = d.get("terrain", {})
 	terrain_totals = {"removed": int(tt.get("removed", 0)), "placed": int(tt.get("placed", 0)), "kg_removed": (tt.get("kg_removed", {}) as Dictionary).duplicate(),
 		"kg_placed": (tt.get("kg_placed", {}) as Dictionary).duplicate()}
+	eco_totals.clear()
+	var sbt: Dictionary = d.get("sandbox", {})
+	for k in sbt:
+		eco_totals[str(k)] = int(sbt[k])
 	effects.clear()
 	for e in d.get("effects", []):
 		effects.append({"pos": Vector3(e["pos"][0], e["pos"][1], e["pos"][2]), "kind": e["kind"], "until_t": float(e["until_t"]), "id": int(e["id"])})

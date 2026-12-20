@@ -84,6 +84,10 @@ var seeds: Dictionary = {}               # Rasterzelle → {Art: kg Samen bzw. S
 var land := PackedFloat32Array()         # Landanteil je Rasterzelle (aus der Ausgangslage der Karte; nicht gespeichert)
 var rng := RandomNumberGenerator.new()   # eigener Zufallsstrom (Verbreitung durch Wind, Keimung, Ausläufer)
 var died_by: Dictionary = {}             # Todesursache → Anzahl
+## AP11 (M11, E8): Sandbox-Modus – nur ausdrücklich eingeschaltet; jede Ergänzung sichtbar, gebucht und protokolliert.
+## Im Spielstand nur, wenn er je eingeschaltet war (Spielstände ohne Sandbox bleiben unverändert).
+var sandbox: bool = false
+var sandbox_log: Array = []              # [{t, kind, species, kg, dm, n, cell, pos, plant, text}] – wird nie gekürzt
 ## Legt die Nahrungsquelle einer Pflanze an, die zum ersten Mal Frucht bildet: food_factory(pl) → FoodSource (oder null)
 var food_factory: Callable
 var env_wind: Callable                   # () → Vector2: Windbewegung in x/z [m/s] (wohin der Wind weht)
@@ -116,6 +120,11 @@ static func check(cfg: Dictionary, excel_plants: Dictionary = {}) -> Array:
 	for k in ["grid_m", "step_h", "decomp_step_h", "par_max_w_m2"]:
 		if float(cfg.get(k, 0.0)) <= 0.0:
 			errs.append("ecology.json: %s muss positiv sein." % k)
+	var sbl: Dictionary = cfg.get("sandbox", {}).get("limits_kg", {})
+	for k in sbl:
+		var lim = sbl[k]
+		if not SANDBOX_KINDS.has(k) or typeof(lim) != TYPE_ARRAY or lim.size() != 2 or float(lim[0]) <= 0.0 or float(lim[1]) < float(lim[0]):
+			errs.append("ecology.json: Sandbox-Grenze '%s' braucht eine bekannte Ergänzung und [min > 0, max ≥ min]." % k)
 	var forms: Dictionary = cfg.get("forms", {})
 	for fid in forms:
 		var f: Dictionary = forms[fid]
@@ -1370,7 +1379,13 @@ func to_dict() -> Dictionary:
 		"eco_plants": pls, "eco_next_id": next_id, "eco_done_slot": done_slot, "eco_steps": steps, "eco_far_steps": far_steps,
 		"eco_near_b64": Marshalls.raw_to_base64(near),
 		"eco_book": book.duplicate(), "eco_start": {"dm": start_dm, "n": start_n}, "eco_seeds": _seeds_list(),
-		"eco_rng": SaveManager.rng_to_dict(rng), "eco_died_by": died_by.duplicate()}
+		"eco_rng": SaveManager.rng_to_dict(rng), "eco_died_by": died_by.duplicate()}.merged(_sandbox_dict())
+
+
+func _sandbox_dict() -> Dictionary:
+	if not sandbox and sandbox_log.is_empty():
+		return {}
+	return {"eco_sandbox": sandbox, "eco_sandbox_log": sandbox_log.duplicate(true)}
 
 
 func _seeds_list() -> Array:
@@ -1433,7 +1448,128 @@ func from_dict(d: Dictionary) -> Array:
 		_bank_add(int(e[0]), str(e[1]), float(e[2]))
 	SaveManager.rng_from_dict(rng, d.get("eco_rng", {}))
 	died_by = (d.get("eco_died_by", {}) as Dictionary).duplicate()
+	sandbox = bool(d.get("eco_sandbox", false))
+	sandbox_log.clear()
+	for e in d.get("eco_sandbox_log", []):
+		if typeof(e) != TYPE_DICTIONARY or not (e as Dictionary).has("kind"):
+			return ["Ökosystem: ungültiger Eintrag im Sandbox-Protokoll %s." % str(e)]
+		sandbox_log.append((e as Dictionary).duplicate(true))
 	return errs
+
+
+# ── Sandbox (AP11, Muss 11, E8) ─────────────────
+
+const SANDBOX_KINDS := {"eco_seed": "Samen ausbringen", "eco_plant": "Pflanze setzen", "eco_soil": "Bodenstickstoff ergänzen", "eco_litter": "Streu ergänzen"}
+
+
+## Schaltet den Sandbox-Modus ein oder aus (nur ausdrücklich, z. B. im Göttermenü). Das Umschalten steht im Protokoll.
+func set_sandbox(on: bool, t: float) -> Dictionary:
+	if not enabled():
+		return {"ok": false, "message": "Sandbox-Modus nur im Profil „Kreislauf“: auf dieser Karte wächst nichts nach."}
+	if on == sandbox:
+		return {"ok": true, "message": "Sandbox-Modus ist bereits %s." % ("ein" if on else "aus")}
+	sandbox = on
+	sandbox_log.append({"t": snappedf(t, 0.001), "kind": "ein" if on else "aus", "text": "Sandbox-Modus %s" % ("eingeschaltet" if on else "ausgeschaltet")})
+	return {"ok": true, "message": "Sandbox-Modus %s. %s" % ["eingeschaltet" if on else "ausgeschaltet",
+		"Ergänzungen von Arten und Ressourcen sind jetzt möglich; jede steht im Protokoll und in der Übersicht." if on else "Bisherige Ergänzungen bleiben im Protokoll."]}
+
+
+## Grenzen und Vorgaben der Sandbox aus ecology.json.
+func sandbox_cfg() -> Dictionary:
+	return p.get("sandbox", {})
+
+
+## Prüft eine Ergänzung (ohne sie auszuführen). Rückgabe: Liste der Fehler (leer = ausführbar).
+func sandbox_check(kind: String, sid: String, kg: float, pos: Vector3) -> Array:
+	var errs: Array = []
+	if not enabled():
+		return ["Sandbox-Modus nur im Profil „Kreislauf“: auf dieser Karte wächst nichts nach."]
+	if not sandbox:
+		return ["Sandbox-Modus ist aus. Arten und Ressourcen werden nur ergänzt, wenn er ausdrücklich eingeschaltet ist (keine versteckte Wiederherstellung)."]
+	if not SANDBOX_KINDS.has(kind):
+		return ["Unbekannte Sandbox-Ergänzung '%s'." % kind]
+	if pos.x < 0.0 or pos.z < 0.0 or pos.x >= map_w_m or pos.z >= map_d_m:
+		errs.append("Position außerhalb der Karte.")
+		return errs
+	var c := cell_of(pos)
+	if land_of(c) < 0.5:
+		errs.append("Rasterzelle liegt überwiegend im Wasser.")
+	var lim: Array = sandbox_cfg().get("limits_kg", {}).get(kind, [0.0, INF])
+	if kind in ["eco_seed", "eco_plant"]:
+		var sp := species(sid)
+		if sp.is_empty():
+			errs.append("Art '%s' ist nicht spielbar." % sid)
+			return errs
+		if kind == "eco_plant":
+			var unit := float(sp.get("seed", {}).get("establish_kg", sp.get("seed", {}).get("kg", 0.002)))
+			var room := _free_area(c, _occupancy())
+			if str(sp.get("kind", KIND_PLANT)) != KIND_FUNGUS and room < float(sp.get("space_m2", 1.5)):
+				errs.append("kein Platz in der Rasterzelle (frei %.1f m², die Art braucht ausgewachsen %.1f m²)." % [maxf(0.0, room), float(sp.get("space_m2", 1.5))])
+			if unit <= 0.0:
+				errs.append("Art ohne Keimlingsmasse.")
+			return errs
+	if kg < float(lim[0]) or kg > float(lim[1]):
+		errs.append("Menge %s kg außerhalb %s–%s kg." % [str(snappedf(kg, 0.0001)), str(lim[0]), str(lim[1])])
+	return errs
+
+
+## Führt eine Ergänzung aus: bucht sie als Zufuhr (added_dm / n_added; beide Bilanzen bleiben geschlossen) und
+## schreibt sie ins Protokoll. Rückgabe {ok, message, entry}.
+func sandbox_apply(kind: String, sid: String, kg: float, pos: Vector3, t: float) -> Dictionary:
+	var errs := sandbox_check(kind, sid, kg, pos)
+	if not errs.is_empty():
+		return {"ok": false, "message": "; ".join(errs), "entry": {}}
+	var c := cell_of(pos)
+	var dm := 0.0
+	var n := 0.0
+	var pid := 0
+	var text := ""
+	match kind:
+		"eco_seed":
+			var sp := species(sid)
+			dm = kg
+			n = kg * float(sp.get("n_frac", {}).get("fruit", 0.0))
+			_bank_add(c, sid, kg)
+			text = "%s g %s von %s in die Samenbank" % [str(snappedf(1000.0 * kg, 0.1)), "Sporen" if str(sp.get("kind", KIND_PLANT)) == KIND_FUNGUS else "Samen", str(sp.get("name", sid))]
+		"eco_plant":
+			var sp2 := species(sid)
+			var unit := float(sp2.get("seed", {}).get("establish_kg", sp2.get("seed", {}).get("kg", 0.002)))
+			var pl := _new_plant(sid, sp2, pos, c, unit, "keimling")
+			dm = unit
+			n = pl.n
+			pid = pl.id
+			text = "%s gesetzt (Keimling, %s g)" % [str(sp2.get("name", sid)), str(snappedf(1000.0 * unit, 0.1))]
+		"eco_soil":
+			n = kg
+			soil_n[c] += kg
+			text = "%s g Stickstoff in den Boden" % str(snappedf(1000.0 * kg, 0.1))
+		"eco_litter":
+			dm = kg
+			n = kg * float(p.get("soil", {}).get("litter_n_frac", 0.012))
+			litter[c] += dm
+			litter_n[c] += n
+			text = "%s kg Streu auf den Boden" % str(snappedf(kg, 0.01))
+	book["added_dm"] += dm
+	book["n_added"] += n
+	var e := {"t": snappedf(t, 0.001), "kind": kind, "species": sid if kind in ["eco_seed", "eco_plant"] else "", "kg": kg, "dm": dm, "n": n,
+		"cell": c, "pos": [snappedf(pos.x, 0.01), snappedf(pos.y, 0.01), snappedf(pos.z, 0.01)], "plant": pid, "text": text}
+	sandbox_log.append(e)
+	return {"ok": true, "message": "Sandbox: " + text, "entry": e}
+
+
+## Summen aller Ergänzungen (für Übersicht und Tests).
+func sandbox_totals() -> Dictionary:
+	var cnt := 0
+	var dm := 0.0
+	var n := 0.0
+	var last := ""
+	for e in sandbox_log:
+		if SANDBOX_KINDS.has(str(e.get("kind", ""))):
+			cnt += 1
+			dm += float(e.get("dm", 0.0))
+			n += float(e.get("n", 0.0))
+			last = str(e.get("text", ""))
+	return {"on": sandbox, "count": cnt, "dm": dm, "n": n, "last": last, "entries": sandbox_log.size()}
 
 
 func living_count() -> int:

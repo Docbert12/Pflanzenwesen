@@ -270,7 +270,30 @@ kleiner, abgestorben grau; ein Pilz ohne Fruchtkörper ist klein. Zerfallene Pfl
 
 Bildschirmfoto: `tools/capture_ecology_ui.gd` (Lichtung im Jahreslauf im Herbst) → `docs/bilder/alpha15_oberflaeche.png`.
 
-## 11. Grenzen (Stand AP1–AP10)
+## 10b. Sandbox-Modus (Muss 11, E8, AP11)
+
+Ohne Sandbox gibt es **keine versteckte Wiederherstellung**: stirbt eine Art in einem Gebiet aus, bleibt sie weg, bis
+Samen hineinwehen. Der Sandbox-Modus ist von sich aus **aus** und wird nur ausdrücklich eingeschaltet – im Göttermenü
+(Schalter „Sandbox-Modus (Ökosystem)“, nur auf Karten mit Profil „Kreislauf“). Dann gibt es vier Eingriffe:
+
+| Eingriff | Wirkung | Grenze je Eingriff |
+|---|---|---|
+| Sandbox: Samen ausbringen | Samen bzw. Sporen einer spielbaren Art in die Samenbank der Rasterzelle (keimen nach den normalen Regeln) | 0,5–50 g |
+| Sandbox: Pflanze setzen | ein Keimling der Art (Masse wie ein gekeimter Samen), nur wo ausgewachsen Platz ist | ein Keimling |
+| Sandbox: Bodenstickstoff ergänzen | Stickstoff in den Boden der Rasterzelle | 0,5–10 g |
+| Sandbox: Streu ergänzen | Streu mit dem Stickstoffgehalt der Streu | 0,1–2 kg |
+
+Jede Ergänzung ist **sichtbar** (Ereignis „Pflanzen/Boden ergänzt“, Wesen in Sichtweite nehmen es wahr wie andere
+Eingriffe; Leuchtmarke; Statuszeile „SANDBOX (Ökosystem)“; eigene Zeile in der Ökosystem-Übersicht), **gebucht** (als
+Zufuhr `added_dm` / `n_added` – beide Bilanzen bleiben geschlossen) und **protokolliert** (Liste der Eingriffe, Protokoll
+des Ökosystems mit Zeit, Art, Menge, Rasterzelle; das Ein- und Ausschalten steht als Warnung im Ereignisprotokoll). Nach
+dem Ausschalten bleiben die bisherigen Ergänzungen im Protokoll und in der Übersicht. Im Spielstand stehen Schalter und
+Protokoll (`eco_sandbox`, `eco_sandbox_log`) und die Summen der Eingriffe (`interventions.sandbox`) nur, wenn die Sandbox
+je eingeschaltet war. Grenzen und Vorgaben: `data/config/ecology.json` → `sandbox`.
+
+Bildschirmfoto: `tools/capture_sandbox_ui.gd` → `docs/bilder/alpha15_sandbox.png`.
+
+## 11. Grenzen (Stand AP1–AP11)
 
 - Ein Nährstoff „N“ steht für alle; kein Phosphor, kein Kalium, keine Bodenart.
 - Beschattung nur innerhalb einer Rasterzelle (2 × 2 m), nicht über Nachbarzellen hinweg; Bäume kommen mit AP7.

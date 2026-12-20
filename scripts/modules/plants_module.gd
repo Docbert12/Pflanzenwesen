@@ -247,6 +247,16 @@ func tick(_dt: float, _zone: int) -> void:
 		eco.run_due(ctx.now(), ctx.foods, ctx.ledger)
 
 
+## AP11: Sandbox-Modus ausdrücklich ein- oder ausschalten (Göttermenü). Das Umschalten steht im Protokoll des
+## Ökosystems und als Warnung im Ereignisprotokoll.
+func set_sandbox(on: bool) -> Dictionary:
+	var was := eco.sandbox
+	var r := eco.set_sandbox(on, ctx.now())
+	if r["ok"] and was != eco.sandbox:
+		ctx.sim.event_log.add("eco_sandbox", [], {"on": eco.sandbox, "message": str(r["message"])}, "warning")
+	return r
+
+
 func save_section() -> Dictionary:
 	if not eco.enabled():
 		return {"eco_profile": EcologySystem.STATIC}
@@ -282,7 +292,7 @@ func metrics() -> Dictionary:
 	return {"profil": eco.profile, "pflanzen": eco.plants.size(), "lebend": eco.living_count(), "raster": eco.gw * eco.gh, "schritte": eco.steps,
 		"pflanzen_tm_kg": t["plants_dm"], "frucht_tm_kg": t["fruit_dm"], "streu_tm_kg": t["litter_dm"], "boden_n_kg": t["soil_n"],
 		"gebunden_kg": eco.book["fixed"], "veratmet_kg": eco.book["respired"], "zersetzt_kg": eco.book["decomposed"], "geerntet_tm_kg": eco.book["harvested_dm"],
-		"bilanzfehler_tm_kg": b["dm_err"], "bilanzfehler_n_kg": b["n_err"]}
+		"bilanzfehler_tm_kg": b["dm_err"], "bilanzfehler_n_kg": b["n_err"]}.merged({"sandbox": eco.sandbox, "sandbox_ergaenzungen": int(eco.sandbox_totals()["count"])} if not eco.sandbox_log.is_empty() else {})
 
 
 func audit() -> Array:

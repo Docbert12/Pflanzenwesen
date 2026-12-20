@@ -33,6 +33,13 @@ var _heal_row: HBoxContainer
 var _food_row: HBoxContainer
 var _block_row: HBoxContainer
 var _block: OptionButton
+# Alpha 1.5 (AP11): Sandbox des Ökosystems
+var _sandbox: CheckBox
+var _sandbox_info: Label
+var _species_row: HBoxContainer
+var _species: OptionButton
+var _eco_amount_row: HBoxContainer
+var _eco_amount: SpinBox
 
 
 func _ready() -> void:
@@ -47,6 +54,14 @@ func _ready() -> void:
 	add_child(v)
 	Nav.label(v, "GÖTTERMENÜ – sichtbare Eingriffe in die Welt", 14).modulate = Color(1, 0.9, 0.5)
 	Nav.label(v, "Kein Sprechen, keine Befehle. Wie Wesen einen Eingriff deuten, entscheidet ihr eigener Geist – nur wer ihn sieht, weiß davon.", 11)
+	_sandbox = CheckBox.new()
+	_sandbox.text = "Sandbox-Modus (Ökosystem): Arten und Ressourcen ergänzen"
+	_sandbox.focus_mode = Control.FOCUS_NONE
+	_sandbox.tooltip_text = "Nur ausdrücklich: ohne Sandbox kehrt eine ausgestorbene Art nur zurück, wenn Samen hineinwehen. Jede Ergänzung wird gebucht, steht im Protokoll und in der Ökosystem-Übersicht."
+	_sandbox.toggled.connect(_on_sandbox)
+	v.add_child(_sandbox)
+	_sandbox_info = Nav.label(v, "", 11)
+	_sandbox_info.modulate = Color(1.0, 0.75, 0.35)
 	var r1 := _row(v, "Eingriff:")
 	_kind = OptionButton.new()
 	for k in GodCommands.KINDS:
@@ -90,6 +105,15 @@ func _ready() -> void:
 		_block.set_item_metadata(_block.item_count - 1, bt)
 	_block.item_selected.connect(func(_i): refresh_preview())
 	_block_row.add_child(_block)
+	_species_row = _row(v, "Art:")
+	_species = OptionButton.new()
+	_species.item_selected.connect(func(_i): refresh_preview())
+	_species_row.add_child(_species)
+	_eco_amount_row = _row(v, "Menge kg:")
+	_eco_amount = SpinBox.new()
+	_eco_amount.step = 0.0005
+	_eco_amount.value_changed.connect(func(_x): refresh_preview())
+	_eco_amount_row.add_child(_eco_amount)
 	_heal_row = _row(v, "Heilen bis:")
 	_heal = SpinBox.new()
 	_heal.min_value = 0.1
@@ -169,6 +193,61 @@ func _update_rows() -> void:
 	_mat_row.visible = k == "place_material"
 	_heal_row.visible = k == "heal"
 	_block_row.visible = k == "place_block"
+	_species_row.visible = k in ["eco_seed", "eco_plant"]
+	_eco_amount_row.visible = k in ["eco_seed", "eco_soil", "eco_litter"]
+	if k in GodCommands.ECO_KINDS:
+		_fill_species()
+		var eco := _eco()
+		if eco != null and k != "eco_plant":
+			var lim: Array = eco.sandbox_cfg().get("limits_kg", {}).get(k, [0.0005, 1.0])
+			_eco_amount.min_value = float(lim[0])
+			_eco_amount.max_value = float(lim[1])
+			_eco_amount.step = float(lim[0])
+			_eco_amount.value = clampf(float(eco.sandbox_cfg().get("defaults_kg", {}).get(k, lim[0])), float(lim[0]), float(lim[1]))
+	_refresh_sandbox()
+
+
+func _eco() -> EcologySystem:
+	if life == null:
+		return null
+	var pm = life.modules.get_module("ecology.plants")
+	return pm.eco if pm != null else null
+
+
+func _fill_species() -> void:
+	var eco := _eco()
+	if eco == null or _species.item_count > 0:
+		return
+	var ids: Array = eco.p.get("species", {}).keys()
+	ids.sort()
+	for sid in ids:
+		_species.add_item("%s (%s)" % [str(eco.species(sid).get("name", sid)), sid])
+		_species.set_item_metadata(_species.item_count - 1, sid)
+
+
+func _on_sandbox(on: bool) -> void:
+	var pm = life.modules.get_module("ecology.plants") if life != null else null
+	if pm == null:
+		return
+	var r: Dictionary = pm.set_sandbox(on)
+	_status.text = str(r["message"])
+	_refresh_sandbox()
+	refresh_preview()
+
+
+## Zustand der Sandbox: Haken, Hinweis mit Zahl der Ergänzungen (auf Karten mit Profil „statisch“ ausgeblendet).
+func _refresh_sandbox() -> void:
+	if _sandbox == null:
+		return
+	var eco := _eco()
+	var on_map := eco != null and eco.enabled()
+	_sandbox.visible = on_map
+	_sandbox_info.visible = on_map
+	if not on_map:
+		return
+	_sandbox.set_pressed_no_signal(eco.sandbox)
+	var st := eco.sandbox_totals()
+	_sandbox_info.text = ("SANDBOX EIN – " if eco.sandbox else "Sandbox aus – ") + ("%d Ergänzungen bisher (stehen im Protokoll)." % int(st["count"]) if int(st["count"]) > 0 else "noch keine Ergänzungen.")
 
 
 func kind() -> String:
@@ -202,6 +281,11 @@ func build_command() -> Dictionary:
 			cmd["heal_amount"] = _heal.value
 		"place_block":
 			cmd["block_type"] = str(_block.get_item_metadata(_block.selected))
+		"eco_seed", "eco_plant", "eco_soil", "eco_litter":
+			if kind() in ["eco_seed", "eco_plant"] and _species.item_count > 0:
+				cmd["species"] = str(_species.get_item_metadata(maxi(0, _species.selected)))
+			if kind() != "eco_plant":
+				cmd["amount_kg"] = _eco_amount.value
 	if _link.button_pressed and not _linked.is_empty():
 		cmd["linked_event"] = _linked.duplicate()
 	return cmd
@@ -231,12 +315,13 @@ static func _ev_label(t: String) -> String:
 	return {"raise_arms": "Arme heben", "food_given": "Nahrung gegeben", "food_requested": "um Nahrung gebeten", "request_declined": "Bitte abgelehnt",
 		"food_offered": "Nahrung angeboten", "offer_not_accepted": "Angebot nicht angenommen", "food_eaten": "gegessen", "food_taken": "Nahrung genommen",
 		"death": "gestorben", "injury_visible": "Verletzung sichtbar", "food_appeared": "Gabe: Nahrung", "material_appeared": "Gabe: Material", "healed": "geheilt", "ground_changed": "Boden verändert (Eingriff)",
-		"terrain_dug": "gegraben", "terrain_built": "verbaut", "terrain_collapsed": "eingestürzt"}.get(t, t)
+		"terrain_dug": "gegraben", "terrain_built": "verbaut", "terrain_collapsed": "eingestürzt", "plants_appeared": "Sandbox: Pflanzen/Boden ergänzt"}.get(t, t)
 
 
 func refresh_preview() -> void:
 	if life == null:
 		return
+	_refresh_sandbox()
 	var cmd := build_command()
 	var prep := GodCommands.prepare(life.ctx, cmd)
 	var t: String = prep["text"]

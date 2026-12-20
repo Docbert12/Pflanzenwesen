@@ -33,6 +33,8 @@ static func significance(cr: Creature, obs: Observation, ctx: LifeContext) -> fl
 			base = float(s.get("healed", 0.6)) if obs.target_id == cr.id else 0.3
 		"ground_changed":
 			base = float(s.get("ground_changed", 0.3))   # AP9: Boden verschwindet/erscheint (göttlicher Eingriff)
+		"plants_appeared":
+			base = float(s.get("plants_appeared", 0.3))  # Alpha 1.5 (AP11): Sandbox – Pflanze, Samen oder Streu erscheinen
 		"death":
 			base = float(s.get("death_seen", 0.6))
 		"injury_visible":
