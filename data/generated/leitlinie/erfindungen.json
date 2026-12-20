@@ -3,7 +3,7 @@
  "generated_by": "tools/build_leitlinie.py --json – NICHT VON HAND BEARBEITEN",
  "hinweis": "Leitlinie, kein Technologiebaum: nichts wird freigeschaltet. im_spiel_moeglich = alle Verfahren und Materialien sind im normalen Spiel vorhanden (Spielstand A).",
  "anzahl": 2680,
- "im_spiel_moeglich": 226,
+ "im_spiel_moeglich": 265,
  "erfindungen": [
   {
    "id": "Z01-001",
@@ -302,10 +302,10 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z01-016",
@@ -2513,12 +2513,12 @@
    "materialien": [
     "geweih"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Hammerstein"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-012",
@@ -2672,12 +2672,12 @@
    "materialien": [
     "knochen"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Steinbohrer"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-019",
@@ -2693,12 +2693,12 @@
    "materialien": [
     "knochen"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Steinbohrer"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-020",
@@ -2738,12 +2738,12 @@
     "geweih",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Geschäftete Steinspitze"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-022",
@@ -2998,12 +2998,12 @@
     "leder",
     "seil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Knochennadel mit Öhr"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-034",
@@ -3043,13 +3043,13 @@
     "leder",
     "sehne"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Knochennadel mit Öhr",
     "Fellkleidung"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-036",
@@ -3067,12 +3067,12 @@
     "leder",
     "sehne"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Genähte Kleidung"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-037",
@@ -3113,7 +3113,7 @@
     "holz",
     "leder"
    ],
-   "spielstand": "L",
+   "spielstand": "P9",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Windschutz aus Ästen"
@@ -3291,12 +3291,12 @@
     "geweih",
     "stein"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stichel"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-047",
@@ -3336,12 +3336,12 @@
    "materialien": [
     "knochen"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Steinbohrer"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-049",
@@ -3359,7 +3359,7 @@
     "holz",
     "knochen"
    ],
-   "spielstand": "L",
+   "spielstand": "P11",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Stichel"
@@ -3543,7 +3543,7 @@
    "zeitalter_name": "Altsteinzeit",
    "kategorie": "Agra",
    "funktion": "Fische in seichtem Wasser greifen",
-   "kette": "Wasser + Nutztier → Fundstück unverändert nutzen ⇒ Fische in seichtem Wasser greifen",
+   "kette": "Wasser + Tier (wild; Nutztier ab 1.11) → Fundstück unverändert nutzen ⇒ Fische in seichtem Wasser greifen",
    "verfahren": [
     "fund"
    ],
@@ -3551,10 +3551,10 @@
     "wasser",
     "tier"
    ],
-   "spielstand": "P8",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-059",
@@ -3594,7 +3594,7 @@
     "wasser",
     "leder"
    ],
-   "spielstand": "L",
+   "spielstand": "P12",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Nahrung rösten"
@@ -3882,13 +3882,13 @@
     "holz",
     "seil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Steinbohrer",
     "Schnur aus Pflanzenfasern"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-074",
@@ -3904,12 +3904,12 @@
    "materialien": [
     "knochen"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Ahle"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-075",
@@ -3982,7 +3982,7 @@
    "zeitalter_name": "Altsteinzeit",
    "kategorie": "Wissenschaft",
    "funktion": "Spuren und Fährten deuten",
-   "kette": "Erde/Boden + Nutztier → Beobachten und Ausprobieren ⇒ Spuren und Fährten deuten",
+   "kette": "Erde/Boden + Tier (wild; Nutztier ab 1.11) → Beobachten und Ausprobieren ⇒ Spuren und Fährten deuten",
    "verfahren": [
     "beobachten"
    ],
@@ -3990,12 +3990,12 @@
     "erde",
     "tier"
    ],
-   "spielstand": "P8",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gefahrenorte merken"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-079",
@@ -4370,12 +4370,12 @@
     "geweih",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Retuscheur aus Geweih"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-008",
@@ -4414,12 +4414,12 @@
     "holz",
     "seil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Speerschleuder"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-010",
@@ -4478,12 +4478,12 @@
     "leder",
     "rinde"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tragebeutel"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-013",
@@ -4500,12 +4500,12 @@
     "sehne",
     "faser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Schnur aus Pflanzenfasern"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-014",
@@ -4522,12 +4522,12 @@
     "holz",
     "geweih"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Harpune"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-015",
@@ -4544,13 +4544,13 @@
    "materialien": [
     "knochen"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Ahle",
     "Schnur aus Pflanzenfasern"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-016",
@@ -4823,7 +4823,7 @@
    "zeitalter_name": "Mittelsteinzeit",
    "kategorie": "Agra",
    "funktion": "gezähmter Hund hilft bei Jagd und Wache",
-   "kette": "Nutztier → Tiere zähmen, füttern, Lasten tragen lassen ⇒ gezähmter Hund hilft bei Jagd und Wache",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tiere zähmen, füttern, Lasten tragen lassen ⇒ gezähmter Hund hilft bei Jagd und Wache",
    "verfahren": [
     "tierhaltung"
    ],
@@ -5068,12 +5068,12 @@
     "rinde",
     "seil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rindengefäß"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-040",
@@ -5199,7 +5199,7 @@
    "materialien": [
     "geweih"
    ],
-   "spielstand": "L",
+   "spielstand": "P10",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Rituale am Feuer"
@@ -5282,7 +5282,7 @@
    "materialien": [
     "geweih"
    ],
-   "spielstand": "L",
+   "spielstand": "P11",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Felsgravur"
@@ -5619,7 +5619,7 @@
    "zeitalter_name": "Mittelsteinzeit",
    "kategorie": "Wissenschaft",
    "funktion": "Fisch- und Tierzüge werden vorhergesagt",
-   "kette": "Nutztier + Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell) → Beobachten und Ausprobieren ⇒ Fisch- und Tierzüge werden vorhergesagt",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell) → Beobachten und Ausprobieren ⇒ Fisch- und Tierzüge werden vorhergesagt",
    "verfahren": [
     "beobachten"
    ],
@@ -5627,12 +5627,12 @@
     "tier",
     "jahreslauf"
    ],
-   "spielstand": "P8",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tierspuren lesen"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-066",
@@ -5785,7 +5785,7 @@
     "holz",
     "geweih"
    ],
-   "spielstand": "L",
+   "spielstand": "P8",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Grabstock",
@@ -6110,7 +6110,7 @@
    "zeitalter_name": "Jungsteinzeit / Steinzeit",
    "kategorie": "Agra",
    "funktion": "Schafe liefern Milch, Fleisch und später Wolle",
-   "kette": "Nutztier → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Schafe liefern Milch, Fleisch und später Wolle",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Schafe liefern Milch, Fleisch und später Wolle",
    "verfahren": [
     "tierhaltung"
    ],
@@ -6131,7 +6131,7 @@
    "zeitalter_name": "Jungsteinzeit / Steinzeit",
    "kategorie": "Agra",
    "funktion": "genügsame Ziegen nutzen karge Weiden",
-   "kette": "Nutztier → Tiere zähmen, füttern, Lasten tragen lassen ⇒ genügsame Ziegen nutzen karge Weiden",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tiere zähmen, füttern, Lasten tragen lassen ⇒ genügsame Ziegen nutzen karge Weiden",
    "verfahren": [
     "tierhaltung"
    ],
@@ -6152,7 +6152,7 @@
    "zeitalter_name": "Jungsteinzeit / Steinzeit",
    "kategorie": "Agra",
    "funktion": "Rinder liefern Milch, Fleisch und Zugkraft",
-   "kette": "Nutztier → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Rinder liefern Milch, Fleisch und Zugkraft",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Rinder liefern Milch, Fleisch und Zugkraft",
    "verfahren": [
     "tierhaltung"
    ],
@@ -6173,7 +6173,7 @@
    "zeitalter_name": "Jungsteinzeit / Steinzeit",
    "kategorie": "Agra",
    "funktion": "Schweine verwerten Reste rund um das Dorf",
-   "kette": "Nutztier → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Schweine verwerten Reste rund um das Dorf",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Schweine verwerten Reste rund um das Dorf",
    "verfahren": [
     "tierhaltung"
    ],
@@ -6194,7 +6194,7 @@
    "zeitalter_name": "Jungsteinzeit / Steinzeit",
    "kategorie": "Agra",
    "funktion": "Tiere werden regelmäßig gemolken",
-   "kette": "Nutztier → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Tiere werden regelmäßig gemolken",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Tiere werden regelmäßig gemolken",
    "verfahren": [
     "tierhaltung"
    ],
@@ -6215,7 +6215,7 @@
    "zeitalter_name": "Jungsteinzeit / Steinzeit",
    "kategorie": "Agra",
    "funktion": "geronnene Milch wird haltbar gemacht",
-   "kette": "Nutztier + Mikroorganismen (Hefe, Bakterien) → Gären/Fermentieren ⇒ geronnene Milch wird haltbar gemacht",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Mikroorganismen (Hefe, Bakterien) → Gären/Fermentieren ⇒ geronnene Milch wird haltbar gemacht",
    "verfahren": [
     "gaeren"
    ],
@@ -6259,7 +6259,7 @@
    "zeitalter_name": "Jungsteinzeit / Steinzeit",
    "kategorie": "Agra",
    "funktion": "Tiermist verbessert den Ackerboden",
-   "kette": "Erde/Boden + Nutztier → Kompostieren/Zersetzen ⇒ Tiermist verbessert den Ackerboden",
+   "kette": "Erde/Boden + Tier (wild; Nutztier ab 1.11) → Kompostieren/Zersetzen ⇒ Tiermist verbessert den Ackerboden",
    "verfahren": [
     "zersetzen"
    ],
@@ -6267,12 +6267,12 @@
     "erde",
     "tier"
    ],
-   "spielstand": "P8",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rinderhaltung"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-026",
@@ -6281,7 +6281,7 @@
    "zeitalter_name": "Jungsteinzeit / Steinzeit",
    "kategorie": "Agra",
    "funktion": "ruhige, ertragreiche Tiere werden zur Zucht ausgewählt",
-   "kette": "Nutztier → Zucht und Auslese ⇒ ruhige, ertragreiche Tiere werden zur Zucht ausgewählt",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Zucht und Auslese ⇒ ruhige, ertragreiche Tiere werden zur Zucht ausgewählt",
    "verfahren": [
     "zucht"
    ],
@@ -6489,12 +6489,12 @@
     "knochen",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stichel"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-036",
@@ -6599,12 +6599,12 @@
    "materialien": [
     "faser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Korbflechterei"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-041",
@@ -7270,7 +7270,7 @@
    "zeitalter_name": "Jungsteinzeit / Steinzeit",
    "kategorie": "Transport",
    "funktion": "Rinder ziehen Lasten",
-   "kette": "Nutztier + Holz → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Rinder ziehen Lasten",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Holz → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Rinder ziehen Lasten",
    "verfahren": [
     "tierhaltung"
    ],
@@ -7752,12 +7752,12 @@
    "materialien": [
     "geweih"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Geweihaxt"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-093",
@@ -8042,12 +8042,12 @@
     "holz",
     "leder"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tragebeutel"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-106",
@@ -8129,12 +8129,12 @@
     "knochen",
     "stein"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Spielerisches Erkunden"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-110",
@@ -8190,7 +8190,7 @@
    "zeitalter_name": "Jungsteinzeit / Steinzeit",
    "kategorie": "Transport",
    "funktion": "Herden werden zwischen Sommer- und Winterweiden geführt",
-   "kette": "Nutztier + Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell) → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Herden werden zwischen Sommer- und Winterweiden geführt",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell) → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Herden werden zwischen Sommer- und Winterweiden geführt",
    "verfahren": [
     "tierhaltung"
    ],
@@ -9093,7 +9093,7 @@
    "zeitalter_name": "Kupferzeit",
    "kategorie": "Agra",
    "funktion": "von Ochsen gezogener Haken reißt den Boden auf",
-   "kette": "Holz + Nutztier → Säen, Pflegen, Ernten → Tiere zähmen, füttern, Lasten tragen lassen ⇒ von Ochsen gezogener Haken reißt den Boden auf",
+   "kette": "Holz + Tier (wild; Nutztier ab 1.11) → Säen, Pflegen, Ernten → Tiere zähmen, füttern, Lasten tragen lassen ⇒ von Ochsen gezogener Haken reißt den Boden auf",
    "verfahren": [
     "landbau",
     "tierhaltung"
@@ -9140,7 +9140,7 @@
    "zeitalter_name": "Kupferzeit",
    "kategorie": "Agra",
    "funktion": "Schafe mit Wollvlies werden gezüchtet",
-   "kette": "Nutztier + Wolle/Fell → Zucht und Auslese ⇒ Schafe mit Wollvlies werden gezüchtet",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Wolle/Fell → Zucht und Auslese ⇒ Schafe mit Wollvlies werden gezüchtet",
    "verfahren": [
     "zucht"
    ],
@@ -9162,7 +9162,7 @@
    "zeitalter_name": "Kupferzeit",
    "kategorie": "Agra",
    "funktion": "Pferde werden gehalten und genutzt",
-   "kette": "Nutztier → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Pferde werden gehalten und genutzt",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Pferde werden gehalten und genutzt",
    "verfahren": [
     "tierhaltung"
    ],
@@ -9183,7 +9183,7 @@
    "zeitalter_name": "Kupferzeit",
    "kategorie": "Transport",
    "funktion": "Esel tragen Lasten über weite Strecken",
-   "kette": "Nutztier → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Esel tragen Lasten über weite Strecken",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Esel tragen Lasten über weite Strecken",
    "verfahren": [
     "tierhaltung"
    ],
@@ -9269,19 +9269,19 @@
    "zeitalter_name": "Kupferzeit",
    "kategorie": "Agra",
    "funktion": "Rahm schlagen trennt Fett von Buttermilch",
-   "kette": "Nutztier → Kalt verformen (Hämmern) ⇒ Rahm schlagen trennt Fett von Buttermilch",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Kalt verformen (Hämmern) ⇒ Rahm schlagen trennt Fett von Buttermilch",
    "verfahren": [
     "kalt_verformen"
    ],
    "materialien": [
     "tier"
    ],
-   "spielstand": "P8",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Milchnutzung"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-046",
@@ -9312,7 +9312,7 @@
    "zeitalter_name": "Kupferzeit",
    "kategorie": "Transport",
    "funktion": "vierrädriger Wagen von Ochsen gezogen",
-   "kette": "Holz + Nutztier → Rad und Achse → Wagen bauen und ziehen ⇒ vierrädriger Wagen von Ochsen gezogen",
+   "kette": "Holz + Tier (wild; Nutztier ab 1.11) → Rad und Achse → Wagen bauen und ziehen ⇒ vierrädriger Wagen von Ochsen gezogen",
    "verfahren": [
     "rad_achse",
     "fahrzeug"
@@ -9741,12 +9741,12 @@
     "holz",
     "leder"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Schild aus Rinde"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-067",
@@ -10599,7 +10599,7 @@
    "zeitalter_name": "Bronzezeit",
    "kategorie": "Militär",
    "funktion": "leichter Wagen mit Speichenrädern von Pferden gezogen",
-   "kette": "Holz + Nutztier + Bronze → Wagen bauen und ziehen → Rad und Achse → Tiere zähmen, füttern, Lasten tragen lassen ⇒ leichter Wagen mit Speichenrädern von Pferden gezogen",
+   "kette": "Holz + Tier (wild; Nutztier ab 1.11) + Bronze → Wagen bauen und ziehen → Rad und Achse → Tiere zähmen, füttern, Lasten tragen lassen ⇒ leichter Wagen mit Speichenrädern von Pferden gezogen",
    "verfahren": [
     "fahrzeug",
     "rad_achse",
@@ -11004,7 +11004,7 @@
    "zeitalter_name": "Bronzezeit",
    "kategorie": "Agra",
    "funktion": "Pflug mit Trichter sät beim Pflügen",
-   "kette": "Holz + Nutztier → Säen, Pflegen, Ernten → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Pflug mit Trichter sät beim Pflügen",
+   "kette": "Holz + Tier (wild; Nutztier ab 1.11) → Säen, Pflegen, Ernten → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Pflug mit Trichter sät beim Pflügen",
    "verfahren": [
     "landbau",
     "tierhaltung"
@@ -11027,7 +11027,7 @@
    "zeitalter_name": "Bronzezeit",
    "kategorie": "Agra",
    "funktion": "Bienen in Tonröhren oder Körben",
-   "kette": "Nutztier + Wachs → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Bienen in Tonröhren oder Körben",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Wachs → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Bienen in Tonröhren oder Körben",
    "verfahren": [
     "tierhaltung"
    ],
@@ -11073,7 +11073,7 @@
    "zeitalter_name": "Bronzezeit",
    "kategorie": "Agra",
    "funktion": "Seidenfaden aus Kokons",
-   "kette": "Nutztier + Textil/Stoff → Tiere zähmen, füttern, Lasten tragen lassen → Spinnen und Weben ⇒ Seidenfaden aus Kokons",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Textil/Stoff → Tiere zähmen, füttern, Lasten tragen lassen → Spinnen und Weben ⇒ Seidenfaden aus Kokons",
    "verfahren": [
     "tierhaltung",
     "weben"
@@ -11117,7 +11117,7 @@
    "zeitalter_name": "Bronzezeit",
    "kategorie": "Agra",
    "funktion": "Hühner liefern Eier und Fleisch",
-   "kette": "Nutztier → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Hühner liefern Eier und Fleisch",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Hühner liefern Eier und Fleisch",
    "verfahren": [
     "tierhaltung"
    ],
@@ -11298,7 +11298,7 @@
    "zeitalter_name": "Bronzezeit",
    "kategorie": "Transport",
    "funktion": "lange Reihe von Lasttieren",
-   "kette": "Nutztier → Tiere zähmen, füttern, Lasten tragen lassen → Tausch, Handel, Besitz ⇒ lange Reihe von Lasttieren",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tiere zähmen, füttern, Lasten tragen lassen → Tausch, Handel, Besitz ⇒ lange Reihe von Lasttieren",
    "verfahren": [
     "tierhaltung",
     "handel"
@@ -12407,12 +12407,12 @@
     "holz",
     "leder"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Schienen von Brüchen"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-108",
@@ -12558,12 +12558,12 @@
     "holz",
     "sehne"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pfeil und Bogen"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-115",
@@ -12580,12 +12580,12 @@
     "holz",
     "leder"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Trommeln auf Holz"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-116",
@@ -13554,7 +13554,7 @@
    "zeitalter_name": "Eisenzeit",
    "kategorie": "Militär",
    "funktion": "Kämpfer zu Pferd",
-   "kette": "Nutztier → Tiere zähmen, füttern, Lasten tragen lassen → Konflikt und Verteidigung ⇒ Kämpfer zu Pferd",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tiere zähmen, füttern, Lasten tragen lassen → Konflikt und Verteidigung ⇒ Kämpfer zu Pferd",
    "verfahren": [
     "tierhaltung",
     "konflikt"
@@ -13585,7 +13585,7 @@
     "holz",
     "leder"
    ],
-   "spielstand": "L",
+   "spielstand": "P12",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Belagerungsleiter"
@@ -13713,7 +13713,7 @@
    "zeitalter_name": "Eisenzeit",
    "kategorie": "Transport",
    "funktion": "Kamele tragen Lasten durch Wüsten",
-   "kette": "Nutztier → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Kamele tragen Lasten durch Wüsten",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Kamele tragen Lasten durch Wüsten",
    "verfahren": [
     "tierhaltung"
    ],
@@ -13800,7 +13800,7 @@
    "zeitalter_name": "Eisenzeit",
    "kategorie": "Transport",
    "funktion": "lange Straße mit Rasthäusern und Pferdewechsel",
-   "kette": "Stein + Nutztier → Siedlung, Vorräte, Arbeitsteilung → Regeln, Führung, Recht ⇒ lange Straße mit Rasthäusern und Pferdewechsel",
+   "kette": "Stein + Tier (wild; Nutztier ab 1.11) → Siedlung, Vorräte, Arbeitsteilung → Regeln, Führung, Recht ⇒ lange Straße mit Rasthäusern und Pferdewechsel",
    "verfahren": [
     "siedlung",
     "regeln"
@@ -13916,7 +13916,7 @@
    "zeitalter_name": "Eisenzeit",
    "kategorie": "Gesellschaft",
    "funktion": "Karawanen verbinden ferne Märkte",
-   "kette": "Nutztier → Tausch, Handel, Besitz → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Karawanen verbinden ferne Märkte",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tausch, Handel, Besitz → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Karawanen verbinden ferne Märkte",
    "verfahren": [
     "handel",
     "tierhaltung"
@@ -13962,7 +13962,7 @@
    "zeitalter_name": "Eisenzeit",
    "kategorie": "Agra",
    "funktion": "Bienenkorb aus Stroh",
-   "kette": "Nutztier + Pflanzenfaser → Tiere zähmen, füttern, Lasten tragen lassen → Flechten ⇒ Bienenkorb aus Stroh",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Pflanzenfaser → Tiere zähmen, füttern, Lasten tragen lassen → Flechten ⇒ Bienenkorb aus Stroh",
    "verfahren": [
     "tierhaltung",
     "flechten"
@@ -14298,7 +14298,7 @@
    "zeitalter_name": "Eisenzeit",
    "kategorie": "Kommunikation",
    "funktion": "Tauben tragen Nachrichten nach Hause",
-   "kette": "Nutztier → Tiere zähmen, füttern, Lasten tragen lassen → Mitteilung/Signal ⇒ Tauben tragen Nachrichten nach Hause",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tiere zähmen, füttern, Lasten tragen lassen → Mitteilung/Signal ⇒ Tauben tragen Nachrichten nach Hause",
    "verfahren": [
     "tierhaltung",
     "signal"
@@ -14320,7 +14320,7 @@
    "zeitalter_name": "Eisenzeit",
    "kategorie": "Kommunikation",
    "funktion": "Reiterstafetten bringen Nachrichten in wenigen Tagen ans Ziel",
-   "kette": "Nutztier → Mitteilung/Signal → Regeln, Führung, Recht ⇒ Reiterstafetten bringen Nachrichten in wenigen Tagen ans Ziel",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Mitteilung/Signal → Regeln, Führung, Recht ⇒ Reiterstafetten bringen Nachrichten in wenigen Tagen ans Ziel",
    "verfahren": [
     "signal",
     "regeln"
@@ -14861,12 +14861,12 @@
     "leder",
     "wasser"
    ],
-   "spielstand": "L",
+   "spielstand": "WA",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Bergbau mit Holzausbau"
    ],
-   "alpha": "1.9"
+   "alpha": "1.8"
   },
   {
    "id": "Z08-088",
@@ -16346,12 +16346,12 @@
     "holz",
     "sehne"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Armbrust"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-057",
@@ -16393,12 +16393,12 @@
     "geweih",
     "sehne"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Armbrust"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-059",
@@ -16552,7 +16552,7 @@
     "holz",
     "leder"
    ],
-   "spielstand": "L",
+   "spielstand": "P10",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Geschlossene Schlachtreihe"
@@ -17434,7 +17434,7 @@
    "zeitalter_name": "Klassische Antike",
    "kategorie": "Kommunikation",
    "funktion": "Kuriere mit Pferdewechsel",
-   "kette": "Nutztier → Mitteilung/Signal → Regeln, Führung, Recht ⇒ Kuriere mit Pferdewechsel",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Mitteilung/Signal → Regeln, Führung, Recht ⇒ Kuriere mit Pferdewechsel",
    "verfahren": [
     "signal",
     "regeln"
@@ -17485,12 +17485,12 @@
     "holz",
     "sehne"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Harfe"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-109",
@@ -17568,7 +17568,7 @@
     "wasser",
     "leder"
    ],
-   "spielstand": "L",
+   "spielstand": "P10",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Großkanalisation"
@@ -17775,7 +17775,7 @@
    "zeitalter_name": "Klassische Antike",
    "kategorie": "Agra",
    "funktion": "gebogenes Brett wendet die Scholle",
-   "kette": "Eisen + Holz + Nutztier → Säen, Pflegen, Ernten → Tiere zähmen, füttern, Lasten tragen lassen ⇒ gebogenes Brett wendet die Scholle",
+   "kette": "Eisen + Holz + Tier (wild; Nutztier ab 1.11) → Säen, Pflegen, Ernten → Tiere zähmen, füttern, Lasten tragen lassen ⇒ gebogenes Brett wendet die Scholle",
    "verfahren": [
     "landbau",
     "tierhaltung"
@@ -17822,7 +17822,7 @@
    "zeitalter_name": "Klassische Antike",
    "kategorie": "Agra",
    "funktion": "Kasten mit Zinken streift Ähren ab",
-   "kette": "Holz + Eisen + Nutztier → Säen, Pflegen, Ernten → Wagen bauen und ziehen ⇒ Kasten mit Zinken streift Ähren ab",
+   "kette": "Holz + Eisen + Tier (wild; Nutztier ab 1.11) → Säen, Pflegen, Ernten → Wagen bauen und ziehen ⇒ Kasten mit Zinken streift Ähren ab",
    "verfahren": [
     "landbau",
     "fahrzeug"
@@ -17890,7 +17890,7 @@
    "zeitalter_name": "Klassische Antike",
    "kategorie": "Agra",
    "funktion": "angelegte Teiche zur Fischhaltung",
-   "kette": "Nutztier + Wasser → Graben/Abbauen im Gelände → Tiere zähmen, füttern, Lasten tragen lassen ⇒ angelegte Teiche zur Fischhaltung",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Wasser → Graben/Abbauen im Gelände → Tiere zähmen, füttern, Lasten tragen lassen ⇒ angelegte Teiche zur Fischhaltung",
    "verfahren": [
     "graben",
     "tierhaltung"
@@ -18635,7 +18635,7 @@
     "holz",
     "leder"
    ],
-   "spielstand": "L",
+   "spielstand": "P8",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Satteldecke"
@@ -18657,7 +18657,7 @@
    "materialien": [
     "leder"
    ],
-   "spielstand": "L",
+   "spielstand": "P8",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Joch"
@@ -19027,7 +19027,7 @@
    "zeitalter_name": "Spätantike",
    "kategorie": "Agra",
    "funktion": "Seidenraupen und Maulbeerbäume werden außerhalb Chinas gehalten",
-   "kette": "Nutztier + Textil/Stoff → Tiere zähmen, füttern, Lasten tragen lassen → Spinnen und Weben ⇒ Seidenraupen und Maulbeerbäume werden außerhalb Chinas gehalten",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Textil/Stoff → Tiere zähmen, füttern, Lasten tragen lassen → Spinnen und Weben ⇒ Seidenraupen und Maulbeerbäume werden außerhalb Chinas gehalten",
    "verfahren": [
     "tierhaltung",
     "weben"
@@ -19071,7 +19071,7 @@
    "zeitalter_name": "Spätantike",
    "kategorie": "Militär",
    "funktion": "Reiter und Pferd vollständig gepanzert",
-   "kette": "Eisen + Nutztier → Körperhülle/Schutz → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Reiter und Pferd vollständig gepanzert",
+   "kette": "Eisen + Tier (wild; Nutztier ab 1.11) → Körperhülle/Schutz → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Reiter und Pferd vollständig gepanzert",
    "verfahren": [
     "kleidung",
     "tierhaltung"
@@ -19299,7 +19299,7 @@
    "zeitalter_name": "Spätantike",
    "kategorie": "Gesellschaft",
    "funktion": "Handelswege verbinden China mit dem Mittelmeer",
-   "kette": "Nutztier + Textil/Stoff → Tausch, Handel, Besitz ⇒ Handelswege verbinden China mit dem Mittelmeer",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Textil/Stoff → Tausch, Handel, Besitz ⇒ Handelswege verbinden China mit dem Mittelmeer",
    "verfahren": [
     "handel"
    ],
@@ -19729,7 +19729,7 @@
     "holz",
     "leder"
    ],
-   "spielstand": "L",
+   "spielstand": "P11",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Kodex"
@@ -19743,7 +19743,7 @@
    "zeitalter_name": "Frühmittelalter",
    "kategorie": "Agra",
    "funktion": "Pflug mit Rädern, Sech und Streichbrett wendet schwere Böden",
-   "kette": "Eisen + Holz + Nutztier → Säen, Pflegen, Ernten → Wagen bauen und ziehen ⇒ Pflug mit Rädern, Sech und Streichbrett wendet schwere Böden",
+   "kette": "Eisen + Holz + Tier (wild; Nutztier ab 1.11) → Säen, Pflegen, Ernten → Wagen bauen und ziehen ⇒ Pflug mit Rädern, Sech und Streichbrett wendet schwere Böden",
    "verfahren": [
     "landbau",
     "fahrzeug"
@@ -19776,7 +19776,7 @@
     "holz",
     "leder"
    ],
-   "spielstand": "L",
+   "spielstand": "P8",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Brustblattgeschirr"
@@ -19835,7 +19835,7 @@
    "zeitalter_name": "Frühmittelalter",
    "kategorie": "Agra",
    "funktion": "Zinkenrahmen zerkleinert Schollen und deckt Saat ab",
-   "kette": "Holz + Eisen + Nutztier → Säen, Pflegen, Ernten ⇒ Zinkenrahmen zerkleinert Schollen und deckt Saat ab",
+   "kette": "Holz + Eisen + Tier (wild; Nutztier ab 1.11) → Säen, Pflegen, Ernten ⇒ Zinkenrahmen zerkleinert Schollen und deckt Saat ab",
    "verfahren": [
     "landbau"
    ],
@@ -19866,12 +19866,12 @@
     "holz",
     "leder"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Dreschschlitten"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-007",
@@ -20603,7 +20603,7 @@
    "zeitalter_name": "Frühmittelalter",
    "kategorie": "Militär",
    "funktion": "Steigbügel erlauben den Stoß mit Pferdeschwung",
-   "kette": "Eisen + Holz + Nutztier → Konflikt und Verteidigung → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Steigbügel erlauben den Stoß mit Pferdeschwung",
+   "kette": "Eisen + Holz + Tier (wild; Nutztier ab 1.11) → Konflikt und Verteidigung → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Steigbügel erlauben den Stoß mit Pferdeschwung",
    "verfahren": [
     "konflikt",
     "tierhaltung"
@@ -21443,7 +21443,7 @@
     "leder",
     "seil"
    ],
-   "spielstand": "L",
+   "spielstand": "P12",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Spinnrad"
@@ -22032,12 +22032,12 @@
     "holz",
     "seil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pfeil und Bogen"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-031",
@@ -22835,7 +22835,7 @@
    "zeitalter_name": "Hochmittelalter",
    "kategorie": "Agra",
    "funktion": "große Klosterhöfe erproben Anbau und Zucht",
-   "kette": "Pflanze (wild; Kulturpflanze ab 1.11) + Nutztier → Säen, Pflegen, Ernten → Siedlung, Vorräte, Arbeitsteilung ⇒ große Klosterhöfe erproben Anbau und Zucht",
+   "kette": "Pflanze (wild; Kulturpflanze ab 1.11) + Tier (wild; Nutztier ab 1.11) → Säen, Pflegen, Ernten → Siedlung, Vorräte, Arbeitsteilung ⇒ große Klosterhöfe erproben Anbau und Zucht",
    "verfahren": [
     "landbau",
     "siedlung"
@@ -22858,7 +22858,7 @@
    "zeitalter_name": "Hochmittelalter",
    "kategorie": "Agra",
    "funktion": "Rassen mit feiner Wolle für den Tuchhandel",
-   "kette": "Nutztier + Wolle/Fell → Zucht und Auslese ⇒ Rassen mit feiner Wolle für den Tuchhandel",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Wolle/Fell → Zucht und Auslese ⇒ Rassen mit feiner Wolle für den Tuchhandel",
    "verfahren": [
     "zucht"
    ],
@@ -22946,7 +22946,7 @@
    "zeitalter_name": "Hochmittelalter",
    "kategorie": "Agra",
    "funktion": "Kaninchen in Gehegen",
-   "kette": "Nutztier → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Kaninchen in Gehegen",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Kaninchen in Gehegen",
    "verfahren": [
     "tierhaltung"
    ],
@@ -23188,7 +23188,7 @@
    "zeitalter_name": "Hochmittelalter",
    "kategorie": "Transport",
    "funktion": "vierrädriger Wagen für schwere Fracht",
-   "kette": "Holz + Eisen + Nutztier → Wagen bauen und ziehen → Rad und Achse ⇒ vierrädriger Wagen für schwere Fracht",
+   "kette": "Holz + Eisen + Tier (wild; Nutztier ab 1.11) → Wagen bauen und ziehen → Rad und Achse ⇒ vierrädriger Wagen für schwere Fracht",
    "verfahren": [
     "fahrzeug",
     "rad_achse"
@@ -23885,7 +23885,7 @@
    "zeitalter_name": "Spätmittelalter",
    "kategorie": "Bergbau",
    "funktion": "Pferde im Kreis treiben eine Seiltrommel",
-   "kette": "Holz + Nutztier + Schnur/Seil → Winde/Flaschenzug → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Pferde im Kreis treiben eine Seiltrommel",
+   "kette": "Holz + Tier (wild; Nutztier ab 1.11) + Schnur/Seil → Winde/Flaschenzug → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Pferde im Kreis treiben eine Seiltrommel",
    "verfahren": [
     "winde",
     "tierhaltung"
@@ -24106,7 +24106,7 @@
    "zeitalter_name": "Spätmittelalter",
    "kategorie": "Kommunikation",
    "funktion": "regelmäßige Botenkurse zwischen Handelsstädten",
-   "kette": "Papier/Papyrus/Pergament + Nutztier → Mitteilung/Signal → Tausch, Handel, Besitz ⇒ regelmäßige Botenkurse zwischen Handelsstädten",
+   "kette": "Papier/Papyrus/Pergament + Tier (wild; Nutztier ab 1.11) → Mitteilung/Signal → Tausch, Handel, Besitz ⇒ regelmäßige Botenkurse zwischen Handelsstädten",
    "verfahren": [
     "signal",
     "handel"
@@ -24243,7 +24243,7 @@
    "zeitalter_name": "Spätmittelalter",
    "kategorie": "Transport",
    "funktion": "Zugtiere ziehen Lastkähne am Ufer flussaufwärts",
-   "kette": "Erde/Boden + Nutztier → Verdichten → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Zugtiere ziehen Lastkähne am Ufer flussaufwärts",
+   "kette": "Erde/Boden + Tier (wild; Nutztier ab 1.11) → Verdichten → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Zugtiere ziehen Lastkähne am Ufer flussaufwärts",
    "verfahren": [
     "verdichten",
     "tierhaltung"
@@ -24674,7 +24674,7 @@
    "zeitalter_name": "Spätmittelalter",
    "kategorie": "Militär",
    "funktion": "Ring aus verketteten Wagen als Festung",
-   "kette": "Holz + Nutztier → Wagen bauen und ziehen → Konflikt und Verteidigung ⇒ Ring aus verketteten Wagen als Festung",
+   "kette": "Holz + Tier (wild; Nutztier ab 1.11) → Wagen bauen und ziehen → Konflikt und Verteidigung ⇒ Ring aus verketteten Wagen als Festung",
    "verfahren": [
     "fahrzeug",
     "konflikt"
@@ -24969,7 +24969,7 @@
    "zeitalter_name": "Spätmittelalter",
    "kategorie": "Agra",
    "funktion": "Karpfen in abgestuften Teichen",
-   "kette": "Nutztier + Wasser → Tiere zähmen, füttern, Lasten tragen lassen → Graben/Abbauen im Gelände ⇒ Karpfen in abgestuften Teichen",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Wasser → Tiere zähmen, füttern, Lasten tragen lassen → Graben/Abbauen im Gelände ⇒ Karpfen in abgestuften Teichen",
    "verfahren": [
     "tierhaltung",
     "graben"
@@ -24992,7 +24992,7 @@
    "zeitalter_name": "Spätmittelalter",
    "kategorie": "Agra",
    "funktion": "Rinder werden über weite Wege zu Märkten getrieben",
-   "kette": "Nutztier → Tiere zähmen, füttern, Lasten tragen lassen → Tausch, Handel, Besitz ⇒ Rinder werden über weite Wege zu Märkten getrieben",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tiere zähmen, füttern, Lasten tragen lassen → Tausch, Handel, Besitz ⇒ Rinder werden über weite Wege zu Märkten getrieben",
    "verfahren": [
     "tierhaltung",
     "handel"
@@ -25014,7 +25014,7 @@
    "zeitalter_name": "Spätmittelalter",
    "kategorie": "Agra",
    "funktion": "Zölle und Rastplätze auf Viehwegen",
-   "kette": "Nutztier → Regeln, Führung, Recht → Tausch, Handel, Besitz ⇒ Zölle und Rastplätze auf Viehwegen",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Regeln, Führung, Recht → Tausch, Handel, Besitz ⇒ Zölle und Rastplätze auf Viehwegen",
    "verfahren": [
     "regeln",
     "handel"
@@ -25036,7 +25036,7 @@
    "zeitalter_name": "Spätmittelalter",
    "kategorie": "Agra",
    "funktion": "kräftige Ochsenrassen",
-   "kette": "Nutztier → Zucht und Auslese ⇒ kräftige Ochsenrassen",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Zucht und Auslese ⇒ kräftige Ochsenrassen",
    "verfahren": [
     "zucht"
    ],
@@ -25057,7 +25057,7 @@
    "zeitalter_name": "Spätmittelalter",
    "kategorie": "Agra",
    "funktion": "große Schafherden ziehen saisonal",
-   "kette": "Nutztier + Wolle/Fell → Tiere zähmen, füttern, Lasten tragen lassen ⇒ große Schafherden ziehen saisonal",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Wolle/Fell → Tiere zähmen, füttern, Lasten tragen lassen ⇒ große Schafherden ziehen saisonal",
    "verfahren": [
     "tierhaltung"
    ],
@@ -25449,12 +25449,12 @@
     "leder",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Brandschutzordnung"
    ],
-   "alpha": "1.9"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-085",
@@ -26071,7 +26071,7 @@
    "zeitalter_name": "Renaissance",
    "kategorie": "Mechanik",
    "funktion": "Hebewerk hebt und senkt ohne Umspannen der Tiere",
-   "kette": "Holz + Nutztier + Schnur/Seil → Winde/Flaschenzug → Gekoppelte Drehsysteme ⇒ Hebewerk hebt und senkt ohne Umspannen der Tiere",
+   "kette": "Holz + Tier (wild; Nutztier ab 1.11) + Schnur/Seil → Winde/Flaschenzug → Gekoppelte Drehsysteme ⇒ Hebewerk hebt und senkt ohne Umspannen der Tiere",
    "verfahren": [
     "winde",
     "getriebe"
@@ -26539,7 +26539,7 @@
    "zeitalter_name": "Renaissance",
    "kategorie": "Kommunikation",
    "funktion": "feste Postlinien mit Pferdewechsel quer durch Europa",
-   "kette": "Nutztier + Papier/Papyrus/Pergament → Mitteilung/Signal → Regeln, Führung, Recht ⇒ feste Postlinien mit Pferdewechsel quer durch Europa",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Papier/Papyrus/Pergament → Mitteilung/Signal → Regeln, Führung, Recht ⇒ feste Postlinien mit Pferdewechsel quer durch Europa",
    "verfahren": [
     "signal",
     "regeln"
@@ -27587,7 +27587,7 @@
    "zeitalter_name": "Renaissance",
    "kategorie": "Transport",
    "funktion": "leichter Personenwagen",
-   "kette": "Holz + Eisen + Nutztier → Wagen bauen und ziehen → Rad und Achse ⇒ leichter Personenwagen",
+   "kette": "Holz + Eisen + Tier (wild; Nutztier ab 1.11) → Wagen bauen und ziehen → Rad und Achse ⇒ leichter Personenwagen",
    "verfahren": [
     "fahrzeug",
     "rad_achse"
@@ -29537,7 +29537,7 @@
    "zeitalter_name": "Zeitalter der Entdeckungen",
    "kategorie": "Transport",
    "funktion": "Linienboot nach Fahrplan, vom Pferd gezogen",
-   "kette": "Holz + Nutztier → Schwimmen/Auftrieb → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Linienboot nach Fahrplan, vom Pferd gezogen",
+   "kette": "Holz + Tier (wild; Nutztier ab 1.11) → Schwimmen/Auftrieb → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Linienboot nach Fahrplan, vom Pferd gezogen",
    "verfahren": [
     "auftrieb",
     "tierhaltung"
@@ -29560,7 +29560,7 @@
    "zeitalter_name": "Zeitalter der Entdeckungen",
    "kategorie": "Transport",
    "funktion": "feste Kutschenlinien für Reisende",
-   "kette": "Holz + Nutztier → Wagen bauen und ziehen → Regeln, Führung, Recht ⇒ feste Kutschenlinien für Reisende",
+   "kette": "Holz + Tier (wild; Nutztier ab 1.11) → Wagen bauen und ziehen → Regeln, Führung, Recht ⇒ feste Kutschenlinien für Reisende",
    "verfahren": [
     "fahrzeug",
     "regeln"
@@ -29973,7 +29973,7 @@
    "zeitalter_name": "Zeitalter der Entdeckungen",
    "kategorie": "Agra",
    "funktion": "drei Walzen pressen Zuckerrohr",
-   "kette": "Holz + Eisen + Nutztier → Gekoppelte Drehsysteme → Tiere zähmen, füttern, Lasten tragen lassen ⇒ drei Walzen pressen Zuckerrohr",
+   "kette": "Holz + Eisen + Tier (wild; Nutztier ab 1.11) → Gekoppelte Drehsysteme → Tiere zähmen, füttern, Lasten tragen lassen ⇒ drei Walzen pressen Zuckerrohr",
    "verfahren": [
     "getriebe",
     "tierhaltung"
@@ -30042,7 +30042,7 @@
    "zeitalter_name": "Zeitalter der Entdeckungen",
    "kategorie": "Gesellschaft",
    "funktion": "roter Farbstoff aus Schildläusen",
-   "kette": "Nutztier + Textil/Stoff → Lösen/Extrahieren → Farbe und Pigment ⇒ roter Farbstoff aus Schildläusen",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Textil/Stoff → Lösen/Extrahieren → Farbe und Pigment ⇒ roter Farbstoff aus Schildläusen",
    "verfahren": [
     "extrahieren",
     "farbe"
@@ -32336,7 +32336,7 @@
    "zeitalter_name": "Aufklärung",
    "kategorie": "Agra",
    "funktion": "Säen in Reihen mit gleichmäßiger Tiefe",
-   "kette": "Holz + Eisen + Nutztier → Säen, Pflegen, Ernten → Wagen bauen und ziehen ⇒ Säen in Reihen mit gleichmäßiger Tiefe",
+   "kette": "Holz + Eisen + Tier (wild; Nutztier ab 1.11) → Säen, Pflegen, Ernten → Wagen bauen und ziehen ⇒ Säen in Reihen mit gleichmäßiger Tiefe",
    "verfahren": [
     "landbau",
     "fahrzeug"
@@ -32360,7 +32360,7 @@
    "zeitalter_name": "Aufklärung",
    "kategorie": "Agra",
    "funktion": "Hacken zwischen den Reihen mit Pferdezug",
-   "kette": "Eisen + Holz + Nutztier → Säen, Pflegen, Ernten ⇒ Hacken zwischen den Reihen mit Pferdezug",
+   "kette": "Eisen + Holz + Tier (wild; Nutztier ab 1.11) → Säen, Pflegen, Ernten ⇒ Hacken zwischen den Reihen mit Pferdezug",
    "verfahren": [
     "landbau"
    ],
@@ -32426,7 +32426,7 @@
    "zeitalter_name": "Aufklärung",
    "kategorie": "Agra",
    "funktion": "Leistungen werden festgehalten, beste Tiere gepaart",
-   "kette": "Nutztier → Zucht und Auslese → Schreiben und Lesen ⇒ Leistungen werden festgehalten, beste Tiere gepaart",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Zucht und Auslese → Schreiben und Lesen ⇒ Leistungen werden festgehalten, beste Tiere gepaart",
    "verfahren": [
     "zucht",
     "schrift"
@@ -32448,7 +32448,7 @@
    "zeitalter_name": "Aufklärung",
    "kategorie": "Agra",
    "funktion": "Pflug mit gegossenen Teilen braucht weniger Zugkraft",
-   "kette": "Eisen + Holz + Nutztier → Säen, Pflegen, Ernten → Gießen in eine Form ⇒ Pflug mit gegossenen Teilen braucht weniger Zugkraft",
+   "kette": "Eisen + Holz + Tier (wild; Nutztier ab 1.11) → Säen, Pflegen, Ernten → Gießen in eine Form ⇒ Pflug mit gegossenen Teilen braucht weniger Zugkraft",
    "verfahren": [
     "landbau",
     "giessen"
@@ -32697,7 +32697,7 @@
    "zeitalter_name": "Aufklärung",
    "kategorie": "Bergbau",
    "funktion": "Pferde ziehen Kohlewagen auf Holzbahnen",
-   "kette": "Holz + Nutztier → Wagen bauen und ziehen → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Pferde ziehen Kohlewagen auf Holzbahnen",
+   "kette": "Holz + Tier (wild; Nutztier ab 1.11) → Wagen bauen und ziehen → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Pferde ziehen Kohlewagen auf Holzbahnen",
    "verfahren": [
     "fahrzeug",
     "tierhaltung"
@@ -35282,7 +35282,7 @@
    "zeitalter_name": "Industrielle Revolution",
    "kategorie": "Agra",
    "funktion": "Trommel drischt das Getreide",
-   "kette": "Holz + Eisen + Nutztier → Gekoppelte Drehsysteme → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Trommel drischt das Getreide",
+   "kette": "Holz + Eisen + Tier (wild; Nutztier ab 1.11) → Gekoppelte Drehsysteme → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Trommel drischt das Getreide",
    "verfahren": [
     "getriebe",
     "tierhaltung"
@@ -35306,7 +35306,7 @@
    "zeitalter_name": "Industrielle Revolution",
    "kategorie": "Agra",
    "funktion": "Schneidwerk mäht Getreide mit Pferdezug",
-   "kette": "Eisen + Holz + Nutztier → Wagen bauen und ziehen → Gekoppelte Drehsysteme ⇒ Schneidwerk mäht Getreide mit Pferdezug",
+   "kette": "Eisen + Holz + Tier (wild; Nutztier ab 1.11) → Wagen bauen und ziehen → Gekoppelte Drehsysteme ⇒ Schneidwerk mäht Getreide mit Pferdezug",
    "verfahren": [
     "fahrzeug",
     "getriebe"
@@ -35330,7 +35330,7 @@
    "zeitalter_name": "Industrielle Revolution",
    "kategorie": "Agra",
    "funktion": "polierte Stahlschar bleibt in klebrigem Boden sauber",
-   "kette": "Stahl + Holz + Nutztier → Warmschmieden → Säen, Pflegen, Ernten ⇒ polierte Stahlschar bleibt in klebrigem Boden sauber",
+   "kette": "Stahl + Holz + Tier (wild; Nutztier ab 1.11) → Warmschmieden → Säen, Pflegen, Ernten ⇒ polierte Stahlschar bleibt in klebrigem Boden sauber",
    "verfahren": [
     "schmieden",
     "landbau"
@@ -35532,7 +35532,7 @@
    "zeitalter_name": "Industrielle Revolution",
    "kategorie": "Medizin",
    "funktion": "leichte Wagen holen Verwundete schnell vom Feld",
-   "kette": "Holz + Nutztier → Wagen bauen und ziehen → Wunden versorgen ⇒ leichte Wagen holen Verwundete schnell vom Feld",
+   "kette": "Holz + Tier (wild; Nutztier ab 1.11) → Wagen bauen und ziehen → Wunden versorgen ⇒ leichte Wagen holen Verwundete schnell vom Feld",
    "verfahren": [
     "fahrzeug",
     "heilen"
@@ -36425,7 +36425,7 @@
    "zeitalter_name": "Industrielle Revolution",
    "kategorie": "Transport",
    "funktion": "Pferde ziehen Wagen auf Schienen",
-   "kette": "Eisen + Nutztier → Wagen bauen und ziehen → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Pferde ziehen Wagen auf Schienen",
+   "kette": "Eisen + Tier (wild; Nutztier ab 1.11) → Wagen bauen und ziehen → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Pferde ziehen Wagen auf Schienen",
    "verfahren": [
     "fahrzeug",
     "tierhaltung"
@@ -36448,7 +36448,7 @@
    "zeitalter_name": "Industrielle Revolution",
    "kategorie": "Transport",
    "funktion": "Pferdewagen für viele Fahrgäste nach Fahrplan",
-   "kette": "Holz + Nutztier → Wagen bauen und ziehen → Regeln, Führung, Recht ⇒ Pferdewagen für viele Fahrgäste nach Fahrplan",
+   "kette": "Holz + Tier (wild; Nutztier ab 1.11) → Wagen bauen und ziehen → Regeln, Führung, Recht ⇒ Pferdewagen für viele Fahrgäste nach Fahrplan",
    "verfahren": [
     "fahrzeug",
     "regeln"
@@ -40032,7 +40032,7 @@
    "zeitalter_name": "Viktorianisches Zeitalter",
    "kategorie": "Agra",
    "funktion": "eingedickte Milch in Dosen",
-   "kette": "Nutztier + Eisen → Garen/Kochen → Trocknen/Konservieren ⇒ eingedickte Milch in Dosen",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Eisen → Garen/Kochen → Trocknen/Konservieren ⇒ eingedickte Milch in Dosen",
    "verfahren": [
     "kochen",
     "trocknen"
@@ -40276,7 +40276,7 @@
    "zeitalter_name": "Viktorianisches Zeitalter",
    "kategorie": "Agra",
    "funktion": "mähen und dreschen in einem Arbeitsgang",
-   "kette": "Stahl + Nutztier → Gekoppelte Drehsysteme → Säen, Pflegen, Ernten ⇒ mähen und dreschen in einem Arbeitsgang",
+   "kette": "Stahl + Tier (wild; Nutztier ab 1.11) → Gekoppelte Drehsysteme → Säen, Pflegen, Ernten ⇒ mähen und dreschen in einem Arbeitsgang",
    "verfahren": [
     "getriebe",
     "landbau"
@@ -42829,7 +42829,7 @@
    "zeitalter_name": "Moderne / Erster Weltkrieg",
    "kategorie": "Wissenschaft",
    "funktion": "Lage von Genen aus Kopplung bestimmt",
-   "kette": "Nutztier → Zucht und Auslese → Zählen und Rechnen ⇒ Lage von Genen aus Kopplung bestimmt",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Zucht und Auslese → Zählen und Rechnen ⇒ Lage von Genen aus Kopplung bestimmt",
    "verfahren": [
     "zucht",
     "zaehlen"
@@ -42851,7 +42851,7 @@
    "zeitalter_name": "Moderne / Erster Weltkrieg",
    "kategorie": "Wissenschaft",
    "funktion": "Strahlung erhöht die Mutationsrate",
-   "kette": "Nutztier + Elektrische Quelle (Vorrat) → Strahlungsquelle und Abschirmung → Zucht und Auslese ⇒ Strahlung erhöht die Mutationsrate",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Elektrische Quelle (Vorrat) → Strahlungsquelle und Abschirmung → Zucht und Auslese ⇒ Strahlung erhöht die Mutationsrate",
    "verfahren": [
     "strahlung",
     "zucht"
@@ -42985,7 +42985,7 @@
    "zeitalter_name": "Moderne / Erster Weltkrieg",
    "kategorie": "Medizin",
    "funktion": "Hormon gegen Zuckerkrankheit",
-   "kette": "Nutztier → Lösen/Extrahieren → Wirkstoffe nutzen ⇒ Hormon gegen Zuckerkrankheit",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Lösen/Extrahieren → Wirkstoffe nutzen ⇒ Hormon gegen Zuckerkrankheit",
    "verfahren": [
     "extrahieren",
     "arznei"
@@ -44377,7 +44377,7 @@
    "zeitalter_name": "Moderne / Erster Weltkrieg",
    "kategorie": "Agra",
    "funktion": "Zucht ohne Transport der Tiere",
-   "kette": "Nutztier → Zucht und Auslese ⇒ Zucht ohne Transport der Tiere",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Zucht und Auslese ⇒ Zucht ohne Transport der Tiere",
    "verfahren": [
     "zucht"
    ],
@@ -46918,7 +46918,7 @@
    "zeitalter_name": "Atomzeitalter",
    "kategorie": "Agra",
    "funktion": "natürliche Feinde werden gezielt eingesetzt",
-   "kette": "Nutztier + Mikroorganismen (Hefe, Bakterien) → Zucht und Auslese ⇒ natürliche Feinde werden gezielt eingesetzt",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Mikroorganismen (Hefe, Bakterien) → Zucht und Auslese ⇒ natürliche Feinde werden gezielt eingesetzt",
    "verfahren": [
     "zucht"
    ],
@@ -46986,7 +46986,7 @@
    "zeitalter_name": "Atomzeitalter",
    "kategorie": "Agra",
    "funktion": "sehr viele Tiere auf engem Raum",
-   "kette": "Nutztier → Tiere zähmen, füttern, Lasten tragen lassen → Siedlung, Vorräte, Arbeitsteilung ⇒ sehr viele Tiere auf engem Raum",
+   "kette": "Tier (wild; Nutztier ab 1.11) → Tiere zähmen, füttern, Lasten tragen lassen → Siedlung, Vorräte, Arbeitsteilung ⇒ sehr viele Tiere auf engem Raum",
    "verfahren": [
     "tierhaltung",
     "siedlung"
@@ -49248,7 +49248,7 @@
    "zeitalter_name": "Informationszeitalter",
    "kategorie": "Agra",
    "funktion": "Nützlinge, Fruchtfolge und wenig Mittel kombiniert",
-   "kette": "Nutztier + Grundchemikalien → Zucht und Auslese → Beobachten und Ausprobieren ⇒ Nützlinge, Fruchtfolge und wenig Mittel kombiniert",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Grundchemikalien → Zucht und Auslese → Beobachten und Ausprobieren ⇒ Nützlinge, Fruchtfolge und wenig Mittel kombiniert",
    "verfahren": [
     "zucht",
     "beobachten"
@@ -52219,7 +52219,7 @@
    "zeitalter_name": "Digitalzeitalter",
    "kategorie": "Wissenschaft",
    "funktion": "Tier aus dem Zellkern einer Körperzelle",
-   "kette": "Nutztier + Lebende Zellen/Gewebe → Zell- und Mikrobenkultur ⇒ Tier aus dem Zellkern einer Körperzelle",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Lebende Zellen/Gewebe → Zell- und Mikrobenkultur ⇒ Tier aus dem Zellkern einer Körperzelle",
    "verfahren": [
     "zellkultur"
    ],
@@ -52638,7 +52638,7 @@
    "zeitalter_name": "Digitalzeitalter",
    "kategorie": "Agra",
    "funktion": "Fische düngen Pflanzen, Pflanzen reinigen das Wasser",
-   "kette": "Pflanze (wild; Kulturpflanze ab 1.11) + Nutztier + Wasser → Säen, Pflegen, Ernten → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Fische düngen Pflanzen, Pflanzen reinigen das Wasser",
+   "kette": "Pflanze (wild; Kulturpflanze ab 1.11) + Tier (wild; Nutztier ab 1.11) + Wasser → Säen, Pflegen, Ernten → Tiere zähmen, füttern, Lasten tragen lassen ⇒ Fische düngen Pflanzen, Pflanzen reinigen das Wasser",
    "verfahren": [
     "landbau",
     "tierhaltung"
@@ -54585,7 +54585,7 @@
    "zeitalter_name": "Biotechnologie-Ära",
    "kategorie": "Medizin",
    "funktion": "gentechnisch angepasstes Tierorgan wird übertragen",
-   "kette": "Nutztier + Erbgut (DNA/RNA) → Gentechnik im Labor → Chirurgie ⇒ gentechnisch angepasstes Tierorgan wird übertragen",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Erbgut (DNA/RNA) → Gentechnik im Labor → Chirurgie ⇒ gentechnisch angepasstes Tierorgan wird übertragen",
    "verfahren": [
     "gentechnik",
     "chirurgie"
@@ -56928,7 +56928,7 @@
    "zeitalter_name": "Zukunft / Singularität",
    "kategorie": "Medizin",
    "funktion": "Erbgutänderungen verbreiten sich in Mückenbeständen",
-   "kette": "Erbgut (DNA/RNA) + Nutztier → Gentechnik im Labor ⇒ Erbgutänderungen verbreiten sich in Mückenbeständen",
+   "kette": "Erbgut (DNA/RNA) + Tier (wild; Nutztier ab 1.11) → Gentechnik im Labor ⇒ Erbgutänderungen verbreiten sich in Mückenbeständen",
    "verfahren": [
     "gentechnik"
    ],
@@ -56950,7 +56950,7 @@
    "zeitalter_name": "Zukunft / Singularität",
    "kategorie": "Agra",
    "funktion": "Merkmale ausgestorbener Arten werden in Verwandte zurückgebracht",
-   "kette": "Erbgut (DNA/RNA) + Nutztier → Gentechnik im Labor ⇒ Merkmale ausgestorbener Arten werden in Verwandte zurückgebracht",
+   "kette": "Erbgut (DNA/RNA) + Tier (wild; Nutztier ab 1.11) → Gentechnik im Labor ⇒ Merkmale ausgestorbener Arten werden in Verwandte zurückgebracht",
    "verfahren": [
     "gentechnik"
    ],
@@ -59063,7 +59063,7 @@
    "zeitalter_name": "Zukunft / Singularität",
    "kategorie": "Agra",
    "funktion": "widerstandsfähige Korallen werden gezüchtet und ausgesetzt",
-   "kette": "Nutztier + Wasser → Zucht und Auslese ⇒ widerstandsfähige Korallen werden gezüchtet und ausgesetzt",
+   "kette": "Tier (wild; Nutztier ab 1.11) + Wasser → Zucht und Auslese ⇒ widerstandsfähige Korallen werden gezüchtet und ausgesetzt",
    "verfahren": [
     "zucht"
    ],

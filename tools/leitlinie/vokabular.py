@@ -234,11 +234,12 @@ VERFAHREN = {
                  "Flechtwerk fehlt", False),
     "weben": ("Spinnen und Weben", "Faden spinnen und auf dem Webstuhl kreuzen", "Muskelkraft", "L",
               "Textilien fehlen", False),
-    "naehen": ("Nähen", "Teile mit Faden durch Löcher verbinden", "Muskelkraft", "L", "Nähen fehlt", False),
+    "naehen": ("Nähen", "Teile mit Faden durch Löcher verbinden", "Muskelkraft", "A",
+               "seit Alpha 1.9: Nadel (Knochensplitter mit Spitze und gebohrtem Öhr), Schnur, geschabte Häute → Körperhülle", False),
     "werfen": ("Werfen/Schießen", "Wurfbahn, Abwurfgeschwindigkeit, Treffer", "Muskelkraft", "A",
                "Werfen als Handlung fehlt", False),
     "federn": ("Elastische Energie speichern", "Biegung/Spannung speichert Energie (Bogen, Feder)", "Muskelkraft",
-               "L", "elastische Energiespeicher fehlen", False),
+               "A", "seit Alpha 1.9: Bogen als Biegebalken (k = 48·E·I/L³), Energie ½·k·x², Pfeil über die Wurfbahn", False),
     "ton_formen": ("Ton/Lehm formen", "plastisches Formen von feuchtem Ton", "Muskelkraft", "L",
                    "Ton als Material fehlt (Weltarchitektur kennt nur Erde, Sand, Stein)", False),
     "ton_brennen": ("Ton brennen", "Brennen wandelt Ton dauerhaft in Keramik", "ca. 600–1.100 °C", "L",
@@ -373,8 +374,9 @@ VERFAHREN = {
     "zellkultur": ("Zell- und Mikrobenkultur", "Zellen oder Mikroben gezielt vermehren", "ca. 37 °C (menschliche Zellen)",
                    "L", "fehlt", False),
     # --- Lücken: Gesellschaft und Kampf ---
-    "kleidung": ("Körperhülle/Schutz", "Hülle schützt vor Kälte, Nässe, Verletzung", "—", "L",
-                 "Kleidung/Rüstung fehlt", False),
+    "kleidung": ("Körperhülle/Schutz", "Hülle schützt vor Kälte, Nässe, Verletzung", "—", "A",
+                 "seit Alpha 1.9: genähte Körperhülle aus Häuten hebt die wirksame Körpertemperatur (gegen Kälte); "
+                 "Nässe und Verletzungsschutz noch nicht", False),
     "sprengen": ("Sprengen", "schnelle Energiefreisetzung (nur als Name; keine Rezepte, Projektregel)", "—", "L",
                  "nicht vorgesehen; Projektregel: keine realen Explosivstoff-Rezepte", False),
 }
@@ -400,7 +402,8 @@ MATERIALIEN = {
              "abbaubar, als Schüttgut tragbar, rutscht nach seinem Böschungswinkel", None),
     "samen": ("Samen", "Naturstoff", "", "P8", "seit Alpha 1.5 als Masse in der Samenbank je Bodenzelle (fallen, Wind, "
               "keimen); als Gegenstand sammeln und säen erst mit der Landwirtschaft (Prompt 8, Alpha 1.11)", None),
-    "tier": ("Nutztier", "Lebewesen", "", "P8", "Prompt 8: Zähmung, Lastentiere", None),
+    "tier": ("Tier (wild; Nutztier ab 1.11)", "Lebewesen", "", "A", "seit Alpha 1.9: Wildtiere mit Körper, Stoffwechsel, "
+             "Verhalten, Fortpflanzung, Jagd und Kadaver; Zähmung und Lastentiere erst Alpha 1.11", None),
     "pflanze": ("Pflanze (wild; Kulturpflanze ab 1.11)", "Lebewesen", "", "A",
                 "seit Alpha 1.5: 10 Pflanzen- und Pilzarten wachsen nach Licht, Wasser, Wärme und Bodenstickstoff, "
                 "vermehren sich und sterben; Anbau erst mit der Landwirtschaft (Alpha 1.11)", None),
@@ -417,11 +420,11 @@ MATERIALIEN = {
              None),
     "wachs": ("Wachs", "Naturstoff", "", "L", "fehlt als Material", 62.0),
     "oel": ("Pflanzenöl/Fett", "Naturstoff", "", "L", "fehlt als Material", None),
-    "knochen": ("Knochen", "tierisch", "", "L", "Tiere erst Prompt 8; Material fehlt", None),
-    "geweih": ("Geweih/Horn", "tierisch", "", "L", "Tiere erst Prompt 8; Material fehlt", None),
-    "leder": ("Haut/Leder", "tierisch", "", "L", "Tiere erst Prompt 8; Gerben fehlt", None),
+    "knochen": ("Knochen", "tierisch", "bone", "A", "seit Alpha 1.9: aus dem Zerlegen; spalten, schaben, bohren (Ahle, Nadel, Picke)", None),
+    "geweih": ("Geweih/Horn", "tierisch", "antler", "A", "seit Alpha 1.9: als Werkstoff (Picke); Tiere mit Hörnern über die Art", None),
+    "leder": ("Haut/Leder", "tierisch", "hide", "A", "seit Alpha 1.9: rohe und geschabte Haut (Nähen); Gerben erst Alpha 1.11", None),
     "wolle": ("Wolle/Fell", "tierisch", "", "L", "Tiere erst Prompt 8; Material fehlt", None),
-    "sehne": ("Sehne/Darm", "tierisch", "", "L", "Tiere erst Prompt 8; Material fehlt", None),
+    "sehne": ("Sehne/Darm", "tierisch", "sinew", "A", "seit Alpha 1.9: Sehnenschnur (fester als Pflanzenschnur), Bogensehne, Nähfaden", None),
     "muschel": ("Muschel/Schneckenhaus", "tierisch", "", "L", "fehlt", None),
     "salz": ("Salz", "Mineral", "", "L", "fehlt", 801.0),
     "kalk": ("Kalk/Kalkstein", "Mineral", "limestone", "A", "seit Alpha 1.4: Kalkstein als Gesteinsschicht, mit "
