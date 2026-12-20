@@ -23,7 +23,7 @@ func _run() -> void:
 	var harvest_day := {}
 	var csv: FileAccess = FileAccess.open(csv_path, FileAccess.WRITE) if csv_path != "" else null
 	if csv != null:
-		csv.store_line("tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher;arten;wesen_lebend;wesen_tot;hunger;gegessen_kg;nahrung_frei_kg;todesursachen;nahrung_kj;ernteteile_kg;fische_kg;gefangen_kg;vorrat_kj;verdorben_kg")
+		csv.store_line("tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher;arten;wesen_lebend;wesen_tot;hunger;gegessen_kg;nahrung_frei_kg;todesursachen;nahrung_kj;ernteteile_kg;fische_kg;gefangen_kg;vorrat_kj;verdorben_kg;gegessen_kj")
 	var db := DefinitionDB.new()
 	db.load_all()
 	var sim := Simulation.new()
@@ -184,8 +184,14 @@ func _harvest_by_species(life: LifeSimulation) -> String:
 	return ",".join(parts)
 
 
-## Alpha 1.5.1: Fischbestand, gefangen, Vorrat [kJ], verdorben.
+## Alpha 1.5.1: Fischbestand, gefangen, Vorrat [kJ], verdorben, gegessene Nahrungsenergie [kJ].
 func _supply_cols(life: LifeSimulation) -> Array:
 	var fs = life.ctx.fish
 	var fish_kg: float = fs.total_kg() if fs != null and fs.enabled else 0.0
-	return [str(snappedf(fish_kg, 0.001)), str(snappedf(life.ctx.ledger.caught_kg, 0.001)), str(snappedf(FoodStoreSystem.stock_kj(life.ctx), 0.1)), str(snappedf(life.ctx.ledger.spoiled_kg, 0.001))]
+	# gegessene Nahrungsenergie aller Wesen (aufgenommen ÷ Verdauungsanteil), lebende und tote
+	var eff := float(life.ctx.cfg.get("metabolism", {}).get("digest_efficiency", 0.8))
+	var food_j := 0.0
+	for cid in life.ctx.creatures:
+		food_j += float((life.ctx.creatures[cid] as Creature).metabolism.totals.get("food_energy_j", 0.0))
+	return [str(snappedf(fish_kg, 0.001)), str(snappedf(life.ctx.ledger.caught_kg, 0.001)), str(snappedf(FoodStoreSystem.stock_kj(life.ctx), 0.1)), str(snappedf(life.ctx.ledger.spoiled_kg, 0.001)),
+		str(snappedf(food_j / maxf(1e-9, eff) / 1000.0, 0.1))]

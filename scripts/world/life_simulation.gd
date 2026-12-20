@@ -254,7 +254,8 @@ func extra_food_spots(world_seed: int) -> Array:
 	return spots
 
 
-## Neues Spiel: Welt bauen, Nahrung anlegen, genau initial_population Wesen erzeugen.
+## Neues Spiel: Welt bauen, Nahrung anlegen, genau initial_population Wesen erzeugen (Alpha 1.5.1: im Profil „kreislauf“
+## höchstens so viele, wie die gemessene Tragfähigkeit der Karte trägt – PopulationSpawner.start_count).
 ## map_id: Kartenvorlage aus data/maps ("" = Standard).
 func new_game(world_seed: int, map_id: String = "", template: MapTemplate = null) -> Dictionary:
 	if not build_world(world_seed, map_id, template):
@@ -262,6 +263,11 @@ func new_game(world_seed: int, map_id: String = "", template: MapTemplate = null
 	_create_food_sources(world_seed)
 	modules.new_game_all()     # Alpha 1.5: Ökosystem (Pflanzen an die Nahrungsquellen binden, Bodenraster)
 	var count := int(sim.settings.get("initial_population", 50))
+	# Alpha 1.5.1 (Plan F9): Startbevölkerung kleiner Karten an die gemessene Tragfähigkeit koppeln (nur „kreislauf“)
+	var cap := PopulationSpawner.start_count(count, map.id, map.ecology_profile, ctx.ecology_cfg("carrying"))
+	if int(cap["capacity"]) >= 0:
+		ctx.log_event("carrying_capacity", [], {"map": map.id, "capacity": cap["capacity"], "supply_kj": cap["supply_kj"], "need_kj": cap["need_kj"], "requested": count, "count": cap["count"]})
+		count = int(cap["count"])
 	var center: Vector3 = tree_node.position
 	var sr := PopulationSpawner.spawn(ctx, count, world_seed + int(ctx.c("population").get("seed_offset", 5000)), center)
 	if not sr["ok"]:

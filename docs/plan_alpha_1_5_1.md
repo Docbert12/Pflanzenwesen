@@ -41,6 +41,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | F6 | **Vorrat in Lagern:** Nahrung wird als `FoodItem` in ein Lager getragen und dort abgelegt; im Lager verdirbt sie je Nahrungsart (Posten „verdorben“ der Nahrungsbilanz); Wesen kennen ihre Lager und gehen bei Hunger dorthin | D17 (c); vorgezogener Teil von 1.11/1.12; vorhandenes Lager aus 6B erweitern statt ein zweites System |
 | F7 | **Spielwerte erst danach** (D17 d): Erträge oder Bedarf werden nur geändert, wenn die Bausteine a)–c) die Abnahme nicht erreichen; jede Änderung mit Grund im Plan und als Annahme gekennzeichnet | D17 |
 | F8 | **Format 6 bleibt;** neue optionale Abschnitte (Fische, Vorrat) und neue Schlüssel nur im Profil „kreislauf“; Spielstände aus 1.5 laden ohne Migration | wie 1.2–1.5 |
+| F9 | **Startbevölkerung an die Tragfähigkeit gekoppelt** (Baustein 4): Tragfähigkeit = gemessenes Nahrungsangebot der Karte ÷ Bedarf je Wesen und Jahr (221 kJ aus dem gemessenen Energiehaushalt); Startbevölkerung = min(`initial_population`, Tragfähigkeit). Nur Profil „kreislauf“, nur Karten mit Messung (`ecology.json → carrying`); Ereignis `carrying_capacity` | Roadmap 1.5.1 Baustein 4; Prompt 7 §18.1 „genau 50“ bleibt, wo die Karte 50 trägt. „Lichtung im Jahreslauf“ ist die einzige kleine Karte im Profil „kreislauf“ (32 × 32 m; alle anderen ab 144 × 144 m) und trägt nach der Messung 76 Wesen → 50 |
 
 ## 3. Aufgabenliste mit Nachweis
 
