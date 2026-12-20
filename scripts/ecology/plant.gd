@@ -25,6 +25,7 @@ var food_id: int = 0              # gebundene Nahrungsquelle (0 = keine)
 var fruit_seen_kg: float = 0.0    # Fruchtmenge (frisch) nach dem letzten eigenen Schritt – Abnahme dazwischen = Ernte
 var cause: String = ""            # Todesursache
 var phase: String = ""            # Austrieb, Blüte, Frucht, Laubfall, Winterruhe (Anzeige)
+var pend_h: int = 0               # Alpha 1.5 (AP9): fern gesparte Spielstunden bis zum nächsten (größeren) Schritt
 
 
 func living_dm() -> float:
@@ -45,7 +46,7 @@ func state_label() -> String:
 func to_dict() -> Dictionary:
 	return {"id": id, "species": species, "pos": [position.x, position.y, position.z], "cell": cell, "col": [col.x, col.y], "stage": stage,
 		"age_d": age_d, "leaf": leaf, "wood": wood, "root": root, "reserve": reserve, "n": n, "damage": damage, "dormant": dormant, "food_id": food_id,
-		"fruit_seen_kg": fruit_seen_kg, "cause": cause, "phase": phase}
+		"fruit_seen_kg": fruit_seen_kg, "cause": cause, "phase": phase, "pend_h": pend_h}
 
 
 static func from_dict(d: Dictionary) -> Plant:
@@ -65,4 +66,5 @@ static func from_dict(d: Dictionary) -> Plant:
 	p.food_id = int(d.get("food_id", 0))
 	p.cause = str(d.get("cause", ""))
 	p.phase = str(d.get("phase", ""))
+	p.pend_h = int(d.get("pend_h", 0))
 	return p

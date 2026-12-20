@@ -8,6 +8,7 @@ extends RefCounted
 ## AP6: Konkurrenz und Dichte (Licht in der Zelle, Krone des Lebensbaums, Bodenstickstoff, Platz), Verarmung bei Übernutzung.
 ## AP7: weitere Arten (Gras, Kräuter, Himbeerstrauch), Übersicht „importiert / darstellbar / spielbar“.
 ## AP8: Wirkstoffe (Heilkraut heilt, Giftpflanze schadet, Pilz rot teils giftig) und Lernen daraus.
+## AP9: verteilte Schritte (Abschnitte je Stunde) und Fernsimulation (fern alle 6 Stunden ein Schritt).
 
 const DT := 1.0 / 60.0
 ## [Datei, Bezeichnung, Kartenvorlage, mit Erdarbeiten, mit Meer]
@@ -29,7 +30,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi, _t07_reproduction, _t08_competition, _t09_species, _t10_effects]:
+	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi, _t07_reproduction, _t08_competition, _t09_species, _t10_effects, _t11_far]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Ökologie-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -167,7 +168,7 @@ func _model(o: Dictionary = {}, size_m: float = 8.0, cfg: Dictionary = {}) -> Ec
 
 
 func _now_of(e: EcologySystem) -> float:
-	return float(e.done_h) * e.hour_s
+	return float(e.done_slot) * e.slot_seconds()
 
 
 ## Ein Beerenstrauch mit Nahrungsquelle (Frischmasse kg). Rückgabe [Pflanze, Nahrungsquelle, foods].
@@ -185,13 +186,13 @@ func _bush(e: EcologySystem, fruit_kg: float, season: int = 1) -> Array:
 	return [pl, f, {f.id: f}]
 
 
-## Rechnet `hours` Spielstunden ab der Stunde `from_h` (Schritte im festen Raster).
+## Rechnet `hours` Spielstunden weiter (Abschnitte im festen Raster; Beginn bei Abschnitt 0).
 func _hours(e: EcologySystem, foods: Dictionary, ledger: ResourceLedger, hours: int) -> void:
-	if e.done_h < 0:
-		e.done_h = 0
-		e.decomp_done = 0
-	var t := float(e.done_h + hours) * e.hour_s + 0.001
-	e.run_due(t, foods, ledger)
+	if e.done_slot < 0:
+		e.done_slot = 0
+		e._update_near()
+	var target := e.done_slot + hours * e.slots_per_h
+	e.run_due((float(target) + 0.001) * e.slot_seconds(), foods, ledger)
 
 
 # ── AP1 / M1: Ressourcenmodell ────────────────────
@@ -315,16 +316,20 @@ func _t03_berry_bush() -> void:
 			float(e3.book["fixed"]) == 0.0 and led3.grown_kg == 0.0 and p3.living_dm() < dm0 and p3.leaf <= leaf0 + 1e-15 and (p3.damage > 0.0 or not str(case[0]).begins_with("Wasser")),
 			"gebunden %s, Frucht %s, Masse %.4f → %.4f, Schaden %.3f" % [str(e3.book["fixed"]), str(led3.grown_kg), dm0, p3.living_dm(), p3.damage])
 	# Stickstoffmangel: kein Zuwachs außer Erhaltung
-	var e4 := _model({"air_c": 20.0, "season": 1, "light": 0.8})
+	var c0 := EcologySystem.load_config()
+	c0["soil"]["n_deposition_kg_m2_y"] = 0.0          # kein Eintrag aus der Luft, keine Streu: der Boden bleibt ohne Stickstoff
+	var e4 := _model({"air_c": 20.0, "season": 1, "light": 0.8}, 8.0, c0)
 	var b4 := _bush(e4, 0.2, 1)
 	var p4: Plant = b4[0]
 	e4.soil_n.fill(0.0)
+	e4.litter.fill(0.0)
+	e4.litter_n.fill(0.0)
 	var led4 := ResourceLedger.new()
 	var w0 := p4.wood + p4.root + p4.leaf
 	_hours(e4, b4[2], led4, 24 * 2)
-	_check("A1 Ohne Bodenstickstoff kein Zuwachs: Blätter, Holz und Wurzel wachsen nicht, keine Frucht; gebunden wird nur die Erhaltung",
-		p4.wood + p4.root + p4.leaf <= w0 + 1e-12 and led4.grown_kg == 0.0 and float(e4.book["n_uptake"]) == 0.0 and float(e4.book["fixed"]) > 0.0,
-		"Gewebe %.5f → %.5f, gebunden %s" % [w0, p4.wood + p4.root + p4.leaf, str(e4.book["fixed"])])
+	_check("A1 Ohne Bodenstickstoff kein Zuwachs: Blätter, Holz und Wurzel wachsen nicht, Frucht kaum (unter 1 g; nur aus dem Stickstoff des eigenen zersetzten Laubs); gebunden wird fast nur die Erhaltung",
+		p4.wood + p4.root + p4.leaf <= w0 + 1e-12 and led4.grown_kg < 0.001 and float(e4.book["n_uptake"]) <= float(e4.book["n_mineral"]) + 1e-15 and float(e4.book["fixed"]) > 0.0,
+		"Gewebe %.5f → %.5f, gebunden %s, Frucht %s, aufgenommen %s, mineralisiert %s" % [w0, p4.wood + p4.root + p4.leaf, str(e4.book["fixed"]), str(led4.grown_kg), str(e4.book["n_uptake"]), str(e4.book["n_mineral"])])
 	# A3 / M7: Ernte nimmt reale Masse, keine Verdopplung
 	var e5 := _model({"air_c": 20.0, "season": 1, "light": 0.8})
 	var b5 := _bush(e5, 0.5, 1)
@@ -853,8 +858,7 @@ func _t08_competition() -> void:
 		var bh := _bush(eh, 0.3, 1)
 		var fh: FoodSource = bh[1]
 		var ledh := ResourceLedger.new()
-		eh.done_h = int(8 * 24)                 # Beginn: Sommer (Tag 8)
-		eh.decomp_done = int(8 * 4)
+		eh.done_slot = int(8 * 24) * eh.slots_per_h        # Beginn: Sommer (Tag 8)
 		eh.begin_balance(bh[2])
 		var taken := 0.0
 		for day in 24 + 6:                      # Sommer, Herbst, Winter bis in den Frühling
@@ -1127,3 +1131,112 @@ func _t10_effects() -> void:
 	var ate3 := _eat_from(life, c2, red) if false else _eat_from(life2, c2, red)
 	_check("A9/E1 „Lichtung“ (Profil statisch): Pilz rot wirkt nicht, keine Überzeugung über Wirkstoffe – wie bis Alpha 1.4",
 		ate3 and c2.health.part_damage == dmg0 and c2.beliefs.of_kind("food_harm").is_empty() and not PlantEffects.active(life2.ctx), "")
+
+
+# ── AP9 / M9: verteilte Schritte, Fernsimulation ────
+
+func _t11_far() -> void:
+	var cfg := EcologySystem.load_config()
+	var sph := int(cfg["slots_per_hour"])
+	var far_h := int(cfg["far_step_h"])
+	# Abschnitte: in einem Abschnitt rechnen nur die Pflanzen mit ID mod slots_per_hour = k
+	var e := _model({"air_c": 18.0, "moist": 0.7, "season": 1, "light": 0.6}, 30.0)
+	var foods := {}
+	for i in 36:
+		var b := _plant_of(e, "P011", Vector3(1.0 + float(i % 6) * 4.5, 0, 1.0 + float(i / 6) * 4.5), 0.0, 1)
+	e.begin_balance(foods)
+	e.done_slot = 0
+	var ages := {}
+	for id in e.plants:
+		ages[id] = (e.plants[id] as Plant).age_d
+	e.run_due((1.0 + 0.001) * e.slot_seconds(), foods, ResourceLedger.new())
+	var stepped := 0
+	var right_bucket := true
+	for id in e.plants:
+		if ages.has(id) and (e.plants[id] as Plant).age_d != float(ages[id]):
+			stepped += 1
+			if int(id) % sph != 1:
+				right_bucket = false
+	_check("M9 Verteilte Schritte: jede Spielstunde ist in %d Abschnitte geteilt; in einem Abschnitt rechnen nur die Pflanzen seiner Gruppe (%d von %d), jede Pflanze genau einmal je Stunde" % [sph, stepped, e.plants.size()],
+		right_bucket and stepped >= 1 and stepped <= int(ceil(36.0 / float(sph))) + 1, "")
+	var e1 := _model({"air_c": 18.0, "moist": 0.7, "season": 1, "light": 0.6}, 30.0)
+	for i in 36:
+		_plant_of(e1, "P011", Vector3(1.0 + float(i % 6) * 4.5, 0, 1.0 + float(i / 6) * 4.5), 0.0, 1)
+	var a0 := {}
+	for id in e1.plants:
+		a0[id] = (e1.plants[id] as Plant).age_d
+	_hours(e1, {}, ResourceLedger.new(), 3)
+	var bio_h := e1.bio_per_day / 24.0
+	var min_age := INF
+	var max_age := 0.0
+	for id in e1.plants:
+		if not a0.has(id):
+			continue          # in der Zwischenzeit gekeimt oder per Ausläufer entstanden
+		var da := (e1.plants[id] as Plant).age_d - float(a0[id])
+		min_age = minf(min_age, da)
+		max_age = maxf(max_age, da)
+	_check("M9 Nach drei Spielstunden hat jede Pflanze genau drei Stundenschritte (Alter um 3 Stunden gewachsen)", absf(max_age - 3.0 * bio_h) < 1e-9 and absf(min_age - 3.0 * bio_h) < 1e-9 and steps_ok(e1, 3), "Zuwachs %s … %s" % [str(min_age), str(max_age)])
+	# Fernsimulation: Wesen nur in einer Ecke
+	var ef := _model({"air_c": 18.0, "moist": 0.7, "season": 1, "light": 0.6}, 120.0)
+	ef.env_near_points = func() -> Array: return [Vector3(5.0, 0.0, 5.0)]
+	var near_p := _plant_of(ef, "P007", Vector3(8.0, 0, 8.0), 0.0, 1)
+	var far_p := _plant_of(ef, "P007", Vector3(110.0, 0, 110.0), 0.0, 1)
+	var foods_f := {}
+	foods_f.merge(near_p[2])
+	foods_f.merge(far_p[2])
+	ef.begin_balance(foods_f)
+	var a_near := (near_p[0] as Plant).age_d
+	var a_far := (far_p[0] as Plant).age_d
+	var worst := 0.0
+	for h in 12:
+		_hours(ef, foods_f, ResourceLedger.new(), 1)
+		worst = maxf(worst, absf(float(ef.balance(foods_f)["dm_err"])))
+	var steps_near := ((near_p[0] as Plant).age_d - a_near) / bio_h
+	var steps_far_h := ((far_p[0] as Plant).age_d - a_far) / bio_h
+	_check("M9 Fernsimulation: eine Pflanze ohne Wesen im Umkreis von %.0f m rechnet alle %d Stunden einen Schritt über die ganze Zeit (nach 12 Stunden beide 12 Stunden alt; fern %d gesparte Einzelschritte); Bilanz in jedem Zwischenstand geschlossen" % [float(cfg["near_radius_m"]), far_h, ef.far_steps],
+		ef.is_near(Vector3(8, 0, 8)) and not ef.is_near(Vector3(110, 0, 110)) and absf(steps_near - 12.0) < 1e-6 and absf(steps_far_h - 12.0) < 1e-6 and ef.far_steps == 10 and worst < 1e-12 * maxf(1.0, float(ef.balance(foods_f)["dm"])),
+		"nah %s h, fern %s h, gespart %d, Fehler %s" % [str(steps_near), str(steps_far_h), ef.far_steps, str(worst)])
+	# gleiche Formeln, größere Schritte: Ergebnis nahe am stündlichen
+	var res := []
+	for pts in [[Vector3(5, 0, 5)], []]:
+		var ez := _model({"season": 1}, 12.0)
+		var bz := _bush(ez, 0.0, 1)
+		ez.env_near_points = func() -> Array: return pts
+		var ledz := ResourceLedger.new()
+		ez.begin_balance(bz[2])
+		_hours(ez, bz[2], ledz, 24 * 6)
+		var blz := ez.balance(bz[2])
+		res.append([(bz[0] as Plant).living_dm() + float(ez.totals(bz[2])["fruit_dm"]), ledz.grown_kg, absf(float(blz["dm_err"])) < 1e-12 * maxf(1.0, float(blz["dm"]))])
+	var rel := absf(float(res[1][0]) - float(res[0][0])) / float(res[0][0])
+	_check("M9 Gleiche Formeln, größere Schritte: ein Strauch über 6 Sommertage im Nahbereich (stündlich) und fern (6-Stunden-Schritte, Licht als Stundenmittel) – Biomasse und Frucht weichen um %.1f %% ab; beide Bilanzen geschlossen" % [100.0 * rel],
+		rel < 0.03 and bool(res[0][2]) and bool(res[1][2]), str(res))
+	# Speichern und Laden mitten in einem fernen Schritt
+	var es := _model({"air_c": 18.0, "moist": 0.7, "season": 1, "light": 0.6}, 120.0)
+	es.env_near_points = func() -> Array: return [Vector3(5.0, 0.0, 5.0)]
+	var bs := _plant_of(es, "P007", Vector3(110.0, 0, 110.0), 0.3, 1)
+	var bs2 := _plant_of(es, "P011", Vector3(8.0, 0, 8.0), 0.0, 1)
+	var foods_s: Dictionary = bs[2]
+	es.begin_balance(foods_s)
+	_hours(es, foods_s, ResourceLedger.new(), 3)
+	es.run_due((float(es.done_slot) + 5.001) * es.slot_seconds(), foods_s, ResourceLedger.new())
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(es.to_dict(), "", false, true))
+	var fc := FoodSource.from_dict(JSON.parse_string(JSON.stringify((bs[1] as FoodSource).to_dict(), "", false, true)))
+	var es2 := _model({"air_c": 18.0, "moist": 0.7, "season": 1, "light": 0.6}, 120.0)
+	es2.env_near_points = func() -> Array: return [Vector3(5.0, 0.0, 5.0)]
+	var errs := es2.from_dict(saved)
+	_hours(es, foods_s, ResourceLedger.new(), 9)
+	_hours(es2, {fc.id: fc}, ResourceLedger.new(), 9)
+	var d := _diff_close(es.to_dict(), es2.to_dict(), "eco")
+	_check("A7 Speichern und Laden mitten in der Stunde und mitten in einem fernen Schritt (gesparte Stunden und Nahbereich im Spielstand): rechnet gleich weiter", errs.is_empty() and d == "" and (bs[0] as Plant).pend_h >= 0, "%s %s" % [str(errs), d])
+	# große Karte ohne Wesen: alles fern
+	var life := _env()
+	life.sim.settings["initial_population"] = 0
+	life.new_game(12345, "weite_landschaft")
+	var pm: PlantsModule = life.modules.get_module("ecology.plants")
+	_run(life, 6.5 * pm.eco.hour_s)
+	_check("M9 Weite Landschaft ohne Wesen: alle %d Pflanzen fern – je Pflanze ein Schritt alle %d Stunden statt sechs (%d gesparte Einzelschritte), Konsistenzprüfung ohne Befund" % [pm.eco.plants.size(), far_h, pm.eco.far_steps],
+		pm.eco.far_steps >= pm.eco.plants.size() * (far_h - 1) * 0.9 and life.audit().is_empty(), str(life.audit()))
+
+
+func steps_ok(e: EcologySystem, n: int) -> bool:
+	return e.steps == n

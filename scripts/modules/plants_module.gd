@@ -61,7 +61,18 @@ func _bind_env() -> void:
 	eco.env_moist = func(pos: Vector3) -> float: return _moist(pos)
 	eco.env_wind = func() -> Vector2: return _wind()
 	eco.env_shade = func(pos: Vector3) -> float: return Photosynthesis.shade_at(ctx, pos)
+	eco.env_near_points = func() -> Array: return _near_points()
 	eco.food_factory = func(pl: Plant) -> FoodSource: return _make_food(pl)
+
+
+## Orte, um die voll gerechnet wird (AP9): lebende Wesen, aufsteigend nach ID.
+func _near_points() -> Array:
+	var pts: Array = []
+	for id in SaveManager.sorted_keys(ctx.creatures):
+		var cr: Creature = ctx.creatures[id]
+		if cr.alive:
+			pts.append(cr.position)
+	return pts
 
 
 ## Windbewegung in x/z [m/s]: wohin der Wind weht (Wetter: woher er kommt, 0° = Norden = −z, 90° = Osten = +x).
@@ -304,5 +315,6 @@ func dispose() -> void:
 	eco.env_moist = Callable()
 	eco.env_wind = Callable()
 	eco.env_shade = Callable()
+	eco.env_near_points = Callable()
 	eco.food_factory = Callable()
 	eco.plants.clear()

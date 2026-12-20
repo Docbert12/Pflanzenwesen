@@ -38,11 +38,25 @@ er läuft so weiter, wie er gespeichert wurde.
 „Von außen“ ist eine Zunahme der Fruchtmenge, die nicht aus dem Wachstum stammt (Testoption „Nachfüllen“).
 Startwerte des Bodens je Biom: `soil.n_start_by_biome`, `soil.litter_start_by_biome` (Randzellen anteilig ihrer Fläche).
 
-## 3. Zeitmaß
+## 3. Zeitmaß, verteilte Schritte, Fernsimulation (Muss 9, AP9)
 
 Schritte im festen Raster der Simulationszeit: ein Pflanzenschritt je Spielstunde (`step_h`), ein Bodenschritt je
 sechs Spielstunden (`decomp_step_h`). Der Schritt hängt nur an der Simulationszeit – nicht an der Bildrate, nicht am
-Zeitraffer – und läuft nach Speichern und Laden genau so weiter. Raten gelten je **Biotag**: ein Spieltag entspricht
+Zeitraffer – und läuft nach Speichern und Laden so weiter.
+
+**Verteilt:** jede Spielstunde ist in `slots_per_hour` (60) Abschnitte geteilt. Im Abschnitt k rechnen die Pflanzen mit
+ID mod 60 = k ihren Stundenschritt (jede genau einmal je Stunde, um k/60 Stunde versetzt), und ein Streifen der
+Bodenzeilen (Zeile mod 60) seinen Bodenschritt samt Samenbank. So gibt es keinen großen Rechenschritt zur vollen Stunde:
+3.000 Pflanzen brauchen auf einmal rund 55 ms je Stunde in einem Bild, verteilt höchstens 7,5 ms in einem Abschnitt
+(Messung `tools/oekologie_last.gd`).
+
+**Fernsimulation (Plan E10):** Pflanzen, in deren Umkreis (`near_radius_m` = 40 m, Blöcke `near_block_m` = 8 m) kein
+lebendes Wesen ist, sammeln Stunden und rechnen alle `far_step_h` (6) Stunden einen Schritt über die ganze Zeit – mit
+denselben Formeln, Licht als Mittel der Stundenmitten, Temperatur und Feuchte zum Zeitpunkt des Schritts. Die Bilanzen
+bleiben geschlossen; ein Strauch weicht nach sechs Sommertagen um 0,4 % von stündlicher Rechnung ab. Der Nahbereich wird
+zu Beginn jeder Stunde aus den Orten der Wesen bestimmt und steht im Spielstand. Abweichung von der Roadmap: Fern
+werden keine Biomassefelder je Zelle gebildet, sondern die Einzelpflanzen in größeren Schritten gerechnet (die
+Einzelpflanzen gibt es ohnehin nur als Datensätze; dargestellt werden sie nur in Sichtweite, AP10). Raten gelten je **Biotag**: ein Spieltag entspricht
 365 / (Tage je Spieljahr) Biotagen (bei 32 Tagen 11,4), damit ein Spieljahr ein ganzes Wachstumsjahr ist – wie die
 Jahresmengen von Regen und Verdunstung im Wasserkreislauf.
 
@@ -225,7 +239,8 @@ und Auswaschung (3 % des Vorrats je Jahr). Temperatur: Bodentemperatur des Klima
 Format 6 bleibt; neuer optionaler Abschnitt `ecology.plants` (Version 1). Schlüssel mit Vorsilbe `eco_` (SaveManager.flat
 legt alle Abschnitte zusammen): Profil, Raster (Breite, Tiefe, Zellgröße), Bodenstickstoff, Streu und Streustickstoff
 (Base64, Float64), Pflanzen, nächste ID, letzte gerechnete Stunde und letzter Bodenschritt, Buchungen, Anfangsbestand,
-Samenbank (`[Zelle, Art, kg]`), Zufallsstrom, Todesursachen.
+Samenbank (`[Zelle, Art, kg]`), Zufallsstrom, Todesursachen, letzter gerechneter Abschnitt, Nahbereich, je Pflanze die
+fern gesammelten Stunden.
 Beim Laden wird geprüft: Profil bekannt, Raster passt zur Karte, keine negative Masse, jede gebundene Nahrungsquelle
 vorhanden. `ecology.json` gehört seit 1.5 zu den Definitionen des Fingerabdrucks.
 

@@ -52,7 +52,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | M6 | Konkurrenz und Dichte, Verarmung möglich | **erledigt** (AP6) | `_t08_competition` (6 Prüfungen); `docs/ecology.md` Abschnitt 8; Bild `docs/bilder/alpha15_konkurrenz.png` | AP6 |
 | M7 | Nahrung an echte Pflanzenteile gebunden, keine Doppelernte, nie zugleich Baumressource | **erledigt** (Strauch AP2, Pilze AP3) | Frucht = Menge der FoodSource (E4); `_t03` A3/M7, `_t05` M2/M7, `_t06` A3/M7 | AP2, AP3 |
 | M8 | Wirkstoffe: Heilkraut heilt, Giftpflanze schadet; Lernen aus eigener Erfahrung und Weitergabe | **erledigt** (AP8) | `_t10_effects` (8 Prüfungen); `docs/ecology.md` Abschnitt 6a; Bild `docs/bilder/alpha15_wirkstoffe.png` | AP8 |
-| M9 | Fernsimulation mit gleicher Bilanz, deterministisch | offen | – | AP9 |
+| M9 | Fernsimulation mit gleicher Bilanz, deterministisch | **erledigt** (AP9) – Einzelpflanzen in größeren Schritten statt Biomassefelder (E10, begründet) | `_t11_far` (6 Prüfungen); Messung `tools/oekologie_last.gd`; Bild `docs/bilder/alpha15_fernsimulation.png` | AP9 |
 | M10 | Oberfläche: Ökosystem-Übersicht, Pflanzeninspektor | offen | – | AP10 |
 | M11 | Sandbox-Modus nur ausdrücklich, sichtbar und protokolliert | offen | – | AP11 |
 
@@ -104,7 +104,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | AP6 | **Konkurrenz und Dichte** (M6, A6): Licht, Nährstoff, Platz; Verarmung | AP5 | **erledigt** (20.12.2026) | – |
 | AP7 | **Weitere Arten** (M2): Artentabelle für alle kompatiblen Excel-Arten, Übersicht importiert/darstellbar/spielbar | AP6 | **erledigt** (20.12.2026) | Gras, Kräuter, Himbeerstrauch |
 | AP8 | **Wirkstoffe** (M8): Heilkraut, Giftpflanze, Lernen | AP7 | **erledigt** (20.12.2026) | dazu Pilz rot teils giftig |
-| AP9 | **Fernsimulation** (M9) | AP7 | offen | – |
+| AP9 | **Fernsimulation** (M9) | AP7 | **erledigt** (20.12.2026) | dazu verteilte Schritte (60 Abschnitte je Stunde) |
 | AP10 | **Oberfläche** (M10): Übersicht, Pflanzeninspektor, sichtbare Stufen | AP2 | offen | – |
 | AP11 | **Sandbox** (M11) | AP7 | offen | – |
 | AP12 | **Abnahme und Lieferung** (A4, A8, Ü1, Ü3; Q3–Q9): Jahreslauf, Leistung, Tests, Doku, ZIP, Übergabedatei | alle | offen | – |
@@ -129,6 +129,7 @@ Sollwerte unverändert aus Plan 1.3 Abschnitt 5 (`tools/state_hash.gd -- 120 spi
 | E17 | **Ernteteil statt Frucht allein:** essbare Blätter und Knollen sind wie die Frucht ein eigener Teil der Pflanze (die Menge der Nahrungsquelle); Kräuter und Gräser als Form ohne Holz (`herb`); Arten ohne Weltmodell (Bäume, Moose, Wasserpflanzen) importiert, nicht spielbar, mit Grund | Muss 7 (Nahrung an Früchte, Knollen, Blätter, Pilze gebunden) mit einem Mechanismus; keine unsichtbaren Arten |
 | E18 | **Standorte des Generators → Arten** beim neuen Spiel (Kreislauf): Sträucher im Wald werden Himbeersträucher, ein fester Anteil der Gräser Klee/Heilkraut/Wurzelknolle, der Farne im Wald Giftpflanzen | ohne Änderung am Kartengenerator (Prüfsummen und Prüflinge bleiben) |
 | E19 | **Wirkstoffe nur im Kreislauf;** Lernen über das vorhandene Überzeugungsmodell (eigene Erfahrung 1, Zusehen 0,5, Hörensagen 0,35 × Vertrauen); Nahrungswahl meidet bzw. bevorzugt nach Überzeugung | „Lichtung“ bleibt gleich (Pilz rot wäre dort sonst giftig); keine neue Lernmaschine, sondern dieselben Wege wie bei Nahrungsorten und Vermutungen |
+| E10 | bestätigt (AP9) mit Abweichung von der Roadmap: fern **keine Biomassefelder**, sondern dieselben Einzelpflanzen alle 6 Stunden in einem Schritt (gleiche Formeln, Licht als Stundenmittel); Nahbereich 40 m um lebende Wesen, im Spielstand. Dazu **verteilte Schritte**: 60 Abschnitte je Stunde, Pflanzen nach ID, Boden in Zeilenstreifen | Felder hätten beim Annähern Einzelpflanzen erfinden müssen (Masse und Lage); so bleibt jede Pflanze dieselbe, und die Rechenzeit sinkt fern auf ein Sechstel. Ohne Verteilung gäbe es zur vollen Stunde einen Rechenschritt von über 50 ms bei 3.000 Pflanzen |
 | E14 | **Speichern und Laden:** gleich bis auf Rundung (relativ 10⁻¹²) – Godot liest 17-stellige JSON-Zahlen nicht immer bitgenau zurück | gleiche Regel wie Wasserkreislauf und Gelände; Raster bleiben bitgenau (Base64) |
 
 ## 7. Offene Punkte
@@ -138,4 +139,4 @@ Sollwerte unverändert aus Plan 1.3 Abschnitt 5 (`tools/state_hash.gd -- 120 spi
 | O2 | Die Startbeeren (0,6–1,0 kg je Strauch aus dem Generator) fallen im Frühling nach und nach ab | so gewollt (keine versteckte Wiederherstellung, E8); Beobachtung in AP12 |
 | O3 | Die Startpilze (0,5–1,0 kg Fruchtkörper je Pilz) zerfallen in den ersten zwei, drei Spieltagen; neue Fruchtkörper vor allem im Spätsommer und Herbst | so gewollt; Folgen für die Wesen in AP12 beobachten |
 | O4 | Die Streu der „Lichtung im Jahreslauf“ nahm im ersten Jahr ab (256 → 130 kg), weil nur Sträucher Laub lieferten | mit AP7 Gräser und Kräuter als Laublieferanten; Beobachtung in AP12 |
-| O5 | Gräser und Kräuter breiten sich über Samen und Ausläufer bis an die Platzgrenze aus (Gras 1 m², Kraut 0,8 m² je Pflanze); auf großen Karten werden es viele Datensätze | Rechenzeit: Fernsimulation und verteilte Schritte (AP9) |
+| O5 | Gräser und Kräuter breiten sich über Samen und Ausläufer bis an die Platzgrenze aus (Gras 1 m², Kraut 0,8 m² je Pflanze); auf großen Karten werden es viele Datensätze | mit AP9 verteilt und fern seltener gerechnet (18 µs je Pflanzenschritt); Messung auf großer Karte in AP12 |

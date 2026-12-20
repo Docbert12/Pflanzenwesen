@@ -17,8 +17,12 @@ extends RefCounted
 ## dieselbe Zahl, keine Kopie. Was die Wesen davon nehmen, merkt der nächste Schritt als Ernte (Abnahme seit dem
 ## eigenen letzten Schritt), Wachstum und Abfallen buchen zusätzlich in die Nahrungsbilanz („gewachsen“, „zu Streu“).
 ##
-## ZEIT: Schritte im festen Raster der Simulationszeit (Spielstunden, wie der Wasserkreislauf) – unabhängig von der
-## Bildrate, gleich nach Speichern und Laden. Raten gelten je Biotag (ecology.json): ein Spieltag = bio_per_day Biotage.
+## ZEIT: Schritte im festen Raster der Simulationszeit – unabhängig von der Bildrate, gleich nach Speichern und Laden.
+## Raten gelten je Biotag (ecology.json): ein Spieltag = bio_per_day Biotage. Seit AP9 ist jede Spielstunde in
+## `slots_per_hour` Abschnitte geteilt: im Abschnitt k rechnen die Pflanzen mit ID mod slots_per_hour = k ihren
+## Stundenschritt, und ein Streifen von Bodenzeilen seinen Bodenschritt – die Arbeit verteilt sich über die Stunde.
+## FERNSIMULATION (Plan E10, Muss 9): Pflanzen, in deren Nähe (`near_radius_m`) kein Wesen ist, sammeln Stunden und rechnen
+## alle `far_step_h` Stunden einen Schritt über die ganze Zeit – gleiche Formeln, gleiche Bilanz, Licht als Mittel der Stunden.
 ##
 ## VERMEHRUNG (Plan E7, AP5): Samen und Sporen sind reale Masse in einer Samenbank je Rasterzelle (Art → kg). Sie
 ## stammen aus abfallender Frucht (Anteil `seed.frac_of_fruit` der Fruchtmasse, mit dem Stickstoffgehalt der Frucht),
@@ -59,9 +63,19 @@ var plants: Dictionary = {}              # id -> Plant
 var next_id: int = 1
 var hour_s: float = 25.0                 # Spielstunde in Sekunden Simulationszeit
 var bio_per_day: float = 1.0             # Biotage je Spieltag
-var done_h: int = -1                     # letzte gerechnete Spielstunde (Index aus der Simulationszeit)
-var decomp_done: int = -1                # letzter gerechneter Zersetzungsschritt
-var steps: int = 0
+var done_slot: int = -1                  # letzter gerechneter Abschnitt (Index aus der Simulationszeit)
+var slots_per_h: int = 12                # Abschnitte je Spielstunde (ecology.json → slots_per_hour)
+var steps: int = 0                       # gerechnete Spielstunden
+var near := PackedByteArray()            # Nahbereich je Block (near_block_m): 1 = ein Wesen in der Nähe; leer = alles nah
+var nbw: int = 0
+var nbh: int = 0
+var env_near_points: Callable            # () → Array[Vector3]: Orte, um die voll gerechnet wird (lebende Wesen); ohne = alles nah
+var far_steps: int = 0                   # gesparte Einzelschritte (Messwert)
+var _cell_ids: Dictionary = {}           # Rasterzelle → Pflanzen-IDs (Lichtkonkurrenz); neu aufgebaut, wenn _idx_dirty
+var _idx_dirty: bool = true
+var _buckets: Array = []                 # Abschnitt → Pflanzen-IDs (aufsteigend); mit dem Zellindex neu aufgebaut
+var _occ_cache: Dictionary = {}          # Belegung je Rasterzelle (siehe _occupancy); gilt, bis eine Pflanze dazukommt oder stirbt
+var _occ_dirty: bool = true
 var book: Dictionary = {}
 var start_dm: float = 0.0
 var start_n: float = 0.0
@@ -192,9 +206,17 @@ func setup(cfg: Dictionary, p_profile: String, size_x_m: float, size_z_m: float,
 	litter_n = PackedFloat64Array()
 	plants.clear()
 	next_id = 1
-	done_h = -1
-	decomp_done = -1
+	done_slot = -1
+	slots_per_h = maxi(1, int(p.get("slots_per_hour", 12)))
 	steps = 0
+	far_steps = 0
+	var nb := float(p.get("near_block_m", 8.0))
+	nbw = maxi(1, int(ceil(size_x_m / nb)))
+	nbh = maxi(1, int(ceil(size_z_m / nb)))
+	near = PackedByteArray()
+	_cell_ids.clear()
+	_idx_dirty = true
+	_occ_dirty = true
 	book.clear()
 	for k in BOOK_KEYS:
 		book[k] = 0.0
@@ -331,6 +353,8 @@ func add_plant(sid: String, pos: Vector3, col: Vector2i, rng: RandomNumberGenera
 		pl.food_id = food.id
 		pl.fruit_seen_kg = food.amount_kg
 	plants[pl.id] = pl
+	_idx_dirty = true
+	_occ_dirty = true
 	return pl
 
 
@@ -407,13 +431,17 @@ func _pending_harvest(foods: Dictionary) -> Dictionary:
 ## Zunahme = Zufuhr von außen (Testoption „Nachfüllen“, Göttermenü).
 func sync_fruit(foods: Dictionary) -> void:
 	for id in plants:
-		var pl: Plant = plants[id]
+		_sync_one(plants[id], foods)
+
+
+func _sync_one(pl: Plant, foods: Dictionary) -> void:
+	if true:
 		if pl.food_id == 0:
-			continue
+			return
 		var amount := (foods[pl.food_id] as FoodSource).amount_kg if foods.has(pl.food_id) else 0.0
 		var dfresh := amount - pl.fruit_seen_kg
 		if absf(dfresh) <= 0.0:
-			continue
+			return
 		var sp := species(pl.species)
 		var ddm := dfresh / fresh_per_dm(sp)
 		var dn := ddm * float(sp.get("n_frac", {}).get("fruit", 0.0))
@@ -430,58 +458,208 @@ func sync_fruit(foods: Dictionary) -> void:
 
 # ── Takt ────────────────────────────────────────
 
-## Rechnet alle bis `now` fälligen Spielstunden. Rückgabe: Anzahl der Schritte.
+## Rechnet alle bis `now` fälligen Abschnitte. Rückgabe: Anzahl der dabei abgeschlossenen Spielstunden.
 func run_due(now: float, foods: Dictionary, ledger: ResourceLedger) -> int:
 	if not enabled() or hour_s <= 0.0:
 		return 0
-	var step_h := float(p.get("step_h", 1.0))
-	var cur := int(floor(now / (hour_s * step_h)))
-	if done_h < 0:
-		done_h = cur
-		decomp_done = int(floor(now / (hour_s * float(p.get("decomp_step_h", 6.0)))))
+	var slot_s := slot_seconds()
+	var cur := int(floor(now / slot_s))
+	if done_slot < 0:
+		done_slot = cur
+		_update_near()
 		return 0
 	var n := 0
-	while done_h < cur:
-		done_h += 1
-		var t := float(done_h) * hour_s * step_h
-		sync_fruit(foods)
-		step_plants(t, step_h, foods, ledger)
-		n += 1
-	var dcur := int(floor(now / (hour_s * float(p.get("decomp_step_h", 6.0)))))
-	while decomp_done < dcur:
-		decomp_done += 1
-		step_soil(float(p.get("decomp_step_h", 6.0)))
-		step_seeds(float(decomp_done) * hour_s * float(p.get("decomp_step_h", 6.0)), float(p.get("decomp_step_h", 6.0)))
-		_cleanup(foods)
-	steps += n
+	while done_slot < cur:
+		done_slot += 1
+		n += _slot(done_slot, slot_s, foods, ledger)
 	return n
 
 
-## Ein Pflanzenschritt über step_h Spielstunden zur Zeit t (Ende des Schritts).
-func step_plants(t: float, step_h: float, foods: Dictionary, ledger: ResourceLedger) -> void:
-	var bio := step_h / 24.0 * bio_per_day
-	var secs := step_h * 3600.0 * bio_per_day
-	var tm := t - 0.5 * step_h * hour_s
-	var light: float = env_light.call(tm) if env_light.is_valid() else 0.5
-	var season: int = env_season.call(t) if env_season.is_valid() else 1
-	var sfrac: float = env_season_frac.call(t) if env_season_frac.is_valid() else 0.5
-	var sname: String = SEASONS[clampi(season, 0, 3)]
-	var par_mj := float(p.get("par_max_w_m2", 450.0)) * light * secs / 1.0e6
-	var order := _step_order()
-	var shade := _canopy_shade()
-	for id in order:
+func slot_seconds() -> float:
+	return hour_s * float(p.get("step_h", 1.0)) / float(slots_per_h)
+
+
+## Ein Abschnitt s: Nahbereich zu Beginn jeder Stunde, Pflanzen des Abschnitts, Bodenstreifen alle decomp_step_h Stunden,
+## Aufräumen einmal je Bodenzyklus. Rückgabe 1, wenn damit eine Spielstunde abgeschlossen ist.
+func _slot(s: int, slot_s: float, foods: Dictionary, ledger: ResourceLedger) -> int:
+	var k := s % slots_per_h
+	if k == 0:
+		_update_near()
+	_step_bucket(k, float(s + 1) * slot_s, foods, ledger)
+	var dh := maxi(1, int(round(float(p.get("decomp_step_h", 6.0)))))
+	var off := s % (dh * slots_per_h)
+	if off % dh == 0:
+		var band := off / dh
+		step_soil(float(dh), band, slots_per_h)
+		step_seeds(float(s + 1) * slot_s, float(dh), band, slots_per_h)
+	if off == 0:
+		_cleanup(foods)
+	if k == slots_per_h - 1:
+		steps += 1
+		return 1
+	return 0
+
+
+## Nahbereich aus den Orten der Wesen (je Block near_block_m, Umkreis near_radius_m). Ohne Quelle: alles nah.
+func _update_near() -> void:
+	if not env_near_points.is_valid():
+		near = PackedByteArray()
+		return
+	near.resize(nbw * nbh)
+	near.fill(0)
+	var nb := float(p.get("near_block_m", 8.0))
+	var r := int(ceil(float(p.get("near_radius_m", 40.0)) / nb))
+	for q in env_near_points.call():
+		var pos: Vector3 = q
+		var bx := int(floor(pos.x / nb))
+		var bz := int(floor(pos.z / nb))
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var x := bx + dx
+				var z := bz + dz
+				if x >= 0 and z >= 0 and x < nbw and z < nbh and dx * dx + dz * dz <= r * r + r:
+					near[x + z * nbw] = 1
+
+
+func is_near(pos: Vector3) -> bool:
+	if near.is_empty():
+		return true
+	var nb := float(p.get("near_block_m", 8.0))
+	var x := clampi(int(floor(pos.x / nb)), 0, nbw - 1)
+	var z := clampi(int(floor(pos.z / nb)), 0, nbh - 1)
+	return near[x + z * nbw] == 1
+
+
+## Pflanzen eines Abschnitts (ID mod slots_per_h = k): Stundenschritt, fern nur alle far_step_h Stunden über die
+## gesammelte Zeit. Reihenfolge je Rasterzelle nach Wurzelmasse (Konkurrenz um Bodenstickstoff, AP6).
+func _step_bucket(k: int, t_end: float, foods: Dictionary, ledger: ResourceLedger) -> void:
+	if _idx_dirty:
+		_rebuild_index()
+	var ids: Array = []
+	for id in (_buckets[k] if k < _buckets.size() else []):
+		if plants.has(id) and (plants[id] as Plant).alive():
+			ids.append(id)
+	if ids.is_empty():
+		return
+	ids.sort_custom(func(a, b):
+		var pa: Plant = plants[a]
+		var pb: Plant = plants[b]
+		if pa.cell != pb.cell:
+			return pa.cell < pb.cell
+		if pa.root != pb.root:
+			return pa.root > pb.root
+		return a < b)
+	var far_h := maxi(1, int(p.get("far_step_h", 6)))
+	var env := {}
+	for id in ids:
 		var pl: Plant = plants[id]
 		if not pl.alive():
 			continue
+		var h := 1 + pl.pend_h
+		if not is_near(pl.position):
+			if h < far_h:
+				pl.pend_h = h
+				far_steps += 1
+				continue
+		pl.pend_h = 0
+		if not env.has(h):
+			env[h] = _env_for(t_end, h)
+		var e: Dictionary = env[h]
+		_sync_one(pl, foods)
 		if str(species(pl.species).get("kind", KIND_PLANT)) == KIND_FUNGUS:
-			_grow_fungus(pl, bio, sname, foods, ledger)
+			_grow_fungus(pl, float(e["bio"]), str(e["sname"]), foods, ledger)
 		else:
 			var tree: float = env_shade.call(pl.position) if env_shade.is_valid() else 1.0
-			_grow(pl, bio, par_mj * float(shade.get(id, 1.0)) * tree, sname, sfrac, foods, ledger)
+			_grow(pl, float(e["bio"]), float(e["par_mj"]) * shade_of(pl) * tree, str(e["sname"]), float(e["sfrac"]), foods, ledger)
 
 
-## Reihenfolge eines Pflanzenschritts (Konkurrenz um Bodenstickstoff, AP6): je Rasterzelle die Pflanze mit der
-## größten Wurzel zuerst – sie erschließt den Vorrat zuerst; bei Gleichstand die kleinere ID. Fest und gleich nach dem Laden.
+## Umwelt eines Schritts über h Spielstunden, der zur Zeit t_end endet: Licht als Mittel der Stundenmitten.
+func _env_for(t_end: float, h: int) -> Dictionary:
+	var bio := float(h) / 24.0 * bio_per_day
+	var light := 0.0
+	for i in h:
+		var tm := t_end - (float(i) + 0.5) * hour_s
+		light += env_light.call(tm) if env_light.is_valid() else 0.5
+	light /= float(h)
+	var season: int = env_season.call(t_end) if env_season.is_valid() else 1
+	var sfrac: float = env_season_frac.call(t_end) if env_season_frac.is_valid() else 0.5
+	var secs := float(h) * 3600.0 * bio_per_day
+	return {"bio": bio, "par_mj": float(p.get("par_max_w_m2", 450.0)) * light * secs / 1.0e6, "sname": SEASONS[clampi(season, 0, 3)], "sfrac": sfrac}
+
+
+## Kompatibilität für Werkzeuge und Prüfungen: alle Pflanzen sofort einen Schritt über step_h Stunden (ohne Abschnitte).
+func step_plants(t: float, step_h: float, foods: Dictionary, ledger: ResourceLedger) -> void:
+	var e := _env_for(t, maxi(1, int(round(step_h))))
+	var ids := plants.keys()
+	ids.sort()
+	for id in ids:
+		var pl: Plant = plants[id]
+		if not pl.alive():
+			continue
+		_sync_one(pl, foods)
+		if str(species(pl.species).get("kind", KIND_PLANT)) == KIND_FUNGUS:
+			_grow_fungus(pl, float(e["bio"]), str(e["sname"]), foods, ledger)
+		else:
+			_grow(pl, float(e["bio"]), float(e["par_mj"]) * shade_of(pl), str(e["sname"]), float(e["sfrac"]), foods, ledger)
+
+
+## Lichtkonkurrenz (AP6): in jeder Rasterzelle beschatten höhere Pflanzen niedrigere. Lichtanteil einer Pflanze =
+## e^(−k · Blattflächenindex aller höheren Pflanzen der Zelle) (Beer-Lambert über der Zellfläche). Höhe ~ (Holz + Blätter)^(1/3)
+## relativ zur ausgewachsenen Größe der Art × `height_m`.
+func shade_of(pl: Plant) -> float:
+	if _idx_dirty:
+		_rebuild_index()
+	var lst: Array = _cell_ids.get(pl.cell, [])
+	if lst.size() < 2:
+		return 1.0
+	var h0 := plant_height(pl)
+	var area := maxf(0.25, _cell_area_at(pl.cell % gw, pl.cell / gw) * land_of(pl.cell))
+	var lai := 0.0
+	for id in lst:
+		if int(id) == pl.id:
+			continue
+		var q: Plant = plants.get(id, null)
+		if q == null or not q.alive() or q.leaf <= 0.0:
+			continue
+		var hq := plant_height(q)
+		if hq > h0 or (hq == h0 and int(id) < pl.id):
+			lai += q.leaf * float(species(q.species).get("sla_m2_per_kg", 12.0)) / area
+	if lai <= 0.0:
+		return 1.0
+	return exp(-float(species(pl.species).get("k_ext", 0.6)) * lai)
+
+
+func _rebuild_index() -> void:
+	_cell_ids.clear()
+	_buckets.clear()
+	for k in slots_per_h:
+		_buckets.append([])
+	var ids := plants.keys()
+	ids.sort()
+	for id in ids:
+		var pl: Plant = plants[id]
+		(_buckets[int(id) % slots_per_h] as Array).append(id)
+		if str(species(pl.species).get("kind", KIND_PLANT)) == KIND_FUNGUS:
+			continue
+		if not _cell_ids.has(pl.cell):
+			_cell_ids[pl.cell] = []
+		(_cell_ids[pl.cell] as Array).append(id)
+	_idx_dirty = false
+
+
+## Für Prüfungen: Lichtanteile aller Pflanzen unter 1 (ID → Faktor).
+func _canopy_shade() -> Dictionary:
+	var out := {}
+	for id in plants:
+		var pl: Plant = plants[id]
+		if pl.alive() and str(species(pl.species).get("kind", KIND_PLANT)) != KIND_FUNGUS:
+			var f := shade_of(pl)
+			if f < 1.0:
+				out[id] = f
+	return out
+
+
+## Für Prüfungen: Reihenfolge der Pflanzen einer Zelle nach Wurzelmasse (wie in _step_bucket).
 func _step_order() -> Array:
 	var ids := plants.keys()
 	ids.sort_custom(func(a, b):
@@ -493,41 +671,6 @@ func _step_order() -> Array:
 			return pa.root > pb.root
 		return a < b)
 	return ids
-
-
-## Lichtkonkurrenz (AP6): in jeder Rasterzelle beschatten höhere Pflanzen niedrigere. Lichtanteil einer Pflanze =
-## e^(−k · Blattflächenindex aller höheren Pflanzen der Zelle) (Beer-Lambert über der Zellfläche). Höhe ~ (Holz + Blätter)^(1/3)
-## relativ zur ausgewachsenen Größe der Art × `height_m`. Rückgabe: Pflanzen-ID → Faktor (nur Faktoren < 1).
-func _canopy_shade() -> Dictionary:
-	var by_cell := {}
-	for id in plants:
-		var pl: Plant = plants[id]
-		if not pl.alive() or pl.leaf <= 0.0:
-			continue
-		var sp := species(pl.species)
-		if str(sp.get("kind", KIND_PLANT)) == KIND_FUNGUS:
-			continue
-		if not by_cell.has(pl.cell):
-			by_cell[pl.cell] = []
-		(by_cell[pl.cell] as Array).append(id)
-	var out := {}
-	for c in by_cell:
-		var lst: Array = by_cell[c]
-		if lst.size() < 2:
-			continue
-		lst.sort_custom(func(a, b):
-			var ha := plant_height(plants[a])
-			var hb := plant_height(plants[b])
-			return ha > hb if ha != hb else a < b)
-		var area := maxf(0.25, _cell_area_at(int(c) % gw, int(c) / gw) * land_of(int(c)))
-		var lai_above := 0.0
-		for id in lst:
-			var pl: Plant = plants[id]
-			var sp := species(pl.species)
-			if lai_above > 0.0:
-				out[id] = exp(-float(sp.get("k_ext", 0.6)) * lai_above)
-			lai_above += pl.leaf * float(sp.get("sla_m2_per_kg", 12.0)) / area
-	return out
 
 
 ## Höhe einer Pflanze [m]: `height_m` der Art × ((Holz + Blätter) / ausgewachsen)^(1/3).
@@ -893,6 +1036,7 @@ func kill(pl: Plant, cause: String, foods: Dictionary, ledger: ResourceLedger) -
 	pl.phase = ""
 	book["died"] += 1.0
 	died_by[cause] = int(died_by.get(cause, 0)) + 1
+	_occ_dirty = true
 
 
 ## Nahrungsquelle für eine Pflanze, die zum ersten Mal Frucht bildet (über das Modul; ohne Fabrik keine).
@@ -916,11 +1060,14 @@ func _cleanup(foods: Dictionary) -> void:
 		var pl: Plant = plants[id]
 		if pl.alive():
 			continue
+		_sync_one(pl, foods)
 		if pl.food_id != 0 and foods.has(pl.food_id) and ((foods[pl.food_id] as FoodSource).amount_kg > 0.0 or pl.fruit_seen_kg != (foods[pl.food_id] as FoodSource).amount_kg):
 			continue
 		gone.append(id)
 	for id in gone:
 		plants.erase(id)
+	if not gone.is_empty():
+		_idx_dirty = true
 
 
 ## Verteilt Samen bzw. Sporen (kg Trockenmasse) einer Pflanze: „fallen“ – Anteil `stay` in die eigene Zelle, der Rest
@@ -967,14 +1114,19 @@ func _bank_add(cell: int, sid: String, kg: float) -> void:
 
 ## Samenbank je Bodenschritt: Keimfähigkeit geht verloren (→ Streu), danach keimen Samen bzw. Sporen, wo Jahreszeit,
 ## Wärme, Feuchte und Platz passen. Zellen und Arten in fester Reihenfolge (aufsteigend) – gleich nach dem Laden.
-func step_seeds(t: float, step_h: float) -> void:
+func step_seeds(t: float, step_h: float, band: int = 0, nbands: int = 1) -> void:
 	if seeds.is_empty():
 		return
 	var bio := step_h / 24.0 * bio_per_day
 	var yrs := bio / 365.0
 	var season: int = env_season.call(t) if env_season.is_valid() else 1
 	var sname: String = SEASONS[clampi(season, 0, 3)]
-	var cells := seeds.keys()
+	var cells: Array = []
+	for c in seeds:
+		if (int(c) / gw) % maxi(1, nbands) == band:
+			cells.append(c)
+	if cells.is_empty():
+		return
 	cells.sort()
 	var occupied := _occupancy()
 	for c in cells:
@@ -1006,6 +1158,8 @@ func step_seeds(t: float, step_h: float) -> void:
 ## Belegung je Rasterzelle: „Zelle:pilz“ → Anzahl Pilze, „Zelle:pflanze“ → belegte Fläche der Pflanzen [m²]
 ## (ausgewachsener Platzbedarf; ein Keimling belegt schon den Platz, den er einmal braucht).
 func _occupancy() -> Dictionary:
+	if not _occ_dirty:
+		return _occ_cache
 	var occ := {}
 	for id in plants:
 		var pl: Plant = plants[id]
@@ -1018,6 +1172,8 @@ func _occupancy() -> Dictionary:
 			occ[key] = int(occ.get(key, 0)) + 1
 		else:
 			occ[key] = float(occ.get(key, 0.0)) + float(sp.get("space_m2", 1.5))
+	_occ_cache = occ
+	_occ_dirty = false
 	return occ
 
 
@@ -1090,6 +1246,8 @@ func _new_plant(sid: String, sp: Dictionary, pos: Vector3, c: int, kg: float, st
 		pl.wood = kg - pl.leaf - pl.root
 	pl.n = n_kg if n_kg >= 0.0 else kg * float(sp.get("n_frac", {}).get("fruit", 0.0))
 	plants[pl.id] = pl
+	_idx_dirty = true
+	_occ_dirty = true
 	return pl
 
 
@@ -1157,7 +1315,7 @@ func _phase(pl: Plant, sp: Dictionary, sname: String, sfrac: float, foods: Dicti
 
 ## Ein Bodenschritt über step_h Spielstunden: Streu zerfällt (CO2 → Luft, N → Boden), Eintrag aus der Luft,
 ## Auswaschung. Eine Temperatur und die Feuchte je Rasterzelle.
-func step_soil(step_h: float) -> void:
+func step_soil(step_h: float, band: int = 0, nbands: int = 1) -> void:
 	var bio := step_h / 24.0 * bio_per_day
 	var yrs := bio / 365.0
 	var dc: Dictionary = p.get("decomposition", {})
@@ -1174,7 +1332,7 @@ func step_soil(step_h: float) -> void:
 	var min_sum := 0.0
 	var dep_sum := 0.0
 	var lea_sum := 0.0
-	for gz in gh:
+	for gz in range(band, gh, maxi(1, nbands)):
 		for gx in gw:
 			var i := gx + gz * gw
 			if litter[i] > 0.0 and f_t > 0.0:
@@ -1209,7 +1367,8 @@ func to_dict() -> Dictionary:
 		pls.append((plants[id] as Plant).to_dict())
 	return {"eco_profile": profile, "eco_grid": [gw, gh, grid_m], "eco_soil_n_b64": Marshalls.raw_to_base64(soil_n.to_byte_array()),
 		"eco_litter_b64": Marshalls.raw_to_base64(litter.to_byte_array()), "eco_litter_n_b64": Marshalls.raw_to_base64(litter_n.to_byte_array()),
-		"eco_plants": pls, "eco_next_id": next_id, "eco_done_h": done_h, "eco_decomp_done": decomp_done, "eco_steps": steps,
+		"eco_plants": pls, "eco_next_id": next_id, "eco_done_slot": done_slot, "eco_steps": steps, "eco_far_steps": far_steps,
+		"eco_near_b64": Marshalls.raw_to_base64(near),
 		"eco_book": book.duplicate(), "eco_start": {"dm": start_dm, "n": start_n}, "eco_seeds": _seeds_list(),
 		"eco_rng": SaveManager.rng_to_dict(rng), "eco_died_by": died_by.duplicate()}
 
@@ -1253,9 +1412,14 @@ func from_dict(d: Dictionary) -> Array:
 			return ["Ökosystem: Pflanze #%d hat eine negative Masse." % pl.id]
 		plants[pl.id] = pl
 	next_id = int(d.get("eco_next_id", 1))
-	done_h = int(d.get("eco_done_h", -1))
-	decomp_done = int(d.get("eco_decomp_done", -1))
+	done_slot = int(d.get("eco_done_slot", -1))
 	steps = int(d.get("eco_steps", 0))
+	far_steps = int(d.get("eco_far_steps", 0))
+	near = Marshalls.base64_to_raw(str(d.get("eco_near_b64", "")))
+	if not near.is_empty() and near.size() != nbw * nbh:
+		return ["Ökosystem: Nahbereich hat die falsche Größe."]
+	_idx_dirty = true
+	_occ_dirty = true
 	var bk: Dictionary = d.get("eco_book", {})
 	for k in BOOK_KEYS:
 		book[k] = float(bk.get(k, 0.0))
