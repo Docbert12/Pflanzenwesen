@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	sc = MindScenarios.new(db)
 	for f in [_t01_actor_base, _t02_species, _t03_body, _t04_graze, _t05_feed_reserve, _t06_autonomous, _t07_flee, _t08_reproduction,
 			_t09_growth_stage, _t10_death_carcass, _t11_hunt, _t12_save, _t13_creature_flee, _t14_creature_hunt, _t15_butcher,
-			_t16_bone_tools, _t17_hide_garment, _t18_bow, _t19_animal_traits, _t20_herds]:
+			_t16_bone_tools, _t17_hide_garment, _t18_bow, _t19_animal_traits, _t20_herds, _t21_all_playable]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Tier-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -835,3 +835,39 @@ func _t20_herds() -> void:
 		mass_b += (a as Animal).mass_kg
 	_check("Z20 Kamera kommt näher: die Herde löst sich wieder in %d Einzeltiere an ihrer Lage auf (Masse %.3f = %.3f kg), nichts verschwindet" % [back, mass_b, mass_h],
 		back == 4 and sys.herds.is_empty() and near and absf(mass_b - mass_h) < 1e-9)
+
+
+# ── Z21 Alle spielbaren Arten laufen (Prompt 8 §3, §20 Schritt 9) ──
+
+func _t21_all_playable() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	_clear_creatures(life)
+	var sys: AnimalSystem = ctx.animals_sys
+	var keys: Array = []
+	for k in sys.cfg["species"]:
+		if sys.playable(str(k)):
+			keys.append(str(k))
+	keys.sort()
+	var made: Array = []
+	var k2 := 0
+	for k in keys:
+		var a := _animal(life, k, _free_spot(life, Vector3(8 + (k2 % 5) * 4.0, 0, 8 + (k2 / 5) * 4.0), 1.5), 0, 1.0, "f", 0.3)
+		made.append(a)
+		k2 += 1
+	_run(life, 40.0)
+	var moved := 0
+	var acted := 0
+	var bad: Array = []
+	for a in made:
+		var an: Animal = a
+		if float(an.stats.get("distance_m", 0.0)) > 0.3:
+			moved += 1
+		if int(an.stats.get("decisions", 0)) > 0:
+			acted += 1
+		if not an.caps.get("can_walk", false) or an.mass_kg <= 0.0:
+			bad.append(an.species_id)
+	_check("Z21 Alle %d spielbaren Arten leben auf der Karte: %d entscheiden, %d bewegen sich; Körper gültig (Fehler: %s); Prüfung der Tiere ohne Befund (%s)" % [keys.size(), acted, moved, str(bad), str(sys.audit())],
+		acted == keys.size() and moved >= keys.size() - 2 and bad.is_empty() and sys.audit().is_empty())
+	_check("Z21 Nicht spielbare Familien sind ausdrücklich gekennzeichnet (Grund angegeben): %s" % str(sys.cfg["species"].keys().filter(func(k): return not sys.playable(str(k)))),
+		sys.cfg["species"].keys().filter(func(k): return not sys.playable(str(k)) and str(sys.cfg["species"][k].get("open", "")) == "").is_empty())
