@@ -682,7 +682,7 @@
         }
       },
       "fruit_drop_per_bioday": {
-        "Frühling": 0.004,
+        "Frühling": 0.001,
         "Sommer": 0.002,
         "Herbst": 0.002,
         "Winter": 0.003
@@ -697,7 +697,7 @@
           "Winter": 0.0
         }
       },
-      "_note": "Wurzelknolle (Excel, Nahrung N005 Wurzel): Knolle als Ernteteil, wächst im Sommer und Herbst, fault langsam; Tochterknollen als Ausläufer; beim Spielstart (Frühling) sind die Knollen fast voll (überwintert, harvest_start_frac 0,9)",
+      "_note": "Wurzelknolle (Excel, Nahrung N005 Wurzel): Knolle als Ernteteil, wächst im Sommer und Herbst, fault langsam; Tochterknollen als Ausläufer; beim Spielstart (Frühling) sind die Knollen fast voll (überwintert, harvest_start_frac 0,9); im Frühling ruht die Knolle im Boden (fault kaum: 0,001 je Biotag)",
       "harvest_start_frac": 0.9
     },
     "P018": {
@@ -875,8 +875,8 @@
         "Winter": 0.0
       },
       "fruit_drop_per_bioday": {
-        "Frühling": 0.004,
-        "Sommer": 0.004,
+        "Frühling": 0.002,
+        "Sommer": 0.002,
         "Herbst": 0.006,
         "Winter": 0.008
       },
@@ -955,12 +955,12 @@
         "Winter": 0.5
       },
       "fruit_drop_per_bioday": {
-        "Frühling": 0.01,
+        "Frühling": 0.003,
         "Sommer": 0.15,
         "Herbst": 0.3,
         "Winter": 0.3
       },
-      "_note": "Frühkraut (eigene Art, keine Excel-Pflanze; Plan F2): Zwiebel- bzw. Knollenpflanze des Frühjahrs (Geophyt, wie Bärlauch) – treibt im Frühling aus der Reserve aus und bildet daraus essbare junge Blätter (harvest_from_reserve), zieht im Sommer ein. Werte Annahme"
+      "_note": "Frühkraut (eigene Art, keine Excel-Pflanze; Plan F2): Zwiebel- bzw. Knollenpflanze des Frühjahrs (Geophyt, wie Bärlauch) – treibt im Frühling aus der Reserve aus und bildet daraus essbare junge Blätter (harvest_from_reserve), zieht im Sommer ein. Werte Annahme; junge Blätter bleiben bis zum Einziehen am Ort (Abfall im Frühling 0,003 je Biotag)"
     }
   },
   "excel_modifiers": {
@@ -1126,7 +1126,7 @@
         "W002": 0.25,
         "W003": 0.2,
         "P012": 0.05,
-        "P017": 0.18
+        "P017": 0.25
       },
       "Seeufer": {
         "W001": 0.15,
@@ -1154,7 +1154,7 @@
         "W001": 0.3,
         "W002": 0.2,
         "W003": 0.15,
-        "P017": 0.15
+        "P017": 0.2
       }
     }
   },
