@@ -289,6 +289,9 @@ func _t06_founding() -> void:
 	_check("A6 50 Opfer plus Ressourcen und Standort erzeugen genau einen Baum (Baum %d, Vorrat %.1f kg TM aus dem Projekt); eine zweite Ausführung erzeugt keinen weiteren; Bilanzen geschlossen; Testausführung im Ereignisprotokoll gekennzeichnet" % [int(f_ok["tree"]), nt.bio_dm if nt else 0.0],
 		f_ok["ok"] and not f_again["ok"] and tm.trees.size() == 2 and nt != null and absf(nt.bio_dm - 21.0) < 1e-9 and float(pr["dm"]) == 0.0
 		and absf(float(t.balance()["dm_err"])) < 1e-9 and absf(float(nt.balance()["dm_err"])) < 1e-9 and tm.audit().is_empty())
+	var trunk := life.ctx.nav.world_to_col(nt.position) if nt != null else Vector2i(-1, -1)
+	_check("A6 Der neue Baum steht in der Welt: sein Stamm ist ein Hindernis für die Wegsuche; Baumfenster zeigt beide Bäume und das Projekt (gekennzeichnet als TEST)",
+		nt != null and not life.ctx.nav.is_walkable(trunk) and TreeInspector.tree_text(life).contains("Lebensbaum 2") and TreeInspector.tree_text(life).contains("(TEST)"))
 	# Kein Verhalten wählt das Opfern
 	var chooses := false
 	for cid in ctx.creatures:

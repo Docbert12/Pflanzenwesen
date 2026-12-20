@@ -88,7 +88,9 @@ var _ai_panel: AIStatusPanel
 var _conv: ConversationViewer
 var _map: OverviewMap                # Alpha 1.2 (AP10): Übersichtskarte (M)
 var _eco_panel: EcologyPanel          # Alpha 1.5 (AP10): Ökosystem-Übersicht und Pflanzeninspektor (P)
+var _tree_panel: TreeInspector         # Alpha 1.6: Baumfenster (B)
 var plant_views: PlantViews           # Alpha 1.5 (AP10): Pflanzen in Sichtweite, Größe nach Stufe, Farbe nach Phase
+var tree_views: TreeViews             # Alpha 1.6: Keimlinge der Lebensbäume, gegründete Bäume
 var _pv_accum: float = 0.0
 var benchmark: BenchmarkScene = null # Alpha 1.2 (AP11): Messszene „Leistungsprobe“ (nur im Modus „messung“)
 
@@ -201,6 +203,9 @@ func _ready() -> void:
 	plant_views = PlantViews.new()
 	plant_views.setup(life, life.objects_root)
 	plant_views.refresh(camera.target)
+	tree_views = TreeViews.new()
+	tree_views.setup(life, life.objects_root)
+	tree_views.refresh()
 	if benchmark != null:
 		benchmark.setup(self, str(benchmark.get_meta("pid")), float(benchmark.get_meta("ng_ms")))
 	_sync_views(0.0)
@@ -290,6 +295,8 @@ func _process(delta: float) -> void:
 	if plant_views != null and _pv_accum >= 0.5:
 		_pv_accum = 0.0
 		plant_views.refresh(camera.target)
+		if tree_views != null:
+			tree_views.refresh()
 	if _ui_accum >= 0.25:
 		_ui_accum = 0.0
 		_refresh_ui()
@@ -965,6 +972,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			toggle_map()
 		KEY_P:
 			toggle_ecology()
+		KEY_B:
+			toggle_tree_panel()
 		KEY_F:
 			if selected_id != 0 and life.ctx.creatures.has(selected_id):
 				camera.focus_on(life.ctx.creatures[selected_id].position)
@@ -1030,6 +1039,12 @@ func toggle_ai_panel() -> void:
 
 
 ## Alpha 1.5 (AP10): Ökosystem-Übersicht ein/aus.
+func toggle_tree_panel() -> void:
+	_tree_panel.visible = not _tree_panel.visible
+	if _tree_panel.visible:
+		_tree_panel.refresh(life, true)
+
+
 func toggle_ecology() -> void:
 	_eco_panel.visible = not _eco_panel.visible
 	if _eco_panel.visible:
@@ -1092,6 +1107,7 @@ func _build_ui() -> void:
 	Nav.button(hb, "Wissen (W)", func(): _know.visible = not _know.visible; _refresh_ui())
 	Nav.button(hb, "Karte (M)", toggle_map)
 	Nav.button(hb, "Pflanzen (P)", toggle_ecology)
+	Nav.button(hb, "Baum (B)", toggle_tree_panel)
 	_top_label = Nav.label(top_rows, "", 14, false)
 	# Population links
 	_population = PopulationPanel.new()
@@ -1242,6 +1258,14 @@ func _build_ui() -> void:
 	_eco_panel.offset_right = -10
 	_eco_panel.offset_bottom = -120
 	_eco_panel.visible = false
+	_tree_panel = TreeInspector.new()
+	root.add_child(_tree_panel)
+	_tree_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_tree_panel.offset_left = 10
+	_tree_panel.offset_top = -600
+	_tree_panel.offset_right = 460
+	_tree_panel.offset_bottom = -120
+	_tree_panel.visible = false
 	# Übersichtskarte (Alpha 1.2, AP10)
 	_map = OverviewMap.new()
 	root.add_child(_map)
@@ -1290,6 +1314,8 @@ func _refresh_ui() -> void:
 	var t := ctx.now()
 	if _eco_panel != null and _eco_panel.visible:
 		_eco_panel.refresh(life)
+	if _tree_panel != null and _tree_panel.visible:
+		_tree_panel.refresh(life)
 	# Prompt 13 §9: simulierte Zeit (Datum, Uhr), gewünschte und erreichte Beschleunigung und reale Laufzeit getrennt
 	var lapse := "" if time_lapse <= 1 else "  · %d× (erreicht %s×)" % [time_lapse, ("%.1f" % time_lapse_reached).replace(".", ",")]
 	_top_label.text = "  %s · %s · %s · Licht %.0f %%%s%s%s" % [ctx.day_night.date_text(t), ctx.day_night.clock_text(t), ctx.day_night.phase_name(t),

@@ -335,11 +335,25 @@ func try_found(pid: int) -> Dictionary:
 	for i in int(_cfg.get("slots", 3)):
 		t.slots.append({})
 	trees.append(t)
+	_block_trunk(t)
 	p["status"] = "gegründet"
 	p["result_tree"] = t.id
 	p["missing"] = []
 	ctx.log_event("tree_founded", [], {"project": pid, "tree": t.id, "test": bool(p["test"])}, "warning" if bool(p["test"]) else "info")
 	return {"ok": true, "missing": [], "tree": t.id}
+
+
+## Stamm eines gegründeten Baums ist ein Hindernis für die Wegsuche (Radius 0,75 m).
+func _block_trunk(t: LifeTree) -> void:
+	var nav: NavigationService = ctx.nav
+	var c0 := nav.world_to_col(t.position)
+	var rc := int(ceil(0.75 / nav.cell))
+	for dz in range(-rc, rc + 1):
+		for dx in range(-rc, rc + 1):
+			var c := Vector2i(c0.x + dx, c0.y + dz)
+			if nav.in_bounds(c) and Vector2(dx, dz).length() * nav.cell <= 0.75:
+				nav.blocked[c.x + nav.w * c.y] = 1
+	nav.invalidate_all()
 
 
 func _max_tree_id() -> int:
@@ -404,6 +418,9 @@ func load_section(d: Dictionary) -> Dictionary:
 	born = int(d.get("tree_born", 0))
 	_founders_done = bool(d.get("tree_founders", false))
 	enabled = true
+	for t in trees:
+		if (t as LifeTree).founded_by != 0:
+			_block_trunk(t)
 	for t in trees:
 		var b := (t as LifeTree).balance()
 		if absf(float(b["dm_err"])) > 1e-6 or absf(float(b["n_err"])) > 1e-8:
