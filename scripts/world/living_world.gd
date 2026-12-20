@@ -88,9 +88,11 @@ var _ai_panel: AIStatusPanel
 var _conv: ConversationViewer
 var _map: OverviewMap                # Alpha 1.2 (AP10): Übersichtskarte (M)
 var _eco_panel: EcologyPanel          # Alpha 1.5 (AP10): Ökosystem-Übersicht und Pflanzeninspektor (P)
+var _animal_panel: AnimalPanel        # Alpha 1.9: Tierinspektor und Artenübersicht (L)
 var _tree_panel: TreeInspector         # Alpha 1.6: Baumfenster (B)
 var _chronicle_panel: ChroniclePanel   # Alpha 1.8: Erfindungs-Chronik und Ideenkatalog (J)
 var plant_views: PlantViews           # Alpha 1.5 (AP10): Pflanzen in Sichtweite, Größe nach Stufe, Farbe nach Phase
+var animal_views: AnimalViews         # Alpha 1.9: Tiere und Kadaver
 var tree_views: TreeViews             # Alpha 1.6: Keimlinge der Lebensbäume, gegründete Bäume
 var _pv_accum: float = 0.0
 var benchmark: BenchmarkScene = null # Alpha 1.2 (AP11): Messszene „Leistungsprobe“ (nur im Modus „messung“)
@@ -207,6 +209,8 @@ func _ready() -> void:
 	tree_views = TreeViews.new()
 	tree_views.setup(life, life.objects_root)
 	tree_views.refresh()
+	animal_views = AnimalViews.new()
+	animal_views.setup(life, life.objects_root)
 	if benchmark != null:
 		benchmark.setup(self, str(benchmark.get_meta("pid")), float(benchmark.get_meta("ng_ms")))
 	_sync_views(0.0)
@@ -290,6 +294,8 @@ func _process(delta: float) -> void:
 		return
 	_measure_speed(delta)
 	_sync_views(0.0 if get_tree().paused else delta)
+	if animal_views != null:
+		animal_views.sync(camera.target, 0.0 if get_tree().paused else delta)
 	_update_light()
 	_ui_accum += delta
 	_pv_accum += delta
@@ -858,6 +864,15 @@ func _on_pick(origin: Vector3, dir: Vector3, _additive: bool) -> void:
 	if best != 0:
 		select(best)
 		return
+	# Alpha 1.9: Tier am Strahl → Tierinspektor
+	if animal_views != null:
+		var aid := animal_views.pick(origin, dir)
+		if aid != 0:
+			_animal_panel.animal_id = aid
+			_animal_panel.visible = true
+			_animal_panel.refresh(life, true)
+			_msg.text = "Tier #%d ausgewählt (Tiere: Taste L)." % aid
+			return
 	# Alpha 1.5 (AP10): Pflanze am Strahl → Pflanzeninspektor
 	if plant_views != null:
 		var pid := plant_views.pick(origin, dir)
@@ -973,6 +988,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			toggle_map()
 		KEY_P:
 			toggle_ecology()
+		KEY_L:
+			toggle_animals()
 		KEY_B:
 			toggle_tree_panel()
 		KEY_J:
@@ -1054,6 +1071,12 @@ func toggle_chronicle() -> void:
 		_chronicle_panel.refresh(life, true)
 
 
+func toggle_animals() -> void:
+	_animal_panel.visible = not _animal_panel.visible
+	if _animal_panel.visible:
+		_animal_panel.refresh(life, true)
+
+
 func toggle_ecology() -> void:
 	_eco_panel.visible = not _eco_panel.visible
 	if _eco_panel.visible:
@@ -1116,6 +1139,7 @@ func _build_ui() -> void:
 	Nav.button(hb, "Wissen (W)", func(): _know.visible = not _know.visible; _refresh_ui())
 	Nav.button(hb, "Karte (M)", toggle_map)
 	Nav.button(hb, "Pflanzen (P)", toggle_ecology)
+	Nav.button(hb, "Tiere (L)", toggle_animals)
 	Nav.button(hb, "Baum (B)", toggle_tree_panel)
 	_top_label = Nav.label(top_rows, "", 14, false)
 	# Population links
@@ -1267,6 +1291,14 @@ func _build_ui() -> void:
 	_eco_panel.offset_right = -10
 	_eco_panel.offset_bottom = -120
 	_eco_panel.visible = false
+	_animal_panel = AnimalPanel.new()
+	root.add_child(_animal_panel)
+	_animal_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_animal_panel.offset_left = -460
+	_animal_panel.offset_top = -600
+	_animal_panel.offset_right = -10
+	_animal_panel.offset_bottom = -120
+	_animal_panel.visible = false
 	_tree_panel = TreeInspector.new()
 	root.add_child(_tree_panel)
 	_tree_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -1331,6 +1363,8 @@ func _refresh_ui() -> void:
 	var t := ctx.now()
 	if _eco_panel != null and _eco_panel.visible:
 		_eco_panel.refresh(life)
+	if _animal_panel != null and _animal_panel.visible:
+		_animal_panel.refresh(life)
 	if _tree_panel != null and _tree_panel.visible:
 		_tree_panel.refresh(life)
 	if _chronicle_panel != null and _chronicle_panel.visible:
