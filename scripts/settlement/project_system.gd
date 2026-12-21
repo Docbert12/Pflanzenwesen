@@ -171,14 +171,18 @@ func _free_task(p: Dictionary, k: String, reason: String) -> void:
 	ctx.log_event("project_task_released", [int(t["creature"])], {"project": p["id"], "task": k, "reason": reason})
 
 
-func progress(cr: Creature, what: String) -> void:
+## Fortschritt einer Aufgabe. real = false (nur suchen, nichts gefunden): Zustand merken, aber kein Fortschritt des Projekts
+## (sonst pausierte ein Projekt ohne Material nie).
+func progress(cr: Creature, what: String, real: bool = true) -> void:
 	var tk := task_of(cr)
 	if tk.is_empty():
 		return
 	var p: Dictionary = projects[int(tk["project"])]
 	var t: Dictionary = tk["task"]
-	t["expires"] = snappedf(ctx.now() + float(pc().get("task_expire_s", 240.0)), 0.1)
 	t["state"] = what
+	if not real:
+		return
+	t["expires"] = snappedf(ctx.now() + float(pc().get("task_expire_s", 240.0)), 0.1)
 	p["last_progress_t"] = snappedf(ctx.now(), 0.1)
 
 

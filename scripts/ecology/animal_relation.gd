@@ -95,7 +95,8 @@ static func decay(ctx: LifeContext, e: Dictionary, dt: float) -> bool:
 		if e.has(k[0]):
 			var v := float(e[k[0]]) * pow(0.5, dt / day * float(rc.get(k[1], 0.02)) / 0.693)
 			e[k[0]] = 0.0 if v < 1e-4 else v
-	return float(e.get("threat", 0.0)) < 0.02 and float(e.get("fam", 0.0)) < 1e-3 and float(e.get("trust", 0.0)) < 1e-3 and float(e.get("follow", 0.0)) < 1e-3
+	# vergessen erst, wenn alles unter der Nullschwelle liegt (sonst löschte das Vergessen jede frische Gewöhnung gleich wieder)
+	return float(e.get("threat", 0.0)) < 0.02 and float(e.get("fam", 0.0)) < 1e-4 and float(e.get("trust", 0.0)) < 1e-4 and float(e.get("follow", 0.0)) < 1e-4
 
 
 ## Zahm gegenüber diesem Wesen (Vertrauen und Vertrautheit über der Schwelle).

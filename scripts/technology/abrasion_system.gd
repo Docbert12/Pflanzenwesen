@@ -62,7 +62,10 @@ static func tool_sharpness(tool: MaterialPiece, op: String, ctx: LifeContext) ->
 	for f in LithicForm.functions(tool, ctx):
 		if str(f["function"]) == want or (op == "scrape" and str(f["function"]) == "schneiden"):
 			var s := 1.0
-			if int(f["edge"]) >= 0:
+			if int(f["edge"]) >= 0 and str(f["function"]) == "schaben":
+				# Alpha 1.9: ein Kratzer schabt mit einer steilen retuschierten Kante – Güte nach dem Winkel um 70° (nicht nach der Schärfe)
+				s = clampf(1.0 - absf(float(tool.lithic["edges"][int(f["edge"])]["angle_deg"]) - 70.0) / 40.0, 0.1, 1.0)
+			elif int(f["edge"]) >= 0:
 				s = LithicForm.sharpness(float(tool.lithic["edges"][int(f["edge"])]["angle_deg"]))
 				if op == "scrape" and str(f["function"]) == "schneiden":
 					s *= float(cfg(ctx).get("scrape_with_cutting_edge", 0.5))   # dünne Schneide schabt schlechter und bricht aus

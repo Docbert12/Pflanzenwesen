@@ -157,6 +157,7 @@ func collect_seed(cr: Creature, sid: String) -> Dictionary:
 	if not r.get("ok", false):
 		return r
 	var mp: MaterialPiece = r["piece"]
+	mp.thermal_energy_j *= kg / maxf(1e-9, mp.mass_kg)   # gleiche Temperatur (vorher blieb die Wärme der größeren Masse – heiß)
 	mp.mass_kg = kg
 	mp.lithic = {"kind": "seed", "species": sid, "dm_kg": kg, "n_kg": n}
 	return {"ok": true, "id": mp.id, "message": "%.1f g Samen von %s gesammelt" % [kg * 1000.0, str(sp.get("name", sid))]}
@@ -330,9 +331,13 @@ func seal_basket(cr: Creature, basket_id: int, sealant_id: int) -> Dictionary:
 		FoodStoreSystem.forget_item(ctx, sealant_id)
 		ctx.remove_item(sealant_id, "zum Abdichten verbraucht")
 		ctx.ledger.used_kg += it.mass_kg                 # Nahrungsbilanz: als Werkstoff verbraucht
+		var e_add := mp.thermal_energy_j * it.mass_kg / maxf(1e-9, mp.mass_kg)   # bei gleicher Temperatur (Wärme aus der Umgebung)
+		ctx.sim.thermal.environment_energy_j -= e_add
+		mp.thermal_energy_j += e_add
 		mp.mass_kg += it.mass_kg
 	elif ctx.material_pieces.has(sealant_id) and (ctx.material_pieces[sealant_id] as MaterialPiece).material_id == "clay" and (ctx.material_pieces[sealant_id] as MaterialPiece).mass_kg >= 0.3:
 		var cl: MaterialPiece = ctx.material_pieces[sealant_id]
+		mp.thermal_energy_j += cl.thermal_energy_j
 		mp.mass_kg += cl.mass_kg
 		ConstructionSystem.remove_piece(ctx, sealant_id)
 	else:

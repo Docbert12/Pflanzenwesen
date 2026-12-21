@@ -149,7 +149,8 @@ func grip_width_m() -> float:
 		_:
 			var a := [dims_m.x, dims_m.y, dims_m.z]
 			a.sort()
-			return a[0] if shape == "bundle" else a[1]
+			# Alpha 1.12: Bündel, Matten, Netze und Häute werden an der dünnsten Stelle (Rand) gegriffen
+			return a[0] if shape in ["bundle", "mat", "net"] else a[1]
 
 
 ## Oberfläche aus der Form (statt Würfelnäherung) – genauer für Stiele und Platten.

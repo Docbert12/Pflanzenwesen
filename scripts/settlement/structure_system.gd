@@ -160,6 +160,19 @@ static func audit(ctx: LifeContext) -> Array:
 				p.append("Bauwerk #%d: Teil #%d ist zugleich gehalten/eingelagert/Bauteil" % [sid, pid])
 			if ctx.distance_xz(mp.position, slot_world(s, i)) > 0.05:
 				p.append("Bauwerk #%d: Teil #%d liegt nicht an seinem Platz" % [sid, pid])
+		# Alpha 1.12: Bindungen (Schnur der Verbindungen, auch zerrissene) gehören ebenfalls zum Bauwerk
+		for j in s.joints:
+			var cid := int(j.get("cord", 0))
+			if cid == 0:
+				continue
+			if seen.has(cid):
+				p.append("Bindung #%d ist zweimal verbaut" % cid)
+			seen[cid] = sid
+			var cp: MaterialPiece = ctx.material_pieces.get(cid, null)
+			if cp == null:
+				p.append("Bauwerk #%d: Bindung #%d fehlt" % [sid, cid])
+			elif cp.structure_id != sid:
+				p.append("Bauwerk #%d: Bindung #%d verweist auf #%d" % [sid, cid, cp.structure_id])
 	for mid in ctx.material_pieces:
 		var mp2: MaterialPiece = ctx.material_pieces[mid]
 		if mp2.structure_id != 0 and not seen.has(mid):

@@ -71,6 +71,29 @@ func _animal(life: LifeSimulation, key: String, pos: Vector3, stage: int = 0, si
 	return a
 
 
+## Ebene, begehbare Bahn der Länge len_m entlang +x (gleiche Bodenhöhe), für Schuss- und Wurfprüfungen.
+func _flat_lane(life: LifeSimulation, len_m: float) -> Vector3:
+	var ctx := life.ctx
+	for k in 600:
+		var p := Vector3(3.0 + float(k % 30) * 1.0, 0, 3.0 + float(k / 30) * 1.0)
+		var c0 := ctx.nav.world_to_col(p)
+		if not ctx.nav.in_bounds(c0) or not ctx.nav.is_walkable(c0):
+			continue
+		var g0 := ctx.nav.ground_y(c0)
+		var ok := true
+		var x := 0.0
+		while x <= len_m + 0.6 and ok:
+			var c := ctx.nav.world_to_col(p + Vector3(x, 0, 0))
+			if not ctx.nav.in_bounds(c) or not ctx.nav.is_walkable(c) or absf(ctx.nav.ground_y(c) - g0) > 0.01:
+				ok = false
+			x += 0.25
+		if ok:
+			var cc := ctx.nav.col_center(c0)
+			cc.y = g0
+			return cc
+	return _free_spot(life, Vector3(5, 0, 5), 1.0)
+
+
 ## Wesen in eine Ecke stellen (Tiere fliehen sonst vor ihnen) – nur für Prüfungen, die ein Tier allein betrachten.
 func _clear_creatures(life: LifeSimulation) -> void:
 	var ctx := life.ctx
@@ -192,15 +215,16 @@ func _t04_graze() -> void:
 	var life := _game()
 	var ctx := life.ctx
 	var eco: EcologySystem = ctx.ecology
+	# die blattreichste Gras- oder Krautpflanze (beim Spielbeginn im Frühling sind die Blätter klein; GrazeAction verlangt ≥ 5 g)
 	var grass: Plant = null
 	for pid in eco.plants:
 		var pl: Plant = eco.plants[pid]
-		if pl.alive() and str(eco.species(pl.species).get("form", "")) == "gras" and pl.leaf > 0.003:
+		if pl.alive() and str(eco.species(pl.species).get("form", "")) in ["gras", "kraut"] and (grass == null or pl.leaf > grass.leaf):
 			grass = pl
-			break
-	if grass == null:
-		_check("Z4 Gras auf der Lichtung im Jahreslauf", false)
+	if grass == null or grass.leaf < 0.005:
+		_check("Z4 Gras oder Kraut mit Blättern auf der Lichtung im Jahreslauf", false)
 		return
+	_clear_creatures(life)   # Wesen in der Nähe verscheuchen das Tier (Flucht bricht das Weiden ab)
 	var a := _animal(life, "grasfresser", grass.position + Vector3(0.3, 0, 0), 0, 1.0, "f", 0.3)
 	var leaf0 := grass.leaf
 	var e0 := a.metabolism.energy_j
@@ -209,8 +233,9 @@ func _t04_graze() -> void:
 	_run(life, 8.0)
 	var eb := eco.balance(ctx.foods)
 	var took := leaf0 - grass.leaf
-	_check("Z4 Weiden: %.0f g Blätter von %s weg, als Abfuhr gebucht (abgeweidet %.4f kg); beide Ökosystem-Bilanzen geschlossen (%.2e / %.2e)" % [took * 1000.0, grass.species, float(eco.book["grazed_dm"]), float(eb["dm_err"]), float(eb["n_err"])],
-		(r["result"] as ActionResult).ok and took > 0.0 and absf(float(eco.book["grazed_dm"]) - took) < 1e-6 and absf(float(eb["dm_err"])) < 1e-6 and absf(float(eb["n_err"])) < 1e-7)
+	_check("Z4 Weiden (%s): %.0f g Blätter von %s weg (Pflanze wächst nebenher), als Abfuhr gebucht (abgeweidet %.4f kg = vom Tier gefressen); beide Ökosystem-Bilanzen geschlossen (%.10f / %.10f)" % [(r["result"] as ActionResult).message, took * 1000.0, grass.species, float(eco.book["grazed_dm"]), float(eb["dm_err"]), float(eb["n_err"])],
+		(r["result"] as ActionResult).ok and took > 0.0 and float(eco.book["grazed_dm"]) > 0.0 and absf(float(eco.book["grazed_dm"]) - float(ctx.animals_sys.book["grazed_dm"])) < 1e-12
+		and absf(float(eb["dm_err"])) < 1e-6 and absf(float(eb["n_err"])) < 1e-7)
 	_check("Z4 Das Tier hat Energie gewonnen (%.0f → %.0f J), Kot in den Boden (%.4f kg Trockenmasse, gebucht); Energiebilanz des Tiers geschlossen" % [e0, a.metabolism.energy_j, float(eco.book.get("dung_dm", 0.0))],
 		a.metabolism.energy_j > e0 and float(eco.book.get("dung_dm", 0.0)) > 0.0 and absf(a.metabolism.energy_balance_error()) < 1e-6)
 
@@ -242,7 +267,7 @@ func _t05_feed_reserve() -> void:
 	_run(life, 6.0)
 	_check("Z5 Zwei Tiere an derselben Quelle (%.2f kg): das zweite bekommt nur, was nicht reserviert ist (%s / %s); kein Bissen doppelt" % [0.15, (r1["result"] as ActionResult).message, (r2["result"] as ActionResult).message],
 		(r1["result"] as ActionResult).ok and not (r2["result"] as ActionResult).ok and f.amount_kg >= -1e-12)
-	_check("Z5 Nahrungsbilanz geschlossen mit dem Posten „von Tieren gefressen“ (%.3f kg; Fehler %.2e)" % [ctx.ledger.animal_eaten_kg, ctx.ledger.balance_error(ctx)],
+	_check("Z5 Nahrungsbilanz geschlossen mit dem Posten „von Tieren gefressen“ (%.3f kg; Fehler %.10f)" % [ctx.ledger.animal_eaten_kg, ctx.ledger.balance_error(ctx)],
 		ctx.ledger.animal_eaten_kg > 0.0 and absf(ctx.ledger.balance_error(ctx) - l0) < 1e-9)
 
 
@@ -382,7 +407,7 @@ func _t10_death_carcass() -> void:
 	_run(life, day_s * 0.5)
 	var b := sys.balance()
 	var eb := eco.balance(ctx.foods)
-	_check("Z10 Zerfall: der Kadaver geht in den Boden (%.4f kg zerfallen, Trockenmasse %.4f kg in der Streu gebucht); Kadaver-, Tier- und Ökosystem-Bilanzen geschlossen (%.1e / %.1e / %.1e)" % [float(sys.book["carcass_decayed_kg"]), float(eco.book.get("carcass_dm", 0.0)), float(b["carcass_err"]), float(b["mass_err"]), float(eb["dm_err"])],
+	_check("Z10 Zerfall: der Kadaver geht in den Boden (%.4f kg zerfallen, Trockenmasse %.4f kg in der Streu gebucht); Kadaver-, Tier- und Ökosystem-Bilanzen geschlossen (%.10f / %.10f / %.10f)" % [float(sys.book["carcass_decayed_kg"]), float(eco.book.get("carcass_dm", 0.0)), float(b["carcass_err"]), float(b["mass_err"]), float(eb["dm_err"])],
 		float(sys.book["carcass_decayed_kg"]) > 0.0 and absf(float(b["carcass_err"])) < 1e-6 and absf(float(b["mass_err"])) < 1e-6 and absf(float(eb["dm_err"])) < 1e-6)
 
 
@@ -390,6 +415,7 @@ func _t10_death_carcass() -> void:
 
 func _t11_hunt() -> void:
 	var life := _game()
+	_clear_creatures(life)   # Tiere meiden die Wesen; hier wird nur Jäger und Beute betrachtet
 	var ctx := life.ctx
 	var sys: AnimalSystem = ctx.animals_sys
 	var p := _free_spot(life, Vector3(16, 0, 16), 3.0)
@@ -405,7 +431,7 @@ func _t11_hunt() -> void:
 	var eaten0 := float(wolf.book["eaten_meat_kg"])
 	_run(life, 40.0)
 	var b := sys.balance()
-	_check("Z11 Der Jäger frisst am Kadaver (%.0f g Fleisch), kein Bissen doppelt: Kadaverbilanz geschlossen (%.1e)" % [(float(wolf.book["eaten_meat_kg"]) - eaten0) * 1000.0, float(b["carcass_err"])],
+	_check("Z11 Der Jäger frisst am Kadaver (%.0f g Fleisch), kein Bissen doppelt: Kadaverbilanz geschlossen (%.10f)" % [(float(wolf.book["eaten_meat_kg"]) - eaten0) * 1000.0, float(b["carcass_err"])],
 		float(wolf.book["eaten_meat_kg"]) > eaten0 and absf(float(b["carcass_err"])) < 1e-6)
 
 
@@ -504,10 +530,11 @@ func _t14_creature_hunt() -> void:
 	var ids := ctx.creatures.keys()
 	ids.sort()
 	var cr: Creature = ctx.creatures[int(ids[0])]
-	var prey := _animal(life, "grasfresser", _free_spot(life, cr.position + Vector3(3, 0, 0), 1.0), 0, 0.6, "f", 1.0)
+	var prey := _animal(life, "grasfresser", cr.position + Vector3(2.0, 0, 0), 0, 0.6, "f", 1.0)
 	prey.behavior_enabled = false
 	var stone := st._nodule(ctx, "stone", 0.25, cr.position)
 	ToolUseSystem.hold(ctx, cr, stone.id, "one")
+	cr.tech["throw_count"] = 2000   # geübter Werfer wie in W2 (kleiner Zielfehler); Ziel in 2 m
 	ctx.animals_sys.rebuild_hash()
 	var dmg0 := prey.health.damage_of("torso")
 	var r := ThrowSystem.throw(ctx, cr, prey.position + Vector3(0, AnimalBody.height_m(prey.plan) * 0.7, 0), prey.id, ctx.rng_streams.stream("test"))
@@ -574,14 +601,20 @@ func _t15_butcher() -> void:
 	_check("Z15 Mit dem Feuersteinabschlag zerlegt in %.0f s: %d Portionen (%.3f kg = Fleisch+Fett+Innereien des Kadavers %.3f kg, etwas zerfiel während der Arbeit), %d Werkstoff-Stücke (Knochen, Haut, Sehne %.3f kg)" % [t, (res.get("items", []) as Array).size(), food, want_food, (res.get("pieces", []) as Array).size(), mat],
 		(r["result"] as ActionResult).ok and food > 0.9 * want_food and food <= want_food + 1e-9 and mat > 0.9 * want_mat and (res.get("pieces", []) as Array).size() == 3)
 	var b := sys.balance()
-	_check("Z15 Bilanzen: Nahrung mit „aus Kadavern“ (%.3f kg) geschlossen (%.1e), Kadaverbilanz geschlossen (%.1e)" % [ctx.ledger.from_carcass_kg, ctx.ledger.balance_error(ctx) - l0, float(b["carcass_err"])],
+	_check("Z15 Bilanzen: Nahrung mit „aus Kadavern“ (%.3f kg) geschlossen (%.10f), Kadaverbilanz geschlossen (%.10f)" % [ctx.ledger.from_carcass_kg, ctx.ledger.balance_error(ctx) - l0, float(b["carcass_err"])],
 		absf(ctx.ledger.balance_error(ctx) - l0) < 1e-9 and absf(float(b["carcass_err"])) < 1e-6 and absf(ctx.ledger.from_carcass_kg - food) < 1e-9)
+	# Die Haut verrottet während der Arbeit wie der Kadaver (3× langsamer, AnimalSystem): sie hat genau die Masse, die der Kadaver
+	# beim Zerlegen noch hatte – zwischen Ausgangsmasse und Ausgangsmasse minus Verrottung über die Arbeitszeit.
 	var hide_ok := false
+	var hide_kg := 0.0
+	var rot_max := float(cc.start_parts.get("hide", parts0.get("hide", 0.0))) * t / (maxf(0.1, float(sys.cfg.get("carcass", {}).get("decay_days", 4.0))) * 3.0 * ctx.day_night.day_length_s)
 	for pid in (res.get("pieces", []) as Array):
 		var mp: MaterialPiece = ctx.material_pieces.get(int(pid), null)
-		if mp != null and mp.material_id == "hide" and absf(mp.mass_kg - float(parts0["hide"])) < 1e-6:
-			hide_ok = true
-	_check("Z15 Die Haut ist ein Stück „hide“ mit genau der Masse aus dem Kadaver", hide_ok)
+		if mp != null and mp.material_id == "hide":
+			hide_kg = mp.mass_kg
+			if mp.mass_kg <= float(parts0["hide"]) + 1e-9 and mp.mass_kg >= float(parts0["hide"]) - rot_max - 1e-9:
+				hide_ok = true
+	_check("Z15 Die Haut ist ein Stück „hide“ mit der Masse aus dem Kadaver beim Zerlegen (%.4f kg; vorher %.4f kg, Verrottung während der Arbeit höchstens %.4f kg)" % [hide_kg, float(parts0["hide"]), rot_max], hide_ok)
 	# Fleisch essen wie Fisch (Wesen essen Portionen)
 	var it_id := int((res.get("items", []) as Array)[0]) if not (res.get("items", []) as Array).is_empty() else 0
 	ToolUseSystem.release(ctx, cr, "Test")
@@ -665,9 +698,10 @@ func _t17_hide_garment() -> void:
 	var h1: MaterialPiece = b1["pieces"]["hide"]
 	var h2: MaterialPiece = b2["pieces"]["hide"]
 	var scraper := st._flake(ctx, cr.position)
-	for e in scraper.lithic["edges"]:
+	for e in scraper.lithic["edges"]:   # Kratzer: retuschierte steile Kante von mindestens 3 cm (Testaufbau)
 		e["angle_deg"] = 70.0
 		e["retouch"] = 3
+		e["len_m"] = maxf(float(e["len_m"]), 0.03)
 	var r0 := AnimalCraft.sew(ctx, cr, [h1.id], 0)
 	var k := 0
 	var rs := {}
@@ -675,10 +709,17 @@ func _t17_hide_garment() -> void:
 		rs = AnimalCraft.scrape_hide(ctx, scraper, h1, 10.0)
 		k += 1
 	k = 0
+	# zweiter Kratzer für die zweite Haut: der erste ist nach einer Haut stumpf (Verschleiß der Kante, AbrasionSystem)
+	var scraper2 := st._flake(ctx, cr.position)
+	for e2 in scraper2.lithic["edges"]:
+		e2["angle_deg"] = 70.0
+		e2["retouch"] = 3
+		e2["len_m"] = maxf(float(e2["len_m"]), 0.03)
+	var rs2 := {}
 	while not bool(h2.lithic.get("clean", false)) and k < 400:
-		AnimalCraft.scrape_hide(ctx, scraper, h2, 10.0)
+		rs2 = AnimalCraft.scrape_hide(ctx, scraper2, h2, 10.0)
 		k += 1
-	_check("Z17 Haut schaben mit dem Schaber: %s; danach Funktion „haut“" % str(rs.get("message", "")), bool(h1.lithic.get("clean", false)) and bool(h2.lithic.get("clean", false)) and LithicForm.can(h1, "haut", ctx))
+	_check("Z17 Haut schaben mit dem Schaber: %s / %s; danach Funktion „haut“" % [str(rs.get("message", "")), str(rs2.get("message", ""))], bool(h1.lithic.get("clean", false)) and bool(h2.lithic.get("clean", false)) and LithicForm.can(h1, "haut", ctx))
 	var sinew: MaterialPiece = b1["pieces"]["sinew"]
 	var rc := AnimalCraft.twist_sinew(ctx, sinew, 0.002, 0.8)
 	var pf := MaterialPiece.make(ctx.sim.materials, "plant_fiber", "bundle", Vector3(0.3, 0.02, 0.02), 293.15, [])
@@ -716,20 +757,26 @@ func _t18_bow() -> void:
 	var ids := ctx.creatures.keys()
 	ids.sort()
 	var cr: Creature = ctx.creatures[int(ids[0])]
-	var stave := st._rod(ctx, "wood", 1.2, 0.018, cr.position)
+	# leichter Bogen passend zur Zugkraft eines Wesens (~73 N): 11-mm-Stab, Schnur 4 mm (hält mehr als die Zugkraft)
+	var stave := st._rod(ctx, "wood", 1.2, 0.011, cr.position)
 	var cord := MaterialPiece.make(ctx.sim.materials, "plant_fiber", "bundle", Vector3(0.3, 0.02, 0.02), 293.15, [])
 	cord.position = cr.position
 	ConstructionSystem.add_piece(ctx, cord)
 	cord.lithic = {"kind": "fiber", "quality": 0.5}
-	FiberSystem.twist_cord(ctx, cord, 0.003, 0.8)
+	FiberSystem.twist_cord(ctx, cord, 0.004, 0.8)
 	var rb := BowSystem.build(ctx, cr.id, stave.id, cord.id)
 	var bi := BowSystem.info(ctx, int(rb.get("id", 0)), BowSystem.pull_n(ctx, cr))
 	_check("Z18 Bogen bespannt (%s): k = 48·E·I/L³ = %.0f N/m, Auszug %.2f m, Zugkraft %.0f N, Spannenergie %.1f J" % [str(rb.get("message", "")), float(bi.get("k", 0.0)), float(bi.get("x", 0.0)), float(bi.get("force_n", 0.0)), float(bi.get("energy_j", 0.0))],
 		rb["ok"] and float(bi.get("energy_j", 0.0)) > 1.0 and absf(float(bi["energy_j"]) - 0.5 * float(bi["k"]) * pow(float(bi["x"]), 2.0)) < 1e-9)
 	ToolUseSystem.hold(ctx, cr, int(rb["id"]), "two")
+	cr.tech["bow_count"] = 2000   # geübter Schütze (kleiner Zielfehler), wie W2 beim Werfen
+	# ebene Schussbahn (eine Geländestufe von 0,5 m dazwischen finge den flach fliegenden Pfeil ab)
+	var lane := _flat_lane(life, 5.0)
+	cr.position = lane
+	ConstructionSystem.sync_positions(ctx)
 	var arrow := st._rod(ctx, "wood", 0.6, 0.008, cr.position)
 	arrow.lithic = {"kind": "worked", "tip_deg": 30.0}
-	var prey := _animal(life, "grasfresser", _free_spot(life, cr.position + Vector3(5, 0, 0), 1.0), 0, 0.6, "f", 1.0)
+	var prey := _animal(life, "grasfresser", lane + Vector3(5, 0, 0), 0, 0.6, "f", 1.0)
 	prey.behavior_enabled = false
 	ctx.animals_sys.rebuild_hash()
 	var r := BowSystem.shoot(ctx, cr, arrow.id, prey.position + Vector3(0, AnimalBody.height_m(prey.plan) * 0.7, 0), prey.id, ctx.rng_streams.stream("test"))
@@ -816,7 +863,7 @@ func _t20_herds() -> void:
 			in_herd += 1
 	var eco_b: Dictionary = ctx.ecology.balance(ctx.foods)
 	var b1 := sys.balance()
-	_check("Z20 Fern von der Kamera (Zone C): %d Tiere einer Art bilden eine Herde (%d Herde(n)), weiden gemeinsam (%.0f g gebucht), Bilanzen geschlossen (Tiere %.1e, Ökosystem %.1e)" % [in_herd, sys.herds.size(), float(sys.book["grazed_dm"]) * 1000.0, float(b1["mass_err"]), float(eco_b["dm_err"])],
+	_check("Z20 Fern von der Kamera (Zone C): %d Tiere einer Art bilden eine Herde (%d Herde(n)), weiden gemeinsam (%.0f g gebucht), Bilanzen geschlossen (Tiere %.10f, Ökosystem %.10f)" % [in_herd, sys.herds.size(), float(sys.book["grazed_dm"]) * 1000.0, float(b1["mass_err"]), float(eco_b["dm_err"])],
 		in_herd == 4 and sys.herds.size() == 1 and absf(float(b1["mass_err"])) < 1e-6 and absf(float(eco_b["dm_err"])) < 1e-6)
 	var mass_h := 0.0
 	for a in herd:

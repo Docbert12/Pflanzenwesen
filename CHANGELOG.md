@@ -1,5 +1,175 @@
 # Changelog
 
+## Alpha 1.12 – Siedlungen und gemeinsames Bauen; Hebel; Spinnen und Weben (in Arbeit)
+Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.12` (Prompt 9 vollständig, Prompt 12 §11 Hebel, Leitlinie Spinnen und Weben). Entscheidungen S1–S15 und Nachweise: `docs/plan_alpha_1_12.md`; Fachdokumente `docs/settlements_and_projects.md`, `docs/storage_and_construction.md`, `docs/ownership_and_trade.md`.
+- **Neu:** Baupläne mit Rollen und Verbindungen (`data/config/settlement.json`, `BuildingSystem`): markierter Lagerplatz (4 Steine → Lager), Lagergestell (Pfosten, Riegel, Ablage, Schnurverbindungen – Tragkraft), Unterstand (Pfosten, Balken, Dachmatten – überdachte Fläche, **Regen löscht kein Feuer darunter**), Zaun (gesperrte Spalten für Wesen und Tiere, eine Öffnung). Abstützung geprüft; Verbindung = Schnur ≥ 80 N; Überlast reißt die schwächste, Reparatur mit neuer Schnur. `StructureSystem` bleibt die einzige Stelle, die Teile verbaut.
+- **Neu:** **Gemeinsame Projekte** (`ProjectSystem`, Modul `settlement.community`): Vorschlag legt eine Baustelle an; Wissen nur durch Wahrnehmung; Aufgaben aus dem Bauzustand, freiwillig angenommen, mit Reservierung und Ablaufzeit; Pause bei fehlendem Material mit Grund; Tod oder Aufgabe gibt frei. Optionen im Entscheider (`ProjectBehavior`); kritischer Hunger geht vor. **Übung** (`Practice`): wiederholte Tätigkeiten werden etwas schneller.
+- **Neu:** **Besitzansprüche** (`OwnershipClaims`: Grund aus dem Weltzustand, nur bekannt, wenn gehört; kein Schutz, aber Widerspruch) und **Tausch** (`TradeSystem`: Gegenstand gegen Gegenstand, subjektive Bewertung, sichere Übergabe oder Abbruch ohne Änderung).
+- **Neu:** **Hebel** (`HeavyWork.lever_lift`: F = m·g·a/b, Biegefestigkeit des Stabs), **Schlitten** (Gleitreibung auf Kufen), **Spinnen** (Spindel = Stab + Wirtel → Garn) und **Weben** (Webrahmen aus vier gebundenen Stäben → Textil mit Fläche, Masse, Reißkraft); Werkstoff Textil.
+- **Neu:** Siedlungsübersicht (`SettlementPanel`, Taste O); Chronik-Erkenner Wippe zum Heben, Stangenhütte; Leitlinie A 406 → 548.
+- **Offen (ehrlich):** Tiertransport als Aufgabe im Projekt nicht verdrahtet (Laden und Folgen gibt es seit 1.11); Gesprächsinhalte des Modells noch ohne Projekt/Tausch.
+- **Prüfungen:** `tests/test_settlement.gd` (Prompt 9 §19, 1–14 und Hebel, Schlitten, Spinnen, Weben, Übung, „Lichtung“) mit Starter `tools/run_settlement_tests.gd`, im Gesamtlauf.
+- **Behoben während der Prüfung:** Matten, Netze und Häute werden an der dünnsten Stelle (Rand) gegriffen (`MaterialPiece.grip_width_m`; vorher galt die zweitkleinste Kante – eine Matte von 0,55 m war „zu breit zum Greifen“). Die Bauwerksprüfung kennt die Bindungen (Schnur der Verbindungen, auch zerrissene) – vorher meldete sie nach dem Binden „Stück verweist auf ein Bauwerk, das es nicht führt“. Suchen ohne Fund zählt nicht als Fortschritt eines Projekts (sonst pausierte ein Projekt ohne Material nie). Ein Teil, das ein Wesen zweimal nicht aufnehmen konnte (kein Stand daneben), wird für diese Aufgabe gemieden.
+- **Geänderte Prüfungen (Aufbau, nicht Strenge):** die Baustellen der Prüfungen liegen in ebener Umgebung, auch wo die Werkstoffe liegen (vorher lagen sie teils hinter einer Geländestufe); Prüfmatten wiegen wie geflochtene Matten 1 kg je m² (vorher massive Faser über das ganze Volumen, 3,3 kg); zum Einlagern steht das Wesen im Lagerbereich; Hebel mit Übersetzung 9 : 1 und Schlitten mit 15 kg statt 5,7 : 1 und 20 kg – ein Wesen drückt rund 73 N (6 N je kg Körper), die geprüften Gesetze sind dieselben.
+
+## Alpha 1.11 – Zähmung, Zucht, Landwirtschaft, Haltbarmachen (in Arbeit)
+Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.11` (Prompt 8 §10–14). Entscheidungen H1–H13 und Nachweise: `docs/plan_alpha_1_11.md`; Fachdokumente `docs/taming_and_breeding.md`, `docs/agriculture.md`.
+- **Neu:** Beziehung je Tier und Wesen im Gedächtnis des Tieres (`AnimalRelation`, `scripts/ecology/animal_relation.gd`: Vertrautheit, Vertrauen, gute und schlechte Kontakte, Folgen). **Gewöhnung ≠ Vertrauen:** friedliche Nähe macht vertraut; Vertrauen wächst nur mit guten Kontakten (Füttern, ruhige Annäherung), nach Art und Temperament; **zahm** (Vertrauen ≥ 0,6 und Vertrautheit ≥ 0,5) nur gegenüber genau diesem Wesen – Fluchtabstand sinkt; Schläge senken Vertrauen stark (`AnimalEncounter.hurt`). **Folgen** als gelernte Antwort auf das Signal „folgen“ (belohnt mit Füttern). Jungtiere erben keine Beziehung.
+- **Neu:** **Zucht** über das neue Gen `tameness` (0,5–1,5) in `AnimalGenetics`: Nachkommen aus den Eltern plus Mutation, Auslese = welche Tiere ein Wesen zusammenführt.
+- **Neu:** **Lastentragen** (`PackAnimal`): Geschirr = Verbund aus Haut und Schnur (Verbindung `geschirr`), Tragfähigkeit aus der Excel-Stufe × Größe, höchstens die Gurt-Reißkraft; Last verlangsamt und kostet Energie; Laden, Abladen, bei Tod fällt die Last ab (Feld `Animal.carry`, nur gespeichert, wenn belegt).
+- **Neu:** **Landwirtschaft** (`FarmSystem`, Modul `ecology.farm`, nur im Ökosystem-Profil „kreislauf“): Saat sammeln (Samenbank → Saatgut-Stück, gebucht) oder Körner säen (Nahrungsbilanz „gesät“), Boden vorbereiten (Konkurrenz → Streu, Keimfaktor), säen, **bewässern** mit dichtem Gefäß (genähter Hautbeutel oder abgedichteter Korb – Fett ≥ 50 g oder Lehm ≥ 300 g; Wasserkreislauf „geschöpft“/„gegossen“), eigenes Feld, Ernte über die vorhandenen Handlungen. **Wissen über Anbau individuell** (gesehen → essbar → Keimung beobachtet → gesät → gepflegt → geerntet); gesät wird nur, was das Wesen selbst hat keimen sehen.
+- **Neu:** **Haltbarmachen** (`PreserveSystem`): Trocknen ausgebreiteter Portionen (Tag, kein Regen; mit Matte als Trockengestell schneller), Räuchern im Rauch eines Feuers, Fett auslassen; Wasser verdampft (Nahrungsbilanz „getrocknet“), Energie bleibt, Verderb gedämpft; **Gerben** einer Haut mit Innereien (Hirngerbung), rohe Haut verrottet.
+- **Neu:** Optionen im Entscheider (`HusbandryBehavior`: sich nähern, füttern, Tier führen, säen – nur satt, aus eigenem Wissen, mit Tagesbudget). Handlungen `approach_animal`, `feed_animal`, `signal_follow`, `attach_carrying_gear`, `load_animal`, `unload_animal`, `collect_seed`, `prepare_soil`, `sow_seed`, `water_plant`, `seal_container`, `harvest_part`, `transport_harvest`, `dry_food`, `smoke_food`, `render_fat`, `tan_hide`. Definitionsdateien `husbandry.json`, `agriculture.json`.
+- **Neu:** Chronik-Erkenner Ackerbau, Einfache Bewässerung, Trocknen von Nahrung, Trockengestell, Räuchern; Leitlinie A 294 → 406 (Landbau, Bewässern, Tierhaltung, Zucht, Trocknen, Gerben, Samen, Öl/Fett, Tier).
+- **Nicht umgesetzt (ehrlich):** Öl pressen – es gibt keine Ölpflanze (Fett auslassen ist da).
+- **Prüfungen:** `tests/test_husbandry.gd` Z1–Z15 mit Starter `tools/run_husbandry_tests.gd`, im Gesamtlauf. Die Prüfungen beginnen mit satten Wesen (Testaufbau: Wesen ohne eigenes Verhalten essen nicht und verhungerten sonst während langer Prüfungen).
+- **Behoben während der Prüfung:** Gewöhnung blieb nie bestehen – das Vergessen löschte jeden Eintrag unter 0,001 gleich wieder, auch eine frische Gewöhnung (jetzt erst unter der Nullschwelle 0,0001). Gesammeltes Saatgut war glühend heiß (die Masse wurde nach dem Anlegen verkleinert, die Wärme blieb) und fiel beim Hitzereflex aus der Hand; Saatgut und abgedichtete Körbe behalten jetzt ihre Temperatur.
+- **Geänderte Prüfungen (Aufbau, nicht Strenge):** die Prüfungen beginnen mit satten Wesen (Startwert der Energiebilanz mitgesetzt) und füttern beim Bodenvorbereiten mit den Händen nach (gebucht); Z3 stellt das Wesen auf den Boden (es steckte im Gelände und war unsichtbar), das Jungtier wird auf geerbtes Vertrauen/Folgen geprüft (eigene Gewöhnung durch Sehen nach der Geburt ist erlaubt und begrenzt); Z8 sät in Reichweite und vergleicht mit der Kornmasse beim Säen (die Körner verderben während des Wartens ein wenig); Z12 prüft, dass die gegerbte Haut nach dem Gerben nicht weiter verrottet (während des Gerbens verrottet sie als rohe Haut ein wenig mit).
+
+## Alpha 1.10 – Feuer (in Arbeit)
+Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.10`. Entscheidungen B1–B14 und Nachweise: `docs/plan_alpha_1_10.md`; Modell und Grenzen: `docs/fire.md`.
+- **Neu:** Verbrennung als begrenzte Reaktion (`FireSystem`, `scripts/technology/fire_system.gd`): brennende Stücke mit Abbrand je Oberfläche und Luft, Energie = Masse × Brennwert (Quelle der Wärmebilanz `ThermalSystem.fire_energy_j`), aufgeteilt auf das Stück (bis zur Flammentemperatur), Strahlung auf Nachbarstücke und Umgebung; Asche bleibt als Stück, Gase ins Atmosphärenreservoir (Sauerstoff unbegrenzt, CO₂/H₂O gebucht). Brennstoffdaten in den Materialdateien (`combustion`: Brennwert, Zündtemperatur, Asche, Abbrand, Kohleausbeute) für Holz, Pflanzenfaser, Pflanzengewebe, Fett; neue Stoffe **Holzkohle**, **Asche**, **Pyrit** (Fund im Erzgestein). Feuer endet ohne Brennstoff, im Regen (offen) und unter `min_kg`.
+- **Neu:** Vegetationsfeuer je Rasterzelle des Ökosystems (Ausbreitung nach Trockenheit und Wind, höchstens `max_cells`, Regen löscht, als Abfuhr gebucht, Stickstoff teils entwichen); **Blitz** zündet nur trockenen Brennstoff.
+- **Neu:** **Feuerbohrer** (Reibleistung μ·F·v aus dem Körper; mit den Händen keine Glut, mit dem Bogen als Bogenbohrer nach rund 50 s), **Schlagfeuer** (Feuerstein auf Pyrit, Funke je Schlag), Glut auf Zunder; **Garen/Rösten** (Wasser verdampft – Nahrungsbilanz „verdampft“, gegart verdaulicher und haltbarer); **Holzkohle** unter Erdabdeckung (Ausbeute 25 %); **Wärme** am Feuer für Stoffwechsel und Photosynthese, **Licht** nachts für die Wahrnehmung (nur Karten mit Jahreslauf); **Verbrennungen** in der Flamme über das Schadensmodell.
+- **Neu:** Feuer im Entscheider der Wesen (`FireBehavior`): ans Feuer setzen (kalt), Portion zum Garen hinlegen, nachlegen, Fackel am Feuer entzünden und heimtragen → **Feuerstelle** am Lebensbaum; gesehenes Feuer wird gemerkt. Handlung **`fire`** (drill, strike, light, feed).
+- **Neu:** Modul **`technology.fire`** (optionaler Abschnitt; ohne Feuer nur `{"fire_on": false}`; laufende Feuer im Spielstand). Definitionsdatei `data/config/fire.json`.
+- **Neu:** Chronik-Erkenner Feuerbohren, Schlagfeuer, Fackel, Feuer nutzen, Glut tragen, Feuerstelle (Präfix `feuer:`); Leitlinie A 265 → 294 (Feuer machen, Feuer nutzen, Kochen, Licht durch Feuer, Holzkohle; Material Holzkohle).
+- **Behoben während der Prüfung:** Fremdzündung an der Flamme bei der Gültigkeitsgrenze der Stoffdaten (Holz gilt nur bis 500 K, Zündtemperatur 573 K – die Zersetzungsgase brennen an der benachbarten Flamme; Annahme, Plan B2); der Griff einer Fackel (brennender Holzstab ab 0,3 m) löst keinen Hitzereflex aus; die Feuerstelle wird auf einer begehbaren Spalte im Ring um den Baum angelegt.
+- **Prüfungen:** `tests/test_fire.gd` F1–F13 (23 Prüfungen) mit Starter `tools/run_fire_tests.gd`, im Gesamtlauf; F7 schaltet den Verderb der Testportion aus (Garen wird gemessen, nicht Verderb), F8 misst die Ausbeute an umgesetztem Holz. Ergebnis im Einzellauf 23/23; Prüfsummen „Lichtung“ gleich.
+
+## Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe (in Arbeit)
+Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.9`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_9.md`;
+Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/build_species_status.py`).
+- **Neu:** gemeinsame Akteursbasis `Actor` (`scripts/agents/actor.gd`: Körper, Stoffwechsel, Gesundheit, Bewegung,
+  Handlungsfelder); `Creature` und das neue `Animal` erben davon. `LifeContext.actor(id)`, `animal(id)`; Fortbewegung, Prüfer und
+  Ausführer der Handlungen arbeiten mit beiden. Handlungstypen erlauben Akteursarten (`ActionDefinition.allows`).
+- **Neu:** Tiere im Modul `ecology.animals` (`AnimalsModule`, `AnimalSystem`, `AnimalBehavior`, `AnimalBody`, `AnimalGenetics`,
+  `Carcass`), nur Profil „kreislauf“ und nur auf Karten mit Tieren in `data/config/animals.json`. Arten = Familien der Excel
+  (34 Familien: 25 spielbar, 4 darstellbar, 5 Pilzwesen importiert mit offener Körperform). Vierbeiner-Bauplan, Masse aus Volumen ×
+  Dichte von Tiergewebe (Mendez & Keys 1960); Grundumsatz ∝ Masse^0,75 mit denselben Spieleinheiten wie die Wesen.
+- **Neu:** Fressen nur echte Mengen: Weiden (`EcologySystem.graze`, Abfuhr `grazed_dm`), Nahrungsquellen, Fleisch und Aas über
+  Reservierungen (Handlungen `graze`, `feed`, `bite`); Dung als Zufuhr in den Boden (`dung_dm`), Kadaverreste zersetzen sich
+  (`carcass_dm`). Wachstum, Stufen und Geburt kosten gespeicherte Energie aus gefressener Nahrung; Tierbilanz geschlossen.
+- **Neu:** Ein Entscheider je Tier: Flucht > Fressen > Jagen (nur Fleisch- und Allesfresser) > Fortpflanzung > Ruhen; Wahrnehmung
+  mit Sichtweite und Sichtlinie, Verfolgung begrenzt; Angriff über das Schadensmodell. Fortpflanzung zweigeschlechtlich mit Tragzeit,
+  Wurfgröße und Mutation (Größe, Tempo); ökologische Grenzen getrennt von der technischen (`max_animals`, protokolliert, nie
+  löschen). In der Ferne Herden mit Bestandsmodell, beim Näherkommen wieder Einzeltiere.
+- **Neu:** Wesen und Tiere: Gefahr aus der Wahrnehmung → Flucht, Verteidigung, Jagd mit Wurf und Speer (Wurfmodell 1.8 erweitert:
+  `ThrowSystem.launch` trifft Tiere), Zerlegen mit einer Schneide (Handlung `butcher`: Fleisch, Fett, Innereien als Nahrung F005–F007;
+  Knochen, Geweih/Horn, Haut, Sehne als Werkstoffe; Summe = Körpermasse; Nahrungsbilanz „aus Kadaver“).
+- **Neu:** tierische Werkstoffe (Materialien `animal_tissue`, `bone`, `antler`, `hide`, `sinew`, `fat` mit Quellen oder als
+  Annahme): Ahle und Nadel mit Öhr aus Knochen über Schaben/Bohren, Haut spalten und schaben, Sehne zu Schnur drehen, **Nähen**
+  (Nadel + Schnur + Hautstücke → Verbund mit Naht), **Kleidung** als Körperhülle mit Wärmedämmung aus der Haut (Handlung
+  `hide_work`).
+- **Neu:** Pfeil und Bogen (`BowSystem`, Handlung `bow`): Bogenstab + Sehne, Zugkraft aus dem Biegebalken (k = 48·E·I/L³), Energie
+  ½·k·x², Pfeilgeschwindigkeit aus dem Wirkungsgrad, Flug über das Wurfmodell.
+- **Neu:** Merkmale von Tieren über das Wurzelbeet (nur Teiltypen, die der Tierteil trägt; Haut → Widerstandsfähigkeit, Herkunft
+  „Tier“). Tieransicht (Taste L), Tiere in der Welt (`AnimalViews`).
+- **Chronik und Leitlinie:** Erkenner für Ahle, Knochennadel mit Öhr, Genähte Kleidung, Fellkleidung, Pfeil und Bogen;
+  +39 Erfindungen möglich (nähen, Federn, Kleidung; Tier, Knochen, Geweih, Leder, Sehne) statt geplant +47.
+- **Spielstand:** Format 6 bleibt; neuer optionaler Abschnitt `ecology.animals`; neue Felder der Nahrungsbilanz nur, wenn nicht null.
+  `animals.json` gehört zum Definitionsfingerabdruck.
+- **Prüfungen:** neu `tests/test_animals.gd` (Z1–Z21), im Gesamtlauf nach den Steinzeitprüfungen.
+- **Behoben während der Prüfung:** Weiden war für Tiere nie möglich – der Handlungstyp `graze` verlangte ein Ziel aus der Registratur, die Pflanze steht aber in `params.plant` (Definition jetzt „kein Ziel“; das Tierverhalten und die Prüfung fordern es so an). Ein Kratzer (steile retuschierte Kante um 70°) schabt nach seiner Kantengüte statt nach der Schärfe einer Schneide (bei 70° war die Schärfe 0 – Schaben einer Haut war unmöglich). Flucht: erst kürzer, dann schräg (±35°, ±70°), quer (±100°) erst zuletzt (vorher lief ein Wesen bei versperrtem Weg quer statt weg). Prozentformate `%e` in Meldungen ersetzt (GDScript kennt sie nicht).
+- **Geänderte Prüfungen (Aufbau, nicht Strenge):** Z4 stellt die Wesen beiseite (sonst flieht das Tier vor ihnen und weidet nicht) und meldet das Ergebnis der Handlung; Z11 ebenso; Z14 setzt die Beute auf 2 m und übt den Werfer; Z15 prüft die Haut gegen die Masse, die der Kadaver beim Zerlegen noch hatte (die Haut verrottet während der Arbeit wie der Kadaver, 3× langsamer – vorher gegen die Masse vor der Arbeit); Z17 nimmt für die zweite Haut einen zweiten Kratzer (der erste ist nach einer Haut stumpf) und Kanten ab 3 cm; Z18 schießt auf einer ebenen Bahn (eine Geländestufe von 0,5 m fing den flach fliegenden Pfeil ab), Bogenstab 11 mm, Schnur 4 mm, geübter Schütze.
+
+## Alpha 1.8 – Steinzeit I: Steinbearbeitung, Fasern, Werfen, Leiter (in Arbeit)
+Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.8`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_8.md`;
+Fachdokumente `docs/tools_and_construction.md` (Abschnitt 1.8), `docs/experimentation.md` (Problemlöse-Schleife),
+`docs/inventions_catalog.md` (Chronik, Ideenkatalog).
+- **Neu:** Feuerstein als eigenes Material (`data/materials/flint.json`, muscheliger Bruch; Werte als Annahmen), Funde im Kalkstein.
+- **Neu:** Abschlagen (`KnappingSystem`, Handlung `knap`): Kantenwinkel, Kraft, Schlagpunkt und Gefüge entscheiden; Abschlag mit
+  Masse, Maßen und Kanten, Kernstein mit Narben, ein Kern ist irgendwann abgebaut; Retusche ändert die Kante, Absplisse werden
+  gesammelt. Funktion nur aus der Geometrie (`LithicForm`: schneiden, schaben, hacken, stechen/bohren) – der Name zählt nicht.
+- **Neu:** Materialabtrag nach Archard (`AbrasionSystem`, Handlung `abrade`): Schneiden, Schaben, Bohren, Schleifen; ohne
+  Härteunterschied kein Abtrag, Wasser beschleunigt das Schleifen, das Werkzeug wird stumpf.
+- **Neu:** Fasern aus Pflanzen mit „fiber“ (Faserpflanze P011, Halme des Wildgetreides W001; im Ökosystem als Abfuhr `fiber_dm`),
+  Schnur mit Reißkraft aus Querschnitt, Festigkeit, Packung und Drall (hält 90 %, reißt bei 110 %), Korb, Matte und Netz
+  (Handlung `fiber_work`); ein gehaltener Korb nimmt Schüttgut auf (verbindet Alpha 1.4).
+- **Neu:** Werfen (`ThrowSystem`, Handlung `throw`): Abwurf aus dem Schwung des Schlagmodells, Wurfparabel ohne Luftwiderstand,
+  Treffer und Wucht nach Physik, Zielfehler sinkt mit der Übung; Speer (angespitzt oder geschäftet) mit Speerfaktor, auch beim
+  Fischen.
+- **Neu:** Farbe und Klang (`ExpressionSystem`, Handlungen `paint`, `drum`): Ocker → Farbpulver, auftragen auf Gegenstand oder
+  Körper; Trommeln mit Hörweite aus Schlagenergie und Resonanz, ohne Sichtlinie hörbar.
+- **Neu:** Problemlöse-Schleife (`ProblemSolver`) als Planquelle des `ExperimentSystem`: Bedarfe aus echten Anlässen mit
+  Halbwertszeit, Versuch, Nutzen, Weitergabe; eine Option im Entscheider.
+- **Neu:** Erfindungs-Chronik (`InventionChronicle`, Taste J; Erkenner prüfen Ergebnisse, Herkunft selbst entdeckt / gelernt /
+  Modellvorschlag; `data/config/chronicle.json`) und Ideenkatalog (`tools/build_leitlinie.py --json` →
+  `data/generated/leitlinie/erfindungen.json`, `IdeaCatalog` gibt dem Modell nur mögliche Erfindungen).
+- **Neu (D16):** Leiter (`LadderSystem`, Handlungen `build_ladder`, `place_ladder`): zwei Holme, mindestens drei Sprossen und
+  Bindung (Methode `ladder_binding`); aufgestellt verbindet sie zwei Spalten in der Wegsuche (`NavigationService.links`, Kosten je
+  Block); Abbau, reißende Bindung, Speichern/Laden. **Abweichung:** mehrstöckige Wegsuche (Tunnel begehbar) nach Alpha 1.15
+  verschoben (Plan Abschnitt 5, Roadmap 1.15); keine Strickleiter.
+- **Leitlinie:** +87 Erfindungen möglich (abschlagen, schneiden, bohren, schleifen, Schnur, flechten, werfen, Klang, Farbe; Seil;
+  Behälter) statt geplant +92 (der Rest hängt an Leder, Sehnen, Knochen – Alpha 1.9).
+- **Behoben:** `ProceduralKnowledge.from_save` verwarf beim Laden Einträge im Wissen der Wesen außerhalb der Grundfelder (Bedarfe,
+  Wurfübung, Vorratsgänge, auch die älteren `model_asked_*`); jetzt übernommen (Prüfung K6).
+- **Spielstand:** Format 6 bleibt; neue optionale Felder (`lithic` an Stücken, `chronicle`/`ladders` im Abschnitt `technology`,
+  Bedarfe und Übung im Wissen der Wesen). `chronicle.json` gehört zum Definitionsfingerabdruck.
+- **Prüfungen:** neu `tests/test_stone_tools.gd` (K1–K7, A1–A4, F1–F4, W1–W5, E1–E3, P1–P6, C1–C7, L1–L4), im Gesamtlauf nach
+  den Vererbungsprüfungen. Keine bestehende Prüfung geändert.
+
+## Alpha 1.7 – Vererbung und Mutationen (in Arbeit)
+Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.7`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_7.md`;
+Fachdokument `docs/inheritance_and_mutations.md`.
+- **Neu:** Merkmale in `data/config/genetics.json` (Gen, Bereich, Struktur, Teiltypen, Wirkung, Kosten, Sichtbarkeit, Status);
+  Erblichkeit und Mutationschance aus der Excel (`genetics`), sonst als Annahme gekennzeichnet. Arm-Anzahl wird mit Grund als
+  „nicht unterstützt“ geführt. Statt der undefinierten Angabe „20+ / 20−“ eine symmetrische Normalverteilung (σ = 0,15 × Bereich).
+- **Neu:** `TraitDefinition`, `Genome`, `InheritanceSystem` (Kombination: Grundbauplan des Baums je erblichem Merkmal, sonst
+  Streuung des Keims; aufgenommenes Merkmal mit Gewicht 0,35; danach Mutation), `MutationSystem` (Rate, Grenzen; Entwicklermodus
+  `LifeTreeModule.force_mutation` mit Warnung und Kennzeichnung „ENTWICKLERMODUS“ in der Abstammung).
+- **Neu:** Ungültige Baupläne (Hierarchie, Gehen, Greifen, Nahrung, Masse 6–40 kg, höchstens 8 Blätter) werden bis zu viermal neu
+  gezogen, danach als nicht lebensfähig gezählt – kein Keim, keine Ressourcen gebucht.
+- **Neu:** Merkmalsaufnahme je Körperteil (Handlung `deposit_biological_part`): ein abtrennbarer biologischer Teil eines toten
+  Wesens überträgt nur die Merkmale seiner Teiltypen; Prothesen, Werkstoffe, Rumpf und Lebende werden abgewiesen; Arm-Verlust und
+  Prothese werden nicht vererbt (Excel `breeding` Z003).
+- **Neu:** Nutzen und Kosten je Merkmal: geringerer Energiebedarf macht langsamer, Widerstandsfähigkeit erhöht den Grundumsatz,
+  größere Blätter brauchen mehr Blattpflege (Faktor²), schnelleres Wachstum braucht mehr Stickstoff. Messung: Blattgröße 1,4 →
+  706 statt 360 J Licht in 120 s bei 1,96-facher Blattpflege. Neue Gene nur bei Nachkommen (Startbevölkerung wie 1.6).
+- **Neu:** Vergleichsansicht und Abstammung mit Merkmalen und Mutationen im Baumfenster (B). Importer bildet jede Excel-Zeile
+  `genetics` auf ein Spielmerkmal ab oder warnt (`tools/import_definitions.py`, `reports/import_report.md`).
+- **Spielstand:** Format 6 bleibt; Baum-Datensatz mit `base_genes` und `traits`, Keim-Plätze mit Genen, Quellen und Mutationen;
+  Migration 1.6 → 1.7 ergänzt Bäumen ohne Grundbauplan den eines neuen Spiels. `genetics.json` gehört zum Definitionsfingerabdruck.
+- **Geänderte Prüfung:** `tests/test_inheritance.gd` „V8 Startbevölkerung: genau 50 Wesen …“ prüft nach Entscheidung D19 genau
+  `start_population` (3) Wesen auf der „Lichtung im Jahreslauf“; zusätzlich prüft eine neue Prüfung die 50 Wesen der „Lichtung“
+  (statisch) ohne neue Gene – Aussage (keine neuen Gene in der Startbevölkerung) und Strenge unverändert. Die Merkmalsaufnahme
+  (`_t04_part_uptake`) braucht fünf Wesen und startet ausdrücklich mit fester Bevölkerung (`fixed_population`).
+
+## Alpha 1.6 – Lebensbaum und Nachwuchs (in Arbeit)
+Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.6`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_6.md`;
+Fachdokumente `docs/reproduction_and_trees.md`, `docs/lineage.md`.
+- **Neu:** Lebensbaum als Datensatz (`LifeTree`, Modul `bio.tree`, `scripts/modules/life_tree_module.gd`) mit Vorrat in kg
+  Trockenmasse und kg Stickstoff, Licht über die Krone, Erhaltung, Stickstoffaufnahme aus den Bodenzellen unter der Krone (als Abfuhr
+  in der Stickstoffbilanz des Ökosystems); eigene Bilanz (Anfang + Zufluss − Abfluss = Bestand). Nur im Profil „kreislauf“; auf der
+  „Lichtung“ (statisch) bleibt der Baum ein Weltobjekt, Abschnitt `{"tree_on": false}`.
+- **Neu:** Wurzelbeet (`RootBed`, Handlung `bring_biomass_to_bed`): eingebrachte Portionen werden mit Dauer, Verlust und Rest zu
+  Baumvorrat; Stein, Metall, Prothesen und andere nicht-biologische Stoffe werden abgewiesen, nichts wird verdoppelt.
+- **Neu:** Nachwuchs (`ReproductionSystem`, `DevelopmentSystem`): drei Entwicklungsplätze, Phasen Keim → Spross → Jungwesen, Bauplan
+  aus dem Grundbauplan des Baums mit Spielraum der vorhandenen Gene (Vererbung erst 1.7), je Phase eingebaute Biomasse und
+  Stickstoff, sichtbarer Keimling (`TreeViews`), Freigabe als Wesen mit leerem Erfahrungsspeicher, eigener Persönlichkeit und
+  Jugendzeit (geringere Fähigkeiten). Keim startet nur, wenn die Nahrung der Karte je Wesen reicht (Übergabe-Prompt, Auftrag 2);
+  bei Mangel pausiert die Entwicklung ohne Verlust.
+- **Neu (Entscheidung D19 des Nutzers, Plan L10):** ein neues Spiel im Profil „kreislauf“ beginnt mit **3 Wesen**
+  (`life_tree.json → start_population`, Ereignis `start_population`); mehr werden es nur durch Nachwuchs, höchstens **50**
+  (`population_limit`; vorher geplant 80). Beim Limit starten keine Keime, der Grund steht in der Baumansicht, niemand wird gelöscht.
+  Die Prüfkarte „Lichtung“ behält `initial_population` (Gleichheitsnachweis). Neue Einstellung `fixed_population` (nur ausdrücklich,
+  z. B. für Leistungs- und Gründungsprüfungen): dann gilt `initial_population` auch im Profil „kreislauf“.
+- **Neu:** Gründungsprojekt eines weiteren Lebensbaums (`TreeFounding`, Handlung `contribute_to_founding`): genau 50 gültig
+  registrierte Opfer (jedes Wesen einmal, ein Projekt), Standort und Ressourcen getrennt geprüft, Gründung atomar; Testausführung
+  gekennzeichnet; normale Tode zählen nicht. **Offener Punkt für den Nutzer:** mit der Grenze 50 (D19) bräuchte eine Gründung die
+  ganze Bevölkerung.
+- **Neu:** Abstammung (`LineageRegistry`: Ursprungsbaum, Generation, Geburtszeit, Quellen; Startwesen Generation 0), Handlung
+  `inspect_tree`, Baumfenster (`TreeInspector`, Taste B), Stamm als Hindernis für die Wegsuche.
+- **Spielstand:** Format 6 bleibt; neuer optionaler Abschnitt `bio.tree`; neue Felder der Wesen (Geburt, Baum, Generation, Jugend)
+  nur, wenn gesetzt.
+- **Geänderte Prüfungen:** `tests/test_modules.gd` – Modulliste mit `bio.tree` am Ende (25 statt 24 Module in der Zeitmessung),
+  Abschnittsliste des Spielstands ebenso (19 statt 18). Grund: neues Modul mit eigenem Abschnitt; Aussage und Strenge unverändert.
+  `tests/test_food_supply.gd` „B4 Lichtung im Jahreslauf … Startbevölkerung 50 (Abnahme A1)“: seit D19 beginnt das neue Spiel mit
+  3 Wesen; die Prüfung verlangt jetzt beide Ereignisse (`carrying_capacity`, `start_population`) und 3 Wesen; die Kopplung an die
+  Tragfähigkeit (genau 50) wird in einer zusätzlichen Prüfung mit `fixed_population` weiter geprüft – Strenge unverändert.
+  `tests/test_life_tree.gd` „M1 … genau 50 Wesen (§18.1)“ und „A1 Startbevölkerung bleibt 50“ prüfen jetzt genau
+  `start_population` (3) Wesen (D19 ersetzt Prompt 7 §18.1); die Gründungsprüfung (50 Opfer) startet ausdrücklich mit 50 Wesen.
+
 ## Alpha 1.5.1 – Nahrung reicht (in Arbeit)
 Nachbesserung nach Entscheidung D17 des Nutzers; gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.5.1`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_5_1.md`.
 - **AP0:** Prüflinge Format 6 aus unverändertem Alpha-1.5-Spielcode (`tests/fixtures/save_v6_alpha15*.json`: Lichtung mit Göttermenü-Material, Lichtung im Jahreslauf mitten im Wachstum, Weite Landschaft mit Blockeingriffen und laufendem Erdwall, Insel), Ladeprüfung `TestFoodSupply._t01_fixtures_alpha15` (neue Prüfdatei `tests/test_food_supply.gd`, eigener Starter `tools/run_food_tests.gd`, eingehängt in `tests/run_tests.gd`). Entscheidung D18 („alle Updates bis 1.20“) in der Roadmap. Prüfsummen „Lichtung“ gleich.

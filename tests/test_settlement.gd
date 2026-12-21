@@ -90,10 +90,11 @@ func _flat(life: LifeSimulation, w: float, d: float) -> Vector3:
 			continue
 		var g0 := ctx.nav.ground_y(c0)
 		var ok := true
-		var x := 0.0
-		while x <= w + 0.01 and ok:
-			var z := 0.0
-			while z <= d + 0.01 and ok:
+		# eben auch dort, wo die Werkstoffe liegen (bis 2 m davor) und die Wesen stehen (1 m rundum)
+		var x := -2.0
+		while x <= w + 1.01 and ok:
+			var z := -1.0
+			while z <= d + 1.01 and ok:
 				var c := ctx.nav.world_to_col(p + Vector3(x, 0, z))
 				if not ctx.nav.in_bounds(c) or not ctx.nav.is_walkable(c) or absf(ctx.nav.ground_y(c) - g0) > 0.01:
 					ok = false
@@ -122,7 +123,11 @@ func _cord(life: LifeSimulation, break_n: float, pos: Vector3) -> MaterialPiece:
 func _mat(life: LifeSimulation, area: float, pos: Vector3) -> MaterialPiece:
 	var s := sqrt(area)
 	var m := _piece(life, "plant_fiber", "mat", Vector3(s, s, 0.01), pos, "Matte")
-	m.lithic = {"kind": "mat"}
+	# geflochtene Matte: lockeres Geflecht, etwa 1 kg je m² (wie aus FiberSystem) – nicht massive Faser über das ganze Volumen
+	var kg := area * 1.0
+	m.thermal_energy_j *= kg / m.mass_kg
+	m.mass_kg = kg
+	m.lithic = {"kind": "mat", "area_m2": area}
 	return m
 
 
@@ -206,6 +211,7 @@ func _t01_storage_place() -> void:
 		return
 	var st: StoragePlace = ctx.storages[s.storage_id]
 	var cap := StorageSystem.used(ctx, st)
+	cr.position = _spot(life, st.position, 0.3)   # im Lagerbereich (sonst geht das Verhalten erst hin)
 	var stone := _stone(life, 1.0, cr.position)
 	ToolUseSystem.hold(ctx, cr, stone.id, "one")
 	var rd := ctx.executor.request(cr.id, "deposit_in_storage", st.id)
@@ -213,7 +219,11 @@ func _t01_storage_place() -> void:
 	while ctx.executor.running.has(cr.id) and tw < 60.0:
 		_run(life, 0.5)
 		tw += 0.5
-	_check("1 Einlagern nur durch Tragen: der Stein liegt im Lager (Lager #%d, Stück im Lager %s); Bestand ohne Teleportation (%s)" % [st.id, str(stone.storage_id == st.id), str(cap)],
+	var dmsg := (rd["result"] as ActionResult).message
+	for h in ctx.executor.history:
+		if int(h["actor"]) == cr.id and str(h["type"]) == "deposit_in_storage":
+			dmsg = "%s %s" % [str(h["status"]), str(h["message"])]
+	_check("1 Einlagern nur durch Tragen (%s): der Stein liegt im Lager (Lager #%d, Stück im Lager %s); Bestand ohne Teleportation (%s)" % [dmsg, st.id, str(stone.storage_id == st.id), str(cap)],
 		(rd["result"] as ActionResult).ok and stone.storage_id == st.id and stone.carrier_id == 0)
 
 
@@ -608,22 +618,23 @@ func _t12_lever_sled() -> void:
 	var lever := _rod(life, 1.8, 0.05, a.position)
 	ToolUseSystem.hold(ctx, a, lever.id, "two")
 	var x0 := big.position.x
-	var rl := HeavyWork.lever_lift(ctx, a, big.id, fulc.id, 0.15, p + Vector3(3, 0, 0))
+	# Lastarm 0,18 m, Kraftarm 1,62 m (Übersetzung 9 : 1): 65 N am Kraftarm – ein Wesen drückt rund 73 N (6 N je kg Körper)
+	var rl := HeavyWork.lever_lift(ctx, a, big.id, fulc.id, 0.1, p + Vector3(3, 0, 0))
 	_check("Hebel: 60 kg lassen sich nicht ziehen (%s), mit dem Hebel schon (%s; %.2f m bewegt)" % [str(rr.get("message", "")).substr(0, 70), str(rl.get("message", "")), big.position.x - x0],
 		not rr.get("ok", true) and rl.get("ok", false) and big.position.x > x0)
 	ToolUseSystem.release(ctx, a, "Test")
 	var thin := _rod(life, 1.8, 0.012, a.position)
 	ToolUseSystem.hold(ctx, a, thin.id, "two")
-	var rt := HeavyWork.lever_lift(ctx, a, big.id, fulc.id, 0.15, p + Vector3(3, 0, 0))
+	var rt := HeavyWork.lever_lift(ctx, a, big.id, fulc.id, 0.1, p + Vector3(3, 0, 0))
 	_check("Hebel: ein dünner Stab hält das Biegemoment nicht (%s)" % str(rt.get("message", "")), not rt.get("ok", true) and str(rt.get("code", "")) == "rod_too_weak")
 	ToolUseSystem.release(ctx, a, "Test")
-	var load := _stone(life, 20.0, p + Vector3(0.5, 0.15, 0.6))
+	var load := _stone(life, 15.0, p + Vector3(0.5, 0.15, 0.6))   # direkt 88 N (zu schwer), auf Kufen etwa 57 N
 	a.position = p + Vector3(0.0, 0, 0.6)
 	var direct := HeavyWork.drag(ctx, a, load.id, 0, p + Vector3(3, 0, 0.6), 0.5)
 	var runners: Array = [_rod(life, 1.0, 0.04, load.position), _rod(life, 1.0, 0.04, load.position)]
 	var sled := _assembly(life, runners, "Schlitten")
 	var on_sled := HeavyWork.drag(ctx, a, load.id, sled.id, p + Vector3(3, 0, 0.6), 0.5)
-	_check("Schlitten senkt die Kraft: 20 kg direkt %.0f N (%s), auf Kufen %.0f N (%s); Zugkraft %.0f N" % [float(direct.get("F_N", 0.0)), "geht nicht" if not direct.get("ok", false) else "geht", float(on_sled.get("F_N", 0.0)), "geht" if on_sled.get("ok", false) else "geht nicht", HeavyWork.pull_n(ctx, a)],
+	_check("Schlitten senkt die Kraft: 15 kg direkt %.0f N (%s), auf Kufen %.0f N (%s); Zugkraft %.0f N" % [float(direct.get("F_N", 0.0)), "geht nicht" if not direct.get("ok", false) else "geht", float(on_sled.get("F_N", 0.0)), "geht" if on_sled.get("ok", false) else "geht nicht", HeavyWork.pull_n(ctx, a)],
 		not direct.get("ok", true) and on_sled.get("ok", false) and float(on_sled["F_N"]) < float(direct["F_N"]))
 
 

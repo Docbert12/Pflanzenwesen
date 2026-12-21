@@ -54,6 +54,10 @@ func _game() -> LifeSimulation:
 	life.new_game(12345, "lichtung_jahreslauf")
 	for cid in life.ctx.creatures:
 		(life.ctx.creatures[cid] as Creature).behavior_enabled = false
+		# Testaufbau: satt beginnen – Wesen ohne eigenes Verhalten essen nicht und verhungerten sonst während langer Prüfungen
+		var mb: Metabolism = (life.ctx.creatures[cid] as Creature).metabolism
+		mb.energy_j = mb.energy_capacity_j
+		mb.start_energy_j = mb.energy_j          # Startwert der Energiebilanz des Wesens (Spielbeginn, t = 0)
 	life.ctx.animals_sys.enabled = true
 	return life
 
@@ -111,6 +115,30 @@ func _item(life: LifeSimulation, food_id: String, kg: float, pos: Vector3, carri
 func _wait_action(life: LifeSimulation, cid: int, max_s: float = 120.0) -> Dictionary:
 	var t := 0.0
 	while life.ctx.executor.running.has(cid) and t < max_s:
+		_run(life, 0.5)
+		t += 0.5
+	var hist: Array = life.ctx.executor.history
+	for i in range(hist.size() - 1, -1, -1):
+		if int(hist[i]["actor"]) == cid:
+			return hist[i]
+	return {}
+
+
+## Testaufbau: das Wesen bleibt während einer langen Handlung satt (gebucht als aufgenommene Nahrungsenergie, damit die
+## Energiebilanz des Wesens geschlossen bleibt) – Wesen ohne eigenes Verhalten essen nicht.
+func _feed(cr: Creature) -> void:
+	var d := cr.metabolism.energy_capacity_j - cr.metabolism.energy_j
+	if d > 0.0:
+		cr.metabolism.energy_j += d
+		cr.metabolism.totals["food_energy_j"] = float(cr.metabolism.totals["food_energy_j"]) + d
+
+
+func _wait_action_fed(life: LifeSimulation, cid: int, max_s: float) -> Dictionary:
+	var t := 0.0
+	var cr: Creature = life.ctx.creatures[cid]
+	while life.ctx.executor.running.has(cid) and t < max_s:
+		if int(t) % 60 == 0:
+			_feed(cr)
 		_run(life, 0.5)
 		t += 0.5
 	var hist: Array = life.ctx.executor.history
@@ -218,7 +246,7 @@ func _t03_bad_contact() -> void:
 	var tr0 := AnimalRelation.value(an, a.id, "trust")
 	AnimalEncounter.hurt(ctx, an, a, 0.05, "Schlag")
 	var tr1 := AnimalRelation.value(an, a.id, "trust")
-	a.position = p + Vector3(3.0, 0, 0)
+	a.position = _free_spot(life, p + Vector3(3.0, 0, 0), 0.5)   # auf dem Boden (sonst steckt es im Gelände und ist nicht zu sehen)
 	ctx.rebuild_spatial_hash()
 	AnimalBehavior._perceive(an, ctx, ctx.animals_sys, ctx.animals_sys.bcfg())
 	var th := AnimalBehavior._threat(an, ctx, ctx.animals_sys, ctx.animals_sys.bcfg(), ctx.animals_sys.species(an.species_id))
@@ -241,8 +269,12 @@ func _t03_bad_contact() -> void:
 		var x: Animal = ctx.animals[id]
 		if an.id in x.parents:
 			young = x
-	_check("Z3 Ein Jungtier zahmer Eltern beginnt ohne Beziehung zum Wesen (Beziehungen: %s)" % (str(young.known.keys()) if young != null else "kein Junges"),
-		ok_mate and young != null and not young.known.has(a.id))
+	# geerbt würde Vertrauen oder Folgen; eigene Gewöhnung durch Sehen nach der Geburt ist erlaubt (höchstens habituate_per_s × Zeit)
+	var yt := AnimalRelation.value(young, a.id, "trust") if young != null else -1.0
+	var yf := AnimalRelation.value(young, a.id, "follow") if young != null else -1.0
+	var yfam := AnimalRelation.value(young, a.id, "fam") if young != null else -1.0
+	_check("Z3 Ein Jungtier zahmer Eltern beginnt ohne Beziehung zum Wesen: Vertrauen %.2f, Folgen %.2f, nicht zahm; nur eigene Gewöhnung durch Sehen (Vertrautheit %.3f)" % [yt, yf, yfam],
+		ok_mate and young != null and yt == 0.0 and yf == 0.0 and not AnimalRelation.is_tame(ctx, young, a.id) and yfam <= float(AnimalRelation.rcfg(ctx).get("habituate_per_s", 0.0008)) * 61.0)
 
 
 # ── Z4 Folgen lernen ────────────────────────────────
@@ -445,7 +477,7 @@ func _t07_seed_and_soil() -> void:
 	var h := _wait_action(life, cr.id, 40.0)
 	var seed_id := cr.held_object_id
 	var b1 := e.balance(ctx.foods)
-	_check("Z7/L1 Saat sammeln: %s; Saatgut in der Hand (%s), Samenbank weniger, beide Ökosystem-Bilanzen geschlossen (%.10f / %.10f)" % [str(h.get("message", "")), str(FarmSystem.is_seed(ctx, seed_id)), float(b1["dm_err"]), float(b1["n_err"])],
+	_check("Z7/L1 Saat sammeln: %s; Saatgut in der Hand (%s: #%d, Ergebnis #%d), Samenbank weniger, beide Ökosystem-Bilanzen geschlossen (%.10f / %.10f)" % [str(h.get("message", "")), str(FarmSystem.is_seed(ctx, seed_id)), seed_id, int((h.get("consumed", {}) as Dictionary).get("result", {}).get("id", 0)), float(b1["dm_err"]), float(b1["n_err"])],
 		(r["result"] as ActionResult).ok and FarmSystem.is_seed(ctx, seed_id) and absf(float(b1["dm_err"])) < 1e-9 and absf(float(b1["n_err"])) < 1e-10)
 	var r2 := ctx.executor.request(cr.id, "collect_seed", 0, null, {"species": "W003"})
 	var h2 := _wait_action(life, cr.id, 40.0)
@@ -458,7 +490,7 @@ func _t07_seed_and_soil() -> void:
 	e.book["n_added"] += other.n
 	cr.position = p
 	var r3 := ctx.executor.request(cr.id, "prepare_soil", 0, p, {"keep": "W001"})
-	var h3 := _wait_action(life, cr.id, 2000.0)
+	var h3 := _wait_action_fed(life, cr.id, 2000.0)   # mit den Händen dauert es lange; das Wesen bleibt satt (Testaufbau)
 	var b2 := e.balance(ctx.foods)
 	_check("Z7/L2 Boden vorbereitet (%s): Wildkohl gejätet (%s), Keimfaktor %.1f, Bilanzen geschlossen (%.10f / %.10f); mit den Händen %.0f s Arbeit" % [str(h3.get("message", "")).substr(0, 70), other.stage, float(e.germ_boost.get(c2, 1.0)), float(b2["dm_err"]), float(b2["n_err"]), float(h3.get("elapsed_s", 0.0))],
 		str(h3.get("status", "")) == "succeeded" and not other.alive() and float(e.germ_boost.get(c2, 1.0)) > 1.0 and ctx.farm.prepared(c2)
@@ -476,16 +508,20 @@ func _t08_sow_germinate() -> void:
 	_park(life, [cr.id])
 	var grain := _item(life, "F001", 0.2, cr.position, cr.id)
 	cr.carried_item_id = grain.id
-	var p := _free_spot(life, cr.position + Vector3(2, 0, 0), 0.5)
+	var p := _free_spot(life, cr.position + Vector3(1.0, 0, 0), 0.3)   # in Reichweite (sow_seed: höchstens 1,5 m)
 	var cell := e.cell_of(p)
 	var bank0 := float(e.seeds.get(cell, {}).get("W001", 0.0))
+	var added0 := float(e.book["added_dm"])
 	var l0 := ctx.ledger.balance_error(ctx)
 	var r := ctx.executor.request(cr.id, "sow_seed", 0, p)
 	var h := _wait_action(life, cr.id, 20.0)
 	var bank1 := float(e.seeds.get(cell, {}).get("W001", 0.0))
 	var b := e.balance(ctx.foods)
-	_check("Z8/L3 Säen verbraucht echte Körner: %s; Samenbank +%.1f g Trockenmasse (200 g Körner × 86 %%), Nahrungsbilanz („gesät“ %.3f kg) und Ökosystem geschlossen (%.10f / %.10f / %.10f)" % [str(h.get("message", "")).substr(0, 60), (bank1 - bank0) * 1000.0, ctx.ledger.sown_kg, ctx.ledger.balance_error(ctx) - l0, float(b["dm_err"]), float(b["n_err"])],
-		(r["result"] as ActionResult).ok and not ctx.items.has(grain.id) and absf((bank1 - bank0) - 0.2 * 0.86) < 1e-9
+	# die Körner verderben während des Wartens ein wenig (Verderb je Biotag): verglichen wird mit der Masse beim Säen; die Zufuhr
+	# ins Ökosystem ist genau gebucht, die Samenbank der Zelle verliert in derselben Zeit schon etwas Keimfähigkeit (höchstens 0,1 g)
+	_check("Z8/L3 Säen verbraucht echte Körner: %s; Samenbank +%.1f g Trockenmasse (gesäte %.1f g Körner × 86 %%), Nahrungsbilanz („gesät“ %.3f kg) und Ökosystem geschlossen (%.10f / %.10f / %.10f)" % [str(h.get("message", "")).substr(0, 60), (bank1 - bank0) * 1000.0, ctx.ledger.sown_kg * 1000.0, ctx.ledger.sown_kg, ctx.ledger.balance_error(ctx) - l0, float(b["dm_err"]), float(b["n_err"])],
+		(r["result"] as ActionResult).ok and not ctx.items.has(grain.id) and absf((float(e.book["added_dm"]) - added0) - ctx.ledger.sown_kg * 0.86) < 1e-12
+		and absf((bank1 - bank0) - ctx.ledger.sown_kg * 0.86) < 1e-4 and ctx.ledger.sown_kg > 0.19
 		and absf(ctx.ledger.balance_error(ctx) - l0) < 1e-9 and absf(float(b["dm_err"])) < 1e-9 and absf(float(b["n_err"])) < 1e-10)
 	var r2 := ctx.executor.request(cr.id, "sow_seed", 0, p)
 	_check("Z8/L3 Ohne Saat kein Säen (%s)" % (r2["result"] as ActionResult).message, not (r2["result"] as ActionResult).ok)
@@ -678,10 +714,12 @@ func _t12_tanning() -> void:
 		(r["result"] as ActionResult).ok and bool(h2.lithic.get("tanned", false)) and inn.mass_kg < 0.2 and absf(ctx.ledger.balance_error(ctx) - l0) < 1e-9)
 	var day := ctx.day_night.day_length_s
 	var fm: FarmModule = life.modules.get_module("ecology.farm")
+	var raw0 := raw.wear
+	var tan0 := h2.wear   # während des Gerbens (bis zu 400 s) verrottet die noch rohe Haut ein wenig mit
 	for k in 10:
 		PreserveSystem.step(ctx, day, fm.spread)
-	_check("Z12/H3 Rohe Haut verrottet (Abnutzung %.2f nach 10 Tagen), gegerbte nicht (%.2f)" % [raw.wear, h2.wear],
-		raw.wear > 0.2 and h2.wear == 0.0)
+	_check("Z12/H3 Rohe Haut verrottet (Abnutzung %.2f → %.2f in 10 Tagen), gegerbte nicht mehr (%.3f → %.3f)" % [raw0, raw.wear, tan0, h2.wear],
+		raw.wear > raw0 + 0.2 and h2.wear == tan0)
 
 
 # ── Spielstand (§21.16) ─────────────────────────────
