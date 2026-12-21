@@ -164,13 +164,13 @@ VERFAHREN = {
                       "P7", "", False),
     # --- Prompt 8 ---
     "landbau": ("Säen, Pflegen, Ernten", "reale Samen säen, Wachstum, Ernte vorhandener Pflanzenteile",
-                "Muskelkraft, Sonnenlicht", "P8", "", False),
+                "Muskelkraft, Sonnenlicht", "A", "seit Alpha 1.11: Saat sammeln (Samenbank, Körner), Boden vorbereiten, säen, ernten – Wissen individuell (gesehen → Keimung → gesät → geerntet)", False),
     "bewaessern": ("Bewässern", "Wasser mit unterstütztem Transportmittel zu Pflanzen bringen", "Muskelkraft",
-                   "P8", "", False),
+                   "A", "seit Alpha 1.11: Wasser im genähten Hautbeutel oder abgedichteten Korb schöpfen und gießen (Wasserkreislauf gebucht)", False),
     "tierhaltung": ("Tiere zähmen, füttern, Lasten tragen lassen", "Gewöhnung, Folgen, Tragegeschirr, Zusatzlast",
-                    "Muskelkraft der Tiere", "P8", "", False),
+                    "Muskelkraft der Tiere", "A", "seit Alpha 1.11: Gewöhnung, Vertrauen je Tier und Wesen, Folgen auf Signal, Tragegeschirr, Last mit Masse und Energie", False),
     "zucht": ("Zucht und Auslese", "Fortpflanzung von Pflanzen/Tieren mit Vererbung über Generationen", "—",
-              "P8", "", False),
+              "A", "seit Alpha 1.11: Zucht über Generationen (Gen Zahmheit, Auslese durch Zusammenführen); Pflanzen: Saat der eigenen Ernte", False),
     "zersetzen": ("Kompostieren/Zersetzen", "tote Biomasse wird zersetzt, Nährstoffe kehren zurück",
                   "Mikroorganismen (vereinfacht)", "A",
                   "seit Alpha 1.5: Streu zerfällt nach Temperatur und Feuchte, Stickstoff kehrt in den Boden zurück, "
@@ -274,12 +274,12 @@ VERFAHREN = {
     # --- Lücken: Chemie, Nahrung, Haltbarkeit ---
     "chemie": ("Chemische Umwandlung", "Stoffe reagieren zu neuen Stoffen (außer einfacher Verbrennung/Oxidation)",
                "je nach Reaktion", "L", "Prompt 12 kennt nur wenige begrenzte Reaktionen", False),
-    "gerben": ("Gerben", "Haut durch Gerbstoffe haltbar machen", "Umgebung", "L", "Tierhäute und Gerbstoffe fehlen",
+    "gerben": ("Gerben", "Haut durch Gerbstoffe haltbar machen", "Umgebung", "A", "seit Alpha 1.11: Hirngerbung mit Innereien, Rauchgerbung; gegerbte Haut verrottet nicht",
                False),
     "gaeren": ("Gären/Fermentieren", "Hefen oder Bakterien wandeln Zucker um", "ca. 15–30 °C", "L",
                "Mikroorganismen fehlen", False),
-    "trocknen": ("Trocknen/Konservieren", "Wasserentzug durch Sonne, Wind, Salz oder Rauch", "Sonne, Wind", "L",
-                 "Haltbarmachen fehlt", False),
+    "trocknen": ("Trocknen/Konservieren", "Wasserentzug durch Sonne, Wind, Salz oder Rauch", "Sonne, Wind", "A",
+                 "seit Alpha 1.11: Trocknen an Luft und Sonne, Räuchern im Rauch eines Feuers (Wasserverlust gebucht, Verderb sinkt)", False),
     "kochen": ("Garen/Kochen", "Wärme in Wasser oder Nahrung übertragen", "100 °C (Wasser, 1 bar)", "A",
                "seit Alpha 1.10: Garen und Rösten am Feuer (verdaulicher, hält länger, Wasser verdampft); Kochen mit heißen Steinen braucht ein wasserdichtes Gefäß (1.13)", False),
     "destillieren": ("Destillieren", "Verdampfen und Kondensieren trennt Stoffe nach Siedepunkt",
@@ -400,10 +400,10 @@ MATERIALIEN = {
                "nur vorhandene Stücke (Göttermenü/Testausrüstung); kein Vorkommen im Gelände", 1085.0),
     "sand": ("Sand/Kies", "Naturstoff", "sand", "A", "seit Alpha 1.4: Sand und Kies im Gelände (Ufer, Strand, Bänke), "
              "abbaubar, als Schüttgut tragbar, rutscht nach seinem Böschungswinkel", None),
-    "samen": ("Samen", "Naturstoff", "", "P8", "seit Alpha 1.5 als Masse in der Samenbank je Bodenzelle (fallen, Wind, "
-              "keimen); als Gegenstand sammeln und säen erst mit der Landwirtschaft (Prompt 8, Alpha 1.11)", None),
-    "tier": ("Tier (wild; Nutztier ab 1.11)", "Lebewesen", "", "A", "seit Alpha 1.9: Wildtiere mit Körper, Stoffwechsel, "
-             "Verhalten, Fortpflanzung, Jagd und Kadaver; Zähmung und Lastentiere erst Alpha 1.11", None),
+    "samen": ("Samen", "Naturstoff", "plant_tissue", "A", "seit Alpha 1.11: Saatgut als Gegenstand (aus der Samenbank gesammelt oder Körner als "
+              "Saat), gesät in die Samenbank einer Bodenzelle", None),
+    "tier": ("Tier (wild und gezähmt)", "Lebewesen", "", "A", "seit Alpha 1.9: Wildtiere mit Körper, Stoffwechsel, "
+             "Verhalten, Fortpflanzung, Jagd und Kadaver; seit Alpha 1.11 Zähmung, Zucht und Lasttiere", None),
     "pflanze": ("Pflanze (wild; Kulturpflanze ab 1.11)", "Lebewesen", "", "A",
                 "seit Alpha 1.5: 10 Pflanzen- und Pilzarten wachsen nach Licht, Wasser, Wärme und Bodenstickstoff, "
                 "vermehren sich und sterben; Anbau erst mit der Landwirtschaft (Alpha 1.11)", None),
@@ -419,7 +419,7 @@ MATERIALIEN = {
     "harz": ("Harz/Pech", "Naturstoff", "", "L", "fehlt als Material (Bäume nicht spielbar, Birkenpech braucht Feuer)",
              None),
     "wachs": ("Wachs", "Naturstoff", "", "L", "fehlt als Material", 62.0),
-    "oel": ("Pflanzenöl/Fett", "Naturstoff", "", "L", "fehlt als Material", None),
+    "oel": ("Pflanzenöl/Fett", "Naturstoff", "fat", "A", "seit Alpha 1.11: Fett ausgelassen (Talg); Pflanzenöl fehlt noch (keine Ölpflanze)", None),
     "knochen": ("Knochen", "tierisch", "bone", "A", "seit Alpha 1.9: aus dem Zerlegen; spalten, schaben, bohren (Ahle, Nadel, Picke)", None),
     "geweih": ("Geweih/Horn", "tierisch", "antler", "A", "seit Alpha 1.9: als Werkstoff (Picke); Tiere mit Hörnern über die Art", None),
     "leder": ("Haut/Leder", "tierisch", "hide", "A", "seit Alpha 1.9: rohe und geschabte Haut (Nähen); Gerben erst Alpha 1.11", None),
