@@ -1,12 +1,12 @@
 # Plan Alpha 1.6 – Lebensbaum und Nachwuchs (Prompt 7, Teil 1)
 
 **Auftrag:** `docs/ROADMAP_ALPHA.md` Abschnitt 6 „Alpha 1.6“ (Muss, Abnahme), Prompt 7 §1–2, §4, §6–8, §12–17, §18
-(Nachwuchsteil; `design/prompts/prompt_07_lebensbaum_fortpflanzung_vererbung.txt`), Entscheidung **D18** des Nutzers
+(Nachwuchsteil; `design/prompts/prompt_07_lebensbaum_fortpflanzung_vererbung.txt`), Entscheidung **D20** des Nutzers
 („alle Updates bis 1.20“) und Übergabe-Prompt `docs/UEBERGABE_alpha_1_5.md` (Prompt A, Auftrag 2: „Nachwuchs nur, wenn die
 Nahrung reicht“).
 **Ziel:** Der Lebensbaum wird biologischer Ursprung. Er nimmt Ressourcen auf und bildet Keimlinge, die zu handlungsfähigen
 Wesen heranwachsen. Ein weiterer Baum kann gegründet werden.
-**Beginn:** 20.12.2026 im Chat (D11, D18). **Arbeitszweig:** `wip/alpha-1.6`. **Lieferung:** `main` und `version/alpha-1.6`.
+**Beginn:** 20.12.2026 im Chat (D11, D20). **Arbeitszweig:** `wip/alpha-1.6`. **Lieferung:** `main` und `version/alpha-1.6`.
 
 **Nicht in 1.6** (Roadmap): Vererbung und Mutationen (1.7), Tiere als Merkmalsquelle (1.9).
 

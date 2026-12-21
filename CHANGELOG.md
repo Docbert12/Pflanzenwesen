@@ -27,7 +27,7 @@ Fachdokument `docs/inheritance_and_mutations.md`.
   (`_t04_part_uptake`) braucht fünf Wesen und startet ausdrücklich mit fester Bevölkerung (`fixed_population`).
 
 ## Alpha 1.6 – Lebensbaum und Nachwuchs (in Arbeit)
-Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.6`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_6.md`;
+Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.6`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_6.md`;
 Fachdokumente `docs/reproduction_and_trees.md`, `docs/lineage.md`.
 - **Neu:** Lebensbaum als Datensatz (`LifeTree`, Modul `bio.tree`, `scripts/modules/life_tree_module.gd`) mit Vorrat in kg
   Trockenmasse und kg Stickstoff, Licht über die Krone, Erhaltung, Stickstoffaufnahme aus den Bodenzellen unter der Krone (als Abfuhr
