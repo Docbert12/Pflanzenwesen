@@ -653,7 +653,7 @@
     "P017": {
       "form": "kraut",
       "food_id": "N005",
-      "fruit_max_kg_dm": 0.12,
+      "fruit_max_kg_dm": 0.2,
       "harvest_label": "Knolle",
       "alloc": {
         "Frühling": {
@@ -706,7 +706,8 @@
         }
       },
       "_note": "Wurzelknolle (Excel, Nahrung N005 Wurzel): Knolle als Ernteteil, wächst im Sommer und Herbst, fault langsam; Tochterknollen als Ausläufer; beim Spielstart (Frühling) sind die Knollen fast voll (überwintert, harvest_start_frac 0,9); im Frühling ruht die Knolle im Boden (fault kaum: 0,001 je Biotag)",
-      "harvest_start_frac": 0.9
+      "harvest_start_frac": 0.9,
+      "_note_ap4": "AP4: höchster Ernteteil 0,2 statt 0,12 kg TM je Pflanze, im Wildbestand dichter (Wiese 0,3) – Knollen sind lagerfähig (Annahme, unverified)."
     },
     "P018": {
       "form": "kraut",
@@ -730,10 +731,10 @@
       "height_m": 0.6,
       "space_m2": 0.5,
       "crown_m2": 0.3,
-      "lue_kg_per_mj": 0.003,
-      "fruit_max_kg_dm": 0.1,
+      "lue_kg_per_mj": 0.005,
+      "fruit_max_kg_dm": 0.15,
       "mature": {
-        "leaf": 0.03,
+        "leaf": 0.04,
         "wood": 0.0,
         "root": 0.04,
         "reserve": 0.02
@@ -811,7 +812,7 @@
       "_note": "Wildgetreide (eigene Art, keine Excel-Pflanze; Plan F2): mehrjähriges Gras mit essbaren Körnern als Ernteteil. Körner reifen im Sommer, fallen im Herbst aus (ein Viertel der ausfallenden Körner bleibt keimfähig in der Samenbank). Werte Annahme; trockenheitsverträglich wie Wildgetreide der Steppen (Welkepunkt 0,1, volle Versorgung ab 0,35); Körner beginnen schon im späten Frühling",
       "water_wilt": 0.1,
       "water_crit": 0.35,
-      "_note_ap4": "AP4: Kornertrag höher (höchster Ernteteil 0,1 statt 0,04 kg TM je Pflanze, rund 33 statt 13 kg Körner auf der „Lichtung im Jahreslauf“) und langsamerer Kornausfall im Herbst (1,2 % statt 3 % je Biotag). Begründung: Wildgetreidebestände sind ergiebig – Harlan (1967, Archaeology 20:197–201) erntete in Südostanatolien von Hand rund 1 kg Korn je Stunde. Die Werte selbst bleiben Annahmen (unverified).",
+      "_note_ap4": "AP4: Kornertrag höher und Pflanzen kräftiger (Lichtnutzung 0,005 statt 0,003 kg/MJ, Blätter ausgewachsen 0,04 kg TM, höchster Ernteteil 0,15 statt 0,04 kg TM je Pflanze) und langsamerer Kornausfall im Herbst (1,2 % statt 3 % je Biotag); im Wildbestand dichter (Wiese 0,4 je m²). Begründung: im dritten und vierten Jahreslauf deckte die Ernte des Sommers den Verbrauch der 50 Wesen gerade, für den Winter blieb nichts übrig; Wildgetreidebestände sind ergiebig – Harlan (1967, Archaeology 20:197–201) erntete in Südostanatolien von Hand rund 1 kg Korn je Stunde. Die Werte selbst bleiben Annahmen (unverified).",
       "unverified": true,
       "fiber": {
         "part": "leaf",
@@ -1140,11 +1141,11 @@
     "min_land": 0.5,
     "by_biome": {
       "Wiese": {
-        "W001": 0.3,
+        "W001": 0.4,
         "W002": 0.25,
         "W003": 0.2,
         "P012": 0.05,
-        "P017": 0.25
+        "P017": 0.3
       },
       "Seeufer": {
         "W001": 0.15,
@@ -1169,10 +1170,10 @@
         "W002": 0.06
       },
       "-": {
-        "W001": 0.3,
+        "W001": 0.4,
         "W002": 0.2,
         "W003": 0.15,
-        "P017": 0.2
+        "P017": 0.25
       }
     }
   },
@@ -1251,10 +1252,10 @@
     "rest_bonus": 0.35
   },
   "carrying": {
-    "_note": "Alpha 1.5.1 (D17 d, Plan F9): Startbevölkerung kleiner Karten an die Tragfähigkeit koppeln – nur Profil „kreislauf“ und nur für Karten mit gemessenem Nahrungsangebot. Tragfähigkeit = Angebot ÷ Bedarf; Startbevölkerung = min(initial_population, Tragfähigkeit). Bedarf: Energiehaushalt der Wesen (tools/energie_haushalt.gd, Lichtung im Jahreslauf, Kräfte sparen in der ersten Fassung): rund 345 kJ Nahrung je Spieltag für 50 Wesen = 6,9 kJ je Wesen und Spieltag × 32 Spieltage = 221 kJ je Wesen und Jahr (Messwert, Spielwerte). Angebot: tools/oekologie_jahr.gd <karte> 32 0 1.0 \"\" \"\" 1 (ohne Wesen, alle 30 s alles abgeerntet; Startbestand nicht mitgezählt). Karten ohne Messung behalten initial_population; die Landschaftskarten sind mindestens 20-mal so groß wie die „Lichtung im Jahreslauf“ und nicht gemessen.",
+    "_note": "Alpha 1.5.1 (D17 d, Plan F9): Startbevölkerung kleiner Karten an die Tragfähigkeit koppeln – nur Profil „kreislauf“ und nur für Karten mit gemessenem Nahrungsangebot. Tragfähigkeit = Angebot ÷ Bedarf; Startbevölkerung = min(initial_population, Tragfähigkeit). Bedarf: Energiehaushalt der Wesen (tools/energie_haushalt.gd, Lichtung im Jahreslauf, Kräfte sparen in der ersten Fassung): rund 345 kJ Nahrung je Spieltag für 50 Wesen = 6,9 kJ je Wesen und Spieltag × 32 Spieltage = 221 kJ je Wesen und Jahr (Messwert, Spielwerte). Angebot: tools/oekologie_jahr.gd <karte> 32 0 1.0 \"\" \"\" 1 (ohne Wesen, alle 30 s alles abgeerntet; Startbestand nicht mitgezählt; Messung nach AP4: 29.138 kJ geerntet, davon 8.458 kJ Startbestand → 20.680 kJ im Jahr). Karten ohne Messung behalten initial_population; die Landschaftskarten sind mindestens 20-mal so groß wie die „Lichtung im Jahreslauf“ und nicht gemessen.",
     "need_kj_per_creature_year": 221.0,
     "measured_supply_kj_year": {
-      "lichtung_jahreslauf": 16806.0
+      "lichtung_jahreslauf": 20680.0
     }
   }
 }

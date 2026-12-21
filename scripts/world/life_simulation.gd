@@ -257,7 +257,8 @@ func extra_food_spots(world_seed: int) -> Array:
 
 
 ## Neues Spiel: Welt bauen, Nahrung anlegen, genau initial_population Wesen erzeugen (Alpha 1.5.1: im Profil „kreislauf“
-## höchstens so viele, wie die gemessene Tragfähigkeit der Karte trägt – PopulationSpawner.start_count).
+## höchstens so viele, wie die gemessene Tragfähigkeit der Karte trägt – PopulationSpawner.start_count; Alpha 1.6, D19:
+## im Profil „kreislauf“ höchstens life_tree.json → start_population, mehr nur durch Nachwuchs).
 ## map_id: Kartenvorlage aus data/maps ("" = Standard).
 func new_game(world_seed: int, map_id: String = "", template: MapTemplate = null) -> Dictionary:
 	if not build_world(world_seed, map_id, template):
@@ -270,6 +271,11 @@ func new_game(world_seed: int, map_id: String = "", template: MapTemplate = null
 	if int(cap["capacity"]) >= 0:
 		ctx.log_event("carrying_capacity", [], {"map": map.id, "capacity": cap["capacity"], "supply_kj": cap["supply_kj"], "need_kj": cap["need_kj"], "requested": count, "count": cap["count"]})
 		count = int(cap["count"])
+	# Alpha 1.6 (Entscheidung D19): im Profil „kreislauf“ beginnt ein Spiel mit wenigen Wesen; mehr nur durch Nachwuchs
+	var ltc: Dictionary = db.config("life_tree")
+	if map.ecology_profile == EcologySystem.CYCLE and int(ltc.get("start_population", 0)) > 0 and count > int(ltc["start_population"]):
+		ctx.log_event("start_population", [], {"map": map.id, "requested": count, "count": int(ltc["start_population"]), "limit": int(ltc.get("population_limit", 50)), "reason": "D19"})
+		count = int(ltc["start_population"])
 	var center: Vector3 = tree_node.position
 	var sr := PopulationSpawner.spawn(ctx, count, world_seed + int(ctx.c("population").get("seed_offset", 5000)), center)
 	if not sr["ok"]:
