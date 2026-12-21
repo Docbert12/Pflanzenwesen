@@ -2,10 +2,10 @@
 
 **Auftrag:** `docs/ROADMAP_ALPHA.md` Abschnitt 6 „Alpha 1.9“ (Muss 1–11, Abnahme), Prompt 8 §3–4, §7–10, §15–20
 (`design/prompts/prompt_08_oekosystem_tiere_landwirtschaft.txt`), Prompt 7 §7 (Merkmale von Tieren), Excel `species`
-(Blatt „06_Kreaturen“), Entscheidung **D18** („alle Updates bis 1.20“).
+(Blatt „06_Kreaturen“), Entscheidung **D20** („alle Updates bis 1.20“).
 **Ziel:** Wildtiere mit eigenem Körper und Verhalten, Nahrungsketten; die Wesen fliehen, verteidigen sich, jagen und nutzen
 tierische Werkstoffe.
-**Beginn:** 21.12.2026 im Chat (D11, D18), als Entwurf auf `wip/alpha-1.8` aufgesetzt. **Arbeitszweig:** `wip/alpha-1.9`.
+**Beginn:** 21.12.2026 im Chat (D11, D20), als Entwurf auf `wip/alpha-1.8` aufgesetzt. **Arbeitszweig:** `wip/alpha-1.9`.
 **Lieferung:** `main` und `version/alpha-1.9`.
 
 **Nicht in 1.9** (Roadmap): Zähmung, Zucht durch Wesen, Lastentragen, Landwirtschaft (1.11), Trinken als eigener Bedarf

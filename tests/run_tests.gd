@@ -10,7 +10,9 @@ var notes: Array = []
 
 func _initialize() -> void:
 	# Wächter: bricht ab, falls ein Skriptfehler den Testlauf anhält
-	create_timer(2400.0, true, false, true).timeout.connect(func():
+	# Der Logikteil läuft in einem Bild; das Zeitlimit greift danach. 14.400 s (vorher 2.400 s): der Prüfumfang ist gewachsen,
+	# und auf einem ausgelasteten Rechner mit zwei Kernen dauert der Logikteil länger als 2.400 s (Alpha 1.5.1).
+	create_timer(14400.0, true, false, true).timeout.connect(func():
 		printerr("ABBRUCH: Zeitlimit des Testlaufs überschritten.")
 		quit(3))
 	_run.call_deferred()
@@ -342,6 +344,16 @@ func _scene_tests_step2() -> void:
 		std_ok and "Waldtal" in names and "Seenland" in names and "Hügelland" in names and req3.get("map", "") == "weite_landschaft" and int(req3.get("seed", 0)) == 2026
 		and std_info.find("144 × 144 m") >= 0 and std_info.find("20,25-fache") >= 0 and not lich_img.is_empty() and not std_img.is_empty() and std_img != lich_img
 		and not seed_img.is_empty() and seed_img != std_img, "%s | %s" % [str(names), std_info.get_slice("\n", 1)])
+	# Alpha 1.6 (D21): Startwesen wählbar (Standard 3), nur bei Karten im Profil „kreislauf“
+	var spin: SpinBox = mm.get("start_spin")
+	var spin_ok := spin != null and int(spin.value) == int(JsonUtil.load_json("res://data/config/life_tree.json")["data"].get("start_population", 3))
+	var req4 := {}
+	if spin != null:
+		spin.value = 7
+		req4 = mm.call("new_game_request")
+		spin.value = 3
+	_check("Neues-Spiel-Dialog (Alpha 1.6, D21): Startwesen wählbar (Standard %s), Wahl 7 → Auftrag 7; Prüfkarte „Lichtung“ ohne Startzahl" % (str(spin.value) if spin != null else "fehlt"),
+		spin_ok and std_ok and int(req3.get("start_population", -1)) == 3 and int(req4.get("start_population", -1)) == 7 and not req0.has("start_population"), "%s | %s" % [str(req3), str(req4)])
 	dlg.hide()
 	menu.queue_free()
 	await process_frame

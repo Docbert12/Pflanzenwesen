@@ -72,6 +72,8 @@ var map_list: Array = []
 var map_preview: TextureRect      # Alpha 1.2 (AP4): Vorschau der Karte (Biome, Wasser, Startgebiet)
 var map_biomes: Label             # Alpha 1.2 (AP4): Anteile der Landschaften in der Vorschau
 var _previews := {}               # "Vorlage|Startwert" → Ergebnis von MapPreview.render
+var start_spin: SpinBox           # Alpha 1.6 (D21): Zahl der Startwesen (nur Profil „kreislauf“; mehr nur durch Nachwuchs)
+var start_note: Label
 var _world_cfg := {}
 
 
@@ -123,6 +125,22 @@ func open_new_game_dialog() -> void:
 		seed_edit = LineEdit.new()
 		seed_edit.text_changed.connect(func(_t): _refresh_map_info(false))
 		v.add_child(seed_edit)
+		# Alpha 1.6 (Entscheidung D21): Startwesen wählbar, Standard aus life_tree.json → start_population (3)
+		var ltc: Dictionary = JsonUtil.load_json("res://data/config/life_tree.json").get("data", {})
+		var l3 := Label.new()
+		l3.text = "Startwesen"
+		v.add_child(l3)
+		start_spin = SpinBox.new()
+		start_spin.min_value = 1
+		start_spin.max_value = int(ltc.get("population_limit", 50))
+		start_spin.step = 1
+		start_spin.value = int(ltc.get("start_population", 3))
+		start_spin.tooltip_text = "So viele Wesen beginnen das Spiel. Mehr werden es nur durch Nachwuchs am Lebensbaum, höchstens %d." % int(start_spin.max_value)
+		v.add_child(start_spin)
+		start_note = Label.new()
+		start_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		start_note.modulate = Color(0.75, 0.8, 0.9)
+		v.add_child(start_note)
 		new_game_dialog.add_child(v)
 		new_game_dialog.confirmed.connect(start_new_game)
 		add_child(new_game_dialog)
@@ -140,6 +158,11 @@ func _refresh_map_info(set_seed: bool) -> void:
 		seed_edit.text = str(t.default_seed)
 		seed_edit.set_block_signals(false)
 	map_info.text = "%s\n%s\n%s" % [t.name, MapPreview.info_text(t), t.description]
+	if start_spin != null:
+		var cyc := t.ecology_profile == EcologySystem.CYCLE
+		start_spin.editable = cyc
+		start_note.text = ("Mehr Wesen nur durch Nachwuchs (höchstens %d); kleine Karten begrenzen die Startzahl zusätzlich nach ihrer Tragfähigkeit." % int(start_spin.max_value)) if cyc \
+			else "Diese Karte hat eine feste Startbevölkerung (Prüfkarte, Profil „statisch“)."
 	var r := preview_for(t, int(new_game_request().get("seed", t.default_seed)))
 	if r.get("ok", false):
 		map_preview.texture = ImageTexture.create_from_image(r["image"])
@@ -165,7 +188,11 @@ func new_game_request() -> Dictionary:
 		return {"mode": "new"}
 	var t: MapTemplate = map_list[maxi(0, map_select.selected)]
 	var txt := seed_edit.text.strip_edges()
-	return {"mode": "new", "map": t.id, "seed": int(txt) if txt.is_valid_int() else t.default_seed}
+	var req := {"mode": "new", "map": t.id, "seed": int(txt) if txt.is_valid_int() else t.default_seed}
+	# Alpha 1.6 (D21): Startzahl nur für Karten im Profil „kreislauf“ (Prüfkarten behalten ihre feste Bevölkerung)
+	if start_spin != null and t.ecology_profile == EcologySystem.CYCLE:
+		req["start_population"] = int(start_spin.value)
+	return req
 
 
 func start_new_game() -> void:

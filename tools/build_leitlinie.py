@@ -224,9 +224,9 @@ def schreibe_excel(erfindungen, alt, pfad):
         ("Blätter", None),
         ("Zeitalter", "24 Zeitalter mit Zeitraum, Kennzeichen, Energiequellen, Temperatur und Zählungen (Formeln), "
                       "dazu ein Diagramm."),
-        ("Alpha-Plan", "Die geplanten Spielversionen Alpha 1.1 bis 1.21: was jede Version an Physik und Handlungen "
-                       "bringt und wie viele Erfindungen danach möglich wären (Planung, keine Freischaltung; "
-                       "Einzelheiten in docs/ROADMAP_ALPHA.md)."),
+        ("Alpha-Plan", ("Die geplanten Spielversionen Alpha 1.1 bis %s: was jede Version an Physik und Handlungen "
+                        "bringt und wie viele Erfindungen danach möglich wären (Planung, keine Freischaltung; "
+                        "Einzelheiten in docs/ROADMAP_ALPHA.md und docs/planung_alpha_1_24_bis_1_33.md).") % V.PLAN_ENDE),
         ("Alpha-Zeitalter", "Je Zeitalter der Anteil der Erfindungen, die bis zu einer Alpha-Version möglich wären "
                             "(farbig: weiß = nichts, dunkelgrün = alles)."),
         ("Erfindungen", "Alle Erfindungen, eine je Zeile, mit Filtern. Graue Hilfsspalten U–Y dienen den Zählformeln. Spalte O zeigt den Alpha-Plan."),
@@ -285,6 +285,8 @@ def schreibe_excel(erfindungen, alt, pfad):
          '=COUNTIF(%s$Y:$Y,"<="&%d)' % (E, V.ALPHA_RANG["1.16"]), "#,##0"),
         ("bis121", "Nach Alpha-Plan bis Alpha 1.21 möglich",
          '=COUNTIF(%s$Y:$Y,"<="&%d)' % (E, V.ALPHA_RANG["1.21"]), "#,##0"),
+        ("bisende", "Nach Alpha-Plan bis Alpha %s möglich (Planende)" % V.PLAN_ENDE,
+         '=COUNTIF(%s$Y:$Y,"<="&%d)' % (E, V.ALPHA_RANG[V.PLAN_ENDE]), "#,##0"),
         ("test", "Heute im Testbereich vorführbar", '=COUNTIF(%s$P:$P,"ja")' % E, "#,##0"),
         ("spek", "Spekulativ", '=COUNTIF(%s$R:$R,"spekulativ")' % E, "#,##0"),
         ("entw", "In Entwicklung", '=COUNTIF(%s$R:$R,"in Entwicklung")' % E, "#,##0"),
@@ -368,7 +370,7 @@ def schreibe_excel(erfindungen, alt, pfad):
     kopf = ["Version", "Inhalt der Version", "ab dann verfügbare Grundlagen (Verfahren, Materialien, Weltmodell)",
             "ab dieser Version möglich", "kumuliert möglich", "Anteil kumuliert", "Beispiele", "Rang"]
     kopfzeile(wap, kopf, [16, 46, 62, 12, 11, 10, 62, 6])
-    r_121 = V.ALPHA_RANG["1.21"]
+    r_121 = V.ALPHA_RANG[V.PLAN_ENDE]      # bis zum Planende (D19: Alpha 1.33)
     for i, (vid, titel) in enumerate(V.ALPHA_VERSIONEN, start=2):
         grundlagen = [V.VERFAHREN[c][0] for c in V.VERFAHREN if V.alpha_von("v", c) == vid] + \
                      [V.MATERIALIEN[c][0] for c in V.MATERIALIEN if V.alpha_von("m", c) == vid]
@@ -460,7 +462,7 @@ def schreibe_excel(erfindungen, alt, pfad):
     we.conditional_formatting.add("M2:N%d" % letzte, FormulaRule(formula=['LEFT($M2,1)="P"'], fill=status_fill["P"]))
     we.conditional_formatting.add("P2:P%d" % letzte, FormulaRule(formula=['$P2="ja"'], fill=status_fill["WA"]))
     we.conditional_formatting.add("O2:O%d" % letzte, FormulaRule(formula=['$Y2=0'], fill=status_fill["A"]))
-    we.conditional_formatting.add("O2:O%d" % letzte, FormulaRule(formula=['AND($Y2>0,$Y2<=%d)' % V.ALPHA_RANG["1.21"]],
+    we.conditional_formatting.add("O2:O%d" % letzte, FormulaRule(formula=['AND($Y2>0,$Y2<=%d)' % V.ALPHA_RANG[V.PLAN_ENDE]],
                                                                   fill=PatternFill("solid", fgColor="DDEBF7")))
     dv_kat = DataValidation(type="list", formula1='"%s"' % ",".join(V.KATEGORIEN.values()), allow_blank=False)
     dv_status = DataValidation(type="list", formula1='"%s"' % ",".join(V.STATUS_ORDER), allow_blank=False)

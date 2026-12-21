@@ -2,9 +2,9 @@
 
 **Auftrag:** `docs/ROADMAP_ALPHA.md` Abschnitt 6 „Alpha 1.7“ (Muss, Abnahme), Prompt 7 §3, §5, §9–11, §13, §16–18
 (`design/prompts/prompt_07_lebensbaum_fortpflanzung_vererbung.txt`), Excel `genetics` (6), `breeding` (2), `body_parts`,
-Entscheidung **D18** des Nutzers („alle Updates bis 1.20“).
+Entscheidung **D20** des Nutzers („alle Updates bis 1.20“).
 **Ziel:** Nachkommen unterscheiden sich sichtbar und funktional. Mutationen haben Nutzen **und** Kosten.
-**Beginn:** 20.12.2026 im Chat (D11, D18), als Entwurf auf `wip/alpha-1.6` aufgesetzt. **Arbeitszweig:** `wip/alpha-1.7`.
+**Beginn:** 20.12.2026 im Chat (D11, D20), als Entwurf auf `wip/alpha-1.6` aufgesetzt. **Arbeitszweig:** `wip/alpha-1.7`.
 **Lieferung:** `main` und `version/alpha-1.7`.
 
 **Nicht in 1.7** (Roadmap): Strahlung als Ursache (1.20), Tiere als Merkmalsquelle (1.9, Herkunftsstruktur vorbereitet),

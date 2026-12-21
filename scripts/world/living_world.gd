@@ -181,6 +181,7 @@ func _ready() -> void:
 		var seed_value := int(pending.get("seed", db.config("world").get("seed", 12345)))
 		# Entwicklerwerkzeuge (tools/capture_sky.gd --cell=…) dürfen eine fertige Vorlage übergeben (z. B. andere Blockgröße, nur im Speicher)
 		var tpl: MapTemplate = pending.get("template") as MapTemplate
+		life.start_choice = int(pending.get("start_population", -1))   # Alpha 1.6 (D21): Wahl im Neues-Spiel-Dialog
 		var r2 := life.new_game(seed_value, map_id) if tpl == null else life.new_game(seed_value, "", tpl)
 		if not r2["ok"]:
 			_fail("Neues Spiel konnte nicht erzeugt werden:\n" + str(r2["message"]))

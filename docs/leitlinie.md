@@ -66,7 +66,8 @@ openpyxl speichert nur Formeln, keine Ergebnisse. Excel und LibreOffice rechnen 
 Seit den Entscheidungen des Nutzers vom 25.11.2026 sortiert die Leitlinie zusätzlich, **ab welcher Alpha-Version** eine Erfindung im normalen Spiel physikalisch möglich sein soll.
 - Jedes Verfahren und Material hat eine geplante Version (`ALPHA_PLAN_VERFAHREN`, `ALPHA_PLAN_MATERIALIEN` in `tools/leitlinie/vokabular.py`); was schon im Spiel ist, zählt als „heute (v0.6.1)“, Ungeplantes als „noch nicht eingeplant“, Sprengen als „nicht vorgesehen“.
 - Eine Erfindung ist ab der **spätesten** Version ihrer Verfahren und Materialien eingeplant.
-- Ergebnis: nach Alpha 1.16 **989 (36,9 %)**, nach 1.21 **1.248 (46,6 %)**; 1.413 sind noch nicht eingeplant, 19 nie (Sprengen).
+- Ergebnis (Plan vom 25.11.2026): nach Alpha 1.16 989 (36,9 %), nach 1.21 1.248 (46,6 %); 1.413 waren noch nicht eingeplant, 19 nie (Sprengen).
+- **Seit D19 (20.12.2026) ist alles eingeplant** – neue Versionen 1.24–1.32 und Schlussaudit 1.33 (`PLAN_ENDE`), dazu schnelle Gewinne in 1.11, 1.13–1.17 und 1.19: nach Alpha 1.16 **1.288 (48,1 %)**, nach 1.21 **1.597 (59,6 %)**, nach 1.32 **2.661 (99,3 %)**; nur 19 bleiben nie (Sprengen). Bauvorlage: `docs/planung_alpha_1_24_bis_1_33.md`; alle Erfindungen je Version: `docs/leitlinie_erfindungen_je_version.md` (`python3 tools/leitlinie_je_version.py`).
 - Das ist Planung, keine Freischaltung: Entdecken müssen die Wesen die Erfindung weiterhin selbst. Reihenfolge und Begründung: `docs/ROADMAP_ALPHA.md` Abschnitte 5 und 10.
 - Nach jeder gelieferten Version werden die tatsächlich spielbaren Codes auf `A` gesetzt (HANDOVER Schritt 4a); Abweichungen vom Plan kommen ins Änderungsprotokoll der Roadmap.
 

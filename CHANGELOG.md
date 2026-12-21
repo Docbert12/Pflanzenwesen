@@ -1,7 +1,7 @@
 # Changelog
 
 ## Alpha 1.10 – Feuer (in Arbeit)
-Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.10`. Entscheidungen B1–B14 und Nachweise: `docs/plan_alpha_1_10.md`; Modell und Grenzen: `docs/fire.md`.
+Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.10`. Entscheidungen B1–B14 und Nachweise: `docs/plan_alpha_1_10.md`; Modell und Grenzen: `docs/fire.md`.
 - **Neu:** Verbrennung als begrenzte Reaktion (`FireSystem`, `scripts/technology/fire_system.gd`): brennende Stücke mit Abbrand je Oberfläche und Luft, Energie = Masse × Brennwert (Quelle der Wärmebilanz `ThermalSystem.fire_energy_j`), aufgeteilt auf das Stück (bis zur Flammentemperatur), Strahlung auf Nachbarstücke und Umgebung; Asche bleibt als Stück, Gase ins Atmosphärenreservoir (Sauerstoff unbegrenzt, CO₂/H₂O gebucht). Brennstoffdaten in den Materialdateien (`combustion`: Brennwert, Zündtemperatur, Asche, Abbrand, Kohleausbeute) für Holz, Pflanzenfaser, Pflanzengewebe, Fett; neue Stoffe **Holzkohle**, **Asche**, **Pyrit** (Fund im Erzgestein). Feuer endet ohne Brennstoff, im Regen (offen) und unter `min_kg`.
 - **Neu:** Vegetationsfeuer je Rasterzelle des Ökosystems (Ausbreitung nach Trockenheit und Wind, höchstens `max_cells`, Regen löscht, als Abfuhr gebucht, Stickstoff teils entwichen); **Blitz** zündet nur trockenen Brennstoff.
 - **Neu:** **Feuerbohrer** (Reibleistung μ·F·v aus dem Körper; mit den Händen keine Glut, mit dem Bogen als Bogenbohrer nach rund 50 s), **Schlagfeuer** (Feuerstein auf Pyrit, Funke je Schlag), Glut auf Zunder; **Garen/Rösten** (Wasser verdampft – Nahrungsbilanz „verdampft“, gegart verdaulicher und haltbarer); **Holzkohle** unter Erdabdeckung (Ausbeute 25 %); **Wärme** am Feuer für Stoffwechsel und Photosynthese, **Licht** nachts für die Wahrnehmung (nur Karten mit Jahreslauf); **Verbrennungen** in der Flamme über das Schadensmodell.
@@ -12,7 +12,7 @@ Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.10`. Entscheidungen B1–B1
 - **Prüfungen:** `tests/test_fire.gd` F1–F13 (23 Prüfungen) mit Starter `tools/run_fire_tests.gd`, im Gesamtlauf; F7 schaltet den Verderb der Testportion aus (Garen wird gemessen, nicht Verderb), F8 misst die Ausbeute an umgesetztem Holz. Ergebnis im Einzellauf 23/23; Prüfsummen „Lichtung“ gleich.
 
 ## Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe (in Arbeit)
-Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.9`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_9.md`;
+Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.9`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_9.md`;
 Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/build_species_status.py`).
 - **Neu:** gemeinsame Akteursbasis `Actor` (`scripts/agents/actor.gd`: Körper, Stoffwechsel, Gesundheit, Bewegung,
   Handlungsfelder); `Creature` und das neue `Animal` erben davon. `LifeContext.actor(id)`, `animal(id)`; Fortbewegung, Prüfer und
@@ -48,7 +48,7 @@ Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/bu
 - **Geänderte Prüfungen (Aufbau, nicht Strenge):** Z4 stellt die Wesen beiseite (sonst flieht das Tier vor ihnen und weidet nicht) und meldet das Ergebnis der Handlung; Z11 ebenso; Z14 setzt die Beute auf 2 m und übt den Werfer; Z15 prüft die Haut gegen die Masse, die der Kadaver beim Zerlegen noch hatte (die Haut verrottet während der Arbeit wie der Kadaver, 3× langsamer – vorher gegen die Masse vor der Arbeit); Z17 nimmt für die zweite Haut einen zweiten Kratzer (der erste ist nach einer Haut stumpf) und Kanten ab 3 cm; Z18 schießt auf einer ebenen Bahn (eine Geländestufe von 0,5 m fing den flach fliegenden Pfeil ab), Bogenstab 11 mm, Schnur 4 mm, geübter Schütze.
 
 ## Alpha 1.8 – Steinzeit I: Steinbearbeitung, Fasern, Werfen, Leiter (in Arbeit)
-Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.8`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_8.md`;
+Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.8`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_8.md`;
 Fachdokumente `docs/tools_and_construction.md` (Abschnitt 1.8), `docs/experimentation.md` (Problemlöse-Schleife),
 `docs/inventions_catalog.md` (Chronik, Ideenkatalog).
 - **Neu:** Feuerstein als eigenes Material (`data/materials/flint.json`, muscheliger Bruch; Werte als Annahmen), Funde im Kalkstein.
@@ -84,7 +84,7 @@ Fachdokumente `docs/tools_and_construction.md` (Abschnitt 1.8), `docs/experiment
   den Vererbungsprüfungen. Keine bestehende Prüfung geändert.
 
 ## Alpha 1.7 – Vererbung und Mutationen (in Arbeit)
-Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.7`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_7.md`;
+Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.7`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_7.md`;
 Fachdokument `docs/inheritance_and_mutations.md`.
 - **Neu:** Merkmale in `data/config/genetics.json` (Gen, Bereich, Struktur, Teiltypen, Wirkung, Kosten, Sichtbarkeit, Status);
   Erblichkeit und Mutationschance aus der Excel (`genetics`), sonst als Annahme gekennzeichnet. Arm-Anzahl wird mit Grund als
@@ -104,13 +104,13 @@ Fachdokument `docs/inheritance_and_mutations.md`.
   `genetics` auf ein Spielmerkmal ab oder warnt (`tools/import_definitions.py`, `reports/import_report.md`).
 - **Spielstand:** Format 6 bleibt; Baum-Datensatz mit `base_genes` und `traits`, Keim-Plätze mit Genen, Quellen und Mutationen;
   Migration 1.6 → 1.7 ergänzt Bäumen ohne Grundbauplan den eines neuen Spiels. `genetics.json` gehört zum Definitionsfingerabdruck.
-- **Geänderte Prüfung:** `tests/test_inheritance.gd` „V8 Startbevölkerung: genau 50 Wesen …“ prüft nach Entscheidung D19 genau
+- **Geänderte Prüfung:** `tests/test_inheritance.gd` „V8 Startbevölkerung: genau 50 Wesen …“ prüft nach Entscheidung D21 genau
   `start_population` (3) Wesen auf der „Lichtung im Jahreslauf“; zusätzlich prüft eine neue Prüfung die 50 Wesen der „Lichtung“
   (statisch) ohne neue Gene – Aussage (keine neuen Gene in der Startbevölkerung) und Strenge unverändert. Die Merkmalsaufnahme
   (`_t04_part_uptake`) braucht fünf Wesen und startet ausdrücklich mit fester Bevölkerung (`fixed_population`).
 
 ## Alpha 1.6 – Lebensbaum und Nachwuchs (in Arbeit)
-Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.6`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_6.md`;
+Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.6`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_6.md`;
 Fachdokumente `docs/reproduction_and_trees.md`, `docs/lineage.md`.
 - **Neu:** Lebensbaum als Datensatz (`LifeTree`, Modul `bio.tree`, `scripts/modules/life_tree_module.gd`) mit Vorrat in kg
   Trockenmasse und kg Stickstoff, Licht über die Krone, Erhaltung, Stickstoffaufnahme aus den Bodenzellen unter der Krone (als Abfuhr
@@ -123,14 +123,16 @@ Fachdokumente `docs/reproduction_and_trees.md`, `docs/lineage.md`.
   Stickstoff, sichtbarer Keimling (`TreeViews`), Freigabe als Wesen mit leerem Erfahrungsspeicher, eigener Persönlichkeit und
   Jugendzeit (geringere Fähigkeiten). Keim startet nur, wenn die Nahrung der Karte je Wesen reicht (Übergabe-Prompt, Auftrag 2);
   bei Mangel pausiert die Entwicklung ohne Verlust.
-- **Neu (Entscheidung D19 des Nutzers, Plan L10):** ein neues Spiel im Profil „kreislauf“ beginnt mit **3 Wesen**
+- **Neu (Entscheidung D21 des Nutzers, Plan L10):** ein neues Spiel im Profil „kreislauf“ beginnt mit **3 Wesen**
   (`life_tree.json → start_population`, Ereignis `start_population`); mehr werden es nur durch Nachwuchs, höchstens **50**
   (`population_limit`; vorher geplant 80). Beim Limit starten keine Keime, der Grund steht in der Baumansicht, niemand wird gelöscht.
   Die Prüfkarte „Lichtung“ behält `initial_population` (Gleichheitsnachweis). Neue Einstellung `fixed_population` (nur ausdrücklich,
   z. B. für Leistungs- und Gründungsprüfungen): dann gilt `initial_population` auch im Profil „kreislauf“.
+  Im Neues-Spiel-Dialog ist die Zahl der **Startwesen wählbar** (1 … 50, Standard 3; nur Karten im Profil „kreislauf“; die Wahl
+  senkt nur, Tragfähigkeit bleibt Obergrenze; Ereignis `start_population` mit `chosen`).
 - **Neu:** Gründungsprojekt eines weiteren Lebensbaums (`TreeFounding`, Handlung `contribute_to_founding`): genau 50 gültig
   registrierte Opfer (jedes Wesen einmal, ein Projekt), Standort und Ressourcen getrennt geprüft, Gründung atomar; Testausführung
-  gekennzeichnet; normale Tode zählen nicht. **Offener Punkt für den Nutzer:** mit der Grenze 50 (D19) bräuchte eine Gründung die
+  gekennzeichnet; normale Tode zählen nicht. **Offener Punkt für den Nutzer:** mit der Grenze 50 (D21) bräuchte eine Gründung die
   ganze Bevölkerung.
 - **Neu:** Abstammung (`LineageRegistry`: Ursprungsbaum, Generation, Geburtszeit, Quellen; Startwesen Generation 0), Handlung
   `inspect_tree`, Baumfenster (`TreeInspector`, Taste B), Stamm als Hindernis für die Wegsuche.
@@ -138,14 +140,14 @@ Fachdokumente `docs/reproduction_and_trees.md`, `docs/lineage.md`.
   nur, wenn gesetzt.
 - **Geänderte Prüfungen:** `tests/test_modules.gd` – Modulliste mit `bio.tree` am Ende (25 statt 24 Module in der Zeitmessung),
   Abschnittsliste des Spielstands ebenso (19 statt 18). Grund: neues Modul mit eigenem Abschnitt; Aussage und Strenge unverändert.
-  `tests/test_food_supply.gd` „B4 Lichtung im Jahreslauf … Startbevölkerung 50 (Abnahme A1)“: seit D19 beginnt das neue Spiel mit
+  `tests/test_food_supply.gd` „B4 Lichtung im Jahreslauf … Startbevölkerung 50 (Abnahme A1)“: seit D21 beginnt das neue Spiel mit
   3 Wesen; die Prüfung verlangt jetzt beide Ereignisse (`carrying_capacity`, `start_population`) und 3 Wesen; die Kopplung an die
   Tragfähigkeit (genau 50) wird in einer zusätzlichen Prüfung mit `fixed_population` weiter geprüft – Strenge unverändert.
   `tests/test_life_tree.gd` „M1 … genau 50 Wesen (§18.1)“ und „A1 Startbevölkerung bleibt 50“ prüfen jetzt genau
-  `start_population` (3) Wesen (D19 ersetzt Prompt 7 §18.1); die Gründungsprüfung (50 Opfer) startet ausdrücklich mit 50 Wesen.
+  `start_population` (3) Wesen (D21 ersetzt Prompt 7 §18.1); die Gründungsprüfung (50 Opfer) startet ausdrücklich mit 50 Wesen.
 
 ## Alpha 1.5.1 – Nahrung reicht (in Arbeit)
-Nachbesserung nach Entscheidung D17 des Nutzers; gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.5.1`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_5_1.md`.
+Nachbesserung nach Entscheidung D17 des Nutzers; gebaut im Chat (D11, D20 – zuerst als D18 eingetragen) auf dem Zweig `wip/alpha-1.5.1`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_5_1.md`.
 - **AP0:** Prüflinge Format 6 aus unverändertem Alpha-1.5-Spielcode (`tests/fixtures/save_v6_alpha15*.json`: Lichtung mit Göttermenü-Material, Lichtung im Jahreslauf mitten im Wachstum, Weite Landschaft mit Blockeingriffen und laufendem Erdwall, Insel), Ladeprüfung `TestFoodSupply._t01_fixtures_alpha15` (neue Prüfdatei `tests/test_food_supply.gd`, eigener Starter `tools/run_food_tests.gd`, eingehängt in `tests/run_tests.gd`). Entscheidung D18 („alle Updates bis 1.20“) in der Roadmap. Prüfsummen „Lichtung“ gleich.
 - **AP1 – Neu:** essbare Wildpflanzen (Plan F2/F3, `docs/ecology.md` Abschnitt 4b). Eigene Arten ohne Excel-Eintrag in `data/config/ecology.json` (`"own": true`, Annahmen): **Wildgetreide** W001 (Gras mit Körnern als Ernteteil), **Wildkohl** W002 (winterhart, Blätter fast das ganze Jahr), **Frühkraut** W003 (Geophyt: junge Blätter im Frühling aus der Reserve, neuer Artwert `harvest_from_reserve`, gebucht). Eigene Nahrung `foods` (Körner F001, Kohlblätter F002, Frühkraut F003, Fisch F004). **Wildbestand** beim neuen Spiel im Profil „kreislauf“ (`wild_stand`: Dichte je Biom, Rasterzellen nach Entfernung vom Lebensbaum, höchstens 1.200 Pflanzen, fest aus dem Startwert, nur wo Platz ist, gebucht im Anfangsbestand); Anteile der Gras-Standorte über `spot_species`. `EcologySystem.check` kennt eigene Arten und Nahrung, `EcologySystem.own_overview`, `PlantsModule.food_def`/`species_name`, `PlantViews.kind_of` (Modell aus der Artentabelle). Messung: nachwachsende Nahrung auf „Lichtung im Jahreslauf“ 3.411 → 13.812 kJ im Jahr (Bild `docs/bilder/alpha151_nahrungsangebot.png`).
 - **AP1 – Geändert:** `Perception.scan` sucht Nahrungsquellen über ein Raster (4 m, Quellen stehen fest) und zählt je Blick höchstens die nächsten 40 (`perception.max_food_seen`, Aufmerksamkeit) – mit dem Wildbestand gab es bis zu 500 Quellen, die Wahrnehmung kostete 3,9 ms je Takt (jetzt 1,8 ms). Auf der Lichtung sind es nie so viele: Prüfsummen gleich. `tools/oekologie_jahr.gd`: Spalten `nahrung_kj` und `ernteteile_kg`, Messart `ernte=1`, CSV wird laufend geschrieben. Neues Messwerkzeug `tools/energie_haushalt.gd`.
@@ -160,7 +162,31 @@ Nachbesserung nach Entscheidung D17 des Nutzers; gebaut im Chat (D11, D18) auf d
 - **AP4 – Geändert (Spielwerte, D17 d; Baustein 4 erst nach den Bausteinen 1–3, jeder Wert in `ecology.json` als Annahme gekennzeichnet, Begründung im Plan F7 und `docs/ecology.md` Abschnitt 4b):** nach dem ersten Jahreslauf (Nahrung am Tag 9 aufgebraucht, 2 Tote) und dem zweiten (1 Toter am Tag 10, Trockenheit im späten Frühling):
   Wildgetreide und Wildkohl vertragen Trockenheit wie Wiesengräser (`water_wilt` 0,1, `water_crit` 0,35 statt der Vorgabe); Wildgetreide gibt im Frühling mehr in die Körner (Zuteilung Blatt 0,45 / Wurzel 0,15 / Frucht 0,25); Ernteteile fallen langsamer ab (Wildkohl Frühling/Sommer 0,002, Herbst 0,006, Winter 0,008 je Biotag; Frühkraut Frühling 0,003; Wurzelknolle P017 Frühling 0,001); Wurzelknollen sind beim Spielstart im Frühling fast voll (`harvest_start_frac` 0,9 – sie wurden im Vorjahr gebildet; neues Feld, Vorgabe 0,5 wie bisher) und im Wildbestand häufiger (Wiese 0,25, sonst 0,2); Kräfte sparen stärker (ab Hunger 0,25; Erkunden −90 %, Annäherung −85 %, Ruhe +0,35).
   Messung Nahrungsangebot „Lichtung im Jahreslauf“ (ohne Essen, `tools/oekologie_jahr.gd … ernte=1`): Alpha 1.5 3.411 kJ im Jahr → 16.806 kJ; Start 1.851 → 4.388 kJ.
+- **AP4 – Geändert (Vorrat, nach dem dritten Jahreslauf – der Vorrat blieb leer):** eingelagert wird bis Hunger 0,6 (vorher 0,4;
+  die Wesen lagen im Mittel bei 0,5), Gewicht 0,8 statt 0,5; aus dem Vorrat gegessen wird im Winter und Frühling
+  (`stores.eat_seasons`), sonst nur bei kritischem Hunger (`FoodStoreSystem.option_fetch`). Jahreswerkzeug mit Spalte
+  `gegessen_kj` (gegessene Nahrungsenergie).
+- **AP4 – Geändert (Spielwerte, nach dem vierten Jahreslauf; Annahmen, `unverified`):** Wildgetreide W001 kräftiger und ergiebiger
+  (Lichtnutzung 0,005 statt 0,003 kg/MJ, Blätter ausgewachsen 0,04 kg TM, höchster Ernteteil 0,15 statt 0,04 kg TM, Kornausfall im
+  Herbst 1,2 % statt 3 % je Biotag), Knollenkraut P017 höchster Ernteteil 0,2 statt 0,12 kg TM; Wildbestand dichter (W001 0,4, P017
+  0,3 bzw. 0,25 je m²). Messung Nahrungsangebot „Lichtung im Jahreslauf“ 16.806 → **20.680 kJ** im Jahr; die Tragfähigkeit (F9) ist
+  nachgeführt.
+- **AP4 – Geänderte Prüfung:** `tests/test_food_supply.gd` „B3 Hungriges Wesen ohne bekannte Nahrung kennt den Vorrat: Option
+  „fetch_store“ wird angeboten“ prüft jetzt dreifach: angeboten im Winter und Frühling, nicht in Sommer und Herbst, bei kritischem
+  Hunger immer. Grund: neue Regel `eat_seasons` (sonst würden die Wesen den Vorrat im Sommer leer essen); die Prüfung ist strenger.
+- **Behoben (gefunden im Abnahmelauf):** gemerkte Nahrung, die es nicht mehr gab (verdorben, gegessen, Pflanze abgestorben), brach
+  die Entscheidung mit einem Laufzeitfehler ab (`BasicBehavior.choose_food` gab sie noch als Ziel zurück, `ctx.position_of` lieferte
+  null). Jetzt übersprungen – nach derselben Regel, nach der die Wahrnehmung solche Erinnerungen beim nächsten Blick löscht. Der
+  Fehler kam mit den neuen Abgängen von 1.5.1 (Verderb, Vorrat); im Lauf von Alpha 1.5 trat er nicht auf. „Lichtung“ bitgleich.
 - **Plan 1.5, O8 behoben:** ein leerer Nahbereich des Ökosystems wird als `""` gespeichert und so gelesen (keine Konsolenmeldung „Condition ret.is_empty()“ beim Speichern in der ersten Spielminute).
+- **Geändert (Testlauf):** Wächter von `tests/run_tests.gd` 2.400 → 14.400 s. Grund: der Logikteil läuft in einem Bild; auf einem ausgelasteten Rechner (zwei Kerne, Beobachtungsläufe nebenher) dauerte er 6.300 s, und der Wächter brach danach die Szenentests ab, ohne Bericht. Die Prüfungen selbst sind unverändert.
+- **Geänderte Prüfung:** `tests/test_ecology.gd` `_diff_close` (Ladevergleich): Felder auf `_b64`, deren Länge kein Vielfaches von 8 Byte ist (Bitfeld `eco_near_b64`), werden **genau** verglichen statt als Float64 gelesen (vorher Konsolenfehler „PackedByteArray size must be a multiple of 8“ und ein Vergleich von Bruchstücken). Strenger als vorher.
+
+## Plan bis Alpha 1.33 und vollständiger Alpha-Plan der Leitlinie (keine neue Version, Stand Alpha 1.5, 20.12.2026)
+Entscheidung **D19** des Nutzers. Nur Planung und Werkzeuge, keine Änderung am Spiel (Prüfsummen und Spielstände unberührt).
+- **Neu:** Bauvorlage `docs/planung_alpha_1_24_bis_1_33.md` – was wir haben, Zahlen je Zeitalter, Änderungen an früheren Versionen, gemeinsame Regeln (drei Modellstufen, Bilanzen, Werte mit Quelle, Sicherheitsregel ohne Rezepte, Generatorversion 3 für Lagerstätten), je Version Ziel, Grundlagen, Vorhandenes, Muss, natürliche Anlässe, Abnahme, Erfindungen, Risiken; Anhänge zu Materialien mit Richtwerten, Lagerstätten, Modulen und Abhängigkeiten. Werkzeug `tools/leitlinie_je_version.py` → `docs/leitlinie_erfindungen_je_version.md` (alle 2.680 Erfindungen nach Version). Neuer Python-Test `test_alpha_plan_bis_zum_ende` (40 statt 39).
+- **Geändert:** `tools/leitlinie/vokabular.py` – Versionen 1.22–1.33 in `ALPHA_VERSIONEN` (1.21 heißt Zwischenaudit), `PLAN_ENDE = "1.33"`, jede Grundlage eingeplant (Papier 1.16; Glas, Auszüge 1.13; Messing, Löten 1.15; Gären, Mikroben, Salz, Wachs 1.11; einfache Eingriffe 1.14; Segeln 1.17; Draht ziehen 1.19; Rest 1.24–1.32), Lückengruppe „Heilen“ ohne „arznei“ (seit 1.5 im Spiel). `tools/build_leitlinie.py` – Blätter „Alpha-Plan“ und „Alpha-Zeitalter“ bis zum Planende, Kennzahl „bis Planende“. Leitlinien-Excel neu erzeugt. Roadmap: D19, Gesamtübersicht und Zeitalter-Matrix neu berechnet, Abschnitte 1.11, 1.13–1.16 ergänzt, Ausblick 1.17–1.33, Zuordnung aller Lückengruppen, Status, Chats, Risiken, Änderungsprotokoll. HANDOVER, README, `docs/leitlinie.md`, Übergabe-Prompt. Versionsvergleich `reports/versionsvergleiche/versionsvergleich_alpha-1.5_zu_alpha-1.5-planung.md` (nichts entfernt).
+- **Ergebnis:** nach Alpha 1.16 1.288 (48,1 %), nach 1.21 1.597 (59,6 %), nach 1.32 **2.661 (99,3 %)** Erfindungen physikalisch möglich; nur Sprengen bleibt nie.
 
 ## Alpha 1.5 – Ökosystem I: Pflanzen und Pilze (20.12.2026)
 Gebaut im Chat (D11) auf dem Zweig `wip/alpha-1.5`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_5.md`.

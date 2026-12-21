@@ -33,7 +33,7 @@ func _check(name: String, ok: bool, detail: String = "") -> void:
 
 
 ## fixed = true: ausdrücklich 50 Wesen (Einstellung fixed_population), nur wo die Prüfung mehr als die Startbevölkerung von
-## Entscheidung D19 braucht (z. B. tote Spender und Helfer bei der Merkmalsaufnahme).
+## Entscheidung D21 braucht (z. B. tote Spender und Helfer bei der Merkmalsaufnahme).
 func _game(map: String = "lichtung_jahreslauf", fixed := false) -> LifeSimulation:
 	var life := _env()
 	if fixed:
@@ -391,7 +391,7 @@ func _t08_start_population() -> void:
 		if cr.metabolism.basal_factor != 1.0 or cr.metabolism.upkeep_factor != 1.0 or cr.health.toughness != 1.0 or cr.base_genes.has("basal_factor"):
 			plain = false
 	var sp := int(db.config("life_tree").get("start_population", 3))
-	_check("V8 Startbevölkerung: genau %d Wesen (Entscheidung D19), keine neuen Gene, alle Faktoren 1 – Verhalten und Stoffwechsel wie in Alpha 1.6" % ctx.creatures.size(), ctx.creatures.size() == sp and plain)
+	_check("V8 Startbevölkerung: genau %d Wesen (Entscheidung D21), keine neuen Gene, alle Faktoren 1 – Verhalten und Stoffwechsel wie in Alpha 1.6" % ctx.creatures.size(), ctx.creatures.size() == sp and plain)
 	var l50 := _env()
 	l50.new_game(12345)
 	var plain50 := true
