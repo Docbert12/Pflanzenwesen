@@ -5,7 +5,9 @@
     "_note": "Saatgut: aus der Samenbank einer Bodenzelle sammeln oder Körner (Ernteteil einer Art mit seed) als Saat nehmen. Masse und Stickstoff bleiben (Abfuhr beim Sammeln, Zufuhr beim Säen).",
     "collect_s": 20.0,
     "collect_max_kg": 0.05,
-    "food_seed": {"F001": "W001"}
+    "food_seed": {
+      "F001": "W001"
+    }
   },
   "soil": {
     "_note": "Boden vorbereiten: eine Rasterzelle des Ökosystems lockern und von Konkurrenz befreien (Pflanzen anderer Arten → Streu). Mit Grabstock schneller. Ein vorbereitetes Feld lässt eingebrachte Saat besser keimen (germ_factor) und bleibt prepared_days.",
@@ -16,7 +18,10 @@
     "germ_factor": 3.0,
     "max_power_w": 30.0
   },
-  "sow": {"s_per_kg": 200.0, "min_kg": 0.002},
+  "sow": {
+    "s_per_kg": 200.0,
+    "min_kg": 0.002
+  },
   "water": {
     "_note": "Bewässern: Wasser aus einem Gewässer schöpfen (dichtes Gefäß: genähter Hautbeutel oder abgedichteter Korb) und auf eine Rasterzelle gießen – das Wasser wechselt vom Gewässer in die Bodenfeuchte (Bilanz des Wasserkreislaufs mit den Posten geschöpft/gegossen).",
     "fill_s": 6.0,
@@ -25,12 +30,27 @@
     "basket_seal_l_per_m2": 3.0,
     "max_l": 8.0
   },
-  "harvest": {"s": 8.0},
+  "harvest": {
+    "s": 8.0
+  },
   "knowledge": {
     "_note": "§14: gesehen → essbarer Teil gefunden → Keimung beobachtet → selbst ausgesät → gepflegt → geerntet (je Art). Ein Wesen sät nur Arten, deren Keimung es gesehen hat; ein Modellvorschlag ist nur eine Vermutung.",
-    "levels": ["gesehen", "essbar", "keimung", "gesaet", "gepflegt", "geerntet"]
+    "levels": [
+      "gesehen",
+      "essbar",
+      "keimung",
+      "gesaet",
+      "gepflegt",
+      "geerntet"
+    ]
   },
-  "decision": {"sow_weight": 0.35, "water_weight": 0.25, "prepare_weight": 0.3, "dry_moist": 0.35, "budget_per_day": 3},
+  "decision": {
+    "sow_weight": 0.35,
+    "water_weight": 0.25,
+    "prepare_weight": 0.3,
+    "dry_moist": 0.35,
+    "budget_per_day": 3
+  },
   "preserve": {
     "_note": "Haltbarmachen: Trocknen an Luft und Sonne (am Tag ohne Regen), Räuchern im Rauch eines Feuers, Fett auslassen am Feuer. Wasser verdampft (Nahrungsbilanz „getrocknet“), die Energie bleibt; der Verderb sinkt um spoil_factor × Zustand. Gerben: Haut mit Innereien (Hirngerbung) oder im Rauch – gegerbte Haut verrottet nicht.",
     "dry_per_hour_sun": 0.03,
@@ -48,5 +68,263 @@
     "tan_smoke_hours": 6.0,
     "hide_rot_per_day": 0.04,
     "rack_bonus": 1.5
+  },
+  "ferment": {
+    "_note": "Alpha 1.11 (D19 „Gären und Mikroben“): Hefen, Milchsäurebakterien, Essigbakterien und fremde Mikroben (Verderb) als Population ohne Krankheit (Stufe B) je Gäransatz in einem dichten Gefäß. Wachstum nach Kardinaltemperaturen (CTMI), Monod-Sättigung und Hemmung durch Alkohol, Säure, Salz; Umsatz nach Stöchiometrie (Glucose → 2 Ethanol + 2 CO₂: 0,511/0,489; Glucose → 2 Milchsäure: 1,0; Ethanol + O₂ → Essigsäure + Wasser: 1,304/0,391, O₂ 0,696). Wärme der Umsetzung (reale Reaktionsenthalpie) geht an die Umgebung (ThermalSystem chem_energy_j). Alle Kinetik-Werte sind Annahmen in der Größenordnung der Lebensmittelmikrobiologie (unverified).",
+    "unverified": true,
+    "step_h": 0.5,
+    "substrates": {
+      "_note": "Anteile der Frischmasse (Annahme): Zucker (vergärbar), Stärke (erst nach Verzuckerung), übrige Trockenmasse; Anfangskeime der Oberfläche als Anteil der Masse.",
+      "frucht": {
+        "foods": [
+          "N001"
+        ],
+        "sugar": 0.1,
+        "starch": 0.0,
+        "yeast": 2e-05,
+        "lab": 2e-06,
+        "aceto": 1e-06,
+        "spoil": 2e-06
+      },
+      "korn": {
+        "foods": [
+          "F001"
+        ],
+        "sugar": 0.02,
+        "starch": 0.6,
+        "yeast": 1e-05,
+        "lab": 5e-06,
+        "aceto": 1e-07,
+        "spoil": 2e-06
+      },
+      "blatt": {
+        "foods": [
+          "F002",
+          "F003",
+          "N004"
+        ],
+        "sugar": 0.03,
+        "starch": 0.0,
+        "yeast": 1e-06,
+        "lab": 2e-05,
+        "aceto": 1e-07,
+        "spoil": 5e-06
+      },
+      "knolle": {
+        "foods": [
+          "N005"
+        ],
+        "sugar": 0.02,
+        "starch": 0.15,
+        "yeast": 1e-06,
+        "lab": 1e-05,
+        "aceto": 1e-07,
+        "spoil": 5e-06
+      }
+    },
+    "microbes": {
+      "_note": "mu_max je Stunde, Ausbeute Biomasse je kg Substrat, Kardinaltemperaturen °C, Halbsättigung (Masseanteil der Lösung), Hemmung voll bei den Anteilen *_stop.",
+      "yeast": {
+        "name": "Hefe",
+        "mu_max": 0.25,
+        "yield": 0.08,
+        "t_min": 2,
+        "t_opt": 30,
+        "t_max": 42,
+        "k_s": 0.01,
+        "ethanol_stop": 0.13,
+        "acid_stop": 0.06,
+        "salt_stop": 0.15,
+        "death": 0.002
+      },
+      "lab": {
+        "name": "Milchsäurebakterien",
+        "mu_max": 0.3,
+        "yield": 0.08,
+        "t_min": 5,
+        "t_opt": 35,
+        "t_max": 45,
+        "k_s": 0.005,
+        "ethanol_stop": 0.1,
+        "acid_stop": 0.03,
+        "salt_stop": 0.1,
+        "death": 0.002
+      },
+      "aceto": {
+        "name": "Essigbakterien",
+        "mu_max": 0.12,
+        "yield": 0.05,
+        "t_min": 8,
+        "t_opt": 28,
+        "t_max": 38,
+        "k_s": 0.005,
+        "ethanol_stop": 0.14,
+        "acid_stop": 0.08,
+        "salt_stop": 0.06,
+        "death": 0.003,
+        "needs_air": true
+      },
+      "spoil": {
+        "name": "fremde Mikroben (Verderb)",
+        "mu_max": 0.25,
+        "yield": 0.3,
+        "t_min": 0,
+        "t_opt": 30,
+        "t_max": 45,
+        "k_s": 0.005,
+        "ethanol_stop": 0.05,
+        "acid_stop": 0.006,
+        "salt_stop": 0.08,
+        "death": 0.002,
+        "sealed_factor": 0.3
+      }
+    },
+    "biomass_max": 0.02,
+    "min_water": 0.55,
+    "amylase": {
+      "_note": "Verzuckerung der Stärke durch Enzyme des Korns (Keimung/Maische), Annahme",
+      "rate_per_h": 0.02,
+      "t_min": 2,
+      "t_opt": 60,
+      "t_max": 78,
+      "min_water": 0.4
+    },
+    "enthalpy_j_per_kg": {
+      "_note": "freigesetzte Wärme je kg umgesetzten Substrats (Reaktionsenthalpie, Größenordnung): alkoholische Gärung ~0,5 MJ/kg Glucose, Milchsäuregärung ~0,67 MJ/kg, Essigsäure ~10,7 MJ/kg Ethanol, Atmung ~15,6 MJ/kg Glucose",
+      "yeast": 500000.0,
+      "lab": 670000.0,
+      "aceto": 10700000.0,
+      "spoil": 15600000.0
+    },
+    "energy_retention": {
+      "_note": "Anteil der Nahrungsenergie des umgesetzten Substrats, der im Produkt bleibt (Brennwerte Glucose 15,6, Ethanol 29,7, Milchsäure 15,1, Essigsäure 14,5 kJ/g)",
+      "yeast": 0.973,
+      "lab": 0.968,
+      "aceto": 0.637,
+      "spoil": 0.0,
+      "amylase": 0.99
+    },
+    "rest_kj_per_g": 10.0,
+    "water_per_kg": {
+      "frucht": 0.6,
+      "korn": 3.0,
+      "blatt": 0.1,
+      "knolle": 1.0,
+      "_note": "Wasser je kg Nahrung beim Ansetzen (Annahme): Früchte zerdrückt mit etwas Wasser (Maische, Excel-Beeren haben nur 40 % Wasser), Korn als Maische (Bier) – bei wenig Wasser im Gefäß wird es ein Teig (Sauerteig), Blätter fast ohne Wasser (Sauerkohl im eigenen Saft)."
+    },
+    "salt_for_kraut": 0.02,
+    "products": {
+      "_note": "Einordnung beim Entnehmen nach Masseanteilen",
+      "alcohol_min": 0.02,
+      "vinegar_min": 0.02,
+      "sour_min": 0.006,
+      "dough_max_water": 1.6,
+      "spoiled_min": 0.003
+    },
+    "free": {
+      "_note": "Gärung liegender, reifer Früchte (natürlicher Anlass): Hefen der Schale bilden bis free_max Alkohol",
+      "rate_per_h": 0.004,
+      "free_max": 0.03,
+      "t_min": 8
+    },
+    "take_kg": 0.3,
+    "decision": {
+      "budget_per_day": 3,
+      "radius_m": 12.0
+    },
+    "salt_per_kg_food": 0.1
+  },
+  "salt": {
+    "_note": "Alpha 1.11 (D19 „Salz“): Meerwasser bringt gelöstes Salz mit (≈ 35 g je kg, 1,025 kg je l → 0,0359 kg/l). In Gefäßen am Boden verdunstet es mit der Sonne (Licht × sun_w_m2 × absorb ÷ Verdampfungswärme 2,45 MJ/kg) und etwas Grundverdunstung; über der Löslichkeit (0,36 kg Salz je kg Wasser) kristallisiert Salz aus. Abgedichtete Matte = flache Pfanne (pan_depth_m). Sieden über dem Feuer im Tongefäß ab Alpha 1.13. Steinsalz und Solequellen kommen mit der Generator-Version 3 (offen, Plan 1.11). Werte: Größenordnung, unverified.",
+    "unverified": true,
+    "sea_kg_per_l": 0.0359,
+    "solubility_kg_per_kg": 0.36,
+    "sun_w_m2": 600.0,
+    "absorb": 0.7,
+    "latent_j_kg": 2450000.0,
+    "night_mm_day": 0.5,
+    "pan_depth_m": 0.01,
+    "bag_open_m2": 0.04,
+    "min_scrape_kg": 0.005,
+    "scrape_s": 20.0
+  },
+  "bees": {
+    "_note": "Alpha 1.11 (D19 „Wachs“): Wildbienen als Volk (Bienen, Honig, Waben), Imkerei mit Korb. Werte als Annahme in der Größenordnung der Bienenkunde, auf die kleinen Karten angepasst (Spielwerte): ein Volk ≈ 1 kg Bienen (≈ 10.000 Bienen), Nektar 40 %, Honig 82 % Zucker, 8 kg Honig je kg Wachs, Winterbedarf aus dem Unterhalt. Nektar als Zufuhr gebucht (Blütenproduktion nicht einzeln modelliert, wie die Fische F4).",
+    "unverified": true,
+    "seed_offset": 7700,
+    "colonies_per_ha": 1.0,
+    "max_colonies": 3,
+    "cavities_per_ha": 1.5,
+    "max_cavities": 4,
+    "wild_cavity_l": 40.0,
+    "start_bees_kg": 1.0,
+    "start_honey_kg": 5.0,
+    "start_wax_kg": 1.0,
+    "step_h": 6.0,
+    "flow_by_season": [
+      0.7,
+      1.0,
+      0.25,
+      0.0
+    ],
+    "flow_without_seasons": 0.6,
+    "fly_min_c": 12.0,
+    "nectar_kg_per_kg_bees_day": 0.5,
+    "nectar_sugar": 0.4,
+    "honey_sugar": 0.82,
+    "upkeep_honey_kg_per_kg_bees_day": 0.03,
+    "reserve_honey_kg_per_kg_bees": 2.0,
+    "brood_rate_day": 0.03,
+    "honey_per_kg_bees": 4.0,
+    "age_death_day": 0.015,
+    "starve_death_day": 0.3,
+    "wax_kg_per_l_cavity": 0.03,
+    "wax_rate_kg_per_kg_bees_day": 0.01,
+    "honey_per_kg_wax": 8.0,
+    "honey_per_kg_wax_comb": 20.0,
+    "min_bees_kg": 0.05,
+    "swarm_bees_kg": 2.5,
+    "swarm_honey_per_kg_bees": 1.0,
+    "swarm_radius_m": 40.0,
+    "min_basket_l": 5.0,
+    "harvest_keep_frac": 0.3,
+    "harvest_max_kg": 2.0,
+    "harvest_wax_frac": 0.25,
+    "smoke_radius_m": 2.5,
+    "smoke_min_w": 150.0,
+    "smoke_calm": 0.9,
+    "sting_damage_per_kg_bees": 0.12,
+    "decision": {
+      "budget_per_day": 2,
+      "radius_m": 10.0,
+      "hunger": 0.45
+    }
+  },
+  "oil": {
+    "_note": "Alpha 1.11 (D19, Plan H11 behoben): Öl pressen aus ölhaltigen Samen. Wildkohl (W002) als Kohlgewächs mit ≈ 40 % Öl in den Samen (Größenordnung von Raps; Annahme). Ausbeute beim Pressen von Hand niedrig, mit Stein höher (Annahme).",
+    "unverified": true,
+    "species": {
+      "W002": 0.4
+    },
+    "yield_hand": 0.15,
+    "yield_stone": 0.3,
+    "s_per_kg": 600.0,
+    "press_stones": [
+      "stone",
+      "flint",
+      "blackstone",
+      "deepstone",
+      "limestone"
+    ]
+  },
+  "wax": {
+    "_note": "Alpha 1.11 (D19 „Wachs“): Kerze (Wachs um eine Schnur), Wachstafel (warmes Wachs 2 mm auf flachem Holz). Werte: Spielwerte/Annahmen.",
+    "unverified": true,
+    "candle_min_kg": 0.02,
+    "board_max_thick_m": 0.04,
+    "board_min_area_m2": 0.01,
+    "soft_k": 318.0,
+    "layer_m": 0.002,
+    "contact_w_k": 0.5
   }
 }

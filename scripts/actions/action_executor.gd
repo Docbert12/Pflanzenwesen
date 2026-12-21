@@ -52,7 +52,10 @@ func _init(p_ctx: LifeContext) -> void:
 		# Alpha 1.13: Ton, Brennstellen, Kalk
 		"wet_clay": CeramicsAction.new(), "form_clay": CeramicsAction.new(), "make_pit_kiln": CeramicsAction.new(), "load_kiln": CeramicsAction.new(),
 		"blow_air": CeramicsAction.new(), "insert_handle": CeramicsAction.new(), "make_bellows": CeramicsAction.new(), "slake_lime": CeramicsAction.new(),
-		"mix_mortar": CeramicsAction.new()}
+		"mix_mortar": CeramicsAction.new(),
+		"ferment_food": ProvisionAction.new(), "take_ferment": ProvisionAction.new(), "salt_food": ProvisionAction.new(), "scrape_salt": ProvisionAction.new(),
+		"harvest_hive": ProvisionAction.new(), "place_hive": ProvisionAction.new(), "press_oil": ProvisionAction.new(), "make_candle": ProvisionAction.new(),
+		"coat_tablet": ProvisionAction.new()}
 
 
 ## Fordert eine Handlung an. Rückgabe {"result": ActionResult, "action": GameAction}.

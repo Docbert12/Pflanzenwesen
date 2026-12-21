@@ -5,6 +5,8 @@ extends SimModule
 ## speichert {"farm_on": false} (Gleichheitsnachweis).
 
 var farm := FarmSystem.new()
+var ferment := FermentSystem.new()    # Alpha 1.11 (D19): Gären und Mikroben, Einsalzen
+var bees := BeeSystem.new()           # Alpha 1.11 (D19): Wildbienen und Imkerei (Honig, Wachs)
 var spread: Dictionary = {}           # zum Trocknen ausgebreitete Portionen: Portion-ID → Faktor (1, mit Gestell rack_bonus)
 var placed_by: Dictionary = {}        # Portion-ID → Wesen, das sie zum Trocknen/Räuchern/Auslassen hingelegt hat (Chronik)
 var _acc: float = 0.0
@@ -24,11 +26,30 @@ func _init() -> void:
 func setup(p_life, p_ctx: LifeContext) -> void:
 	super.setup(p_life, p_ctx)
 	ctx.farm = farm
+	ctx.ferment = ferment
 	farm.setup(ctx, {})
+	ferment.setup(ctx, {})
+	bees.setup(ctx, {})
 
 
 func on_world_built() -> void:
 	farm.setup(ctx, life.db.config("agriculture"))
+	ferment.setup(ctx, life.db.config("agriculture").get("ferment", {}))
+	bees.setup(ctx, life.db.config("agriculture").get("bees", {}))
+	ferment.batches.clear()
+	bees.colonies.clear()
+	bees.free_cavities.clear()
+
+
+## Alpha 1.11 (D19): beim neuen Spiel im Profil „kreislauf“ wilde Bienenvölker an Strauchstandorten.
+func on_new_game() -> void:
+	if not _on() or ctx.world == null:
+		return
+	var cs := ctx.terrain.cell_size()
+	var area := float(ctx.world.data.size.x * ctx.world.data.size.z) * cs * cs
+	var n := bees.populate(int(ctx.world.world_seed), ctx.world.generated.get("plant_spots", []), area)
+	if n > 0:
+		ctx.log_event("bees_placed", [], {"colonies": n, "free_cavities": bees.free_cavities.size()})
 
 
 func _on() -> bool:
@@ -52,6 +73,9 @@ func tick(dt: float, _zone: int) -> void:
 			if it2 == null or it2.carrier_id != 0:
 				placed_by.erase(iid)
 		PreserveSystem.step(ctx, step, spread, placed_by)
+		ferment.step(step)          # Alpha 1.11 (D19)
+		farm.salt_step(step)
+		bees.step(step)
 	_day_acc += dt
 	if _day_acc >= (ctx.day_night.day_length_s if ctx.day_night != null else 900.0) * 0.25:
 		_day_acc = 0.0
@@ -70,9 +94,13 @@ func place(item_id: int, actor: int) -> void:
 
 
 func save_section() -> Dictionary:
-	if not farm.active() and spread.is_empty() and placed_by.is_empty():
+	if not farm.active() and spread.is_empty() and placed_by.is_empty() and not ferment.active() and not bees.active():
 		return {"farm_on": false}
 	var d := farm.to_dict()
+	if ferment.active():
+		d["ferment"] = ferment.to_dict()
+	if bees.active():
+		d["bees"] = bees.to_dict()
 	var sp := {}
 	for k in SaveManager.sorted_keys(spread):
 		sp[str(k)] = spread[k]
@@ -88,6 +116,13 @@ func load_section(d: Dictionary) -> Dictionary:
 	farm.setup(ctx, life.db.config("agriculture"))
 	farm.fields.clear()
 	farm.water_in.clear()
+	farm.salt_in.clear()
+	farm.salt_solid.clear()
+	ferment.setup(ctx, life.db.config("agriculture").get("ferment", {}))
+	bees.setup(ctx, life.db.config("agriculture").get("bees", {}))
+	ferment.batches.clear()
+	bees.colonies.clear()
+	bees.free_cavities.clear()
 	spread.clear()
 	placed_by.clear()
 	if not bool(d.get("farm_on", false)):
@@ -100,6 +135,10 @@ func after_load() -> Array:
 	if _pending.is_empty():
 		return []
 	var errs := farm.from_dict(_pending)
+	if _pending.has("ferment"):
+		errs.append_array(ferment.from_dict(_pending["ferment"]))
+	if _pending.has("bees"):
+		errs.append_array(bees.from_dict(_pending["bees"]))
 	for k in _pending.get("spread", {}):
 		spread[int(k)] = float(_pending["spread"][k])
 	for k in _pending.get("placed_by", {}):
@@ -110,13 +149,15 @@ func after_load() -> Array:
 
 func metrics() -> Dictionary:
 	return {"felder": farm.fields.size(), "gesaet_g": float(farm.book["sown_dm"]) * 1000.0, "wasser_l": float(farm.book["water_poured_l"]),
-		"ernten": int(farm.book["harvests"]), "trocknend": spread.size()}
+		"ernten": int(farm.book["harvests"]), "trocknend": spread.size(), "gaeransaetze": ferment.batches.size(), "bienenvoelker": bees.colonies.size()}
 
 
 func audit() -> Array:
-	return farm.audit() + PackAnimal.audit(ctx)
+	return farm.audit() + PackAnimal.audit(ctx) + ferment.audit() + bees.audit()
 
 
 func dispose() -> void:
 	if ctx != null and ctx.farm == farm:
 		ctx.farm = null
+	if ctx != null and ctx.ferment == ferment:
+		ctx.ferment = null

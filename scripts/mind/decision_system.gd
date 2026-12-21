@@ -253,6 +253,8 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 	# Alpha 1.11: Zähmung und Anbau (nur im Ökosystem-Profil „kreislauf“, nur aus eigenem Wissen)
 	if ctx.farm != null and ctx.ecology != null and ctx.ecology.enabled():
 		options.append_array(HusbandryBehavior.options(cr, ctx, food_u, free, hungry))
+		# Alpha 1.11 (D19): Bienen, Gären, Salz (Wahrnehmung oder eigenes Wissen)
+		options.append_array(ProvisionBehavior.options(cr, ctx, food_u, free, hungry))
 	# Alpha 1.13: Töpfern und Brennen (nur wenn es Ton gibt; aus dem, was das Wesen sieht und hält)
 	if ctx.kilns != null:
 		options.append_array(CeramicsBehavior.options(cr, ctx, free, hungry))
@@ -306,6 +308,10 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			var cer := CeramicsBehavior.execute(cr, o, ctx)
 			cer["reason"] = "%s. %s" % [str(cer.get("reason", "")), why]
 			return cer
+		"raid_hive", "take_ferment", "start_ferment", "scrape_salt", "salt_food":
+			var pr := ProvisionBehavior.execute(cr, o, ctx)
+			pr["reason"] = "%s. %s" % [str(pr.get("reason", "")), why]
+			return pr
 		"approach_animal", "feed_animal", "lead_animal", "sow_seed":
 			var hr := HusbandryBehavior.execute(cr, o, ctx)
 			hr["reason"] = "%s. %s" % [str(hr.get("reason", "")), why]

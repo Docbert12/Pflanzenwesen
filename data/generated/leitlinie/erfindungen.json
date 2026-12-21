@@ -3,7 +3,7 @@
  "generated_by": "tools/build_leitlinie.py --json – NICHT VON HAND BEARBEITEN",
  "hinweis": "Leitlinie, kein Technologiebaum: nichts wird freigeschaltet. im_spiel_moeglich = alle Verfahren und Materialien sind im normalen Spiel vorhanden (Spielstand A).",
  "anzahl": 2680,
- "im_spiel_moeglich": 638,
+ "im_spiel_moeglich": 664,
  "erfindungen": [
   {
    "id": "Z01-001",
@@ -5518,12 +5518,12 @@
    "materialien": [
     "salz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Wasserstellen merken"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-061",
@@ -6051,12 +6051,12 @@
     "wasser",
     "mikroben"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Fladenbrot"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-016",
@@ -6074,12 +6074,12 @@
     "wasser",
     "mikroben"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Sauerteigbrot"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-017",
@@ -6096,12 +6096,12 @@
     "nahrung",
     "mikroben"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Weinrebe kultivieren"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-018",
@@ -6223,12 +6223,12 @@
     "tier",
     "mikroben"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Milchnutzung"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-024",
@@ -7776,12 +7776,12 @@
     "wasser",
     "keramik"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tongefäß"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-094",
@@ -8719,12 +8719,12 @@
     "wachs",
     "ton"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kupferguss"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-021",
@@ -9871,12 +9871,12 @@
    "materialien": [
     "wachs"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Verlorene Form"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-073",
@@ -11035,12 +11035,12 @@
     "tier",
     "wachs"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bienenwachs sammeln"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-046",
@@ -12362,7 +12362,7 @@
     "salz",
     "textil"
    ],
-   "spielstand": "L",
+   "spielstand": "P10",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Ahnenverehrung"
@@ -14219,7 +14219,7 @@
     "holz",
     "wachs"
    ],
-   "spielstand": "L",
+   "spielstand": "P11",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Tontafel"
@@ -14815,12 +14815,12 @@
    "materialien": [
     "salz"
    ],
-   "spielstand": "L",
+   "spielstand": "WA",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Salzsieden"
    ],
-   "alpha": "1.11"
+   "alpha": "1.8"
   },
   {
    "id": "Z08-086",
@@ -17356,7 +17356,7 @@
    "materialien": [
     "wachs"
    ],
-   "spielstand": "L",
+   "spielstand": "P11",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Wachstafel"
@@ -18034,7 +18034,7 @@
     "wasser",
     "holz"
    ],
-   "spielstand": "L",
+   "spielstand": "P12",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Salzsieden"
@@ -18101,12 +18101,12 @@
     "wachs",
     "faser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kerzen aus Talg"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-137",
@@ -20320,12 +20320,12 @@
     "salz",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Salzsieden"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-027",
@@ -21058,12 +21058,12 @@
     "samen",
     "mikroben"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bier"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-061",
@@ -22911,12 +22911,12 @@
     "nahrung",
     "salz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Fischräuchern in Häusern"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-071",
@@ -22996,12 +22996,12 @@
    "materialien": [
     "pflanze"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Klosterbrauerei"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-075",
@@ -27947,12 +27947,12 @@
     "wachs",
     "oel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Wachskerze"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-101",
@@ -28258,12 +28258,12 @@
     "pflanze",
     "nahrung"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Austausch von Nutzpflanzen zwischen Kontinenten"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-014",
@@ -29077,12 +29077,12 @@
     "salz",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Salzpfanne aus Eisen"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-051",
@@ -30028,12 +30028,12 @@
     "pflanze",
     "textil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Färberzunft"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-094",
@@ -37318,12 +37318,12 @@
     "pflanze",
     "mikroben"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Mineralstofftheorie der Pflanzenernährung"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z18-024",
@@ -37340,12 +37340,12 @@
     "blatt",
     "mikroben"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Mikroorganismen entdecken"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z18-025",
@@ -46926,12 +46926,12 @@
     "tier",
     "mikroben"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Insektenvernichtungsmittel mit Langzeitwirkung"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z20-105",
@@ -49370,12 +49370,12 @@
     "pflanze",
     "mikroben"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kläranlage mit Belebtschlamm"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z21-068",
@@ -54211,12 +54211,12 @@
     "pflanze",
     "mikroben"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Duftsignale zwischen Pflanzen"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z23-017",
@@ -54234,12 +54234,12 @@
     "mikroben",
     "erde"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pilznetz zwischen Bäumen"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z23-018",
@@ -55039,12 +55039,12 @@
     "stein",
     "salz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Batteriespeicher für das Netz"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z23-054",
@@ -56268,12 +56268,12 @@
    "materialien": [
     "mikroben"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Getreide, das Stickstoff selbst bindet"
    ],
-   "alpha": "1.11"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z23-110",
@@ -58913,7 +58913,7 @@
     "wasser",
     "mikroben"
    ],
-   "spielstand": "L",
+   "spielstand": "P10",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Schwammstadt"
@@ -59004,7 +59004,7 @@
     "mikroben",
     "erde"
    ],
-   "spielstand": "L",
+   "spielstand": "P12",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Pflanzliche Solarzellen"

@@ -49,6 +49,8 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 			if not _near(cr, ctx, int(a.params.get("pyrite", 0))) or not _near(cr, ctx, a.target_id):
 				return ActionResult.fail("out_of_reach", "Pyrit oder Zunder nicht in Reichweite.")
 		"light":
+			if held == null and WaxCraft.candle_wax(ctx, cr.held_object_id) != null:
+				held = WaxCraft.candle_wax(ctx, cr.held_object_id)     # Alpha 1.11 (D19): Kerze – der Docht fängt Feuer
 			if held == null or FireSystem.fuel(held).is_empty():
 				return ActionResult.fail("not_fuel", "Nichts Brennbares in der Hand.")
 			if not ctx.fire.is_burning(a.target_id) or not _near(cr, ctx, a.target_id, 1.0):
@@ -111,7 +113,9 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 			if a.elapsed_s < 3.0:
 				return ActionResult.success()
 			var held: MaterialPiece = ctx.material_pieces.get(cr.held_object_id, null)
-			var ok := held != null and fs.ignite_piece(held, "am Feuer #%d entzündet" % a.target_id, cr.id)
+			var cw := WaxCraft.candle_wax(ctx, cr.held_object_id) if held == null else null
+			var ok := (held != null and fs.ignite_piece(held, "am Feuer #%d entzündet" % a.target_id, cr.id)) \
+				or (cw != null and fs.ignite_candle(cw, "Kerze am Feuer #%d entzündet" % a.target_id, cr.id))
 			a.consumed = {"op": "light", "lit": ok, "piece": cr.held_object_id}
 			return ActionResult.success("Fackel brennt", {"done": true}) if ok else ActionResult.fail("failed", "fängt nicht Feuer")
 		"feed":

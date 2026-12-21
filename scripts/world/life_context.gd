@@ -38,6 +38,7 @@ var projects = null                 # Alpha 1.12: ProjectSystem
 var kilns = null                    # Alpha 1.13: KilnSystem (Brennstellen, Ton- und Kalkbuch), null ohne Modul
 var claims = null                   # Alpha 1.12: OwnershipClaims
 var trades = null                   # Alpha 1.12: TradeSystem
+var ferment = null                  # Alpha 1.11 (D19): FermentSystem (Gären, Salz, Bienen, Öl) – ctx.ferment, null ohne Modul
 var modules = null                  # Alpha 1.11: Modulregister (für Handlungen, die ein Modul brauchen)
 var thermal: ThermalSystem:         # Alpha 1.10: Abkürzung auf die Wärmebilanz der Simulation
 	get:

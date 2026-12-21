@@ -83,5 +83,8 @@
   "pot_reach_m": 0.3,
   "pot_factor": 1.5,
   "pot_boil_l_s": 0.0005,
-  "_pot_note": "Alpha 1.13: Kochgefäß – ein gebranntes Tongefäß mit Wasser im Garbereich eines Feuers: Portionen höchstens pot_reach_m daneben garen pot_factor-mal schneller und ohne Röstverlust; das Wasser verdampft mit pot_boil_l_s × Leistung/1 kW (verbucht als verarbeitetes Gefäßwasser)."
+  "_pot_note": "Alpha 1.13: Kochgefäß – ein gebranntes Tongefäß mit Wasser im Garbereich eines Feuers: Portionen höchstens pot_reach_m daneben garen pot_factor-mal schneller und ohne Röstverlust; das Wasser verdampft mit pot_boil_l_s × Leistung/1 kW (verbucht als verarbeitetes Gefäßwasser).",
+  "candle_kg_s": 2e-06,
+  "_note_candle": "Alpha 1.11 (D19): Kerze brennt mit der Rate des Dochts, ≈ 7 g Wachs je Stunde (≈ 80 W; Größenordnung, Annahme).",
+  "candle_visibility_m": 8.0
 }
