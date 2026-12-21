@@ -1,7 +1,7 @@
 # Plan Alpha 1.13 – Ton, Keramik und eigener Ofen
 
 **Auftrag:** `docs/ROADMAP_ALPHA.md` Abschnitt „Alpha 1.13“; Prompt 6/6B (Schmelzen, Gießen, Tiegel, Gussform), Prompt 12 §6
-(Kalkbrennen als begrenzte Reaktion), Leitlinien-Zwischenschritt „Feuer, Ton und eigener Ofen“, Entscheidung **D18**.
+(Kalkbrennen als begrenzte Reaktion), Leitlinien-Zwischenschritt „Feuer, Ton und eigener Ofen“, Entscheidung **D20**.
 **Ziel:** Wesen formen und brennen Ton, bauen Öfen mit Luftzufuhr und **schmelzen Kupfer selbst**. Der Testofen bleibt nur im
 Testbereich (unverändert).
 **Beginn:** 21.12.2026 im Chat, als Entwurf auf `wip/alpha-1.12`. **Arbeitszweig:** `wip/alpha-1.13`. **Lieferung:** `main` und

@@ -2,7 +2,7 @@
 
 **Auftrag:** `docs/ROADMAP_ALPHA.md` Abschnitt 6 „Alpha 1.5.1“ (Bausteine 1–4, Abnahme), Entscheidung **D17** des Nutzers
 vom 20.12.2026 („wir müssen das mit dem Verhungern lösen – Fischen? Nahrung sammeln wie Gras, Kohl …“), Übergabe-Prompt
-`docs/UEBERGABE_alpha_1_5.md` (Prompt A, Auftrag 1). Dazu **D18** vom 20.12.2026, 18:40: „mach jetzt alle Updates bis 1.20“ –
+`docs/UEBERGABE_alpha_1_5.md` (Prompt A, Auftrag 1). Dazu **D20** (zuerst als D18 eingetragen) vom 20.12.2026, 18:40: „mach jetzt alle Updates bis 1.20“ –
 nach 1.5.1 folgen 1.6 … 1.20 der Reihe nach im Chat.
 **Ziel:** Die 50 Wesen verhungern nicht mehr. Befund aus 1.5 (Plan 1.5, O6): Auf „Lichtung im Jahreslauf“ bilden die
 Pflanzen rund 35 kg Ernteteile im Jahr, 50 Wesen brauchen rund 300–380 kg; die Startnahrung ist nach 3 Spieltagen
@@ -90,7 +90,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 ## 4. Arbeitspakete
 | AP | Inhalt | braucht | Status | Bemerkung |
 |---|---|---|---|---|
-| AP0 | Bestandsprüfung, D18 in die Roadmap, Prüflinge aus 1.5, Prüfdatei `tests/test_food_supply.gd`, Plan | – | **erledigt** (20.12.2026) | Chat |
+| AP0 | Bestandsprüfung, D20 (zuerst D18) in die Roadmap, Prüflinge aus 1.5, Prüfdatei `tests/test_food_supply.gd`, Plan | – | **erledigt** (20.12.2026) | Chat |
 | AP1 | **Essbare Wildpflanzen** (B1): eigene Arten und Nahrung, Wildbestand, `spot_species`, Austrieb aus der Reserve in den Ernteteil (frühe Kräuter) | AP0 | offen | – |
 | AP2 | **Fischen** (B2): Modul `ecology.fish`, Handlung `fish`, Option, Nahrungsbilanz „gefangen“ | AP0 | offen | – |
 | AP3 | **Sammeln und Lagern** (B3): Vorratsoption, Lager für Nahrung, Verderb, Essen aus dem Vorrat | AP2 | offen | – |

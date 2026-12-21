@@ -1,10 +1,10 @@
 # Plan Alpha 1.8 – Steinwerkzeuge, Schneiden, Fasern und Werfen; Erfindungs-Chronik
 
 **Auftrag:** `docs/ROADMAP_ALPHA.md` Abschnitt 6 „Alpha 1.8“ (Muss 1–9, Abnahme), Abschnitt 9.2 (Problemlöse-Schleife),
-9.4 (Chronik, Ideenkatalog), Prompt 6 (Versuche, Werkzeuge, Wissen) und 6B (Arbeitsketten), Entscheidungen **D1, D4, D16, D18**.
+9.4 (Chronik, Ideenkatalog), Prompt 6 (Versuche, Werkzeuge, Wissen) und 6B (Arbeitsketten), Entscheidungen **D1, D4, D16, D20**.
 **Ziel:** Der nächste eigene Entwicklungsschritt der Wesen – gezielt geschlagene Steinwerkzeuge, Materialabtrag, Schnur und
 Geflechte, Werfen, Farbe und Klang, dazu die Problemlöse-Schleife, die Erfindungs-Chronik, der Ideenkatalog und die Leiter.
-**Beginn:** 20.12.2026 im Chat (D11, D18), als Entwurf auf `wip/alpha-1.7` aufgesetzt. **Arbeitszweig:** `wip/alpha-1.8`.
+**Beginn:** 20.12.2026 im Chat (D11, D20), als Entwurf auf `wip/alpha-1.7` aufgesetzt. **Arbeitszweig:** `wip/alpha-1.8`.
 **Lieferung:** `main` und `version/alpha-1.8`.
 
 **Nicht in 1.8** (Roadmap): Fleisch und Haut schneiden (1.9), Nähen und Kleidung (1.9), Bogen (1.9), Spinnen und Weben (1.12),

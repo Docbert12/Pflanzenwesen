@@ -525,19 +525,34 @@ func _t08_sow_germinate() -> void:
 		and absf(ctx.ledger.balance_error(ctx) - l0) < 1e-9 and absf(float(b["dm_err"])) < 1e-9 and absf(float(b["n_err"])) < 1e-10)
 	var r2 := ctx.executor.request(cr.id, "sow_seed", 0, p)
 	_check("Z8/L3 Ohne Saat kein Säen (%s)" % (r2["result"] as ActionResult).message, not (r2["result"] as ActionResult).ok)
-	# Keimung: gleiche Saat in einer vorbereiteten und einer unvorbereiteten Zelle, Frühjahrsbedingungen
-	var ca := cell
-	var cb := e.cell_of(_free_spot(life, p + Vector3(8, 0, 6), 1.0))
-	e.seeds[ca] = {"W001": 0.2}
-	e.seeds[cb] = {"W001": 0.2}
-	e.germ_boost[ca] = 3.0
-	e.germ_boost.erase(cb)
+	# Keimung: gleiche Saat in einer vorbereiteten und einer unvorbereiteten Zelle, Frühjahrsbedingungen. Beide Zellen haben
+	# Platz für mindestens vier Keimlinge (sonst begrenzt der Platz beide gleich), die Saat ist so bemessen, dass ohne
+	# Vorbereitung etwa ein Keimling zu erwarten ist, und beide Aufrufe bekommen denselben Zufallszustand.
 	var occ := e._occupancy()
 	var sp := e.species("W001")
-	var left_a := e._germinate(ca, "W001", sp, 0.2, 2.0, "Frühling", occ)
-	var left_b := e._germinate(cb, "W001", sp, 0.2, 2.0, "Frühling", occ)
-	_check("Z8/L3 Vorbereiteter Boden keimt besser: gekeimt %.1f g gegenüber %.1f g aus derselben Saat" % [(0.2 - left_a) * 1000.0, (0.2 - left_b) * 1000.0],
-		(0.2 - left_a) > (0.2 - left_b))
+	var sd: Dictionary = sp.get("seed", {})
+	var unit := float(sd.get("establish_kg", sd.get("kg", 0.002)))
+	var gs := float(sd.get("germ_seasons", {}).get("Frühling", 1.0))
+	var kg := unit / maxf(1e-9, float(sd.get("germ_per_bioday", 0.01)) * gs * 2.0)
+	var cells: Array = []
+	var c0 := e.cell_of(p)
+	for dz in range(-6, 7):
+		for dx in range(-6, 7):
+			var cc := c0 + dx + dz * e.gw
+			if cc < 0 or cc >= e.gw * e.gh or cc == c0:
+				continue
+			if e.land_of(cc) >= 0.99 and e._free_area(cc, occ) >= float(sp.get("space_m2", 1.5)) * 4.0:
+				cells.append(cc)
+	var ca := int(cells[0]) if cells.size() >= 2 else cell
+	var cb := int(cells[1]) if cells.size() >= 2 else cell
+	e.germ_boost[ca] = 3.0
+	e.germ_boost.erase(cb)
+	var st0 := e.rng.state
+	var left_a := e._germinate(ca, "W001", sp, kg, 2.0, "Frühling", occ)
+	e.rng.state = st0
+	var left_b := e._germinate(cb, "W001", sp, kg, 2.0, "Frühling", occ)
+	_check("Z8/L3 Vorbereiteter Boden keimt besser: gekeimt %.1f g gegenüber %.1f g aus derselben Saat (%.1f g, Zellen %d/%d mit Platz)" % [(kg - left_a) * 1000.0, (kg - left_b) * 1000.0, kg * 1000.0, ca, cb],
+		cells.size() >= 2 and (kg - left_a) > (kg - left_b))
 
 
 # ── L4 Bewässern (§21.13) ───────────────────────────
