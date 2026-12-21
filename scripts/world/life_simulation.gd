@@ -271,7 +271,9 @@ func new_game(world_seed: int, map_id: String = "", template: MapTemplate = null
 		count = int(cap["count"])
 	# Alpha 1.6 (Entscheidung D19): im Profil „kreislauf“ beginnt ein Spiel mit wenigen Wesen; mehr nur durch Nachwuchs
 	var ltc: Dictionary = db.config("life_tree")
-	if map.ecology_profile == EcologySystem.CYCLE and int(ltc.get("start_population", 0)) > 0 and count > int(ltc["start_population"]):
+	# Ausnahme: ausdrücklich feste Bevölkerung (sim.settings.fixed_population, z. B. Leistungs- und Gründungsprüfungen mit 50 Wesen)
+	if map.ecology_profile == EcologySystem.CYCLE and not bool(sim.settings.get("fixed_population", false)) \
+			and int(ltc.get("start_population", 0)) > 0 and count > int(ltc["start_population"]):
 		ctx.log_event("start_population", [], {"map": map.id, "requested": count, "count": int(ltc["start_population"]), "limit": int(ltc.get("population_limit", 50)), "reason": "D19"})
 		count = int(ltc["start_population"])
 	var center: Vector3 = tree_node.position
