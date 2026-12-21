@@ -16,6 +16,22 @@ Nachbesserung nach Entscheidung D17 des Nutzers; gebaut im Chat (D11, D18) auf d
 - **AP4 – Geändert (Spielwerte, D17 d; Baustein 4 erst nach den Bausteinen 1–3, jeder Wert in `ecology.json` als Annahme gekennzeichnet, Begründung im Plan F7 und `docs/ecology.md` Abschnitt 4b):** nach dem ersten Jahreslauf (Nahrung am Tag 9 aufgebraucht, 2 Tote) und dem zweiten (1 Toter am Tag 10, Trockenheit im späten Frühling):
   Wildgetreide und Wildkohl vertragen Trockenheit wie Wiesengräser (`water_wilt` 0,1, `water_crit` 0,35 statt der Vorgabe); Wildgetreide gibt im Frühling mehr in die Körner (Zuteilung Blatt 0,45 / Wurzel 0,15 / Frucht 0,25); Ernteteile fallen langsamer ab (Wildkohl Frühling/Sommer 0,002, Herbst 0,006, Winter 0,008 je Biotag; Frühkraut Frühling 0,003; Wurzelknolle P017 Frühling 0,001); Wurzelknollen sind beim Spielstart im Frühling fast voll (`harvest_start_frac` 0,9 – sie wurden im Vorjahr gebildet; neues Feld, Vorgabe 0,5 wie bisher) und im Wildbestand häufiger (Wiese 0,25, sonst 0,2); Kräfte sparen stärker (ab Hunger 0,25; Erkunden −90 %, Annäherung −85 %, Ruhe +0,35).
   Messung Nahrungsangebot „Lichtung im Jahreslauf“ (ohne Essen, `tools/oekologie_jahr.gd … ernte=1`): Alpha 1.5 3.411 kJ im Jahr → 16.806 kJ; Start 1.851 → 4.388 kJ.
+- **AP4 – Geändert (Vorrat, nach dem dritten Jahreslauf – der Vorrat blieb leer):** eingelagert wird bis Hunger 0,6 (vorher 0,4;
+  die Wesen lagen im Mittel bei 0,5), Gewicht 0,8 statt 0,5; aus dem Vorrat gegessen wird im Winter und Frühling
+  (`stores.eat_seasons`), sonst nur bei kritischem Hunger (`FoodStoreSystem.option_fetch`). Jahreswerkzeug mit Spalte
+  `gegessen_kj` (gegessene Nahrungsenergie).
+- **AP4 – Geändert (Spielwerte, nach dem vierten Jahreslauf; Annahmen, `unverified`):** Wildgetreide W001 kräftiger und ergiebiger
+  (Lichtnutzung 0,005 statt 0,003 kg/MJ, Blätter ausgewachsen 0,04 kg TM, höchster Ernteteil 0,15 statt 0,04 kg TM, Kornausfall im
+  Herbst 1,2 % statt 3 % je Biotag), Knollenkraut P017 höchster Ernteteil 0,2 statt 0,12 kg TM; Wildbestand dichter (W001 0,4, P017
+  0,3 bzw. 0,25 je m²). Messung Nahrungsangebot „Lichtung im Jahreslauf“ 16.806 → **20.680 kJ** im Jahr; die Tragfähigkeit (F9) ist
+  nachgeführt.
+- **AP4 – Geänderte Prüfung:** `tests/test_food_supply.gd` „B3 Hungriges Wesen ohne bekannte Nahrung kennt den Vorrat: Option
+  „fetch_store“ wird angeboten“ prüft jetzt dreifach: angeboten im Winter und Frühling, nicht in Sommer und Herbst, bei kritischem
+  Hunger immer. Grund: neue Regel `eat_seasons` (sonst würden die Wesen den Vorrat im Sommer leer essen); die Prüfung ist strenger.
+- **Behoben (gefunden im Abnahmelauf):** gemerkte Nahrung, die es nicht mehr gab (verdorben, gegessen, Pflanze abgestorben), brach
+  die Entscheidung mit einem Laufzeitfehler ab (`BasicBehavior.choose_food` gab sie noch als Ziel zurück, `ctx.position_of` lieferte
+  null). Jetzt übersprungen – nach derselben Regel, nach der die Wahrnehmung solche Erinnerungen beim nächsten Blick löscht. Der
+  Fehler kam mit den neuen Abgängen von 1.5.1 (Verderb, Vorrat); im Lauf von Alpha 1.5 trat er nicht auf. „Lichtung“ bitgleich.
 - **Plan 1.5, O8 behoben:** ein leerer Nahbereich des Ökosystems wird als `""` gespeichert und so gelesen (keine Konsolenmeldung „Condition ret.is_empty()“ beim Speichern in der ersten Spielminute).
 
 ## Alpha 1.5 – Ökosystem I: Pflanzen und Pilze (20.12.2026)
