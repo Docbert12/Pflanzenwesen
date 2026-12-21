@@ -60,3 +60,32 @@ Testbereich (unverändert).
 - Autonomes Verhalten deckt Töpfern und Brennen am Feuer ab; Ofenbau, Blasebalg und Kupferguss führen Wesen nur über gezielte
   Handlungen bzw. Projekte aus – im Beobachtungslauf als Messwert erfasst (ehrlich: vermutlich 0).
 - Blähen (über 1.470 K) ist mit den Brennstellen dieser Version nicht erreichbar; die Regel ist direkt geprüft.
+
+## 5. Nachtrag D19 (Planung bis 1.33): Glas und Auszüge, Salzsieden
+Die Planung aus dem Planungs-Chat (D19) hat „Glas“ und „Auszüge“ in 1.13 eingeordnet (Roadmap 1.13). Nachgeliefert am 21.12.2026.
+
+| Nr | Entscheidung | Grund |
+|---|---|---|
+| K15 | **Glasgemenge als Stück mit Zusammensetzung** (SiO₂, K₂CO₃/K₂O, CaCO₃/CaO/Ca(OH)₂, Rest); Werkstoffe `glass_batch`, `glass`, `potash` mit Annahmen (Planung Anhang A) | Massen- und Energiebilanz wie Kalk |
+| K16 | **Liquidus** = 1.710 °C − 3.600 K × Flussmittelanteil + 400 K × Kalkanteil (Annahme, Größenordnung Kalk-Alkali-Glas) | Ofen mit Luftzufuhr nötig (Roadmap) |
+| K17 | **Formen über der Arbeitstemperatur** (Perle, Kerngefäß; Formguss über der Gießtemperatur); Glasblasen offen (Metallrohr 1.15) | Roadmap „später Glasblasen“ |
+| K18 | **Glasur** = Gemenge auf Keramik, verschmilzt über ihrer Liquidustemperatur, Porosität 0 | Roadmap „Glasur auf Keramik“ |
+| K19 | **Auszug je Tongefäß**: Stoffe nach Quelle (Art der Portion oder Material), Übergang 1 − e^(−k·t), kochen schneller; trocken = Rückstand | Roadmap „auskochen und einweichen“ |
+| K20 | **Verwendungen:** Pottasche (Glas), Färben, Lohgerben, Heilauszug (Blattäquivalent), Pfeilgift (einmal je Bestreichen) | Roadmap „Farbstoffe, Gerbstoffe, Gift als Wirkstoff“; Öl pressen schon in 1.11 |
+| K21 | **Salzsieden**: Salzwasser im Tongefäß am Feuer bis zur Trockne | Nachtrag zu 1.11 (Salz), braucht Tongefäße |
+
+| Nr | Aufgabe | Nachweis | Status |
+|---|---|---|---|
+| G1 | Gemenge, Zerfall der Carbonate (Stöchiometrie, Reaktionswärme gespeichert) | `test_glass` GL1, GL2 | **erledigt** (16/16, 21.12.2026) |
+| G2 | Schmelzen über der Liquidustemperatur; ohne Kalk nicht beständig; reiner Sand schmilzt nicht | GL3 | **erledigt** |
+| G3 | Perle, Kerngefäß, Formguss nur heiß genug; Chronik | GL4 | **erledigt** |
+| G4 | Glasur verschmilzt, Porosität 0, Tonbilanz geschlossen | GL5 | **erledigt** |
+| G5 | Pottasche aus Asche (einweichen, einkochen, abkratzen) | EX1 | **erledigt** |
+| G6 | Färben, Lohgerben | EX2 | **erledigt** |
+| G7 | Heilauszug, Pfeilgift | EX3 | **erledigt** |
+| G8 | Salzsieden | SS1 | **erledigt** |
+| G9 | Speichern/Laden; „Lichtung“ unverändert | D19 Speichern/Laden, D19 „Lichtung“, Prüfsummen | **erledigt** (Prüfsummen siehe Lieferung) |
+
+**Offen (mit Grund):** Glasblasen (Metallrohr ab 1.15); Quarzsand mit eigener Reinheit als Lagerstätte (Generator-Version 3,
+mit Steinsalz aus 1.11 zusammen); eigenständiges Verhalten für Glas und Auszüge (Wesen tun es nur über Handlungen bzw. Ollama-
+Vorschläge; Beobachtungslauf misst nur Töpfern und Brennen).

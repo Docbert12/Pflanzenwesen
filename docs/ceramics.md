@@ -70,6 +70,22 @@ Röstverlust; das Wasser verdampft (gebucht).
 Feuer oder in die Brennstelle tragen; Budget je Spieltag. Ofenbau, Blasebalg und Guss geschehen über gezielte Handlungen
 (Projekte, Modell-Vorschläge) – im Beobachtungslauf als Messwert.
 
+## 8a. Glas (Nachtrag D19)
+Ein **Glasgemenge** (Sand 92 % SiO₂, Pottasche K₂CO₃, Kalk als Kalkstein, Branntkalk oder Löschkalk; mindestens 50 % Sand) ist
+ein Stück mit seiner Zusammensetzung. Beim Erhitzen zerfallen Ca(OH)₂ (ab 580 °C), CaCO₃ (ab 800 °C) und K₂CO₃ (ab 891 °C): Gas
+entweicht, die Reaktionswärme wird dem Stück entzogen und gespeichert. Über der **Liquidustemperatur**
+T = 1.710 °C − 3.600 K·x(K₂O) + 400 K·x(CaO) (Annahme) wird es **Glas** (2,5 g/cm³, spröde; ohne Kalk nicht wasserbeständig).
+Ein Gemenge mit 18 % Kali schmilzt ab rund 1.100 °C – nur im Töpferofen mit Blasebalg (höchstens rund 1.177 °C).
+Formen über 1.000 °C: Glasperle um einen Stab, Gefäß über einem Tonkern; in eine gebrannte Gussform erst über 1.100 °C.
+**Glasur:** Gemenge dünn (0,5 mm) auf Keramik; beim nächsten Brennen über ihrer Liquidustemperatur verschmolzen, Porosität 0.
+
+## 8b. Auszüge und Salzsieden (Nachtrag D19)
+Pflanzenteile (nach Art) oder Asche in einem gebrannten Tongefäß mit Wasser: gelöst nach 1 − e^(−k·t) (einweichen 0,03/h,
+kochen am Feuer 0,4/h). **Pottasche** (10 % der Holzasche) → eingekocht → Stück für das Glas; **Farbstoff** (Beeren der Sträucher)
+→ Faser, Schnur, Haut färben; **Gerbstoff** (Blätter des Waldstrauchs) → Haut lohgerben; **Wirkstoff** (Heilkraut, Giftpflanze) →
+trinken (wirkt wie die enthaltene Menge Blätter) oder als **Pfeilgift** auf eine Spitze (ein Treffer). **Salzsieden:** Salzwasser
+im Tongefäß am Feuer kocht bis zur Trockne, Salz kristallisiert über der Löslichkeit (0,36 kg je kg Wasser).
+
 ## 9. Grenzen (ehrlich)
 - Blähen ist nicht erreichbar; Glasur, Schamotte aus eigener Herstellung und Öfen mit Zug (Kamin) fehlen.
 - Brennen im offenen Feuer erreicht höchstens die Flammentemperatur der Stücke (1.000 K, Strahlungsanteil); ohne Brennstelle kein
