@@ -10,7 +10,9 @@ var notes: Array = []
 
 func _initialize() -> void:
 	# Wächter: bricht ab, falls ein Skriptfehler den Testlauf anhält
-	create_timer(2400.0, true, false, true).timeout.connect(func():
+	# Der Logikteil läuft in einem Bild; das Zeitlimit greift danach. 14.400 s (vorher 2.400 s): der Prüfumfang ist gewachsen,
+	# und auf einem ausgelasteten Rechner mit zwei Kernen dauert der Logikteil länger als 2.400 s (Alpha 1.5.1).
+	create_timer(14400.0, true, false, true).timeout.connect(func():
 		printerr("ABBRUCH: Zeitlimit des Testlaufs überschritten.")
 		quit(3))
 	_run.call_deferred()

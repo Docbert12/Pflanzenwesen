@@ -578,11 +578,27 @@ ALPHA_VERSIONEN = [
     ("1.18", "Mechanik II: Rad und Achse, Wagen, Winde, Getriebe (Prompt 12)"),
     ("1.19", "Eisen und Stahl: Rennofen, Schmieden, Härten"),
     ("1.20", "Strahlung und Elektrik (Prompt 12)"),
-    ("1.21", "Gesamtaudit, Balance, Leistung, Windows-Export (Prompt 13)"),
+    ("1.21", "Gesamtaudit I (Zwischenaudit), Balance, Leistung, Windows-Export (Prompt 13)"),
+    # D14 (19.12.2026): ohne neue Spielinhalte
+    ("1.22", "NSES 1.0 – Nocterion-Standards (Prompt 14; keine neuen Spielinhalte)"),
+    ("1.23", "Grafik und Animation (Inhalt legt der Nutzer fest)"),
+    # D19 (20.12.2026): Zwischenschritte bis in die Zukunft, Einzelheiten in docs/planung_alpha_1_24_bis_1_33.md
+    ("1.24", "Optik, Druck, Uhren und Navigation"),
+    ("1.25", "Chemie und Baustoffe: Säuren und Laugen, Zement, Destillieren, Elektrolyse, Zink, Quecksilber"),
+    ("1.26", "Wasser- und Windkraft, Hydraulik, Vakuum, Walzen"),
+    ("1.27", "Wärmekraft: Kohle, Dampf, Motoren, Erdöl und Gas"),
+    ("1.28", "Elektrotechnik II: Magnetismus, Generator, Wechselstrom, Licht, Funk, Akku"),
+    ("1.29", "Krankheiten und Medizin: Erreger, Ansteckung, Diagnose, Impfen"),
+    ("1.30", "Elektronik, Rechnen und Netze"),
+    ("1.31", "Biotechnik"),
+    ("1.32", "Hochtechnologie und Raumfahrt"),
+    ("1.33", "Schlussaudit, Balance, Leistung, Export"),
     ("offen", "noch nicht eingeplant"),
     ("nie", "nicht vorgesehen (Projektregel)"),
 ]
 ALPHA_RANG = {vid: i for i, (vid, _t) in enumerate(ALPHA_VERSIONEN)}
+# Letzte eingeplante Version (Excel: Spalten „kumuliert“ und Blatt „Alpha-Zeitalter“ bis hierhin)
+PLAN_ENDE = "1.33"
 
 ALPHA_PLAN_VERFAHREN = {
     # Zusatz Weltarchitektur
@@ -611,10 +627,28 @@ ALPHA_PLAN_VERFAHREN = {
     "ton_formen": "1.13", "ton_brennen": "1.13", "luftzufuhr": "1.13", "ziegel": "1.13", "kalk_brennen": "1.13",
     "schmelzen": "1.13", "giessen": "1.13", "drehen": "1.13",
     "heilen": "1.14", "hygiene": "1.14",
+    "loeten": "1.15",
     "verhuetten": "1.15", "legieren": "1.15",
     "messen": "1.16",
     "auftrieb": "1.17",
-    "schmieden": "1.19", "haerten": "1.19",
+    "schmieden": "1.19", "haerten": "1.19", "drahtziehen": "1.19",
+    # D19 (20.12.2026): schnelle Gewinne in bestehenden Versionen und organisch vorgezogen (Steinzeit/Antike nicht
+    # erst nach 1.24): Gären (Brot, Bier, Käse) zum Haltbarmachen 1.11, Auszüge (Färben, Öl, Gift) mit Kochgefäßen 1.13,
+    # einfache Eingriffe (Splitter, Zahnbohrung) zur Fürsorge 1.14, Segel zu den Wasserwegen 1.17
+    "glas": "1.13", "papier": "1.16", "gaeren": "1.11", "extrahieren": "1.13", "chirurgie": "1.14", "segeln": "1.17",
+    # D19: neue Versionen 1.24–1.32 (docs/planung_alpha_1_24_bis_1_33.md)
+    "optik": "1.24", "druck": "1.24", "uhrwerk": "1.24", "navigation": "1.24",
+    "chemie": "1.25", "zement": "1.25", "destillieren": "1.25", "elektrolyse": "1.25",
+    "wasserkraft": "1.26", "windkraft": "1.26", "hydraulik": "1.26", "vakuum": "1.26", "walzen": "1.26",
+    "dampf": "1.27", "verbrennungsmotor": "1.27", "turbine": "1.27", "kaelte": "1.27",
+    "magnetismus": "1.28", "generator": "1.28", "wechselstrom": "1.28", "speicher": "1.28", "licht_elektrisch": "1.28",
+    "funk": "1.28",
+    "diagnose": "1.29", "impfen": "1.29",
+    "halbleiter": "1.30", "digital": "1.30", "software": "1.30", "netz": "1.30", "ki": "1.30", "robotik": "1.30",
+    "photovoltaik": "1.30",
+    "gentechnik": "1.31", "zellkultur": "1.31",
+    "nano": "1.32", "quanten": "1.32", "kernspaltung": "1.32", "kernfusion": "1.32", "raumfahrt": "1.32",
+    "rakete": "1.32", "aerodynamik": "1.32",
     "sprengen": "nie",
 }
 ALPHA_PLAN_MATERIALIEN = {
@@ -633,6 +667,16 @@ ALPHA_PLAN_MATERIALIEN = {
     "tinte": "1.16",
     "eisen": "1.19", "stahl": "1.19",
     "schwefel": "1.20", "titan": "1.20", "stromquelle": "1.20",
+    # D19 (20.12.2026): schnelle Gewinne in bestehenden Versionen
+    "glas": "1.13", "messing": "1.15", "papier": "1.16",
+    "salz": "1.11", "wachs": "1.11", "mikroben": "1.11",
+    # D19: neue Versionen 1.24–1.32 (docs/planung_alpha_1_24_bis_1_33.md)
+    "saeure": "1.25", "chemikalie": "1.25", "duenger": "1.25", "quecksilber": "1.25", "zink": "1.25",
+    "kohle": "1.27", "erdoel": "1.27", "gas": "1.27", "wasserstoff": "1.27", "helium": "1.27",
+    "aluminium": "1.28", "nickel": "1.28", "wolfram": "1.28", "lithium": "1.28", "selten": "1.28", "kautschuk": "1.28",
+    "silizium": "1.30", "elektronik": "1.30", "kunststoff": "1.30", "faserverbund": "1.30", "platin": "1.30",
+    "zellen": "1.31", "erbgut": "1.31",
+    "uran": "1.32", "supraleiter": "1.32", "nanomaterial": "1.32",
 }
 
 
