@@ -82,6 +82,22 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 			_add(ctx, "Genähte Kleidung", actor, "Körperhülle #%d aus %d Häuten (deckt %.0f %%)" % [int(ev.get("target", 0)), int(cs.get("hides", 0)), float(cs.get("coverage", 0.0)) * 100.0], "naehen:")
 		"garment_worn":
 			_add(ctx, "Fellkleidung", actor, "Körperhülle #%d getragen: Dämmung %.3f K·m²/W" % [int(ev.get("target", 0)), float(cs.get("insulation", 0.0))], "naehen:")
+		# ── Alpha 1.10: Feuer ──
+		"fire_started":
+			var why := str(cs.get("why", ""))
+			if why.contains("Feuerbohrer"):
+				_add(ctx, "Feuerbohren", actor, "Glut durch Reibung, Zunder #%d brennt" % int(cs.get("piece", 0)), "feuer:")
+			elif why.contains("Schlagfeuer"):
+				_add(ctx, "Schlagfeuer", actor, "Funke aus Feuerstein und Pyrit entzündet Zunder #%d" % int(cs.get("piece", 0)), "feuer:")
+			elif why.contains("am Feuer"):
+				var tp: MaterialPiece = ctx.material_pieces.get(int(cs.get("piece", 0)), null)
+				if tp != null and tp.shape == "rod":
+					_add(ctx, "Fackel", actor, "Holzstab #%d am Feuer entzündet (%.2f m)" % [tp.id, tp.dims_m.x], "feuer:")
+		"fire_fed":
+			_add(ctx, "Feuer nutzen", actor, "Brennstoff #%d ins Feuer gelegt" % int(cs.get("piece", 0)), "feuer:")
+		"hearth_made":
+			_add(ctx, "Glut tragen", actor, "brennende Fackel #%d zum Lebensbaum getragen" % int(cs.get("piece", 0)), "feuer:")
+			_add(ctx, "Feuerstelle", actor, "Feuer an festem Ort beim Lebensbaum", "feuer:")
 		"bow_built":
 			_add(ctx, "Pfeil und Bogen", actor, "Bogen #%d bespannt" % int(cs.get("assembly", 0)), "bogen:")
 		"object_thrown":

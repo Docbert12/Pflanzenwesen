@@ -3,7 +3,7 @@
  "generated_by": "tools/build_leitlinie.py --json – NICHT VON HAND BEARBEITEN",
  "hinweis": "Leitlinie, kein Technologiebaum: nichts wird freigeschaltet. im_spiel_moeglich = alle Verfahren und Materialien sind im normalen Spiel vorhanden (Spielstand A).",
  "anzahl": 2680,
- "im_spiel_moeglich": 265,
+ "im_spiel_moeglich": 294,
  "erfindungen": [
   {
    "id": "Z01-001",
@@ -2556,13 +2556,13 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Angespitzter Stock",
     "Feuerstelle"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-014",
@@ -2759,10 +2759,10 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-023",
@@ -2779,12 +2779,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Feuer nutzen"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-024",
@@ -2802,13 +2802,13 @@
     "holz",
     "stein"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Feuer nutzen",
     "Steinkreis"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-025",
@@ -2825,12 +2825,12 @@
     "feuerstein",
     "stein"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Feuerstelle"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-026",
@@ -2846,12 +2846,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Feuerstelle"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-027",
@@ -2892,12 +2892,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Feuerstelle"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-029",
@@ -3089,13 +3089,13 @@
     "stein",
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Höhle als Ruheplatz",
     "Feuerstelle"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-038",
@@ -3181,12 +3181,12 @@
     "holz",
     "blatt"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Feuerstelle"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-042",
@@ -3203,12 +3203,12 @@
     "ocker",
     "holzkohle"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Feuerstelle"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-043",
@@ -3571,12 +3571,12 @@
    "materialien": [
     "nahrung"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Feuerstelle"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-060",
@@ -3594,12 +3594,12 @@
     "wasser",
     "leder"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Nahrung rösten"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-061",
@@ -3816,12 +3816,12 @@
    "materialien": [
     "feuerstein"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Feuerstelle"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-071",
@@ -4673,12 +4673,12 @@
     "nahrung",
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Nahrung rösten"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-022",
@@ -4787,7 +4787,7 @@
     "samen",
     "wasser"
    ],
-   "spielstand": "P12",
+   "spielstand": "P8",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Mörser und Stößel",
@@ -4809,12 +4809,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Feuer nutzen"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-028",
@@ -5671,12 +5671,12 @@
     "stein",
     "erde"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kochen mit heißen Steinen"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-068",
@@ -5830,7 +5830,7 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P12",
+   "spielstand": "P8",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Landschaft durch Feuer pflegen"
@@ -6848,12 +6848,12 @@
     "stein",
     "ton"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Feuerstelle"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-052",
@@ -7998,12 +7998,12 @@
     "holz",
     "erde"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Herd im Haus"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-104",
@@ -8374,13 +8374,13 @@
     "kupfer",
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gediegenes Kupfer hämmern",
     "Feuerstelle"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-006",
@@ -8467,7 +8467,7 @@
     "stein",
     "holzkohle"
    ],
-   "spielstand": "L",
+   "spielstand": "P9",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Grubenofen"
@@ -8900,12 +8900,12 @@
     "stein",
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kupferbergbau"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-029",
@@ -9055,12 +9055,12 @@
    "materialien": [
     "holzkohle"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Holzkohlemeiler"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-036",
@@ -9784,12 +9784,12 @@
    "materialien": [
     "holzkohle"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Höhlenmalerei"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-069",
@@ -9806,12 +9806,12 @@
    "materialien": [
     "kupfer"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Glühen von Kupfer"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-070",
@@ -9915,7 +9915,7 @@
     "stein",
     "holzkohle"
    ],
-   "spielstand": "L",
+   "spielstand": "P9",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Grubenofen"
@@ -9958,12 +9958,12 @@
    "materialien": [
     "kupfer"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kupferblech treiben"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-077",
@@ -12602,12 +12602,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Fackel"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-117",
@@ -12689,7 +12689,7 @@
    "materialien": [
     "holzkohle"
    ],
-   "spielstand": "L",
+   "spielstand": "P9",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Holzkohle für Metall"
@@ -12801,12 +12801,12 @@
    "materialien": [
     "kupfer"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kupfergefäß"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-126",
@@ -14771,12 +14771,12 @@
     "holz",
     "erde"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Holzkohle aus Meilern in Mengen"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-084",
@@ -16120,7 +16120,7 @@
     "stein",
     "holz"
    ],
-   "spielstand": "P12",
+   "spielstand": "P9",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Leuchtfeuer"
@@ -17401,7 +17401,7 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P12",
+   "spielstand": "P11",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Leuchtfeuer"
@@ -19438,12 +19438,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Leuchtfeuer"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-051",
@@ -25734,12 +25734,12 @@
     "stein",
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Leuchtturm"
    ],
-   "alpha": "1.10"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-001",
@@ -54327,7 +54327,7 @@
     "holzkohle",
     "erde"
    ],
-   "spielstand": "L",
+   "spielstand": "P8",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Holzkohlemeiler"
