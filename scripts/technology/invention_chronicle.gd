@@ -116,6 +116,28 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 				_add(ctx, "Trockengestell", actor, "auf einer Matte schneller getrocknet", "haltbar:")
 		"food_smoked":
 			_add(ctx, "Räuchern", actor, "Portion %s im Rauch eines Feuers geräuchert" % str(cs.get("food", "")), "haltbar:")
+		# ── Alpha 1.11 (D21): Gären, Bienen, Öl, Wachs ──
+		"ferment_taken":
+			match str(cs.get("product", "")):
+				"F011":
+					_add(ctx, "Bier", actor, "%.2f kg gegorener Korntrank (Alkohol %.1f %%) aus Gefäß #%d" % [float(cs.get("kg", 0.0)), float(cs.get("alcohol", 0.0)) * 100.0, int(ev.get("target", 0))], "gaeren:")
+				"F012":
+					_add(ctx, "Wein", actor, "%.2f kg gegorener Fruchttrank (Alkohol %.1f %%) aus Gefäß #%d" % [float(cs.get("kg", 0.0)), float(cs.get("alcohol", 0.0)) * 100.0, int(ev.get("target", 0))], "gaeren:")
+		"food_cooked":
+			if str(cs.get("food", "")) == "F015":
+				_add(ctx, "Sauerteigbrot", actor, "Sauerteig #%d am Feuer gebacken" % int(ev.get("target", 0)), "gaeren:")
+		"hive_harvested":
+			if float(cs.get("wax_kg", 0.0)) > 0.0:
+				_add(ctx, "Bienenwachs sammeln", actor, "%.0f g Waben und %.2f kg Honig aus einem Bienenvolk%s" % [float(cs.get("wax_kg", 0.0)) * 1000.0, float(cs.get("honey_kg", 0.0)), " (im Rauch)" if bool(cs.get("smoke", false)) else ""], "bienen:")
+		"bee_swarm":
+			if bool(cs.get("found", false)) and str(cs.get("cavity", "")) == "korb" and actor != 0:
+				_add(ctx, "Bienenhaltung", actor, "ein Schwarm zog in den hingestellten Korb #%d" % int(ev.get("target", 0)), "bienen:")
+		"oil_pressed":
+			_add(ctx, "Öl pressen", actor, "%.1f g Öl aus Samen (%s)%s" % [float(cs.get("oil_kg", 0.0)) * 1000.0, str(cs.get("species", "")), " mit Stein" if bool(cs.get("stone", false)) else ""], "")
+		"candle_lit":
+			_add(ctx, "Wachskerze", actor, "Kerze aus Bienenwachs entzündet (Wachsstück #%d)" % int(cs.get("piece", 0)), "")
+		"wax_tablet_made":
+			_add(ctx, "Wachstafel", actor, "warmes Wachs auf Holz gestrichen (%.0f cm²)" % (float(cs.get("area_m2", 0.0)) * 10000.0), "")
 		"bow_built":
 			_add(ctx, "Pfeil und Bogen", actor, "Bogen #%d bespannt" % int(cs.get("assembly", 0)), "bogen:")
 		"object_thrown":

@@ -16,6 +16,9 @@ var cooked: float = 0.0          # Alpha 1.10: gegart 0..1 (verdaulicher, hält 
 var dried: float = 0.0           # Alpha 1.11: getrocknet 0..1 (an Luft und Sonne; hält länger; nur gespeichert, wenn > 0)
 var smoked: float = 0.0          # Alpha 1.11: geräuchert 0..1 (im Rauch eines Feuers)
 var rendered: float = 0.0        # Alpha 1.11: ausgelassen 0..1 (Fett am Feuer → Talg)
+var salt: float = 0.0            # Alpha 1.11 (D21): Salzanteil der Masse (eingesalzen; Salz ist Teil der Masse)
+var acid: float = 0.0            # Alpha 1.11 (D21): Säureanteil (Milch- und Essigsäure aus der Gärung)
+var alcohol: float = 0.0         # Alpha 1.11 (D21): Alkoholanteil (Hefegärung)
 
 
 func props() -> Dictionary:
@@ -25,7 +28,8 @@ func props() -> Dictionary:
 func to_dict() -> Dictionary:
 	return {"id": id, "food_id": food_id, "kind": kind, "mass_kg": mass_kg, "energy_j_per_kg": energy_j_per_kg,
 		"nutrients_g_per_kg": nutrients_g_per_kg, "carrier_id": carrier_id, "position": [position.x, position.y, position.z], "source_id": source_id}.merged({"cooked": cooked} if cooked > 0.0 else {}).merged(
-		{"dried": dried} if dried > 0.0 else {}).merged({"smoked": smoked} if smoked > 0.0 else {}).merged({"rendered": rendered} if rendered > 0.0 else {})
+		{"dried": dried} if dried > 0.0 else {}).merged({"smoked": smoked} if smoked > 0.0 else {}).merged({"rendered": rendered} if rendered > 0.0 else {}).merged(
+		{"salt": salt} if salt > 0.0 else {}).merged({"acid": acid} if acid > 0.0 else {}).merged({"alcohol": alcohol} if alcohol > 0.0 else {})
 
 
 static func from_dict(d: Dictionary) -> FoodItem:
@@ -43,6 +47,9 @@ static func from_dict(d: Dictionary) -> FoodItem:
 	it.dried = float(d.get("dried", 0.0))
 	it.smoked = float(d.get("smoked", 0.0))
 	it.rendered = float(d.get("rendered", 0.0))
+	it.salt = float(d.get("salt", 0.0))
+	it.acid = float(d.get("acid", 0.0))
+	it.alcohol = float(d.get("alcohol", 0.0))
 	return it
 
 
@@ -55,4 +62,11 @@ func preserve_factor(pc: Dictionary) -> float:
 		f *= 1.0 - float(pc.get("smoke_spoil_factor", 0.7)) * smoked
 	if rendered > 0.0:
 		f *= 1.0 - float(pc.get("render_spoil_factor", 0.9)) * rendered
+	# Alpha 1.11 (D21): Salz, Säure und Alkohol hemmen fremde Mikroben (Verderb); voll wirksam ab *_full
+	if salt > 0.0:
+		f *= 1.0 - float(pc.get("salt_spoil_factor", 0.95)) * minf(1.0, salt / maxf(1e-9, float(pc.get("salt_full", 0.1))))
+	if acid > 0.0:
+		f *= 1.0 - float(pc.get("acid_spoil_factor", 0.9)) * minf(1.0, acid / maxf(1e-9, float(pc.get("acid_full", 0.01))))
+	if alcohol > 0.0:
+		f *= 1.0 - float(pc.get("alcohol_spoil_factor", 0.9)) * minf(1.0, alcohol / maxf(1e-9, float(pc.get("alcohol_full", 0.1))))
 	return f

@@ -79,5 +79,8 @@
     "home_r_m": 6.0,
     "hearth_offset_m": 3.0,
     "torch_min_len_m": 0.3
-  }
+  },
+  "candle_kg_s": 2e-06,
+  "_note_candle": "Alpha 1.11 (D21): Kerze brennt mit der Rate des Dochts, ≈ 7 g Wachs je Stunde (≈ 80 W; Größenordnung, Annahme).",
+  "candle_visibility_m": 8.0
 }

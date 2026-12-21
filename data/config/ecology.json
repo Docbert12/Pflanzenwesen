@@ -1154,6 +1154,55 @@
       "nutrition": 32.0,
       "water_content": 0.75,
       "_note": "Alpha 1.9: Organe – 96 kJ/kg frisch (Annahme)."
+    },
+    "_note_1_11": "Alpha 1.11 (D21): Gärprodukte, Honig, Öl, Presskuchen – Annahmen (unverified), Nährwert in der Skala der eigenen Nahrung (Energie je kg Trockenmasse wie Excel-Nahrung); die Energie einer Portion aus einem Gäransatz kommt aus dem Ansatz selbst.",
+    "F011": {
+      "name": "Bier",
+      "type": "Getränk",
+      "nutrition": 3.0,
+      "water_content": 0.92
+    },
+    "F012": {
+      "name": "Wein",
+      "type": "Getränk",
+      "nutrition": 4.0,
+      "water_content": 0.87
+    },
+    "F013": {
+      "name": "Essig",
+      "type": "Getränk",
+      "nutrition": 0.5,
+      "water_content": 0.94
+    },
+    "F014": {
+      "name": "Sauerkohl",
+      "type": "Pflanze",
+      "nutrition": 3.0,
+      "water_content": 0.9
+    },
+    "F015": {
+      "name": "Sauerteig",
+      "type": "Pflanze",
+      "nutrition": 15.0,
+      "water_content": 0.5
+    },
+    "F016": {
+      "name": "Honig",
+      "type": "Tier",
+      "nutrition": 27.0,
+      "water_content": 0.18
+    },
+    "F017": {
+      "name": "Öl",
+      "type": "Pflanze",
+      "nutrition": 230.0,
+      "water_content": 0.0
+    },
+    "F018": {
+      "name": "Presskuchen",
+      "type": "Pflanze",
+      "nutrition": 20.0,
+      "water_content": 0.1
     }
   },
   "wild_stand": {

@@ -38,7 +38,7 @@ func save_section() -> Dictionary:
 	return {"material_pieces": pieces, "assemblies": assemblies, "heaters": heaters, "experiments": ctx.experiments.to_dict(),
 		"thermal": {"environment_energy_j": th.environment_energy_j, "body_energy_j": th.body_energy_j,
 			"contacts": th.contacts.duplicate(true), "heaters": th.heaters.duplicate(true),
-			"_note": "Kontakte/Heizungen der Lebenswelt (Prompt 6: Tiegel, Guss, Testheizung). Weltmassen haben keine."}.merged({"fire_energy_j": th.fire_energy_j} if th.fire_energy_j != 0.0 else {})}.merged({"chronicle": ctx.chronicle.to_dict()} if ctx.chronicle != null and not ctx.chronicle.entries.is_empty() else {}).merged({"ladders": _ladders_out()} if not ctx.ladders.is_empty() else {})
+			"_note": "Kontakte/Heizungen der Lebenswelt (Prompt 6: Tiegel, Guss, Testheizung). Weltmassen haben keine."}.merged({"fire_energy_j": th.fire_energy_j} if th.fire_energy_j != 0.0 else {}).merged({"chem_energy_j": th.chem_energy_j} if th.chem_energy_j != 0.0 else {})}.merged({"chronicle": ctx.chronicle.to_dict()} if ctx.chronicle != null and not ctx.chronicle.entries.is_empty() else {}).merged({"ladders": _ladders_out()} if not ctx.ladders.is_empty() else {})
 
 
 func load_section(d: Dictionary) -> Dictionary:
@@ -88,6 +88,7 @@ func after_load() -> Array:
 	th.environment_energy_j = float(_thermal.get("environment_energy_j", 0.0))
 	th.body_energy_j = float(_thermal.get("body_energy_j", 0.0))
 	th.fire_energy_j = float(_thermal.get("fire_energy_j", 0.0))      # Alpha 1.10
+	th.chem_energy_j = float(_thermal.get("chem_energy_j", 0.0))      # Alpha 1.11 (D21)
 	for k in _thermal.get("contacts", {}):
 		var c: Dictionary = _thermal["contacts"][k].duplicate(true)
 		c["a"] = int(c["a"])

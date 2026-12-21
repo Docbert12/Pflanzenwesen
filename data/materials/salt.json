@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "id": "salt",
+  "display_name": "Salz (Kochsalz)",
+  "description": "Natriumchlorid aus verdunstetem Meerwasser oder Steinsalz (Alpha 1.11, D21): Würze und Haltbarmachen (Einsalzen).",
+  "model_material": "Kristallines Natriumchlorid (NaCl), trocken.",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 2165.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Lehrbuchwert für NaCl (Größenordnung); Quelle nicht eingetragen – Annahme (Alpha 1.11)."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 864.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Lehrbuchwert für NaCl (Größenordnung); Quelle nicht eingetragen – Annahme (Alpha 1.11)."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 6.5,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Lehrbuchwert für NaCl (Größenordnung); Quelle nicht eingetragen – Annahme (Alpha 1.11)."
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable",
+      "note": "Schmelzen (801 °C) nicht modelliert."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 243.15,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 1050.0,
+      "unit": "K",
+      "kind": "game",
+      "unverified": true,
+      "note": "unter dem Schmelzpunkt (801 °C ≈ 1074 K); Spielgrenze."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "brittle",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 20.0,
+      "unit": "J/kg",
+      "kind": "game"
+    },
+    "max_fragments": {
+      "value": 4,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Spielparameter (Alpha 1.11, D21).",
+    "hardness": {
+      "value": 2.0,
+      "kind": "game",
+      "note": "Relative Härte 0–10 (Annahme)."
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#F4F4F0",
+    "liquid_color": "#F4F4F0",
+    "kind": "game"
+  },
+  "sources": []
+}

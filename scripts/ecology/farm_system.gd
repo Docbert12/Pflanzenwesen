@@ -14,6 +14,8 @@ var ctx: LifeContext
 var cfg: Dictionary = {}
 var fields: Dictionary = {}           # Bodenzelle des Ökosystems → {prepared_t, prepared_by, sown: {Art: kg}, sown_by: [IDs], sown_t, water_l}
 var water_in: Dictionary = {}         # Gefäß-ID → Liter Wasser darin
+var salt_in: Dictionary = {}          # Alpha 1.11 (D21): Gefäß-ID → gelöstes Salz [kg] (Meerwasser)
+var salt_solid: Dictionary = {}       # Alpha 1.11 (D21): Gefäß-ID → auskristallisiertes Salz [kg]
 var book := {"seed_collected_dm": 0.0, "seed_from_food_kg": 0.0, "sown_dm": 0.0, "prepared_cells": 0, "weeded_dm": 0.0,
 	"water_taken_l": 0.0, "water_poured_l": 0.0, "harvests": 0}
 var _scan_acc: float = 0.0
@@ -26,7 +28,8 @@ func setup(p_ctx: LifeContext, p_cfg: Dictionary) -> void:
 
 
 func active() -> bool:
-	return not fields.is_empty() or not water_in.is_empty() or float(book["seed_collected_dm"]) > 0.0 or float(book["water_taken_l"]) > 0.0
+	return not fields.is_empty() or not water_in.is_empty() or float(book["seed_collected_dm"]) > 0.0 or float(book["water_taken_l"]) > 0.0 \
+		or not salt_solid.is_empty()
 
 
 func eco() -> EcologySystem:
@@ -312,14 +315,28 @@ func capacity_l(id: int) -> float:
 	var mp: MaterialPiece = ctx.material_pieces.get(id, null)
 	if mp != null and str(mp.lithic.get("kind", "")) == "basket" and bool(mp.lithic.get("sealed", false)):
 		return minf(float(wc.get("max_l", 8.0)), float(mp.lithic.get("cavity_m3", mp.cavity_m3)) * 1000.0)
+	# Alpha 1.11 (D21): abgedichtete Matte = flache Pfanne (Salzpfanne), fasst pan_depth_m Wasser über ihrer Fläche
+	if mp != null and str(mp.lithic.get("kind", "")) == "mat" and bool(mp.lithic.get("sealed", false)):
+		return mp.dims_m.x * mp.dims_m.y * float(c("salt").get("pan_depth_m", 0.01)) * 1000.0
 	return 0.0
+
+
+## Alpha 1.11 (D21): offene Wasserfläche eines Gefäßes [m²] (Verdunstung): Pfanne = Mattenfläche, Korb = Grundfläche
+## des Hohlraums, Beutel bag_open_m2.
+func open_area_m2(id: int) -> float:
+	var mp: MaterialPiece = ctx.material_pieces.get(id, null)
+	if mp != null and str(mp.lithic.get("kind", "")) == "mat":
+		return mp.dims_m.x * mp.dims_m.y
+	if mp != null and str(mp.lithic.get("kind", "")) == "basket":
+		return pow(maxf(1e-9, float(mp.lithic.get("cavity_m3", mp.cavity_m3))), 2.0 / 3.0)
+	return float(c("salt").get("bag_open_m2", 0.04))
 
 
 ## Korb abdichten: mit einer Portion Fett (F006, verbraucht ≥ 50 g) oder einem Stück Lehm/Ton (≥ 300 g).
 func seal_basket(cr: Creature, basket_id: int, sealant_id: int) -> Dictionary:
 	var mp: MaterialPiece = ctx.material_pieces.get(basket_id, null)
-	if mp == null or str(mp.lithic.get("kind", "")) != "basket":
-		return {"ok": false, "message": "kein Korb"}
+	if mp == null or not str(mp.lithic.get("kind", "")) in ["basket", "mat"]:
+		return {"ok": false, "message": "kein Korb und keine Matte"}
 	if ctx.items.has(sealant_id) and (ctx.items[sealant_id] as FoodItem).food_id == "F006" and (ctx.items[sealant_id] as FoodItem).mass_kg >= 0.05:
 		var it: FoodItem = ctx.items[sealant_id]
 		if cr.carried_item_id == sealant_id:
@@ -340,8 +357,9 @@ func seal_basket(cr: Creature, basket_id: int, sealant_id: int) -> Dictionary:
 	else:
 		return {"ok": false, "message": "keine Abdichtung (Fett ≥ 50 g oder Lehm ≥ 300 g)"}
 	mp.lithic["sealed"] = true
-	mp.label = "Korb (abgedichtet)"
-	return {"ok": true, "message": "Korb #%d abgedichtet (fasst %.1f l)" % [basket_id, capacity_l(basket_id)]}
+	var pan := str(mp.lithic.get("kind", "")) == "mat"
+	mp.label = "Pfanne (abgedichtete Matte)" if pan else "Korb (abgedichtet)"
+	return {"ok": true, "message": "%s #%d abgedichtet (fasst %.1f l)" % ["Matte" if pan else "Korb", basket_id, capacity_l(basket_id)]}
 
 
 ## Spalte mit Wasser in Reichweite (Index der Wasserspalte) oder −1.
@@ -391,7 +409,19 @@ func fill(cr: Creature, container_id: int) -> Dictionary:
 	hy.totals["taken_m3"] = float(hy.totals.get("taken_m3", 0.0)) + take_m3
 	water_in[container_id] = float(water_in.get(container_id, 0.0)) + take_m3 * 1000.0
 	book["water_taken_l"] = float(book["water_taken_l"]) + take_m3 * 1000.0
-	return {"ok": true, "l": take_m3 * 1000.0, "message": "%.1f l Wasser geschöpft (im Gefäß %.1f von %.1f l)" % [take_m3 * 1000.0, float(water_in[container_id]), cap]}
+	# Alpha 1.11 (D21): Meerwasser bringt gelöstes Salz mit (aus dem offenen Meer, das die Gezeiten nachfüllen)
+	var sea := is_sea_col(i)
+	if sea:
+		var skg := take_m3 * 1000.0 * float(c("salt").get("sea_kg_per_l", 0.0359))
+		salt_in[container_id] = float(salt_in.get(container_id, 0.0)) + skg
+		book["salt_from_sea_kg"] = float(book.get("salt_from_sea_kg", 0.0)) + skg
+	return {"ok": true, "l": take_m3 * 1000.0, "sea": sea, "message": "%.1f l %s geschöpft (im Gefäß %.1f von %.1f l)" % [take_m3 * 1000.0, "Meerwasser" if sea else "Wasser", float(water_in[container_id]), cap]}
+
+
+## Alpha 1.11 (D21): Spalte des Meeres (Gezeitengebiet der Insel)?
+func is_sea_col(i: int) -> bool:
+	var w = ctx.world
+	return w != null and i >= 0 and i < w.sea_mask.size() and w.sea_mask[i] == 1
 
 
 ## Gießen: das Wasser des Gefäßes in die Bodenfeuchte der Stelle (Wasserkreislauf: Zugang „gegossen“).
@@ -414,7 +444,16 @@ func pour(cr: Creature, container_id: int, pos: Vector3) -> Dictionary:
 	l = m3 * 1000.0
 	hy.soil_mm[gi] += m3 * 1000.0 / float(hy.land_m2[gi])
 	hy.totals["poured_m3"] = float(hy.totals.get("poured_m3", 0.0)) + m3
+	var l_before := float(water_in[container_id])
 	water_in[container_id] = float(water_in[container_id]) - l
+	if salt_in.has(container_id):
+		# Alpha 1.11 (D21): gelöstes Salz geht anteilig mit in den Boden (Bodensalz nicht weiter modelliert)
+		var sk := float(salt_in[container_id]) * l / maxf(1e-9, l_before)
+		salt_in[container_id] = float(salt_in[container_id]) - sk
+		book["salt_to_soil_kg"] = float(book.get("salt_to_soil_kg", 0.0)) + sk
+		if float(water_in[container_id]) <= 1e-9:
+			book["salt_to_soil_kg"] = float(book["salt_to_soil_kg"]) + float(salt_in[container_id])
+			salt_in.erase(container_id)
 	if float(water_in[container_id]) <= 1e-9:
 		water_in.erase(container_id)
 	book["water_poured_l"] = float(book["water_poured_l"]) + l
@@ -433,7 +472,94 @@ func water_error_l() -> float:
 	var inside := 0.0
 	for k in water_in:
 		inside += float(water_in[k])
-	return float(book["water_taken_l"]) - float(book["water_poured_l"]) - inside
+	return float(book["water_taken_l"]) - float(book["water_poured_l"]) - inside - float(book.get("water_to_ferment_l", 0.0)) - float(book.get("water_evaporated_l", 0.0))
+
+
+# ── Alpha 1.11 (D21): Salz aus Meerwasser ────────
+
+## Verdunstung aus Gefäßen mit Salzwasser (am Boden, nicht getragen, ohne Regen): Leistung der Sonne (Licht × sun_w_m2 ×
+## absorb) plus Grundverdunstung night_mm_day; Verdampfungswärme 2,45 MJ/kg aus der Sonne (außerhalb der Wärmebilanz der
+## Welt; im Buch als latent_j). Übersteigt das Salz die Löslichkeit (0,36 kg je kg Wasser), kristallisiert der Rest aus.
+## Süßwasser in Gefäßen verdunstet nicht (Vereinfachung, wie bis 1.11).
+func salt_step(dt: float) -> int:
+	if salt_in.is_empty():
+		return 0
+	var sc := c("salt")
+	var h := dt / 3600.0 * (24.0 * 3600.0 / maxf(1.0, ctx.day_night.day_length_s)) if ctx.day_night != null else dt / 3600.0
+	var light := 0.0
+	var rain := false
+	if ctx.climate != null and ctx.climate.enabled and ctx.day_night != null:
+		light = float(ctx.day_night.light(ctx.now()))
+		rain = float(ctx.climate.weather.rain_mm_h) > 0.05 or bool(ctx.climate.weather.snowing)
+	if rain:
+		return 0
+	var n := 0
+	for vid in SaveManager.sorted_keys(salt_in):
+		if ConstructionSystem.carrier_of(ctx, int(vid)) != 0:
+			continue
+		var l := float(water_in.get(vid, 0.0))
+		if l <= 1e-9:
+			continue
+		var area := open_area_m2(int(vid))
+		var q_w := area * light * float(sc.get("sun_w_m2", 600.0)) * float(sc.get("absorb", 0.7))
+		var kg := q_w * h * 3600.0 / float(sc.get("latent_j_kg", 2450000.0)) + area * float(sc.get("night_mm_day", 0.5)) * h / 24.0
+		kg = minf(kg, l)
+		water_in[vid] = l - kg
+		book["water_evaporated_l"] = float(book.get("water_evaporated_l", 0.0)) + kg
+		book["latent_j"] = float(book.get("latent_j", 0.0)) + kg * float(sc.get("latent_j_kg", 2450000.0))
+		var w_left := float(water_in[vid])
+		var sol := float(sc.get("solubility_kg_per_kg", 0.36)) * w_left
+		if float(salt_in[vid]) > sol:
+			var cr_kg := float(salt_in[vid]) - sol
+			salt_in[vid] = sol
+			var first := float(salt_solid.get(vid, 0.0)) <= 0.0
+			salt_solid[vid] = float(salt_solid.get(vid, 0.0)) + cr_kg
+			if first:
+				ctx.publish({"type": "salt_crystals", "actor": 0, "target": int(vid), "position": ctx.position_of(int(vid)) if ctx.position_of(int(vid)) != null else Vector3.ZERO,
+					"consequences": {"kg": snappedf(cr_kg, 0.0001)}, "visibility_m": 3.0})
+		if w_left <= 1e-9:
+			water_in.erase(vid)
+			salt_solid[vid] = float(salt_solid.get(vid, 0.0)) + float(salt_in[vid])
+			salt_in.erase(vid)
+		n += 1
+	return n
+
+
+## Salz aus dem Gefäß kratzen: ein Salzstück (Klumpen) beim Wesen; nur auskristallisiertes Salz.
+func scrape_salt(cr: Creature, vessel_id: int) -> Dictionary:
+	var kg := float(salt_solid.get(vessel_id, 0.0))
+	if kg < float(c("salt").get("min_scrape_kg", 0.005)):
+		return {"ok": false, "message": "kein Salz zum Abkratzen"}
+	var t_k := (float(ctx.climate.air_c(cr.position)) if ctx.climate != null and ctx.climate.enabled else 18.0) + 273.15
+	var mat: MaterialDefinition = ctx.sim.materials.get_material("salt")
+	if mat == null:
+		return {"ok": false, "message": "Material salt fehlt"}
+	var v := kg / mat.density
+	var d := pow(6.0 * v / PI, 1.0 / 3.0)
+	var r := ConstructionSystem.new_piece(ctx, "salt", "lump", Vector3(d, d, d), t_k, cr.position, "salz_abgekratzt", "Salz")
+	if not r.get("ok", false):
+		return r
+	var mp: MaterialPiece = r["piece"]
+	# Wärme des Salzes kommt aus der Umgebung (gleiche Temperatur)
+	ctx.sim.thermal.environment_energy_j -= mp.thermal_energy_j
+	mp.lithic["kind"] = "salz"
+	cr.tech["salt_known"] = true            # Wissen: Salz aus verdunstetem Meerwasser
+	salt_solid.erase(vessel_id)
+	book["salt_scraped_kg"] = float(book.get("salt_scraped_kg", 0.0)) + mp.mass_kg
+	book["salt_round_kg"] = float(book.get("salt_round_kg", 0.0)) + (kg - mp.mass_kg)
+	ctx.publish({"type": "salt_scraped", "actor": cr.id, "target": mp.id, "position": cr.position, "consequences": {"kg": snappedf(mp.mass_kg, 0.0001), "vessel": vessel_id}, "visibility_m": 4.0})
+	return {"ok": true, "piece_id": mp.id, "message": "%.0f g Salz aus Gefäß #%d gekratzt" % [mp.mass_kg * 1000.0, vessel_id]}
+
+
+## Salzbilanz: aus dem Meer = gelöst + kristallin + abgekratzt + in den Boden (+ Rundung beim Abkratzen).
+func salt_error_kg() -> float:
+	var inside := 0.0
+	for k in salt_in:
+		inside += float(salt_in[k])
+	for k in salt_solid:
+		inside += float(salt_solid[k])
+	return float(book.get("salt_from_sea_kg", 0.0)) - inside - float(book.get("salt_scraped_kg", 0.0)) - float(book.get("salt_to_soil_kg", 0.0)) - float(book.get("salt_round_kg", 0.0)) \
+		- float(book.get("salt_to_ferment_kg", 0.0))
 
 
 # ── Spielstand ───────────────────────────────────
@@ -445,7 +571,17 @@ func to_dict() -> Dictionary:
 	var w := {}
 	for k in water_in:
 		w[str(k)] = water_in[k]
-	return {"farm_on": true, "fields": f, "water_in": w, "book": book.duplicate(), "hist_seen": _hist_seen}
+	var d := {"farm_on": true, "fields": f, "water_in": w, "book": book.duplicate(), "hist_seen": _hist_seen}
+	if not salt_in.is_empty() or not salt_solid.is_empty():
+		var si := {}
+		for k in SaveManager.sorted_keys(salt_in):
+			si[str(k)] = salt_in[k]
+		var ss := {}
+		for k in SaveManager.sorted_keys(salt_solid):
+			ss[str(k)] = salt_solid[k]
+		d["salt_in"] = si
+		d["salt_solid"] = ss
+	return d
 
 
 func from_dict(d: Dictionary) -> Array:
@@ -462,6 +598,12 @@ func from_dict(d: Dictionary) -> Array:
 		fields[int(k)] = fd
 	for k in d.get("water_in", {}):
 		water_in[int(k)] = float(d["water_in"][k])
+	salt_in.clear()
+	salt_solid.clear()
+	for k in d.get("salt_in", {}):
+		salt_in[int(k)] = float(d["salt_in"][k])
+	for k in d.get("salt_solid", {}):
+		salt_solid[int(k)] = float(d["salt_solid"][k])
 	for k in d.get("book", {}):
 		book[k] = d["book"][k]
 	_hist_seen = int(d.get("hist_seen", 0))
@@ -473,6 +615,8 @@ func audit() -> Array:
 	var p: Array = []
 	if absf(water_error_l()) > 1e-6:
 		p.append("Landwirtschaft: Wasser der Gefäße nicht geschlossen (%.6f l)" % water_error_l())
+	if absf(salt_error_kg()) > 1e-6:
+		p.append("Salz: Bilanz nicht geschlossen (%.6f kg)" % salt_error_kg())
 	for k in water_in:
 		if not ctx.assemblies.has(int(k)) and not ctx.material_pieces.has(int(k)):
 			p.append("Landwirtschaft: Wasser in fehlendem Gefäß #%d" % int(k))

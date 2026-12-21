@@ -48,7 +48,10 @@ func _init(p_ctx: LifeContext) -> void:
 		"inspect_structure": CommunityAction.new(), "repair_connection": CommunityAction.new(), "put_on_shelf": CommunityAction.new(),
 		"assert_claim": CommunityAction.new(), "propose_trade": CommunityAction.new(), "accept_trade": CommunityAction.new(),
 		"exchange_items": CommunityAction.new(), "lever_lift": CommunityAction.new(), "drag": CommunityAction.new(),
-		"spin": CommunityAction.new(), "weave": CommunityAction.new(), "withdraw_from_storage": EquipToolAction.new(), "collect_for_project": EquipToolAction.new()}
+		"spin": CommunityAction.new(), "weave": CommunityAction.new(), "withdraw_from_storage": EquipToolAction.new(), "collect_for_project": EquipToolAction.new(),
+		"ferment_food": ProvisionAction.new(), "take_ferment": ProvisionAction.new(), "salt_food": ProvisionAction.new(), "scrape_salt": ProvisionAction.new(),
+		"harvest_hive": ProvisionAction.new(), "place_hive": ProvisionAction.new(), "press_oil": ProvisionAction.new(), "make_candle": ProvisionAction.new(),
+		"coat_tablet": ProvisionAction.new()}
 
 
 ## Fordert eine Handlung an. Rückgabe {"result": ActionResult, "action": GameAction}.

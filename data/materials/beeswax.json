@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "id": "beeswax",
+  "display_name": "Bienenwachs",
+  "description": "Wachs aus den Waben wilder Bienen (Alpha 1.11, D21): schmilzt bei rund 62–64 °C; Kerzen, Wachstafeln, Guss in verlorener Form (1.15).",
+  "model_material": "Bienenwachs, gereinigt.",
+  "phase_model": "solid_liquid",
+  "properties": {
+    "density_kg_m3": {
+      "value": 960.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung für Bienenwachs (Schmelzbereich 62–64 °C laut Planung D21 Anhang A); Quelle nicht eingetragen – Annahme (Alpha 1.11)."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 2000.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung für Bienenwachs (Schmelzbereich 62–64 °C laut Planung D21 Anhang A); Quelle nicht eingetragen – Annahme (Alpha 1.11)."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": 2500.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung flüssiger Wachse; Annahme (Alpha 1.11)."
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 0.25,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung für Bienenwachs (Schmelzbereich 62–64 °C laut Planung D21 Anhang A); Quelle nicht eingetragen – Annahme (Alpha 1.11)."
+    },
+    "melting_point_k": {
+      "value": 336.0,
+      "unit": "K",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung für Bienenwachs (Schmelzbereich 62–64 °C laut Planung D21 Anhang A); Quelle nicht eingetragen – Annahme (Alpha 1.11)."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": 176000.0,
+      "unit": "J/kg",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung für Bienenwachs (Schmelzbereich 62–64 °C laut Planung D21 Anhang A); Quelle nicht eingetragen – Annahme (Alpha 1.11)."
+    },
+    "model_valid_min_k": {
+      "value": 243.15,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 700.0,
+      "unit": "K",
+      "kind": "game",
+      "unverified": true,
+      "note": "Spielgrenze über der Zündtemperatur; Verdampfen nicht modelliert."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "soft",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 40.0,
+      "unit": "J/kg",
+      "kind": "game"
+    },
+    "max_fragments": {
+      "value": 4,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Spielparameter (Alpha 1.11, D21).",
+    "hardness": {
+      "value": 0.5,
+      "kind": "game",
+      "note": "Relative Härte 0–10 (Annahme)."
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": true,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": true,
+    "heat_of_combustion_j_kg": {
+      "value": 42000000.0,
+      "unit": "J/kg",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung von Wachsen (≈ 40–44 MJ/kg); Annahme."
+    },
+    "ignition_k": {
+      "value": 520.0,
+      "unit": "K",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Flammpunkt rund 200–250 °C (Größenordnung); brennt mit Docht."
+    },
+    "ash_frac": {
+      "value": 0.0005,
+      "kind": "assumed",
+      "unverified": true
+    },
+    "burn_rate_kg_m2_s": {
+      "value": 0.005,
+      "kind": "game"
+    }
+  },
+  "render": {
+    "color": "#E8C25A",
+    "liquid_color": "#E8C25A",
+    "kind": "game"
+  },
+  "sources": []
+}

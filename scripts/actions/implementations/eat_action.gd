@@ -101,6 +101,12 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 			props = props.duplicate()
 			props["digest_bonus"] = float(ctx.fire.cfg.get("cooked_digest_bonus", 0.1)) * it2.cooked
 	cr.metabolism.ingest(kg, props, ctx.ledger)
+	if a.state["mode"] == "carried" and ctx.ferment != null and ctx.items.has(a.target_id) and not a.state.has("ferm_noted"):
+		# Alpha 1.11 (D21): gegorene Portion (Alkohol, Säure) lehrt die Gärung
+		var it3: FoodItem = ctx.items[a.target_id]
+		if it3.alcohol > 0.0 or it3.acid > 0.0:
+			ctx.ferment.on_eaten(cr, props, it3.alcohol, it3.acid)
+		a.state["ferm_noted"] = true
 	if PlantEffects.active(ctx):
 		# Alpha 1.5 (AP8): Wirkstoffe der Pflanze (nur Profil „kreislauf“); Wirkung der Mahlzeit aufsummiert
 		if not a.state.has("eff_injured"):
