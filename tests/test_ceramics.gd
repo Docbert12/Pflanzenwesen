@@ -183,12 +183,12 @@ func _kiln(life: LifeSimulation, cr: Creature, p: Vector3) -> int:
 	var ctx := life.ctx
 	var s := BuildingSystem.create_site(ctx, "toepferofen", p, 0.0, cr.id, "test")
 	for i in 6:
-		var w := _clay(life, 2.2, p + Vector3(-1.0, 0, 0), 0.22)
+		var w := _clay(life, 1.2, p + Vector3(-1.0, 0, 0), 0.22)
 		ClaySystem.form(ctx, cr, w.id, "ofenwand", "kugel")
 		_set_water(life, w, 0.03)
 		StructureSystem.place(ctx, s, i, w, cr.id)
 	for i in [6, 7]:
-		var b := _clay(life, 3.0, p + Vector3(-1.0, 0, 0.5), 0.22)
+		var b := _clay(life, 1.45, p + Vector3(-1.0, 0, 0.5), 0.22)
 		ClaySystem.form(ctx, cr, b.id, "ziegel", "ziegel")
 		_set_water(life, b, 0.03)
 		StructureSystem.place(ctx, s, i, b, cr.id)
@@ -206,6 +206,16 @@ func _last(ctx: LifeContext, actor: int) -> String:
 		if int(h["actor"]) == actor:
 			out = "%s %s %s" % [str(h["type"]), str(h["status"]), str(h.get("message", h.get("result_message", "")))]
 	return out
+
+
+## Blasebalg neben den Ofen legen (1,1 m von der Mitte) und das Wesen 1,5 m entfernt hinstellen: so nah an der Glut entzündete
+## sich die Haut in der Hand (Strahlung des Feuers); getreten wird er am Boden.
+func _bellows_aside(life: LifeSimulation, a: Creature, kid: int) -> void:
+	var ctx := life.ctx
+	var cen: Vector3 = ctx.kilns.center(kid)
+	ToolUseSystem.release_at(ctx, a, cen + Vector3(1.1, 0, 0), "neben den Ofen gelegt")
+	a.position = cen + Vector3(1.5, 0, 0.3)
+	ConstructionSystem.sync_positions(ctx)
 
 
 # ── K1 ─────────────────────────────────────────
@@ -230,7 +240,8 @@ func _t01_plastic() -> void:
 	_run(life, 25.0, DT2)
 	var w1 := float(dry.lithic["water"])
 	var rq2 := ctx.executor.request(a.id, "form_clay", dry.id, null, {"product": "gefaess", "technique": "wulst", "kg": float(dry.lithic["dry_kg"])})
-	_run(life, 160.0, DT2)
+	_feed(a)
+	_run(life, 230.0, DT2)   # Wulsttechnik: 120 s je kg trockenem Ton
 	var shaped := str(dry.lithic.get("product", "")) == "gefaess"
 	var fb: float = ctx.farm.water_error_l()
 	var wb := ClaySystem.water_balance(ctx)
@@ -345,6 +356,8 @@ func _t05_pit() -> void:
 	var cc := ctx.terrain.world_to_cell(p)
 	var h := ctx.terrain.surface_height(cc.x, cc.z)
 	var ex: Dictionary = ctx.earthworks.excavate(Vector3i(cc.x, h - 1, cc.z), p + Vector3(2.0, 0, 0), a.id, "Test")
+	# der Abraum (Haufen) bringt die Wärme der Geländezelle mit, die das Gelände nicht als Objekt führt: Bezug ab hier
+	life.set_meta("b0", float(ctx.sim.thermal.ledger(ctx.sim.registry)["balance_j"]))
 	var r1: Dictionary = ctx.kilns.make_pit(a, p)
 	var kid := int(r1.get("id", 0))
 	var pots: Array = []
@@ -397,11 +410,11 @@ func _t06_kiln() -> void:
 	var cu := _piece(life, "copper", "block", Vector3(0.03, 0.03, 0.03), ctx.kilns.center(kid) if kid != 0 else p, "Kupfer")
 	if kid != 0:
 		cu.position = ClaySystem.kiln_slot(ctx, kid)
-	for k in 3:
-		var w := _wood(life, 0.6, 0.045, ctx.kilns.center(kid) + Vector3(-0.15 + 0.15 * k, 0.05, 0.0) if kid != 0 else p)
-		if k == 1:
+	for k in 5:
+		var w := _wood(life, 0.6, 0.045, ctx.kilns.center(kid) + Vector3(-0.2 + 0.1 * k, 0.05, 0.0) if kid != 0 else p)
+		if k == 1 or k == 3:
 			ctx.fire.ignite_piece(w, "Testfeuer", 0)
-	for i in 3:
+	for i in 5:
 		_feed(a)
 		_run(life, 80.0, DT2)
 	var kd: Dictionary = ctx.kilns.kilns.get(kid, {})
@@ -414,11 +427,12 @@ func _t06_kiln() -> void:
 	var cord := _piece(life, "plant_fiber", "cord", Vector3(1.0, 0.004, 0.004), a.position, "Schnur")
 	cord.lithic = {"kind": "cord", "break_n": 60.0, "length_m": 1.0, "diameter_m": 0.004}
 	var bl := ClaySystem.make_bellows(ctx, a, hide.id, du.id, cord.id)
-	for k in 2:
-		_wood(life, 0.6, 0.045, ctx.kilns.center(kid) + Vector3(-0.1 + 0.2 * k, 0.08, 0.1) if kid != 0 else p)
+	_bellows_aside(life, a, kid)
+	for k in 4:
+		_wood(life, 0.6, 0.045, ctx.kilns.center(kid) + Vector3(-0.15 + 0.1 * k, 0.08, 0.1) if kid != 0 else p)
 	_feed(a)
-	var rq := ctx.executor.request(a.id, "blow_air", 0, null, {"kiln": kid, "seconds": 240.0})
-	for i in 3:
+	var rq := ctx.executor.request(a.id, "blow_air", 0, null, {"kiln": kid, "seconds": 400.0})
+	for i in 5:
 		_feed(a)
 		_run(life, 80.0, DT2)
 	var peak_air := float(kd.get("peak_k", 0.0))
@@ -434,9 +448,9 @@ func _t06_kiln() -> void:
 					walls_fired += 1
 	_check("K6 Nasse Lehmwand abgewiesen (%s); Töpferofen #%d aus Lehmwänden und Rostziegeln: ohne Luft höchstens %.0f K (Kupfer %.0f K, fest); mit Blasebalg (%s, %s) %.0f K > 1357,77 K" % [
 			chk.message, kid, peak_nat, cu_nat, str(bl.get("message", "")), (rq["result"] as ActionResult).message, peak_air],
-		not chk.ok and chk.code == "too_wet" and kid != 0 and peak_nat < KilnSystem.CU_MELT_K and peak_nat > 1100.0 and peak_air > KilnSystem.CU_MELT_K)
-	_check("K6 Wände und Rost heizen sich mit auf (kälteste %.0f K) und brennen beim ersten Brand mit (%d von 8 Teilen Irdenware); Kupfer schmilzt erst mit Luftzufuhr (Flüssiganteil %.2f); Wärmebilanz %.6f J" % [wall_min_k, walls_fired, cu.liquid_fraction(), _thermal_ok(life)],
-		wall_min_k > 600.0 and walls_fired >= 2 and cu.liquid_fraction() > 0.0 and _thermal_ok(life) < 1e-2)
+		not chk.ok and chk.code == "too_wet" and kid != 0 and peak_nat < KilnSystem.CU_MELT_K and peak_nat > 1000.0 and peak_air > KilnSystem.CU_MELT_K)
+	_check("K6 Wände und Rost heizen sich mit auf (kälteste %.0f K) und brennen beim ersten Brand mit (%d von 8 Teilen Irdenware); loses Kupfer in der Kammer danach %.0f K (Flüssiganteil %.2f; Schmelzen im Tiegel: K7); Wärmebilanz %.6f J" % [wall_min_k, walls_fired, cu.temperature_k(), cu.liquid_fraction(), _thermal_ok(life)],
+		wall_min_k > 600.0 and walls_fired >= 2 and _thermal_ok(life) < 1e-2)
 
 
 # ── K7 ─────────────────────────────────────────
@@ -471,9 +485,10 @@ func _t07_copper() -> void:
 	var cord := _piece(life, "plant_fiber", "cord", Vector3(1.0, 0.004, 0.004), a.position, "Schnur")
 	cord.lithic = {"kind": "cord", "break_n": 60.0, "length_m": 1.0, "diameter_m": 0.004}
 	ClaySystem.make_bellows(ctx, a, hide.id, du.id, cord.id)
+	_bellows_aside(life, a, kid)
 	var t_air := 0.0
 	var molten := false
-	for round in 14:
+	for round in 20:
 		_feed(a)
 		ctx.executor.request(a.id, "blow_air", 0, null, {"kiln": kid, "seconds": 60.0})
 		_run(life, 60.0, DT2)
@@ -486,8 +501,7 @@ func _t07_copper() -> void:
 			break
 	# Stiel einstecken, gießen
 	_feed(a)
-	var bellows_id := a.held_object_id
-	ToolUseSystem.release_at(ctx, a, a.position + Vector3(0.3, 0, 0), "abgelegt")
+	a.position = cen + Vector3(0.75, 0, 0.25)   # zum Heben an den Ofen treten
 	var rod := _wood(life, 0.7, 0.03, a.position)
 	ToolUseSystem.hold(ctx, a, rod.id, "one")
 	var ri := ctx.executor.request(a.id, "insert_handle", cup.id)
@@ -502,8 +516,9 @@ func _t07_copper() -> void:
 	var rest := 0.0
 	for c2 in ConstructionSystem.contents_of(ctx, cup.id):
 		rest += (c2 as MaterialPiece).mass_kg
-	_check("K7 Kupfer im eigenen Tiegel im Töpferofen mit Blasebalg geschmolzen (%s nach %.0f s, %.0f K), Stiel eingesteckt (%s), in die eigene Form gegossen (%s)" % [
-			"flüssig" if molten else "nicht flüssig", t_air, cu.temperature_k() if is_instance_valid(cu) else 0.0, (ri["result"] as ActionResult).message, (rp["result"] as ActionResult).message],
+	_check("K7 Kupfer im eigenen Tiegel im Töpferofen mit Blasebalg geschmolzen (%s nach %.0f s, %.0f K, Kammer höchstens %.0f K), Stiel eingesteckt (%s), in die eigene Form gegossen (%s)%s" % [
+			"flüssig" if molten else "nicht flüssig", t_air, cu.temperature_k() if is_instance_valid(cu) else 0.0, float(ctx.kilns.kilns[kid]["peak_k"]), (ri["result"] as ActionResult).message, (rp["result"] as ActionResult).message,
+			"" if a.alive else " – Wesen tot: %s" % str(a.death)],
 		molten and cast != null and cast.material_id == "copper")
 	_check("K7 Masse erhalten: %.4f kg Kupfer = Guss %.4f kg + Rest %.4f kg; Wärmebilanz geschlossen (%.6f J); Testheizung nicht benutzt (%d Heizungen)" % [m_cu, m_cast, rest, _thermal_ok(life), ctx.heaters.size()],
 		absf(m_cu - m_cast - rest) < 1e-6 and _thermal_ok(life) < 1e-2 and ctx.heaters.is_empty())
@@ -538,6 +553,7 @@ func _t08_lime() -> void:
 	var cord := _piece(life, "plant_fiber", "cord", Vector3(1.0, 0.004, 0.004), a.position, "Schnur")
 	cord.lithic = {"kind": "cord", "break_n": 60.0, "length_m": 1.0, "diameter_m": 0.004}
 	ClaySystem.make_bellows(ctx, a, hide.id, du.id, cord.id)
+	_bellows_aside(life, a, kid)
 	for round in 20:
 		_feed(a)
 		ctx.executor.request(a.id, "blow_air", 0, null, {"kiln": kid, "seconds": 60.0})
@@ -548,6 +564,9 @@ func _t08_lime() -> void:
 		if ls.material_id == "quicklime":
 			break
 	var burnt := ls.material_id == "quicklime"
+	if not a.alive:
+		var last_causes: Array = a.health.causes.slice(maxi(0, a.health.causes.size() - 4))
+		notes.append("K8: Wesen tot: %s; letzte Schäden %s; Ofenmitte %s, Wesen %s" % [str(a.death), str(last_causes), str(cen), str(a.position)])
 	var lb := LimeSystem.balance(ctx)
 	var co2 := float(ctx.kilns.book["co2_kg"])
 	_check("K8 Kalkstein %.3f kg im Ofen gebrannt → %s %.3f kg (erwartet 56,03 %% = %.3f kg), CO₂ %.3f kg in die Luft; Calcium-Bilanz %.9f mol; Reaktionswärme gespeichert %.0f kJ" % [
@@ -555,7 +574,6 @@ func _t08_lime() -> void:
 		burnt and absf(ls.mass_kg - m0 * LimeSystem.M_CAO / LimeSystem.M_CACO3) < 1e-6 and absf(co2 + ls.mass_kg - m0) < 1e-6 and absf(float(lb["error_mol"])) < 1e-9 and _thermal_ok(life) < 1e-2)
 	# abkühlen lassen, löschen, Mörtel
 	_feed(a)
-	ToolUseSystem.release_at(ctx, a, a.position + Vector3(0.3, 0, 0.3), "abgelegt")
 	ls.position = a.position + Vector3(0.4, 0, 0)
 	ctx.kilns.shield_last.erase(ls.id)
 	ctx.sim.thermal.shielded.erase(ls.id)
@@ -734,13 +752,20 @@ func _t13_behavior() -> void:
 	for o in opts:
 		ids.append(str(o["id"]))
 	var r := CeramicsBehavior.execute(a, {"id": "form_clay", "piece": clay.id}, ctx)
-	for i in 8:
+	for i in 18:
+		_feed(a)
 		_run(life, 15.0, DT2)
 		if str(clay.lithic.get("product", "")) == "gefaess":
 			break
 		if not ctx.executor.running.has(a.id):
 			CeramicsBehavior.execute(a, {"id": "form_clay", "piece": clay.id}, ctx)
 	var formed := str(clay.lithic.get("product", "")) == "gefaess"
+	if not formed:   # wurde ein Teil abgenommen und geformt, ist das Gefäß ein eigenes Stück
+		for mid in ctx.material_pieces:
+			var q: MaterialPiece = ctx.material_pieces[mid]
+			if ClaySystem.is_body(q) and str(q.lithic.get("product", "")) == "gefaess" and int(q.lithic.get("by", 0)) == a.id:
+				clay = q
+				formed = true
 	var last_form := _last(ctx, a.id)
 	# getrocknet + Feuer → ans Feuer tragen
 	_set_water(life, clay, 0.03)

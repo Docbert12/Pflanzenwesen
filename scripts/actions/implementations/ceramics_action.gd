@@ -148,6 +148,11 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 			var kg := float(a.params.get("kg", DEFAULT_KG.get(prod, 1.0)))
 			var wet_kg := kg * (1.0 + float(mp.lithic.get("water", 0.0)))
 			var piece := mp
+			var pmin := float(ClaySystem.ccfg(ctx).get("products", {}).get(prod, {}).get("min_kg", 0.3))
+			var pmax := float(ClaySystem.ccfg(ctx).get("products", {}).get(prod, {}).get("max_kg", 6.0))
+			# ein zu kleiner Rest (unter dem kleinsten Gefäß) wird mit verarbeitet, solange das Produkt nicht zu groß wird
+			if mp.mass_kg - wet_kg < pmin * (1.0 + float(mp.lithic.get("water", 0.0))) and float(mp.lithic.get("dry_kg", mp.mass_kg)) <= pmax:
+				wet_kg = mp.mass_kg
 			if mp.mass_kg > wet_kg * 1.05:
 				var tl := ClaySystem.take_lump(ctx, mp, wet_kg)
 				if not tl.get("ok", false):
@@ -192,7 +197,7 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 func power_w(a: GameAction, _ctx: LifeContext) -> float:
 	match a.type:
 		"blow_air":
-			return 60.0
+			return 15.0   # Blasen/Balg treten: Annahme (kleines Wesen, Energiespeicher 10–30 kJ)
 		"form_clay", "mix_mortar":
 			return 25.0
 	return 10.0
