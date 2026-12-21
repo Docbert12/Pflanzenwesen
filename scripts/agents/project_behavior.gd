@@ -165,6 +165,25 @@ static func _fetch(cr: Creature, ctx: LifeContext, p: Dictionary, t: Dictionary,
 	var best: MaterialPiece = null
 	var bd := 1e9
 	var reserved := int(t.get("piece", 0))
+	# ein Teil, das zweimal nicht aufgenommen werden konnte (kein Stand daneben, blockiert), wird für diese Aufgabe gemieden
+	if reserved != 0 and not ctx.executor.history.is_empty():
+		var lh: Dictionary = ctx.executor.history[ctx.executor.history.size() - 1]
+		for hi in range(ctx.executor.history.size() - 1, maxi(-1, ctx.executor.history.size() - 40), -1):
+			if int(ctx.executor.history[hi]["actor"]) == cr.id:
+				lh = ctx.executor.history[hi]
+				break
+		if int(lh["actor"]) == cr.id and str(lh["type"]) == "collect_for_project" and int(lh["target"]) == reserved and str(lh["status"]) == "failed" \
+				and float(lh["t"]) > float(t.get("fail_t", -1.0)):
+			t["fail_t"] = float(lh["t"])
+			t["fails"] = int(t.get("fails", 0)) + 1
+			if int(t["fails"]) >= 2:
+				var av: Array = t.get("avoid", [])
+				av.append(reserved)
+				t["avoid"] = av
+				t["fails"] = 0
+				t["piece"] = 0
+				reserved = 0
+	var avoid: Array = t.get("avoid", [])
 	if reserved != 0 and ctx.material_pieces.has(reserved):
 		var rp: MaterialPiece = ctx.material_pieces[reserved]
 		if rp.carrier_id == 0 and rp.assembly_id == 0 and fits.call(rp):
@@ -177,7 +196,7 @@ static func _fetch(cr: Creature, ctx: LifeContext, p: Dictionary, t: Dictionary,
 			var d := ctx.distance_xz(cr.position, mp.position)
 			if d > 20.0 or d >= bd:
 				continue
-			if ps.reserved_by_task(mp.id, cr.id) != 0:
+			if ps.reserved_by_task(mp.id, cr.id) != 0 or mp.id in avoid:
 				continue
 			if ctx.claims != null and not ctx.claims.known_foreign(cr, mp.id).is_empty():
 				continue
@@ -187,7 +206,7 @@ static func _fetch(cr: Creature, ctx: LifeContext, p: Dictionary, t: Dictionary,
 			bd = d
 	if best == null:
 		ps.report_missing(p, role)
-		ps.progress(cr, "sucht %s" % role)
+		ps.progress(cr, "sucht %s" % role, false)
 		t["expires"] = minf(float(t["expires"]), ctx.now() + 60.0)    # ohne Material bald wieder frei
 		return {"ok": false, "state": "sucht_material", "reason": "findet kein Teil für %s (Bedarf gemeldet)" % role}
 	ps.reserve_piece(cr, best.id)
