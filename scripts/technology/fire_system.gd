@@ -130,7 +130,8 @@ func _step_pieces(dt: float, raining: bool) -> void:
 		var covered := _covered(mp.position)
 		st["covered"] = covered
 		var carried := mp.carrier_id != 0 or mp.assembly_id != 0
-		if raining and not covered and not bool(st.get("sheltered", false)):
+		# Alpha 1.12: unter dem fertigen Dach eines Unterstands erreicht der Regen das Feuer nicht (BuildingSystem.covered)
+		if raining and not covered and not bool(st.get("sheltered", false)) and not (not ctx.structures.is_empty() and BuildingSystem.covered(ctx, mp.position)):
 			burning.erase(id)
 			book["rain_out"] = int(book["rain_out"]) + 1
 			ctx.log_event("fire_out", [id], {"why": "Regen"})
