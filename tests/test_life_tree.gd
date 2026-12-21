@@ -21,7 +21,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t02_tree_model, _t03_offspring, _t04_shortage_and_limit, _t05_root_bed, _t06_founding, _t07_save_load, _t08_feeding_option]:
+	for f in [_t02_tree_model, _t03_offspring, _t04_shortage_and_limit, _t05_root_bed, _t06_founding, _t07_save_load, _t08_feeding_option, _t09_start_choice]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Baum-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -67,7 +67,7 @@ func _alive(life: LifeSimulation) -> int:
 
 ## Neues Spiel „Lichtung im Jahreslauf“ mit Baummodul; Verhalten der Wesen angehalten (Modelltests ohne Zufall des Verhaltens).
 ## fixed = true: ausdrücklich 50 Wesen (Einstellung fixed_population; nur wo die Prüfung so viele Wesen braucht, z. B. Gründung
-## mit 50 Opfern). Sonst gilt Entscheidung D19: Start mit life_tree.json → start_population Wesen.
+## mit 50 Opfern). Sonst gilt Entscheidung D21: Start mit life_tree.json → start_population Wesen.
 func _game(fixed := false) -> LifeSimulation:
 	var life := _env()
 	if fixed:
@@ -93,7 +93,7 @@ func _t02_tree_model() -> void:
 	var tm: LifeTreeModule = life.ctx.life_trees
 	var t: LifeTree = tm.trees[0] if not tm.trees.is_empty() else null
 	var sp := int(db.config("life_tree").get("start_population", 3))
-	_check("M1 Neues Spiel „Lichtung im Jahreslauf“: der Lebensbaum ist ein Datensatz mit Vorrat (%.1f kg TM, %.3f kg N), Krone %.0f m² über %d Rasterzellen des Bodens, 3 Entwicklungsplätzen; genau %d Wesen (Entscheidung D19, Ereignis „start_population“)" % [t.bio_dm if t else 0.0, t.n_kg if t else 0.0, t.crown_m2 if t else 0.0, t.crown_cells.size() if t else 0, life.ctx.creatures.size()],
+	_check("M1 Neues Spiel „Lichtung im Jahreslauf“: der Lebensbaum ist ein Datensatz mit Vorrat (%.1f kg TM, %.3f kg N), Krone %.0f m² über %d Rasterzellen des Bodens, 3 Entwicklungsplätzen; genau %d Wesen (Entscheidung D21, Ereignis „start_population“)" % [t.bio_dm if t else 0.0, t.n_kg if t else 0.0, t.crown_m2 if t else 0.0, t.crown_cells.size() if t else 0, life.ctx.creatures.size()],
 		tm.enabled and t != null and t.crown_cells.size() > 0 and t.slots.size() == 3 and t.bio_dm > 0.0 and sp == 3 and life.ctx.creatures.size() == sp and _has_event(life, "start_population"))
 	var eco: EcologySystem = life.ctx.ecology
 	var n0 := t.n_kg
@@ -160,7 +160,7 @@ func _t03_offspring() -> void:
 	tm._juvenile_growth()
 	_check("M3 Jugendzeit: nach %.0f Spieltagen erwachsen (Wachstum 1), Fortbewegung %.2f → %.2f" % [jd, loco0, float(born.caps.get("locomotion", 0.0))],
 		born.growth == 1.0 and float(born.caps.get("locomotion", 0.0)) > loco0)
-	_check("A1 Die Startbevölkerung ist beim neuen Spiel %d (D19); Nachwuchs zählt zusätzlich (%d Wesen)" % [ids0.size(), ctx.creatures.size()], ctx.creatures.size() > ids0.size() and ids0.size() == int(db.config("life_tree").get("start_population", 3)))
+	_check("A1 Die Startbevölkerung ist beim neuen Spiel %d (D21); Nachwuchs zählt zusätzlich (%d Wesen)" % [ids0.size(), ctx.creatures.size()], ctx.creatures.size() > ids0.size() and ids0.size() == int(db.config("life_tree").get("start_population", 3)))
 
 
 # ── AP3/AP4 / A3, A8, L5 ────────────────────────────
@@ -376,6 +376,33 @@ func _t08_feeding_option() -> void:
 	for o in opts:
 		ids.append(str(o["id"]))
 	_check("§14 Versorgungstendenz: ein sattes Wesen sieht am Baum einen wartenden Keimling und bietet „feed_tree“ an (Nahrung ins Wurzelbeet bringen)", "feed_tree" in ids, str(ids))
+
+
+# ── D21: Startzahl im Neues-Spiel-Dialog wählbar ──────
+
+func _t09_start_choice() -> void:
+	var life := _env()
+	life.start_choice = 5
+	life.new_game(12345, "lichtung_jahreslauf")
+	var n5 := life.ctx.creatures.size()
+	var ev := {}
+	for e in life.sim.event_log.all_entries():
+		if str(e.get("type", "")) == "start_population":
+			ev = e.get("data", e)
+	var life2 := _env()
+	life2.start_choice = 999
+	life2.new_game(12345, "lichtung_jahreslauf")
+	var lim := int(db.config("life_tree").get("population_limit", 50))
+	var cap := -1
+	for e in life2.sim.event_log.all_entries():
+		if str(e.get("type", "")) == "carrying_capacity":
+			cap = int(e.get("data", e).get("count", -1))
+	var life3 := _env()
+	life3.new_game(12345, "lichtung")
+	_check("D21 Startzahl wählbar: Wahl 5 → %d Wesen (Ereignis „start_population“, gewählt %s); Wahl 999 → %d Wesen (höchstens Grenze %d und Tragfähigkeit %d); die Wahl gilt nur einmal (danach %d); Prüfkarte „Lichtung“ unverändert %d Wesen" % [n5, str(ev.get("chosen", "?")), life2.ctx.creatures.size(), lim, cap, life.start_choice, life3.ctx.creatures.size()],
+		n5 == 5 and bool(ev.get("chosen", false)) and life2.ctx.creatures.size() <= lim and (cap < 0 or life2.ctx.creatures.size() <= cap)
+		and life2.ctx.creatures.size() > int(db.config("life_tree").get("start_population", 3)) and life.start_choice == -1 and life2.start_choice == -1
+		and life3.ctx.creatures.size() == int(life3.sim.settings.get("initial_population", 50)), str(ev))
 
 
 func _has_event(life: LifeSimulation, type: String) -> bool:
