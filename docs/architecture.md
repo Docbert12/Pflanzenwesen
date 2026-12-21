@@ -606,3 +606,43 @@ Vollständig im CHANGELOG, Abschnitt „Alpha 1.8“. Die wichtigsten: `Material
 `TakeBulkAction`/`DumpBulkAction` (Korb als Behälter), `EcologySystem` (Buchung `fiber_dm`), `ConnectionDefinition`
 (Methode `ladder_binding`), `ProceduralKnowledge.from_save` (weitere Wissenseinträge werden nicht mehr verworfen),
 `ContextBuilder`/`ResponseValidator`/`experiment_schema.json` (neue Operationen, Bedarfe, Katalog-Hinweise).
+
+# Ergänzungen aus Alpha 1.9 – Tiere, Jagd, tierische Werkstoffe
+
+Details: `docs/plan_alpha_1_9.md`, `docs/animals.md`, `docs/species_status.md`.
+
+## Gemeinsame Akteursbasis
+`Actor` (`scripts/agents/actor.gd`): Körper, Gesundheit, Stoffwechsel, Lage, Weg, Fähigkeiten, Handlungsfelder. `Creature extends Actor`
+(Pflanzenwesen: Gene, Halten/Tragen, Geist) und `Animal extends Actor` (Art, Stufe, Gene, Fortpflanzung, Erinnerung).
+`LifeContext.actor(id)`, `LifeContext.animal(id)`, `LifeContext.animals`, `LifeContext.animals_sys`. `Locomotion`, `ActionValidator`
+und `ActionExecutor` arbeiten auf `Actor`; `ActionDefinition.allows(typ, art)` prüft, welche Akteure eine Handlung ausführen dürfen.
+
+## Neues Modul
+| Modul-ID | Datei | Aufgabe | Abschnitt |
+|---|---|---|---|
+| `ecology.animals` | `scripts/modules/animals_module.gd` `AnimalsModule` | `ctx.animals_sys` (`AnimalSystem`): Startbestand je Karte, Takt (Stoffwechsel, Wachstum, Trächtigkeit, Entscheider), Kadaver, Herden, Bilanzen; Ladereihenfolge 14 (nach Pflanzen und Fischen) | `ecology.animals` (optional) |
+
+## Neue Teile
+| Teil | Datei | Aufgabe |
+|---|---|---|
+| Tier | `scripts/agents/animal.gd` `Animal` | Zustand eines Tieres, Speichern/Laden |
+| Körper | `scripts/ecology/animal_body.gd` `AnimalBody` | Vierbeiner-Bauplan, Fähigkeiten, Höhe, Kadaveranteile |
+| Bestand | `scripts/ecology/animal_system.gd` `AnimalSystem` | Arten, Erzeugen, Takt, Wachstum/Stufen, Fortpflanzung, Fressen/Verdauen, Tod/Kadaver/Zerfall, Herden, Bilanzen |
+| Entscheider | `scripts/ecology/animal_behavior.gd` `AnimalBehavior` | Wahrnehmung, Flucht, Fressen, Jagd, Paarung, Ruhen |
+| Kadaver | `scripts/ecology/carcass.gd` `Carcass` | Teile aus der Körpermasse |
+| Gene | `scripts/ecology/animal_genetics.gd` `AnimalGenetics` | Gene eines Jungtiers |
+| Begegnungen | `scripts/agents/animal_encounter.gd` `AnimalEncounter` | Optionen der Wesen: Flucht, Jagd, Zerlegen; Schaden an Tieren |
+| Werkstoffe | `scripts/technology/animal_craft.gd` `AnimalCraft` | Spalten, Haut schaben, Sehnenschnur, Nähen, Körperhülle, wirksame Körpertemperatur |
+| Bogen | `scripts/technology/bow_system.gd` `BowSystem` | Bogen bauen, Federmodell, Schießen |
+| Handlungen | `graze_action.gd`, `feed_action.gd`, `bite_action.gd` (Tiere); `attack_animal_action.gd`, `butcher_action.gd`, `hide_work_action.gd`, `bow_action.gd` (Wesen) | |
+| Darstellung | `scripts/world/animal_views.gd` `AnimalViews`, `scripts/ui/animal_panel.gd` `AnimalPanel` (Taste L) | |
+| Werkzeug | `tools/build_species_status.py` | `docs/species_status.md` aus Excel und `animals.json` |
+
+## Änderungen an bestehendem Code (mit Grund)
+`Creature` (Felder in `Actor` verschoben), `Locomotion`/`ActionValidator`/`ActionExecutor`/`MoveToAction` (Akteur statt Wesen),
+`ThrowSystem` (Flug als `launch` für Wurf und Pfeil; Treffer und Schaden auch an Tieren), `ThrowAction` (Zielhöhe bei Tieren),
+`EcologySystem` (`plants_near`, `graze`, `add_organic`; Buchungen `grazed_dm`, `dung_dm`, `carcass_dm`), `ResourceLedger`
+(`animal_eaten_kg`, `from_carcass_kg`), `DecisionSystem` (Optionen aus `AnimalEncounter`), `LifeModule` (wirksame Temperatur mit
+Körperhülle), `LithicForm` (Funktionen nähen, picken, haut, kleiden), `FiberWorkAction` (Sehne drehen), `DepositPartAction` und
+`LifeTreeModule.take_animal_piece` (Tierteile ins Wurzelbeet), `InventionChronicle` (Erkenner 1.9), `ConnectionDefinition`
+(Methoden `naht`, `bogensehne`), `LivingWorld` (Tieransicht, Tierinspektor).
