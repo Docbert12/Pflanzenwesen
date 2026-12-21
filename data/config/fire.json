@@ -62,5 +62,22 @@
     "_note": "Feuerbohrer: Reibleistung P = mu · Andruck (press_n_per_kg × Körpermasse × Greifen) · Umfangsgeschwindigkeit; heat_frac davon erwärmt das Bohrmehl (dust_kg, dust_cp), Verlust loss_w_k je K Übertemperatur; Glut bei ember_k. Ein 14,5-kg-Wesen mit den Händen: P ≈ 7 W, stationär nur ≈ 175 K über der Luft – keine Glut; mit einem Bogen als Bogenbohrer (bow_drill_speed_m_s): P ≈ 26 W, Glut nach rund 40 s. Spielwerte."
   },
   "bow_drill_speed_m_s": 1.5,
-  "_bow_drill_note": "Mit einem Bogen (1.9) als Bogenbohrer dreht sich die Spindel schneller (bow_drill_speed_m_s statt surface_speed_m_s)."
+  "_bow_drill_note": "Mit einem Bogen (1.9) als Bogenbohrer dreht sich die Spindel schneller (bow_drill_speed_m_s statt surface_speed_m_s).",
+  "behavior": {
+    "_note": "Feuer im Entscheider der Wesen (FireBehavior): Spielwerte.",
+    "cold_c": 8.0,
+    "warm_weight": 0.8,
+    "warm_dist_m": 1.2,
+    "cook_weight": 0.5,
+    "cook_search_m": 12.0,
+    "cook_max_food_u": 0.6,
+    "feed_weight": 0.6,
+    "feed_search_m": 6.0,
+    "fuel_low_kg": 0.4,
+    "take_weight": 0.6,
+    "carry_weight": 0.9,
+    "home_r_m": 6.0,
+    "hearth_offset_m": 3.0,
+    "torch_min_len_m": 0.3
+  }
 }
