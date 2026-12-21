@@ -3,7 +3,7 @@
  "generated_by": "tools/build_leitlinie.py --json – NICHT VON HAND BEARBEITEN",
  "hinweis": "Leitlinie, kein Technologiebaum: nichts wird freigeschaltet. im_spiel_moeglich = alle Verfahren und Materialien sind im normalen Spiel vorhanden (Spielstand A).",
  "anzahl": 2680,
- "im_spiel_moeglich": 548,
+ "im_spiel_moeglich": 638,
  "erfindungen": [
   {
    "id": "Z01-001",
@@ -6623,12 +6623,12 @@
     "wasser",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Feuerstelle"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-042",
@@ -6644,12 +6644,12 @@
    "materialien": [
     "ton"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tongefäß"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-043",
@@ -6667,12 +6667,12 @@
     "ton",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tongefäß"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-044",
@@ -6691,12 +6691,12 @@
     "holz",
     "stein"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Grubenbrand"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-045",
@@ -6713,7 +6713,7 @@
    "materialien": [
     "ton"
    ],
-   "spielstand": "L",
+   "spielstand": "P11",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Tongefäß"
@@ -6735,12 +6735,12 @@
    "materialien": [
     "ton"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tongefäß"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-047",
@@ -6757,13 +6757,13 @@
     "keramik",
     "oel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Fettlampe",
     "Tongefäß"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-048",
@@ -6780,12 +6780,12 @@
     "keramik",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tongefäß"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-049",
@@ -6826,12 +6826,12 @@
     "ton",
     "stein"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Töpferofen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-051",
@@ -6872,12 +6872,12 @@
     "blatt",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tongefäß"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-053",
@@ -6965,13 +6965,13 @@
     "holz",
     "ton"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Korbflechterei",
     "Lehmhaus"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-057",
@@ -6988,12 +6988,12 @@
     "kalk",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Herd im Haus"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-058",
@@ -7011,12 +7011,12 @@
     "kalk",
     "stein"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kalkputz"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-059",
@@ -7385,7 +7385,7 @@
    "materialien": [
     "ton"
    ],
-   "spielstand": "L",
+   "spielstand": "P11",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Kerbholz"
@@ -7841,12 +7841,12 @@
     "holz",
     "ton"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Spindel mit Wirtel"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-097",
@@ -7863,12 +7863,12 @@
    "materialien": [
     "ton"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gewichtswebstuhl"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-098",
@@ -7929,12 +7929,12 @@
    "materialien": [
     "keramik"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tongefäß"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-101",
@@ -7952,12 +7952,12 @@
     "ton",
     "erde"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Vorratsgrube"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-102",
@@ -7976,12 +7976,12 @@
     "holz",
     "stein"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kalkputz"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-103",
@@ -8020,12 +8020,12 @@
     "keramik",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Holzkastenbrunnen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-105",
@@ -8153,12 +8153,12 @@
     "ton",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Holzkastenbrunnen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-111",
@@ -8397,12 +8397,12 @@
    "materialien": [
     "ton"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tongefäß"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-007",
@@ -8418,12 +8418,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Feuerstelle"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-008",
@@ -8442,13 +8442,13 @@
     "ton",
     "holzkohle"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Blasrohr",
     "Holzkohlemeiler"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-009",
@@ -8491,13 +8491,13 @@
     "keramik",
     "holzkohle"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Schmelztiegel",
     "Grubenofen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-011",
@@ -8536,12 +8536,12 @@
     "kupfer",
     "stein"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Offene Gussform"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-013",
@@ -8560,13 +8560,13 @@
     "kupfer",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kupferguss",
     "Geschliffenes Steinbeil"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-014",
@@ -8583,12 +8583,12 @@
     "kupfer",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kupfer-Flachbeil"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-015",
@@ -8606,12 +8606,12 @@
    "materialien": [
     "kupfer"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kupferguss"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-016",
@@ -8628,12 +8628,12 @@
    "materialien": [
     "kupfer"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kupferguss"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-017",
@@ -8673,12 +8673,12 @@
     "kupfer",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kupferguss"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-019",
@@ -8695,12 +8695,12 @@
    "materialien": [
     "kupfer"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kupferguss"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-020",
@@ -9079,12 +9079,12 @@
     "stein",
     "ton"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Wulsttechnik"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-037",
@@ -9458,12 +9458,12 @@
     "ton",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Lehmziegel"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-054",
@@ -9547,7 +9547,7 @@
    "materialien": [
     "ton"
    ],
-   "spielstand": "L",
+   "spielstand": "P11",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Zählsteine"
@@ -9591,12 +9591,12 @@
    "materialien": [
     "ton"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Langsame Töpferscheibe"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-060",
@@ -9719,12 +9719,12 @@
     "kupfer",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Steinkeule"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-066",
@@ -10160,12 +10160,12 @@
     "leder",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Blasrohr"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-007",
@@ -10182,12 +10182,12 @@
    "materialien": [
     "keramik"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Blasebalg"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-008",
@@ -10876,12 +10876,12 @@
     "stein",
     "ton"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Langsame Töpferscheibe"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-039",
@@ -10899,12 +10899,12 @@
     "holz",
     "seil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bogenbohrer"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-040",
@@ -11484,13 +11484,13 @@
     "ton",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Lehmziegel",
     "Töpferofen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-066",
@@ -11507,12 +11507,12 @@
    "materialien": [
     "ziegel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stadt"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-067",
@@ -11530,12 +11530,12 @@
     "ziegel",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Abwasserrinne"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-068",
@@ -11553,12 +11553,12 @@
     "keramik",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kanalisation"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-069",
@@ -11666,12 +11666,12 @@
     "erde",
     "ziegel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pyramide"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-074",
@@ -11818,7 +11818,7 @@
    "materialien": [
     "ton"
    ],
-   "spielstand": "L",
+   "spielstand": "P11",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Keilschrift"
@@ -12667,12 +12667,12 @@
     "oel",
     "keramik"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Öl pressen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-120",
@@ -12712,12 +12712,12 @@
     "ziegel",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Holzkastenbrunnen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-122",
@@ -13133,12 +13133,12 @@
     "ton",
     "holzkohle"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Blasebalg"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-010",
@@ -14105,12 +14105,12 @@
    "materialien": [
     "ziegel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gebrannter Ziegel"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-053",
@@ -14749,12 +14749,12 @@
     "leder",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Blasebalg"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-083",
@@ -14837,12 +14837,12 @@
     "keramik",
     "oel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tonlampe"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-087",
@@ -15816,12 +15816,12 @@
     "stein",
     "moertel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rundbogen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-034",
@@ -15839,13 +15839,13 @@
     "moertel",
     "stein"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Beton",
     "Tonnengewölbe aus Stein"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-035",
@@ -15863,12 +15863,12 @@
     "stein",
     "moertel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rundbogen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-036",
@@ -15911,13 +15911,13 @@
     "moertel",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Aquädukt",
     "Rundbogen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-038",
@@ -16004,12 +16004,12 @@
     "ziegel",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Ziegelgewölbe"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-042",
@@ -16051,12 +16051,12 @@
     "ziegel",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rasterstadt"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-044",
@@ -16074,12 +16074,12 @@
     "stein",
     "moertel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Theater"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-045",
@@ -16168,12 +16168,12 @@
     "sand",
     "moertel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gepflasterte Straße"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-049",
@@ -18125,12 +18125,12 @@
     "keramik",
     "oel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tonlampe"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-138",
@@ -18192,12 +18192,12 @@
     "holz",
     "seil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bogendrehbank"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-141",
@@ -18302,12 +18302,12 @@
     "stein",
     "moertel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Terrazzoboden"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-146",
@@ -18519,12 +18519,12 @@
     "keramik",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Destillierhelm"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-010",
@@ -18702,12 +18702,12 @@
     "ziegel",
     "moertel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kuppel aus Beton"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-018",
@@ -18725,12 +18725,12 @@
     "stein",
     "ziegel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Grenzwall"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-019",
@@ -18749,12 +18749,12 @@
     "ziegel",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Zisterne"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-020",
@@ -20343,12 +20343,12 @@
     "blatt",
     "keramik"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Arzneimittellehre"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-028",
@@ -21239,12 +21239,12 @@
     "ton",
     "keramik"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Töpferofen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-069",
@@ -21398,12 +21398,12 @@
     "stein",
     "ziegel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Herd im Haus"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-003",
@@ -21697,12 +21697,12 @@
     "stein",
     "moertel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bogenbrücke"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-016",
@@ -21898,12 +21898,12 @@
     "stein",
     "moertel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Turmhügelburg"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-025",
@@ -23354,12 +23354,12 @@
     "sand",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kalkputz"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-091",
@@ -24727,12 +24727,12 @@
     "stein",
     "ziegel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gotische Kathedrale"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-052",
@@ -24749,13 +24749,13 @@
    "materialien": [
     "ziegel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gebrannter Ziegel",
     "Gotische Kathedrale"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-053",
@@ -24795,12 +24795,12 @@
     "keramik",
     "ziegel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kamin mit Rauchabzug"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-055",
@@ -24955,12 +24955,12 @@
     "holz",
     "seil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Drehbank mit Fußantrieb"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-062",
@@ -25132,12 +25132,12 @@
     "nahrung",
     "keramik"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kristallzucker"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-070",
@@ -25386,12 +25386,12 @@
    "materialien": [
     "ziegel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kamin mit Rauchabzug"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-082",
@@ -25427,12 +25427,12 @@
    "materialien": [
     "keramik"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gebrannter Ziegel"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-084",
@@ -26056,13 +26056,13 @@
     "ziegel",
     "moertel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kuppel aus Beton",
     "Gotische Kathedrale"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-015",
@@ -26656,12 +26656,12 @@
     "holz",
     "luft"
    ],
-   "spielstand": "L",
+   "spielstand": "P12",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Blasebalg"
    ],
-   "alpha": "1.13"
+   "alpha": "1.10"
   },
   {
    "id": "Z14-042",
@@ -27207,12 +27207,12 @@
    "materialien": [
     "keramik"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Glasur"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-067",
@@ -27228,12 +27228,12 @@
    "materialien": [
     "ton"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Töpferofen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-068",
@@ -27357,7 +27357,7 @@
    "materialien": [
     "ziegel"
    ],
-   "spielstand": "L",
+   "spielstand": "P10",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Brandschutzordnung"
@@ -27641,12 +27641,12 @@
     "ton",
     "holzkohle"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Erzprobe"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-087",
@@ -29660,12 +29660,12 @@
     "ziegel",
     "stein"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kuppel ohne Lehrgerüst"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-077",
@@ -29682,12 +29682,12 @@
     "ziegel",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pfahlrost unter Gebäuden"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-078",
@@ -29705,12 +29705,12 @@
     "ton",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gebrannter Ziegel"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-079",
@@ -31680,12 +31680,12 @@
     "ton",
     "keramik"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Porzellan"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-061",
@@ -31702,12 +31702,12 @@
     "ton",
     "keramik"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Steinzeug"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-062",
@@ -32147,12 +32147,12 @@
     "stein",
     "moertel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Leuchtturm"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-082",
@@ -32169,12 +32169,12 @@
     "kalk",
     "ton"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Beton"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-083",
@@ -32191,7 +32191,7 @@
     "ziegel",
     "stein"
    ],
-   "spielstand": "L",
+   "spielstand": "P10",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Bauordnung mit Brandmauern"
@@ -35432,12 +35432,12 @@
     "keramik",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tonrohrleitung"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z17-095",
@@ -36206,12 +36206,12 @@
     "ton",
     "erz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bleistift"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z17-131",
@@ -44586,7 +44586,7 @@
    "materialien": [
     "moertel"
    ],
-   "spielstand": "L",
+   "spielstand": "P10",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Massivbaupflicht nach dem Stadtbrand"

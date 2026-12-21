@@ -464,7 +464,7 @@ func take_load(heap: MaterialPiece, kg: float) -> MaterialPiece:
 
 ## Ist das Stück eine Ladung Schüttgut (loser Klumpen aus Boden oder Gestein)?
 func is_bulk_piece(p: MaterialPiece) -> bool:
-	return p != null and p.shape == "lump" and p.assembly_id == 0 and mats.type_of_material(p.material_id) != 0
+	return p != null and p.shape == "lump" and p.assembly_id == 0 and mats.type_of_material(p.material_id) != 0 and not str(p.lithic.get("kind", "")) in ["clay_body", "lime"]
 
 
 ## Schüttet ein Stück an der Stelle ab: es geht mit Masse und Wärmeenergie in einem Haufen auf.
@@ -693,7 +693,7 @@ func _lift_objects(cell: Vector3i) -> void:
 
 
 ## Mengenbilanz der Erdarbeiten [kg]: was dem Gelände entnommen und wieder verbaut wurde und wo der Rest liegt.
-## Ohne fremde Eingriffe gilt: abgebaut − verbaut = Haufen + Ladungen + Funde.
+## Ohne fremde Eingriffe gilt: abgebaut − verbaut = Haufen + Ladungen + Funde + verarbeitet (Alpha 1.13).
 func ledger() -> Dictionary:
 	var heaps := 0.0
 	var loads := 0.0
@@ -706,7 +706,9 @@ func ledger() -> Dictionary:
 			loads += p.mass_kg
 		elif p.origin.begins_with("find:"):
 			finds += p.mass_kg
-	return {"dug_kg": float(totals["kg_dug"]), "placed_kg": float(totals["kg_placed"]), "heaps_kg": heaps, "loads_kg": loads, "finds_kg": finds}
+	# Alpha 1.13: zu Werkstoff verarbeitete Ladungen (Ton geformt, Kalk gebrannt, Sand im Mörtel) verlassen die Erdbilanz
+	return {"dug_kg": float(totals["kg_dug"]), "placed_kg": float(totals["kg_placed"]), "heaps_kg": heaps, "loads_kg": loads, "finds_kg": finds,
+		"worked_kg": float(totals.get("kg_worked", 0.0))}
 
 
 ## Masse allen Schüttguts je Material [kg].

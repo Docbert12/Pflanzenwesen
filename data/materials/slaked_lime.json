@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "id": "slaked_lime",
+  "display_name": "Löschkalk (Calciumhydroxid)",
+  "description": "Alpha 1.13: gelöschter Kalk (CaO + H₂O → Ca(OH)₂); mit Sand und Wasser Kalkmörtel.",
+  "model_material": "Löschkalk, teigig bis pulvrig.",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 2210.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Ca(OH)₂ 2,21 g/cm³ (Größenordnung; Annahme ohne Quellenzeile)."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 1180.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung (Annahme)."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 0.6,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung (Annahme)."
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable",
+      "note": "Schmelzen ist nicht modelliert."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 700.0,
+      "unit": "K",
+      "kind": "game",
+      "note": "Spielgrenze (Zersetzung über etwa 700 K nicht modelliert)."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "brittle",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 12.0,
+      "unit": "J/kg",
+      "kind": "game",
+      "note": "Spielparameter."
+    },
+    "max_fragments": {
+      "value": 3,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Spielparameter (Prompt 6).",
+    "hardness": {
+      "value": 1.0,
+      "kind": "game",
+      "note": "Spielwert (Alpha 1.13)."
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#A77B5B",
+    "liquid_color": "#A77B5B",
+    "kind": "game"
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Dirt and Mud – Densities (Engineering ToolBox)",
+      "url": "https://www.engineeringtoolbox.com/dirt-mud-densities-d_1727.html"
+    },
+    {
+      "id": "S2",
+      "title": "Specific Heat of Common Materials (Engineering ToolBox)",
+      "url": "https://www.engineeringtoolbox.com/specific-heat-capacity-d_391.html"
+    },
+    {
+      "id": "S3",
+      "title": "Thermal Conductivity of Common Materials (Engineering ToolBox)",
+      "url": "https://www.engineeringtoolbox.com/thermal-conductivity-d_429.html"
+    },
+    {
+      "id": "S4",
+      "title": "Useful Numbers for Geotechnical Engineers (TU Bergakademie Freiberg, Lehrstuhl Gebirgs- und Felsmechanik, Stand 16.08.2022)",
+      "url": "https://tu-freiberg.de/sites/default/files/2023-11/56%20Useful%20Numbers%20for%20Geotechnical%20Engineers%206.pdf"
+    },
+    {
+      "id": "S5",
+      "title": "Soil and Rock – Bulk Factors (Engineering ToolBox)",
+      "url": "https://www.engineeringtoolbox.com/soil-rock-bulking-factor-d_1557.html"
+    },
+    {
+      "id": "S6",
+      "title": "Some Useful Numbers (Pennsylvania State University, T. Zhu)",
+      "url": "https://sites.psu.edu/tzhu/files/2016/10/Some-Useful-Numbers-1g1rkuu.pdf"
+    }
+  ]
+}

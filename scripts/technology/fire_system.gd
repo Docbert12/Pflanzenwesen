@@ -137,6 +137,8 @@ func _step_pieces(dt: float, raining: bool) -> void:
 			ctx.log_event("fire_out", [id], {"why": "Regen"})
 			continue
 		var air := float(cfg.get("char_air", 0.08)) if covered else 1.0
+		if ctx.kilns != null and not covered:
+			air *= ctx.kilns.air_factor(mp.position)   # Alpha 1.13: Luftzufuhr in einer Brennstelle (Blasrohr, Blasebalg)
 		var dm := minf(float(f["rate"]) * mp.surface_area_m2() * air * dt, mp.mass_kg)
 		if dm <= 0.0:
 			continue
@@ -512,7 +514,7 @@ func power_near(pos: Vector3, r: float) -> Dictionary:
 		var d := mp.position.distance_to(pos)
 		if d <= r:
 			var f := fuel(mp)
-			p += float(f.get("rate", 0.0)) * mp.surface_area_m2() * float(f.get("hoc", 0.0)) * (float(cfg.get("char_air", 0.08)) if bool(burning[id].get("covered", false)) else 1.0)
+			p += float(f.get("rate", 0.0)) * mp.surface_area_m2() * float(f.get("hoc", 0.0)) * (float(cfg.get("char_air", 0.08)) if bool(burning[id].get("covered", false)) else (ctx.kilns.air_factor(mp.position) if ctx.kilns != null else 1.0))
 			dmin = minf(dmin, d)
 	if not cells.is_empty() and ctx.ecology != null:
 		for c in cells:
@@ -550,6 +552,21 @@ func _cook(dt: float) -> void:
 		return
 	var r := float(cfg.get("cook_radius_m", 0.6))
 	var rate := float(cfg.get("cook_per_s", 0.004))
+	# Alpha 1.13: Kochgefäß – gebranntes Tongefäß mit Wasser am Feuer; Portionen daneben (≤ pot_reach_m) garen im Wasser
+	# schneller und ohne Röstverlust, das Wasser verdampft (Gefäßwasser, Landwirtschaftsbuch „verarbeitet“)
+	var pots: Array = []
+	if ctx.farm != null and not ctx.farm.water_in.is_empty():
+		for vid in SaveManager.sorted_keys(ctx.farm.water_in):
+			var v: MaterialPiece = ctx.material_pieces.get(int(vid), null)
+			if v == null or v.carrier_id != 0 or not ClaySystem.holds_water(v) or float(ctx.farm.water_in[vid]) <= 0.05:
+				continue
+			var pv := power_near(v.position, r)
+			if float(pv["power_w"]) < float(cfg.get("cook_min_w", 200.0)):
+				continue
+			var boil := minf(float(ctx.farm.water_in[vid]), float(cfg.get("pot_boil_l_s", 0.0005)) * dt * minf(2.0, float(pv["power_w"]) / 1000.0))
+			ctx.farm.water_in[vid] = float(ctx.farm.water_in[vid]) - boil
+			ctx.farm.book["water_used_l"] = float(ctx.farm.book.get("water_used_l", 0.0)) + boil
+			pots.append(v)
 	for iid in ctx.items:
 		var it: FoodItem = ctx.items[iid]
 		if it.carrier_id != 0 or float(it.cooked) >= 1.0:
@@ -558,9 +575,13 @@ func _cook(dt: float) -> void:
 		if float(pn["power_w"]) < float(cfg.get("cook_min_w", 200.0)):
 			continue
 		var before := float(it.cooked)
-		it.cooked = minf(1.0, before + rate * dt * minf(2.0, float(pn["power_w"]) / 1000.0))
-		# Rösten: Wasser verdampft (Masse sinkt, Energie bleibt → mehr Energie je kg)
-		var loss := it.mass_kg * float(cfg.get("cook_water_loss", 0.2)) * (it.cooked - before)
+		var in_pot := false
+		for pv2 in pots:
+			if (pv2 as MaterialPiece).position.distance_to(it.position) <= float(cfg.get("pot_reach_m", 0.3)):
+				in_pot = true
+		it.cooked = minf(1.0, before + rate * dt * minf(2.0, float(pn["power_w"]) / 1000.0) * (float(cfg.get("pot_factor", 1.5)) if in_pot else 1.0))
+		# Rösten: Wasser verdampft (Masse sinkt, Energie bleibt → mehr Energie je kg); im Kochgefäß kein Röstverlust
+		var loss := 0.0 if in_pot else it.mass_kg * float(cfg.get("cook_water_loss", 0.2)) * (it.cooked - before)
 		if loss > 0.0:
 			var e_tot := it.energy_j_per_kg * it.mass_kg
 			var n_tot := it.nutrients_g_per_kg * it.mass_kg
@@ -568,8 +589,19 @@ func _cook(dt: float) -> void:
 			it.energy_j_per_kg = e_tot / it.mass_kg
 			it.nutrients_g_per_kg = n_tot / it.mass_kg
 			ctx.ledger.cooking_loss_kg += loss
+		if before < 1.0 and it.cooked >= 1.0 and in_pot:
+			# Kochgefäß: das nächste Wesen am Gefäß (höchstens 3 m) hat gekocht (Chronik)
+			var cook_by := 0
+			var cbd := 3.0
+			for cid2 in SaveManager.sorted_keys(ctx.creatures):
+				var cc2: Creature = ctx.creatures[cid2]
+				if cc2.alive and cc2.position.distance_to(it.position) < cbd:
+					cbd = cc2.position.distance_to(it.position)
+					cook_by = int(cid2)
+			if cook_by != 0:
+				ctx.publish({"type": "pot_cooked", "actor": cook_by, "target": it.id, "position": it.position, "consequences": {"food": it.food_id}, "visibility_m": 4.0})
 		if before < 1.0 and it.cooked >= 1.0:
-			ctx.publish({"type": "food_cooked", "actor": 0, "target": it.id, "position": it.position, "consequences": {"food": it.food_id}, "visibility_m": 4.0})
+			ctx.publish({"type": "food_cooked", "actor": 0, "target": it.id, "position": it.position, "consequences": {"food": it.food_id, "im_gefaess": in_pot} if in_pot else {"food": it.food_id}, "visibility_m": 4.0})
 
 
 func _burns(dt: float) -> void:

@@ -91,6 +91,20 @@ static func check_part(ctx: LifeContext, s: Structure, i: int, piece_id: int) ->
 		return ActionResult.fail("too_big", "#%d ist zu schwer als %s – erst zerkleinern." % [piece_id, role])
 	if p.temperature_k() > 333.0 or p.liquid_fraction() > 0.0:
 		return ActionResult.fail("too_hot", "#%d ist zu heiß." % piece_id)
+	# Alpha 1.13: Tonteile müssen getrocknet sein; gerissene und geplatzte taugen nicht
+	if rc.has("max_water") and ClaySystem.is_body(p):
+		if float(p.lithic.get("water", 0.0)) > float(rc["max_water"]):
+			return ActionResult.fail("too_wet", "#%d ist noch zu feucht als %s (%.0f %% > %.0f %%) – erst trocknen lassen." % [piece_id, role, float(p.lithic.get("water", 0.0)) * 100.0, float(rc["max_water"]) * 100.0])
+		if bool(p.lithic.get("cracked", false)):
+			return ActionResult.fail("cracked", "#%d ist gerissen." % piece_id)
+	# Alpha 1.13: Mauersteine nur auf gesetzten Steinen der Reihe darunter
+	if role == "mauerstein":
+		var my_y := float((s.slots[i]["local"] as Array)[1])
+		for k3 in joints_of(ctx, s, i):
+			var j3: Array = bp(ctx, s.blueprint)["joints"][k3]
+			var o3 := int(j3[0]) if int(j3[1]) == i else int(j3[1])
+			if float((s.slots[o3]["local"] as Array)[1]) < my_y - 1e-6 and int(s.slots[o3].get("part_id", 0)) == 0:
+				return ActionResult.fail("no_support", "Keine Abstützung: erst den Stein darunter (Platz %d) setzen." % (o3 + 1))
 	# Abstützung: Riegel/Balken nur auf gesetzten Pfosten; Ablage/Dach nur auf gebundenen Riegeln/Balken
 	if role in ["riegel", "balken"]:
 		for k in joints_of(ctx, s, i):
@@ -195,12 +209,27 @@ static func bind(ctx: LifeContext, s: Structure, k: int, cord_id: int, actor_id:
 	if int(s.slots[int(j[0])].get("part_id", 0)) == 0 or int(s.slots[int(j[1])].get("part_id", 0)) == 0:
 		return {"ok": false, "code": "no_parts", "message": "beide Teile müssen gesetzt sein"}
 	var cord: MaterialPiece = ctx.material_pieces.get(cord_id, null)
-	if cord == null or str(cord.lithic.get("kind", "")) not in ["cord", "yarn"] or cord.assembly_id != 0 or cord.structure_id != 0:
-		return {"ok": false, "code": "no_cord", "message": "keine freie Schnur"}
-	var hold := float(cord.lithic.get("break_n", 0.0)) * (1.0 - cord.wear)
-	if hold < float(jc.get("min_n", 80.0)):
-		return {"ok": false, "code": "weak_connection", "message": "Schnur zu schwach für diese Verbindung (%.0f N < %.0f N)" % [hold, float(jc.get("min_n", 80.0))]}
+	var mortar := str(bp(ctx, s.blueprint).get("joint_binding", "")) == "moertel"
+	var hold := 0.0
+	if mortar:
+		# Alpha 1.13: Mauerfuge mit Kalkmörtel (mindestens mortar_min_kg); Haltekraft wächst mit dem Erhärten (LimeSystem)
+		if cord == null or cord.material_id != "lime_mortar" or cord.assembly_id != 0 or cord.structure_id != 0:
+			return {"ok": false, "code": "no_mortar", "message": "kein freier Kalkmörtel"}
+		if cord.mass_kg < float(jc.get("mortar_min_kg", 0.15)):
+			return {"ok": false, "code": "too_little_mortar", "message": "zu wenig Mörtel (%.2f kg < %.2f kg)" % [cord.mass_kg, float(jc.get("mortar_min_kg", 0.15))]}
+		hold = LimeSystem.hold_n(ctx, cord)
+	else:
+		if cord == null or str(cord.lithic.get("kind", "")) not in ["cord", "yarn"] or cord.assembly_id != 0 or cord.structure_id != 0:
+			return {"ok": false, "code": "no_cord", "message": "keine freie Schnur"}
+		hold = float(cord.lithic.get("break_n", 0.0)) * (1.0 - cord.wear)
+		if hold < float(jc.get("min_n", 80.0)):
+			return {"ok": false, "code": "weak_connection", "message": "Schnur zu schwach für diese Verbindung (%.0f N < %.0f N)" % [hold, float(jc.get("min_n", 80.0))]}
 	var w := joint_world(ctx, s, k)
+	if cord.carrier_id != 0:
+		var holder := ctx.creature(cord.carrier_id)
+		if holder != null and holder.held_object_id == cord.id:
+			holder.held_object_id = 0
+			holder.hold_mode = ""
 	cord.carrier_id = 0
 	cord.position = w
 	cord.structure_id = s.id

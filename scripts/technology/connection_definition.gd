@@ -15,6 +15,8 @@ const METHODS := {
 	"naht": {"label": "Naht (Häute mit Schnur genäht)", "binding_material": "", "creature_usable": true},
 	"ladder_binding": {"label": "Leiterbindung (Holme und Sprossen mit Schnur)", "binding_material": "plant_fiber", "creature_usable": true},
 	"geschirr": {"label": "Tragegeschirr (Hautstücke mit Gurt aus Schnur)", "binding_material": "", "creature_usable": true},
+	"tuelle": {"label": "Holzstiel in der Tülle eines Tontiegels (Alpha 1.13)", "binding_material": "", "creature_usable": true},
+	"blasebalg": {"label": "Blasebalg (Hautbalg mit Schnur um eine Tondüse gebunden, Alpha 1.13)", "binding_material": "", "creature_usable": true},
 }
 
 const HEAD_SHAPES := ["block", "lump", "ingot"]

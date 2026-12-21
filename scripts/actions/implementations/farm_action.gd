@@ -62,8 +62,9 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 					return ActionResult.fail("no_seed", "Keine Saat in der Hand.")
 				a.params["object"] = obj
 		"water_plant":
-			if f.capacity_l(cr.held_object_id) <= 0.0:
-				return ActionResult.fail("no_container", "Kein dichtes Gefäß in der Hand (genähter Hautbeutel oder abgedichteter Korb).")
+			var raw_clay: bool = str(a.params.get("op", "")) == "fill" and ClaySystem.is_body(ctx.material_pieces.get(cr.held_object_id, null)) and (ctx.material_pieces[cr.held_object_id] as MaterialPiece).cavity_m3 > 0.0
+			if f.capacity_l(cr.held_object_id) <= 0.0 and not raw_clay:   # Alpha 1.13: ein ungebranntes Tongefäß darf man eintauchen (es weicht auf)
+				return ActionResult.fail("no_container", "Kein dichtes Gefäß in der Hand (genähter Hautbeutel, abgedichteter Korb oder gebranntes Tongefäß).")
 			if str(a.params.get("op", "")) == "fill" and f.water_col_near(cr.position) < 0:
 				return ActionResult.fail("no_water", "Kein Wasser in Reichweite.")
 		"seal_container":

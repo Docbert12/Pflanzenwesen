@@ -48,7 +48,11 @@ func _init(p_ctx: LifeContext) -> void:
 		"inspect_structure": CommunityAction.new(), "repair_connection": CommunityAction.new(), "put_on_shelf": CommunityAction.new(),
 		"assert_claim": CommunityAction.new(), "propose_trade": CommunityAction.new(), "accept_trade": CommunityAction.new(),
 		"exchange_items": CommunityAction.new(), "lever_lift": CommunityAction.new(), "drag": CommunityAction.new(),
-		"spin": CommunityAction.new(), "weave": CommunityAction.new(), "withdraw_from_storage": EquipToolAction.new(), "collect_for_project": EquipToolAction.new()}
+		"spin": CommunityAction.new(), "weave": CommunityAction.new(), "withdraw_from_storage": EquipToolAction.new(), "collect_for_project": EquipToolAction.new(),
+		# Alpha 1.13: Ton, Brennstellen, Kalk
+		"wet_clay": CeramicsAction.new(), "form_clay": CeramicsAction.new(), "make_pit_kiln": CeramicsAction.new(), "load_kiln": CeramicsAction.new(),
+		"blow_air": CeramicsAction.new(), "insert_handle": CeramicsAction.new(), "make_bellows": CeramicsAction.new(), "slake_lime": CeramicsAction.new(),
+		"mix_mortar": CeramicsAction.new()}
 
 
 ## Fordert eine Handlung an. Rückgabe {"result": ActionResult, "action": GameAction}.

@@ -56,8 +56,9 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 			if a.type in ["connect_building_parts", "repair_connection"]:
 				var cid := cr.held_object_id
 				var cp: MaterialPiece = ctx.material_pieces.get(cid, null)
-				if cp == null or not str(cp.lithic.get("kind", "")) in ["cord", "yarn"]:
-					return ActionResult.fail("no_cord", "Keine Schnur in der Hand.")
+				var mortar_ok := a.type == "connect_building_parts" and cp != null and cp.material_id == "lime_mortar" and str(BuildingSystem.bp(ctx, s.blueprint).get("joint_binding", "")) == "moertel"
+				if (cp == null or not str(cp.lithic.get("kind", "")) in ["cord", "yarn"]) and not mortar_ok:
+					return ActionResult.fail("no_cord", "Keine Schnur in der Hand." if str(BuildingSystem.bp(ctx, s.blueprint).get("joint_binding", "")) != "moertel" else "Kein Kalkmörtel in der Hand.")
 				if a.type == "connect_building_parts":
 					var k := int(a.params.get("joint", BuildingSystem.next_joint(ctx, s)))
 					if k < 0:

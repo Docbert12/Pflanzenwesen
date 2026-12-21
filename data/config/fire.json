@@ -79,5 +79,9 @@
     "home_r_m": 6.0,
     "hearth_offset_m": 3.0,
     "torch_min_len_m": 0.3
-  }
+  },
+  "pot_reach_m": 0.3,
+  "pot_factor": 1.5,
+  "pot_boil_l_s": 0.0005,
+  "_pot_note": "Alpha 1.13: Kochgefäß – ein gebranntes Tongefäß mit Wasser im Garbereich eines Feuers: Portionen höchstens pot_reach_m daneben garen pot_factor-mal schneller und ohne Röstverlust; das Wasser verdampft mit pot_boil_l_s × Leistung/1 kW (verbucht als verarbeitetes Gefäßwasser)."
 }

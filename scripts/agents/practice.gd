@@ -7,7 +7,8 @@ extends RefCounted
 const KINDS := {"place_building_part": "bauen", "connect_building_parts": "bauen", "repair_connection": "bauen", "lever_lift": "hebel",
 	"drag": "ziehen", "spin": "spinnen", "weave": "weben", "deposit_in_storage": "tragen", "deposit_food": "tragen", "sow_seed": "pflanzen",
 	"prepare_soil": "pflanzen", "water_plant": "pflanzen", "harvest_part": "pflanzen", "knap": "herstellen", "fiber_work": "herstellen",
-	"hide_work": "herstellen"}
+	"hide_work": "herstellen", "form_clay": "toepfern", "wet_clay": "toepfern", "make_bellows": "herstellen", "mix_mortar": "bauen", "blow_air": "brennen",
+	"load_kiln": "brennen"}
 
 
 static func kind_of(action_type: String) -> String:

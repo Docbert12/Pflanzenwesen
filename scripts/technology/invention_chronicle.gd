@@ -105,6 +105,38 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 			var stc: Structure = ctx.structures.get(int(cs.get("structure", 0)), null)
 			if stc != null and stc.blueprint == "unterstand" and stc.status == "fertig":
 				_add(ctx, "Stangenhütte", actor, "Pfosten, Balken und Dach gebunden: %.2f m² überdacht" % BuildingSystem.roof_area(ctx, stc), "bauen:")
+		# ── Alpha 1.13: Ton, Keramik, Öfen, Kalk ──
+		"clay_formed":
+			if str(cs.get("technique", "")) == "drehen":
+				_add(ctx, "Langsame Töpferscheibe", actor, "%s auf der Scheibe gedreht (Wand %.0f mm)" % [str(cs.get("product", "")), float(cs.get("wall_mm", 0.0))], "toepfern:")
+		"clay_dried":
+			if str(cs.get("product", "")) == "ziegel" and not bool(cs.get("cracked", false)):
+				_add(ctx, "Lehmziegel", actor, "Ziegel #%d geformt und an der Luft getrocknet" % int(ev.get("target", 0)), "toepfern:")
+		"clay_fired":
+			if bool(cs.get("cracked", false)):
+				return
+			match str(cs.get("product", "")):
+				"gefaess":
+					_add(ctx, "Tongefäß", actor, "Gefäß #%d gebrannt – hält Wasser" % int(ev.get("target", 0)), "toepfern:")
+				"ziegel":
+					_add(ctx, "Gebrannter Ziegel", actor, "Ziegel #%d gebrannt" % int(ev.get("target", 0)), "toepfern:")
+				"duese":
+					_add(ctx, "Tondüse", actor, "Blasdüse #%d gebrannt" % int(ev.get("target", 0)), "toepfern:")
+			match str(cs.get("kiln", "")):
+				"grube":
+					_add(ctx, "Grubenbrand", actor, "Ton in einer gegrabenen Grube gebrannt (#%d)" % int(ev.get("target", 0)), "toepfern:")
+				"ofen":
+					_add(ctx, "Töpferofen", actor, "Ton im Ofen mit getrennter Brennkammer gebrannt (#%d)" % int(ev.get("target", 0)), "toepfern:")
+		"bellows_made":
+			_add(ctx, "Blasebalg", actor, "Hautbalg %.2f m² an einer Tondüse" % float(cs.get("hide_m2", 0.0)), "toepfern:")
+		"lime_burnt":
+			_add(ctx, "Kalkbrennofen", actor, "%.2f kg Branntkalk gebrannt (%.2f kg CO₂ entwichen)" % [float(cs.get("kg", 0.0)), float(cs.get("co2_kg", 0.0))], "toepfern:")
+		"pot_cooked":
+			_add(ctx, "Kochgefäß über dem Feuer", actor, "Portion %s im Wasser eines Tongefäßes gegart" % str(cs.get("food", "")), "toepfern:")
+		"metal_poured":
+			var mold: MaterialPiece = ctx.material_pieces.get(int(cs.get("mold", 0)), null)
+			if mold != null and ClaySystem.is_body(mold):
+				_add(ctx, "Kupferguss", actor, "Kupfer im eigenen Ofen geschmolzen und in eine gebrannte Tonform gegossen (Guss #%d)" % int(cs.get("cast", 0)), "toepfern:")
 		# ── Alpha 1.11: Landwirtschaft und Haltbarmachen ──
 		"own_harvest":
 			_add(ctx, "Ackerbau", actor, "selbst gesät und auf dem eigenen Feld geerntet (%s, Zelle %d)" % [str(cs.get("species", "")), int(cs.get("cell", 0))], "anbau:")

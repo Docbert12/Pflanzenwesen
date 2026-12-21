@@ -1081,7 +1081,7 @@ func _compact_until_done(life: LifeSimulation, cr: Creature, cell: Vector3i, hea
 
 func _ledger_gap(ew: EarthworksSystem) -> float:
 	var l := ew.ledger()
-	return absf(float(l["dug_kg"]) - float(l["placed_kg"]) - float(l["heaps_kg"]) - float(l["loads_kg"]) - float(l["finds_kg"]))
+	return absf(float(l["dug_kg"]) - float(l["placed_kg"]) - float(l["heaps_kg"]) - float(l["loads_kg"]) - float(l["finds_kg"]) - float(l.get("worked_kg", 0.0)))
 
 
 func _t08_carry_build() -> void:

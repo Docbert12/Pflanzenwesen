@@ -1,0 +1,148 @@
+{
+  "_note": "Alpha 1.13 (Roadmap: Ton, Keramik und eigener Ofen; Prompt 6/6B Schmelzen und Gießen; Prompt 12 §6 Kalkbrennen als begrenzte Reaktion). Spielwerte und Annahmen (unverified) nach Größenordnung der Töpferpraxis.",
+  "unverified": true,
+  "clay": {
+    "_note": "Wassergehalt w = Wasser je kg trockenem Ton. Formbar zwischen plastic_min und plastic_max (am besten bei plastic_opt); trockener bröckelt, nasser sackt zusammen. Wasser aus einem dichten Gefäß (FarmSystem.water_in).",
+    "plastic_min": 0.16,
+    "plastic_opt": 0.22,
+    "plastic_max": 0.3,
+    "start_water": 0.1,
+    "form_s_per_kg": {
+      "wulst": 120.0,
+      "platte": 90.0,
+      "drehen": 50.0,
+      "ziegel": 40.0,
+      "kugel": 20.0
+    },
+    "wall_m": {
+      "wulst": 0.009,
+      "platte": 0.008,
+      "drehen": 0.005
+    },
+    "wheel_min_kg": 1.0
+  },
+  "products": {
+    "_note": "Formen aus Ton (Masse in kg trocken): Gefäß (Hohlraum), Tiegel (Gefäß ≤ 1,5 kg, dicke Wand), Gussform (Hohlform für einen Stab), Ziegel (Block), Wirtel (kleine Scheibe mit Loch), Ofenwand (Klumpen).",
+    "gefaess": {
+      "shape": "vessel",
+      "min_kg": 0.3,
+      "max_kg": 6.0,
+      "cavity_per_kg": 0.0012
+    },
+    "tiegel": {
+      "shape": "cup",
+      "min_kg": 0.2,
+      "max_kg": 1.5,
+      "cavity_per_kg": 0.0004
+    },
+    "gussform": {
+      "shape": "mold",
+      "min_kg": 0.3,
+      "max_kg": 3.0,
+      "cavity_per_kg": 6e-05
+    },
+    "ziegel": {
+      "shape": "block",
+      "min_kg": 1.0,
+      "max_kg": 4.0
+    },
+    "wirtel": {
+      "shape": "lump",
+      "min_kg": 0.01,
+      "max_kg": 0.15,
+      "holes": 1
+    },
+    "ofenwand": {
+      "shape": "lump",
+      "min_kg": 0.8,
+      "max_kg": 5.0
+    },
+    "duese": {
+      "shape": "rod",
+      "min_kg": 0.05,
+      "max_kg": 0.4,
+      "holes": 1,
+      "_note": "Blasdüse/Blasrohr aus Ton (gebrannt) – dient als Blasrohr oder als Düse eines Blasebalgs."
+    }
+  },
+  "drying": {
+    "_note": "Trocknen: Wasser verdunstet je Stunde rate_per_h × (Sonne 1 / Schatten shade_factor / Regen 0) × Fläche/Masse-Faktor; Schwund linear shrink_at_dry bis trocken (w ≤ dry_w). Riss, wenn die Trocknungsrate je Stunde über crack_rate ÷ (Wand in cm) liegt (dicke Wände trocknen langsamer und reißen eher) – am Feuer viel schneller.",
+    "rate_per_h": 0.012,
+    "shade_factor": 0.4,
+    "fire_factor": 6.0,
+    "dry_w": 0.03,
+    "shrink_at_dry": 0.07,
+    "crack_rate": 0.02,
+    "fire_dry_radius_m": 1.0
+  },
+  "firing": {
+    "_note": "Brennen (Raten je Spielstunde; eine Spielstunde = Tageslänge ÷ 24): ab dehyd_k (Kristallwasser geht, ~550 °C) wird Ton unumkehrbar zu Irdenware (Fortschritt je Stunde dehyd_per_h × (T−dehyd_k)/100). Sintergrad s steigt ab sinter_k je Stunde sinter_per_h × ((T−sinter_k)/100)²; Festigkeit = strength_base × (0,3 + 0,7 s), Porosität = porosity_raw × (1 − 0,7 s). Ab bloat_k bläht gewöhnlicher Ton (Fortschritt bloat_per_h × (T−bloat_k)/10 je Stunde; bei 1 unbrauchbar). Feuchte Stücke (Feuchte > dry_w + 0,02) platzen über burst_k.",
+    "dehyd_k": 823.0,
+    "dehyd_per_h": 0.15,
+    "sinter_k": 1023.0,
+    "sinter_per_h": 0.05,
+    "bloat_k": 1470.0,
+    "burst_k": 450.0,
+    "strength_base_mpa": 30.0,
+    "porosity_raw": 0.35,
+    "slake_s": 300.0,
+    "bloat_per_h": 0.2
+  },
+  "kiln": {
+    "_note": "Brennstellen. Leistungsbilanz der Kammer: E += η·P_feuer·dt, Verlust U·A·(T−T_luft)·dt, Wärmekapazität C = tau_s·U·A, T = T_luft + E/C, höchstens t_max_k (+ air_bonus_k mit Luftzufuhr; darüber geht die Wärme mit dem Abgas – ein offenes Holzfeuer mit natürlichem Zug wird nicht heißer). Grube: offen, große Verluste; Töpferofen: Lehmwände, getrennte Brennkammer über dem Rost – kleine Verluste, höherer Wirkungsgrad. Luftzufuhr für duration_s: Brennrate der Stücke in der Kammer × air[Werkzeug]. Höchstwerte (Annahme, Größenordnung der Praxis): Grube etwa 830 °C, Ofen etwa 980 °C, mit Blasrohr +150 K, mit Blasebalg +200 K – nur ein Ofen mit Luftzufuhr kommt über den Schmelzpunkt von Kupfer (1.357,77 K). Stücke in der Kammer tauschen Wärme mit ihr durch Konvektion (h_conv) und Strahlung (Emissionsgrad emissivity, Stefan-Boltzmann) statt mit der Luft.",
+    "unverified": true,
+    "step_s": 0.5,
+    "pit_depth_m": 0.2,
+    "grube": {
+      "radius_m": 0.6,
+      "eta": 0.6,
+      "u_w_m2k": 6.0,
+      "area_m2": 1.6,
+      "tau_s": 240.0,
+      "t_max_k": 1100.0
+    },
+    "ofen": {
+      "radius_m": 0.45,
+      "eta": 0.8,
+      "u_w_m2k": 4.0,
+      "area_m2": 2.0,
+      "tau_s": 300.0,
+      "t_max_k": 1250.0
+    },
+    "air": {
+      "blasrohr": 1.6,
+      "blasebalg": 2.6
+    },
+    "air_bonus_k": {
+      "blasrohr": 150.0,
+      "blasebalg": 200.0
+    },
+    "duration_s": 60.0,
+    "bellows_min_hide_m2": 0.25,
+    "h_conv_w_m2k": 10.0,
+    "emissivity": 0.8
+  },
+  "lime": {
+    "_note": "Kalkbrennen (begrenzte Reaktion, Prompt 12 §6): CaCO₃ → CaO + CO₂ ab calc_k; Fortschritt je Spielstunde calc_per_h × (T − calc_k)/100; Reaktionswärme dh_calc_j_kg je kg CaCO₃ (178 kJ/mol ÷ 0,10009 kg/mol, Größenordnung aus Tabellenwerken; Annahme) wird dem Stück entzogen und als gespeicherte Reaktionswärme gebucht. Masse: 56,03 % bleibt (Molmassen 56,08 / 100,09), CO₂ in die Luft (gebucht). Löschen: CaO + H₂O → Ca(OH)₂ (+32,13 % Wasser), Wärme dh_slake_j_kg je kg CaO (65 kJ/mol) geht mit dem Dampf an die Umgebung. Mörtel: Löschkalk + Sand (1 : sand_per_lime) + Wasser (water_per_mortar_kg). Erhärten: Ca(OH)₂ + CO₂ → CaCO₃ + H₂O, Fortschritt harden_per_day je Spieltag (Spielwert; in Wirklichkeit Wochen bis Jahre), Wärme 113 kJ/mol an die Umgebung. Kalkstein als reines CaCO₃ angenommen.",
+    "calc_k": 1173.0,
+    "calc_per_h": 0.08,
+    "cao_frac": 0.5603,
+    "water_per_cao": 0.3213,
+    "sand_per_lime": 3.0,
+    "dh_calc_j_kg": 1778400.0,
+    "dh_slake_j_kg": 1159000.0,
+    "water_per_mortar_kg": 0.15,
+    "harden_per_day": 0.05,
+    "mortar_hold_n_per_kg": 600.0,
+    "slake_s": 30.0,
+    "mix_s": 60.0
+  },
+  "decision": {
+    "_note": "Töpfern im Entscheider (CeramicsBehavior): Optionen nur aus Gesehenem/Gehaltenem; Budget je Spieltag.",
+    "budget_per_day": 3,
+    "radius_m": 10.0,
+    "form_weight": 0.3,
+    "wet_weight": 0.25,
+    "fire_weight": 0.3
+  }
+}

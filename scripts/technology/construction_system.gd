@@ -255,7 +255,7 @@ static func dissolve(ctx: LifeContext, assembly_id: int, reason: String, broken:
 		p.visual_version += 1
 		freed.append(pid)
 	for c in a.connections:
-		if c["method"] == "test_fixture":
+		if c["method"] in ["test_fixture", "tuelle"]:   # Alpha 1.13: Tüllentiegel
 			ctx.sim.thermal.remove_contact(ThermalSystem.contact_key(int(c["a"]), int(c["b"])))
 	if carrier != 0:
 		var cr := ctx.creature(carrier)

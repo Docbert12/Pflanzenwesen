@@ -3,40 +3,689 @@
   "unverified": true,
   "blueprints": {
     "_note": "Plätze je Rolle (role) mit Anforderungen; joints = Verbindungen zwischen zwei Plätzen (Schnur mit min_n Reißkraft, Methode lashing). Funktion nur aus verbauten Teilen (BuildingSystem.evaluate).",
-    "lagerplatz": {"label": "Markierter Lagerplatz", "size_m": [2.0, 2.0],
-      "slots": [{"role": "marker", "local": [0, 0, 0]}, {"role": "marker", "local": [2, 0, 0]}, {"role": "marker", "local": [2, 0, 2]}, {"role": "marker", "local": [0, 0, 2]}],
-      "joints": [], "creates_storage": true},
-    "lagergestell": {"label": "Lagergestell", "size_m": [1.0, 0.4],
-      "slots": [{"role": "pfosten", "local": [0, 0, 0]}, {"role": "pfosten", "local": [1, 0, 0]}, {"role": "riegel", "local": [0.5, 0.6, 0]}, {"role": "riegel", "local": [0.5, 0.6, 0.3]}, {"role": "ablage", "local": [0.5, 0.62, 0.15]}],
-      "joints": [[0, 2], [1, 2], [0, 3], [1, 3]], "shelf_height_m": 0.6},
-    "unterstand": {"label": "Unterstand", "size_m": [1.6, 1.6],
-      "slots": [{"role": "pfosten_hoch", "local": [0, 0, 0]}, {"role": "pfosten_hoch", "local": [1.6, 0, 0]}, {"role": "pfosten_hoch", "local": [1.6, 0, 1.6]}, {"role": "pfosten_hoch", "local": [0, 0, 1.6]},
-        {"role": "balken", "local": [0.8, 1.4, 0]}, {"role": "balken", "local": [0.8, 1.4, 1.6]}, {"role": "dach", "local": [0.8, 1.45, 0.4]}, {"role": "dach", "local": [0.8, 1.45, 1.2]}],
-      "joints": [[0, 4], [1, 4], [2, 5], [3, 5]], "roof_height_m": 1.4},
-    "zaun": {"label": "Zaun mit Öffnung", "size_m": [5.0, 0.2],
-      "slots": [{"role": "pfosten", "local": [0, 0, 0]}, {"role": "pfosten", "local": [1, 0, 0]}, {"role": "pfosten", "local": [2, 0, 0]}, {"role": "pfosten", "local": [3, 0, 0]}, {"role": "pfosten", "local": [4, 0, 0]}, {"role": "pfosten", "local": [5, 0, 0]},
-        {"role": "riegel", "local": [0.5, 0.6, 0]}, {"role": "riegel", "local": [1.5, 0.6, 0]}, {"role": "riegel", "local": [3.5, 0.6, 0]}, {"role": "riegel", "local": [4.5, 0.6, 0]}],
-      "joints": [[0, 6], [1, 6], [1, 7], [2, 7], [3, 8], [4, 8], [4, 9], [5, 9]], "gaps": [[2, 3]], "_note_gaps": "zwischen Pfosten 3 und 4 kein Riegel: die Öffnung"}
+    "lagerplatz": {
+      "label": "Markierter Lagerplatz",
+      "size_m": [
+        2.0,
+        2.0
+      ],
+      "slots": [
+        {
+          "role": "marker",
+          "local": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "marker",
+          "local": [
+            2,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "marker",
+          "local": [
+            2,
+            0,
+            2
+          ]
+        },
+        {
+          "role": "marker",
+          "local": [
+            0,
+            0,
+            2
+          ]
+        }
+      ],
+      "joints": [],
+      "creates_storage": true
+    },
+    "lagergestell": {
+      "label": "Lagergestell",
+      "size_m": [
+        1.0,
+        0.4
+      ],
+      "slots": [
+        {
+          "role": "pfosten",
+          "local": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "pfosten",
+          "local": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "riegel",
+          "local": [
+            0.5,
+            0.6,
+            0
+          ]
+        },
+        {
+          "role": "riegel",
+          "local": [
+            0.5,
+            0.6,
+            0.3
+          ]
+        },
+        {
+          "role": "ablage",
+          "local": [
+            0.5,
+            0.62,
+            0.15
+          ]
+        }
+      ],
+      "joints": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "shelf_height_m": 0.6
+    },
+    "unterstand": {
+      "label": "Unterstand",
+      "size_m": [
+        1.6,
+        1.6
+      ],
+      "slots": [
+        {
+          "role": "pfosten_hoch",
+          "local": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "pfosten_hoch",
+          "local": [
+            1.6,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "pfosten_hoch",
+          "local": [
+            1.6,
+            0,
+            1.6
+          ]
+        },
+        {
+          "role": "pfosten_hoch",
+          "local": [
+            0,
+            0,
+            1.6
+          ]
+        },
+        {
+          "role": "balken",
+          "local": [
+            0.8,
+            1.4,
+            0
+          ]
+        },
+        {
+          "role": "balken",
+          "local": [
+            0.8,
+            1.4,
+            1.6
+          ]
+        },
+        {
+          "role": "dach",
+          "local": [
+            0.8,
+            1.45,
+            0.4
+          ]
+        },
+        {
+          "role": "dach",
+          "local": [
+            0.8,
+            1.45,
+            1.2
+          ]
+        }
+      ],
+      "joints": [
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          5
+        ]
+      ],
+      "roof_height_m": 1.4
+    },
+    "zaun": {
+      "label": "Zaun mit Öffnung",
+      "size_m": [
+        5.0,
+        0.2
+      ],
+      "slots": [
+        {
+          "role": "pfosten",
+          "local": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "pfosten",
+          "local": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "pfosten",
+          "local": [
+            2,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "pfosten",
+          "local": [
+            3,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "pfosten",
+          "local": [
+            4,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "pfosten",
+          "local": [
+            5,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "riegel",
+          "local": [
+            0.5,
+            0.6,
+            0
+          ]
+        },
+        {
+          "role": "riegel",
+          "local": [
+            1.5,
+            0.6,
+            0
+          ]
+        },
+        {
+          "role": "riegel",
+          "local": [
+            3.5,
+            0.6,
+            0
+          ]
+        },
+        {
+          "role": "riegel",
+          "local": [
+            4.5,
+            0.6,
+            0
+          ]
+        }
+      ],
+      "joints": [
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          8
+        ],
+        [
+          4,
+          8
+        ],
+        [
+          4,
+          9
+        ],
+        [
+          5,
+          9
+        ]
+      ],
+      "gaps": [
+        [
+          2,
+          3
+        ]
+      ],
+      "_note_gaps": "zwischen Pfosten 3 und 4 kein Riegel: die Öffnung"
+    },
+    "toepferofen": {
+      "label": "Töpferofen (Lehm, getrennte Brennkammer)",
+      "size_m": [
+        0.9,
+        0.9
+      ],
+      "slots": [
+        {
+          "role": "ofenwand",
+          "local": [
+            0.9,
+            0,
+            0.0
+          ]
+        },
+        {
+          "role": "ofenwand",
+          "local": [
+            0.675,
+            0,
+            0.39
+          ]
+        },
+        {
+          "role": "ofenwand",
+          "local": [
+            0.225,
+            0,
+            0.39
+          ]
+        },
+        {
+          "role": "ofenwand",
+          "local": [
+            0.0,
+            0,
+            0.0
+          ]
+        },
+        {
+          "role": "ofenwand",
+          "local": [
+            0.225,
+            0,
+            -0.39
+          ]
+        },
+        {
+          "role": "ofenwand",
+          "local": [
+            0.675,
+            0,
+            -0.39
+          ]
+        },
+        {
+          "role": "rost",
+          "local": [
+            0.33,
+            0.1,
+            0
+          ]
+        },
+        {
+          "role": "rost",
+          "local": [
+            0.57,
+            0.1,
+            0
+          ]
+        }
+      ],
+      "joints": [],
+      "_note": "Alpha 1.13: sechs getrocknete Lehmwände im Ring um die Brennkammer, zwei Rostziegel über der Feuerung. Fertig = Brennstelle „ofen“ (KilnSystem)."
+    },
+    "mauer": {
+      "label": "Mauerstück (Ziegel mit Kalkmörtel)",
+      "size_m": [
+        0.9,
+        0.3
+      ],
+      "slots": [
+        {
+          "role": "mauerstein",
+          "local": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "mauerstein",
+          "local": [
+            0.3,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "mauerstein",
+          "local": [
+            0.6,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "mauerstein",
+          "local": [
+            0.15,
+            0.12,
+            0
+          ]
+        },
+        {
+          "role": "mauerstein",
+          "local": [
+            0.45,
+            0.12,
+            0
+          ]
+        },
+        {
+          "role": "mauerstein",
+          "local": [
+            0.3,
+            0.24,
+            0
+          ]
+        }
+      ],
+      "joints": [
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "joint_binding": "moertel",
+      "_note": "Alpha 1.13: drei Reihen im Verband; jede Fuge wird mit Kalkmörtel (mindestens mortar_min_kg) gebunden statt mit Schnur."
+    }
   },
   "roles": {
-    "marker": {"materials": ["stone"], "shapes": ["lump", "block"], "min_kg": 0.12, "max_kg": 2.5},
-    "pfosten": {"materials": ["wood"], "shapes": ["rod"], "min_len_m": 0.9, "min_d_m": 0.025},
-    "pfosten_hoch": {"materials": ["wood"], "shapes": ["rod"], "min_len_m": 1.4, "min_d_m": 0.03},
-    "riegel": {"materials": ["wood"], "shapes": ["rod"], "min_len_m": 1.0, "min_d_m": 0.015},
-    "balken": {"materials": ["wood"], "shapes": ["rod"], "min_len_m": 1.7, "min_d_m": 0.025},
-    "ablage": {"materials": ["plant_fiber", "hide", "wood"], "shapes": ["mat", "net", "block"], "min_area_m2": 0.2},
-    "dach": {"materials": ["plant_fiber", "hide"], "shapes": ["mat"], "min_area_m2": 0.5}
+    "marker": {
+      "materials": [
+        "stone"
+      ],
+      "shapes": [
+        "lump",
+        "block"
+      ],
+      "min_kg": 0.12,
+      "max_kg": 2.5
+    },
+    "pfosten": {
+      "materials": [
+        "wood"
+      ],
+      "shapes": [
+        "rod"
+      ],
+      "min_len_m": 0.9,
+      "min_d_m": 0.025
+    },
+    "pfosten_hoch": {
+      "materials": [
+        "wood"
+      ],
+      "shapes": [
+        "rod"
+      ],
+      "min_len_m": 1.4,
+      "min_d_m": 0.03
+    },
+    "riegel": {
+      "materials": [
+        "wood"
+      ],
+      "shapes": [
+        "rod"
+      ],
+      "min_len_m": 1.0,
+      "min_d_m": 0.015
+    },
+    "balken": {
+      "materials": [
+        "wood"
+      ],
+      "shapes": [
+        "rod"
+      ],
+      "min_len_m": 1.7,
+      "min_d_m": 0.025
+    },
+    "ablage": {
+      "materials": [
+        "plant_fiber",
+        "hide",
+        "wood"
+      ],
+      "shapes": [
+        "mat",
+        "net",
+        "block"
+      ],
+      "min_area_m2": 0.2
+    },
+    "dach": {
+      "materials": [
+        "plant_fiber",
+        "hide"
+      ],
+      "shapes": [
+        "mat"
+      ],
+      "min_area_m2": 0.5
+    },
+    "ofenwand": {
+      "materials": [
+        "clay",
+        "earthenware"
+      ],
+      "shapes": [
+        "lump"
+      ],
+      "min_kg": 0.8,
+      "max_kg": 5.5,
+      "max_water": 0.08,
+      "_note": "Alpha 1.13: Lehmwand des Töpferofens – getrocknet (Feuchte ≤ 8 %), brennt beim ersten Brand mit."
+    },
+    "rost": {
+      "materials": [
+        "clay",
+        "earthenware",
+        "stone"
+      ],
+      "shapes": [
+        "block"
+      ],
+      "min_kg": 1.0,
+      "max_kg": 4.5,
+      "max_water": 0.08,
+      "_note": "Alpha 1.13: Rost über der Feuerung (Ziegel oder flacher Stein) – trennt Brennkammer und Feuer."
+    },
+    "mauerstein": {
+      "materials": [
+        "clay",
+        "earthenware",
+        "stone"
+      ],
+      "shapes": [
+        "block"
+      ],
+      "min_kg": 1.0,
+      "max_kg": 4.5,
+      "max_water": 0.08,
+      "_note": "Alpha 1.13: Ziegel (Lehmziegel getrocknet oder gebrannt) oder Steinblock einer Mauer."
+    }
   },
-  "joint": {"min_n": 80.0, "connect_s": 20.0, "_note": "Verbindung zweier verbauter Teile mit einer Schnur (Reißkraft ≥ min_n); hält die Last bis zur Reißkraft."},
-  "build": {"place_s": 6.0, "inspect_s": 5.0, "repair_s": 15.0},
+  "joint": {
+    "min_n": 80.0,
+    "connect_s": 20.0,
+    "_note": "Verbindung zweier verbauter Teile mit einer Schnur (Reißkraft ≥ min_n); hält die Last bis zur Reißkraft.",
+    "mortar_min_kg": 0.15
+  },
+  "build": {
+    "place_s": 6.0,
+    "inspect_s": 5.0,
+    "repair_s": 15.0
+  },
   "project": {
     "_note": "Gemeinsame Projekte (Prompt 9 §9–10): Vorschlag, freiwillige Teilnahme, Aufgaben mit Reservierung und Ablaufzeit. Kein globaler Arbeitsverteiler.",
-    "task_expire_s": 240.0, "pause_after_s": 600.0, "perceive_m": 15.0, "join_weight": 0.45, "min_trust": -0.2, "max_tasks_per_creature": 1, "propose_weight": 0.25
+    "task_expire_s": 240.0,
+    "pause_after_s": 600.0,
+    "perceive_m": 15.0,
+    "join_weight": 0.45,
+    "min_trust": -0.2,
+    "max_tasks_per_creature": 1,
+    "propose_weight": 0.25
   },
-  "skill": {"_note": "Übung: Zeitbedarf × max(min_factor, 1 − gain × log2(1 + Wiederholungen)); erzeugt weder Masse noch Energie.", "gain": 0.06, "min_factor": 0.65, "focus_min": 5},
-  "claims": {"_note": "Besitzansprüche (§12): soziale Regel, kein Naturgesetz; bekannt nur, wer die Behauptung wahrgenommen hat.", "reasons": ["selbst hergestellt", "selbst gesammelt", "durch Tausch erhalten", "für ein Projekt bereitgestellt"], "hear_m": 8.0, "respect_trust": 0.0},
-  "trade": {"_note": "Tausch Gegenstand gegen Gegenstand (§13), subjektive Bewertung, Übergabe in Reichweite, sichere Rückabwicklung bis zur Übergabe.", "valid_s": 120.0, "reach_m": 1.5, "accept_margin": 0.0},
-  "lever": {"_note": "Hebelgesetz: F_Kraft × Kraftarm = F_Last × Lastarm. Schub eines Wesens = push_n_per_kg × Körpermasse (Annahme). Biegefestigkeit Holz aus Annahme.", "push_n_per_kg": 6.0, "wood_bend_pa": 4.0e7, "shift_m": 0.2, "s": 8.0},
-  "sled": {"_note": "Gleitreibung (Annahmen nach Größenordnung): Stein auf Erde/Gras 0,6; Holzkufen auf Gras 0,35; auf Schnee 0,06.", "mu_ground": 0.6, "mu_runner": 0.35, "mu_snow": 0.06, "pull_n_per_kg": 6.0, "min_runners": 2, "runner_min_len_m": 0.8},
-  "textile": {"_note": "Spinnen: Spindel (Stab + Wirtel mit Loch) macht aus Fasern gleichmäßiges Garn (Güte × spin_quality); Weben: Rahmen aus vier gebundenen Stäben, Kette und Schuss aus Garn → Textil mit Fläche, Masse, Festigkeit.", "spin_quality": 1.3, "yarn_d_m": 0.002, "spin_s_per_m": 0.5, "whorl_kg": [0.01, 0.15], "spindle_max_len_m": 0.45, "threads_per_m": 400.0, "weave_s_per_m2": 900.0, "frame_min_len_m": 0.4}
+  "skill": {
+    "_note": "Übung: Zeitbedarf × max(min_factor, 1 − gain × log2(1 + Wiederholungen)); erzeugt weder Masse noch Energie.",
+    "gain": 0.06,
+    "min_factor": 0.65,
+    "focus_min": 5
+  },
+  "claims": {
+    "_note": "Besitzansprüche (§12): soziale Regel, kein Naturgesetz; bekannt nur, wer die Behauptung wahrgenommen hat.",
+    "reasons": [
+      "selbst hergestellt",
+      "selbst gesammelt",
+      "durch Tausch erhalten",
+      "für ein Projekt bereitgestellt"
+    ],
+    "hear_m": 8.0,
+    "respect_trust": 0.0
+  },
+  "trade": {
+    "_note": "Tausch Gegenstand gegen Gegenstand (§13), subjektive Bewertung, Übergabe in Reichweite, sichere Rückabwicklung bis zur Übergabe.",
+    "valid_s": 120.0,
+    "reach_m": 1.5,
+    "accept_margin": 0.0
+  },
+  "lever": {
+    "_note": "Hebelgesetz: F_Kraft × Kraftarm = F_Last × Lastarm. Schub eines Wesens = push_n_per_kg × Körpermasse (Annahme). Biegefestigkeit Holz aus Annahme.",
+    "push_n_per_kg": 6.0,
+    "wood_bend_pa": 40000000.0,
+    "shift_m": 0.2,
+    "s": 8.0
+  },
+  "sled": {
+    "_note": "Gleitreibung (Annahmen nach Größenordnung): Stein auf Erde/Gras 0,6; Holzkufen auf Gras 0,35; auf Schnee 0,06.",
+    "mu_ground": 0.6,
+    "mu_runner": 0.35,
+    "mu_snow": 0.06,
+    "pull_n_per_kg": 6.0,
+    "min_runners": 2,
+    "runner_min_len_m": 0.8
+  },
+  "textile": {
+    "_note": "Spinnen: Spindel (Stab + Wirtel mit Loch) macht aus Fasern gleichmäßiges Garn (Güte × spin_quality); Weben: Rahmen aus vier gebundenen Stäben, Kette und Schuss aus Garn → Textil mit Fläche, Masse, Festigkeit.",
+    "spin_quality": 1.3,
+    "yarn_d_m": 0.002,
+    "spin_s_per_m": 0.5,
+    "whorl_kg": [
+      0.01,
+      0.15
+    ],
+    "spindle_max_len_m": 0.45,
+    "threads_per_m": 400.0,
+    "weave_s_per_m2": 900.0,
+    "frame_min_len_m": 0.4
+  }
 }

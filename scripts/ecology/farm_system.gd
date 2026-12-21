@@ -311,6 +311,9 @@ func capacity_l(id: int) -> float:
 	var mp: MaterialPiece = ctx.material_pieces.get(id, null)
 	if mp != null and str(mp.lithic.get("kind", "")) == "basket" and bool(mp.lithic.get("sealed", false)):
 		return minf(float(wc.get("max_l", 8.0)), float(mp.lithic.get("cavity_m3", mp.cavity_m3)) * 1000.0)
+	# Alpha 1.13: gebranntes Tongefäß (nicht gerissen) – hält Wasser; ungebrannter Ton weicht auf (ClaySystem.soak)
+	if mp != null and ClaySystem.holds_water(mp) and str(mp.lithic.get("product", "")) == "gefaess":
+		return minf(float(wc.get("max_l", 8.0)), mp.cavity_m3 * 1000.0)
 	return 0.0
 
 
@@ -368,6 +371,12 @@ func water_col_near(pos: Vector3, r: float = 1.5) -> int:
 func fill(cr: Creature, container_id: int) -> Dictionary:
 	var cap := capacity_l(container_id)
 	if cap <= 0.0:
+		# Alpha 1.13: ein ungebranntes Tongefäß ins Wasser getaucht weicht auf und verliert seine Form
+		var cl: MaterialPiece = ctx.material_pieces.get(container_id, null)
+		if cl != null and ClaySystem.is_body(cl) and float(cl.lithic.get("fired", 0.0)) < 1.0 and cl.cavity_m3 > 0.0 and water_col_near(cr.position) >= 0:
+			var sk := ClaySystem.soak(ctx, cl)
+			ctx.publish({"type": "clay_softened", "actor": cr.id, "target": cl.id, "position": cl.position, "consequences": {"fired": false}, "visibility_m": 5.0})
+			return {"ok": false, "code": "softened", "message": str(sk.get("message", ""))}
 		return {"ok": false, "message": "kein dichtes Gefäß"}
 	var hy = ctx.climate.hydro if ctx.climate != null and ctx.climate.enabled else null
 	if hy == null:
@@ -428,7 +437,7 @@ func water_error_l() -> float:
 	var inside := 0.0
 	for k in water_in:
 		inside += float(water_in[k])
-	return float(book["water_taken_l"]) - float(book["water_poured_l"]) - inside
+	return float(book["water_taken_l"]) - float(book["water_poured_l"]) - float(book.get("water_used_l", 0.0)) - inside   # Alpha 1.13: verarbeitet (Ton, Kalk, Kochen)
 
 
 # ── Spielstand ───────────────────────────────────
