@@ -45,6 +45,11 @@ static func choose_food(cr: Creature, ctx: LifeContext, max_dist: float = INF) -
 		var m: Dictionary = cr.food_memory[fid]
 		if float(m["available_kg"]) <= 1e-6:
 			continue
+		# Alpha 1.5.1: gemerkte Nahrung, die es nicht mehr gibt (verdorben, gegessen, Pflanze abgestorben), wird übersprungen –
+		# dieselbe Regel, nach der die Wahrnehmung solche Erinnerungen beim nächsten Blick löscht (Perception.scan).
+		# Vorher lieferte ctx.position_of hier null und die Entscheidung brach mit einem Laufzeitfehler ab.
+		if not ctx.foods.has(fid) and not ctx.items.has(fid):
+			continue
 		var p := Vector3(m["pos"][0], m["pos"][1], m["pos"][2])
 		var score := ctx.distance_xz(cr.position, p)
 		# Alpha 1.5 (AP8): gelernte Wirkstoffe – gemiedene Arten auslassen, Heilpflanzen bei Verletzung bevorzugen
