@@ -148,9 +148,18 @@ static func execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionary
 			var away := Vector2(cr.position.x - p.x, cr.position.z - p.z)
 			if away.length() < 0.01:
 				away = Vector2(1, 0)
-			var tgt := cr.position + Vector3(away.normalized().x, 0, away.normalized().y) * float(c.get("flee_dist_m", 10.0))
-			var r := ctx.executor.request(cr.id, "move_to", 0, tgt, {"arrive_radius_m": 1.0, "preempt": true})
-			return {"ok": (r["result"] as ActionResult).ok, "state": "flieht", "reason": "Flucht: %s" % str(t["why"])}
+			# weg vom Tier; ist der Weg dorthin versperrt (Baum, Wasser, Hang), schräg weg (±35°, ±70°, ±100°), dann kürzer
+			var fd := float(c.get("flee_dist_m", 10.0))
+			var last_msg := ""
+			for dist_f in [1.0, 0.6]:
+				for ang in [0.0, 35.0, -35.0, 70.0, -70.0, 100.0, -100.0]:
+					var dir := away.normalized().rotated(deg_to_rad(ang))
+					var tgt := cr.position + Vector3(dir.x, 0, dir.y) * fd * dist_f
+					var r := ctx.executor.request(cr.id, "move_to", 0, tgt, {"arrive_radius_m": 1.0, "preempt": true})
+					if (r["result"] as ActionResult).ok:
+						return {"ok": true, "state": "flieht", "reason": "Flucht: %s%s" % [str(t["why"]), (" (schräg weg, %+.0f°)" % ang) if ang != 0.0 else ""]}
+					last_msg = (r["result"] as ActionResult).message
+			return {"ok": false, "state": "", "reason": "Flucht versperrt: %s" % last_msg}
 		"butcher":
 			var cid := int(o["carcass"])
 			var cc: Carcass = ctx.animals_sys.carcasses.get(cid, null)
