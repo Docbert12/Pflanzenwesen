@@ -153,8 +153,8 @@ static func execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionary
 			var last_msg := ""
 			for dist_f in [1.0, 0.6]:
 				for ang in [0.0, 35.0, -35.0, 70.0, -70.0, 100.0, -100.0]:
-					var dir := away.normalized().rotated(deg_to_rad(ang))
-					var tgt := cr.position + Vector3(dir.x, 0, dir.y) * fd * dist_f
+					var dir: Vector2 = away.normalized().rotated(deg_to_rad(float(ang)))
+					var tgt: Vector3 = cr.position + Vector3(dir.x, 0, dir.y) * fd * float(dist_f)
 					var r := ctx.executor.request(cr.id, "move_to", 0, tgt, {"arrive_radius_m": 1.0, "preempt": true})
 					if (r["result"] as ActionResult).ok:
 						return {"ok": true, "state": "flieht", "reason": "Flucht: %s%s" % [str(t["why"]), (" (schräg weg, %+.0f°)" % ang) if ang != 0.0 else ""]}
