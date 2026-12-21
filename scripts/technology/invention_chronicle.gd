@@ -56,6 +56,11 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 				_add(ctx, name, actor, "Holzstab #%d, %.2f m, Spitze %.0f°" % [w.id, w.dims_m.x, float(w.lithic.get("tip_deg", 0.0))], "anspitzen:")
 			if str(cs.get("op", "")) == "drill" and w != null and int(w.lithic.get("holes", 0)) > 0:
 				_add(ctx, "Steinbohrer", actor, "Loch durch #%d (%s)" % [w.id, w.material().display_name], "")
+			# Alpha 1.9: Knochenspitze = Ahle, mit Öhr = Knochennadel (Funktion aus der Geometrie)
+			if w != null and w.material_id == "bone" and LithicForm.can(w, "nähen", ctx):
+				_add(ctx, "Knochennadel mit Öhr", actor, "Nadel #%d: %s" % [w.id, LithicForm.summary(w, ctx)], "anspitzen:")
+			elif w != null and w.material_id == "bone" and LithicForm.can(w, "stechen", ctx):
+				_add(ctx, "Ahle", actor, "Knochenspitze #%d: %s" % [w.id, LithicForm.summary(w, ctx)], "anspitzen:")
 		"cord_twisted":
 			if float(cs.get("break_n", 0.0)) >= float(rules.get("schnur_min_n", 20.0)):
 				_add(ctx, "Schnur aus Pflanzenfasern", actor, "Schnur %.2f m, hält %.0f N" % [float(cs.get("length_m", 0.0)), float(cs.get("break_n", 0.0))], "")
@@ -72,6 +77,13 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 		"drumming":
 			if str(cs.get("material", "")) == "wood":
 				_add(ctx, "Trommeln auf Holz", actor, "hörbar bis %.0f m" % float(cs.get("hearing_m", 0.0)), "")
+		# ── Alpha 1.9: tierische Werkstoffe, Nähen, Körperhülle, Bogen, Jagd ──
+		"garment_sewn":
+			_add(ctx, "Genähte Kleidung", actor, "Körperhülle #%d aus %d Häuten (deckt %.0f %%)" % [int(ev.get("target", 0)), int(cs.get("hides", 0)), float(cs.get("coverage", 0.0)) * 100.0], "naehen:")
+		"garment_worn":
+			_add(ctx, "Fellkleidung", actor, "Körperhülle #%d getragen: Dämmung %.3f K·m²/W" % [int(ev.get("target", 0)), float(cs.get("insulation", 0.0))], "naehen:")
+		"bow_built":
+			_add(ctx, "Pfeil und Bogen", actor, "Bogen #%d bespannt" % int(cs.get("assembly", 0)), "bogen:")
 		"object_thrown":
 			if int(cs.get("hit", 0)) != 0 and ctx.creatures.has(int(cs.get("hit", 0))):
 				_add(ctx, "Steinwurf zur Abwehr", actor, "Treffer nach %.1f m, Wucht %.1f J" % [float(cs.get("distance_m", 0.0)), float(cs.get("impact_j", 0.0))], "")
