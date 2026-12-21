@@ -15,6 +15,8 @@ const METHODS := {
 	"naht": {"label": "Naht (Häute mit Schnur genäht)", "binding_material": "", "creature_usable": true},
 	"ladder_binding": {"label": "Leiterbindung (Holme und Sprossen mit Schnur)", "binding_material": "plant_fiber", "creature_usable": true},
 	"geschirr": {"label": "Tragegeschirr (Hautstücke mit Gurt aus Schnur)", "binding_material": "", "creature_usable": true},
+	"docht": {"label": "Docht (Schnur in Wachs geknetet – Kerze)", "binding_material": "", "creature_usable": true},
+	"wachsschicht": {"label": "Wachsschicht (warmes Wachs auf Holz – Wachstafel)", "binding_material": "", "creature_usable": true},
 }
 
 const HEAD_SHAPES := ["block", "lump", "ingot"]

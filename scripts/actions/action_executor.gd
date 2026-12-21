@@ -42,7 +42,10 @@ func _init(p_ctx: LifeContext) -> void:
 		"attach_carrying_gear": PackAction.new(), "load_animal": PackAction.new(), "unload_animal": PackAction.new(),
 		"collect_seed": FarmAction.new(), "prepare_soil": FarmAction.new(), "sow_seed": FarmAction.new(), "water_plant": FarmAction.new(),
 		"seal_container": FarmAction.new(), "harvest_part": PickUpAction.new(), "transport_harvest": DepositFoodAction.new(),
-		"dry_food": PreserveAction.new(), "smoke_food": PreserveAction.new(), "render_fat": PreserveAction.new(), "tan_hide": PreserveAction.new()}
+		"dry_food": PreserveAction.new(), "smoke_food": PreserveAction.new(), "render_fat": PreserveAction.new(), "tan_hide": PreserveAction.new(),
+		"ferment_food": ProvisionAction.new(), "take_ferment": ProvisionAction.new(), "salt_food": ProvisionAction.new(), "scrape_salt": ProvisionAction.new(),
+		"harvest_hive": ProvisionAction.new(), "place_hive": ProvisionAction.new(), "press_oil": ProvisionAction.new(), "make_candle": ProvisionAction.new(),
+		"coat_tablet": ProvisionAction.new()}
 
 
 ## Fordert eine Handlung an. Rückgabe {"result": ActionResult, "action": GameAction}.

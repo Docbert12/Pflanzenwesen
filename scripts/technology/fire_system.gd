@@ -77,6 +77,26 @@ func ignite_piece(mp: MaterialPiece, why: String, actor: int = 0) -> bool:
 	return true
 
 
+## Alpha 1.11 (D19): Kerze anzünden – nur der Docht fängt Feuer (keine Erwärmung des ganzen Wachses nötig; die kleine
+## Zündenergie ist vernachlässigt). Brennt danach mit der Rate des Dochts (candle_kg_s).
+func ignite_candle(wax: MaterialPiece, why: String, actor: int = 0) -> bool:
+	if wax == null or burning.has(wax.id) or fuel(wax).is_empty():
+		return false
+	burning[wax.id] = {"start_t": ctx.now(), "covered": false, "why": why, "candle": true}
+	book["ignitions"] = int(book["ignitions"]) + 1
+	enabled = true
+	ctx.publish({"type": "candle_lit", "actor": actor, "target": wax.id, "position": wax.position,
+		"consequences": {"piece": wax.id, "why": why}, "visibility_m": float(cfg.get("candle_visibility_m", 8.0))})
+	return true
+
+
+## Rate eines brennenden Stücks [kg/s]: Kerze (Wachs mit Docht) mit der Rate des Dochts, sonst Abbrand über die Oberfläche.
+func burn_rate_kg_s(mp: MaterialPiece, f: Dictionary, air: float) -> float:
+	if mp.material_id == "beeswax" and WaxCraft.candle_wax(ctx, mp.id) == mp:
+		return float(cfg.get("candle_kg_s", 2.0e-6))
+	return float(f["rate"]) * mp.surface_area_m2() * air
+
+
 ## Liegt über dem Stück eine feste Zelle (Erdabdeckung einer Grube)? Dann wenig Luft → Verkohlen.
 func _covered(pos: Vector3) -> bool:
 	if ctx.terrain == null or ctx.world == null or ctx.world.data == null:
@@ -136,7 +156,7 @@ func _step_pieces(dt: float, raining: bool) -> void:
 			ctx.log_event("fire_out", [id], {"why": "Regen"})
 			continue
 		var air := float(cfg.get("char_air", 0.08)) if covered else 1.0
-		var dm := minf(float(f["rate"]) * mp.surface_area_m2() * air * dt, mp.mass_kg)
+		var dm := minf(burn_rate_kg_s(mp, f, air) * dt, mp.mass_kg)
 		if dm <= 0.0:
 			continue
 		var de := mp.thermal_energy_j * dm / mp.mass_kg
@@ -511,7 +531,7 @@ func power_near(pos: Vector3, r: float) -> Dictionary:
 		var d := mp.position.distance_to(pos)
 		if d <= r:
 			var f := fuel(mp)
-			p += float(f.get("rate", 0.0)) * mp.surface_area_m2() * float(f.get("hoc", 0.0)) * (float(cfg.get("char_air", 0.08)) if bool(burning[id].get("covered", false)) else 1.0)
+			p += burn_rate_kg_s(mp, f, float(cfg.get("char_air", 0.08)) if bool(burning[id].get("covered", false)) else 1.0) * float(f.get("hoc", 0.0))
 			dmin = minf(dmin, d)
 	if not cells.is_empty() and ctx.ecology != null:
 		for c in cells:

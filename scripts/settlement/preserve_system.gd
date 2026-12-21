@@ -118,3 +118,43 @@ static func tan_with(ctx: LifeContext, cr: Creature, hide_id: int, innards_id: i
 		ctx.remove_item(innards_id, "zum Gerben verbraucht")
 	_tanned(ctx, mp, "Innereien")
 	return {"ok": true, "message": "Haut #%d gegerbt (%.0f g Innereien)" % [hide_id, need * 1000.0]}
+
+
+## Alpha 1.11 (D19, Plan H11 behoben): Öl pressen. Ölhaltige Samen (Saatgut-Stück einer Art aus agriculture.json → oil.species,
+## z. B. Wildkohl) zerdrücken und pressen: Öl = Masse × Ölanteil × Ausbeute (mit Stein in der Hand höher als mit bloßen Händen);
+## der Rest wird Presskuchen. Beides sind Portionen (Nahrungsbilanz „aus Samen gepresst“); das Saatgut-Stück ist verbraucht,
+## seine Wärme geht an die Umgebung.
+static func press_oil(ctx: LifeContext, cr: Creature, seed_id: int) -> Dictionary:
+	var oc: Dictionary = ctx.db.config("agriculture").get("oil", {})
+	var sd: MaterialPiece = ctx.material_pieces.get(seed_id, null)
+	if sd == null or str(sd.lithic.get("kind", "")) != "seed":
+		return {"ok": false, "message": "kein Saatgut"}
+	var frac := float(oc.get("species", {}).get(str(sd.lithic.get("species", "")), 0.0))
+	if frac <= 0.0:
+		return {"ok": false, "message": "keine Ölsaat"}
+	var tool := false
+	var held: MaterialPiece = ctx.material_pieces.get(cr.held_object_id, null) if cr.held_object_id != seed_id else null
+	if held != null and held.material_id in oc.get("press_stones", ["stone", "flint", "blackstone", "deepstone", "limestone"]):
+		tool = true
+	var y := float(oc.get("yield_stone" if tool else "yield_hand", 0.3 if tool else 0.15))
+	var m := sd.mass_kg
+	var oil := m * frac * y
+	var cake := m - oil
+	if ConstructionSystem.carrier_of(ctx, seed_id) == cr.id and cr.held_object_id == seed_id:
+		cr.held_object_id = 0
+	ctx.sim.thermal.environment_energy_j += sd.thermal_energy_j
+	sd.thermal_energy_j = 0.0
+	ConstructionSystem.remove_piece(ctx, seed_id)
+	var fo: Dictionary = ctx.ecology_cfg("foods")
+	var f_oil: Dictionary = fo.get("F017", {})
+	var f_cake: Dictionary = fo.get("F018", {})
+	var it := ctx.create_item({"food_id": "F017", "kind": "oel", "energy_j_per_kg": float(f_oil.get("nutrition", 230.0)) * 3000.0, "nutrients_g_per_kg": 0.0},
+		oil, cr.id, cr.position, 0)
+	cr.carried_item_id = it.id
+	var cake_it := ctx.create_item({"food_id": "F018", "kind": "presskuchen", "energy_j_per_kg": float(f_cake.get("nutrition", 20.0)) * 3000.0,
+		"nutrients_g_per_kg": 1000.0 * (1.0 - float(f_cake.get("water_content", 0.1))) * 0.3}, cake, 0, cr.position + Vector3(0.2, 0, 0), 0)
+	ctx.ledger.from_seed_kg += oil + cake
+	ctx.publish({"type": "oil_pressed", "actor": cr.id, "target": it.id, "position": cr.position,
+		"consequences": {"species": str(sd.lithic.get("species", "")), "oil_kg": snappedf(oil, 0.00001), "cake_kg": snappedf(cake, 0.00001), "stone": tool}, "visibility_m": 4.0})
+	return {"ok": true, "item_id": it.id, "cake_id": cake_it.id, "oil_kg": oil,
+		"message": "%.1f g Öl gepresst (%s), %.1f g Presskuchen" % [oil * 1000.0, "mit Stein" if tool else "mit den Händen", cake * 1000.0]}

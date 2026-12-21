@@ -250,6 +250,8 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 	# Alpha 1.11: Zähmung und Anbau (nur im Ökosystem-Profil „kreislauf“, nur aus eigenem Wissen)
 	if ctx.farm != null and ctx.ecology != null and ctx.ecology.enabled():
 		options.append_array(HusbandryBehavior.options(cr, ctx, food_u, free, hungry))
+		# Alpha 1.11 (D19): Bienen, Gären, Salz (Wahrnehmung oder eigenes Wissen)
+		options.append_array(ProvisionBehavior.options(cr, ctx, food_u, free, hungry))
 	# Bindung und externe Vorschläge
 	for o in options:
 		var bb := GoalManager.binding_bonus(cr, o["goal"], ctx)
@@ -292,6 +294,10 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			var fr2 := FireBehavior.execute(cr, o, ctx)
 			fr2["reason"] = "%s. %s" % [str(fr2.get("reason", "")), why]
 			return fr2
+		"raid_hive", "take_ferment", "start_ferment", "scrape_salt", "salt_food":
+			var pr := ProvisionBehavior.execute(cr, o, ctx)
+			pr["reason"] = "%s. %s" % [str(pr.get("reason", "")), why]
+			return pr
 		"approach_animal", "feed_animal", "lead_animal", "sow_seed":
 			var hr := HusbandryBehavior.execute(cr, o, ctx)
 			hr["reason"] = "%s. %s" % [str(hr.get("reason", "")), why]
