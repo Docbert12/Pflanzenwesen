@@ -97,6 +97,7 @@ Fachdokument `docs/inheritance_and_mutations.md`.
   `start_population` (3) Wesen auf der „Lichtung im Jahreslauf“; zusätzlich prüft eine neue Prüfung die 50 Wesen der „Lichtung“
   (statisch) ohne neue Gene – Aussage (keine neuen Gene in der Startbevölkerung) und Strenge unverändert. Die Merkmalsaufnahme
   (`_t04_part_uptake`) braucht fünf Wesen und startet ausdrücklich mit fester Bevölkerung (`fixed_population`).
+- **Geänderte Prüfung:** `tests/test_life_tree.gd` „A2 Masse und Ressourcen passen zusammen“ zählt alle in derselben Stunde freigegebenen Jungwesen (mit der Startbevölkerung 3 und der Vererbung reifen zwei Keime gleichzeitig; vorher wurde nur das erste mit der ganzen Freigabe verglichen). Strenge unverändert (Abweichung < 1e-9 kg TM).
 
 ## Alpha 1.6 – Lebensbaum und Nachwuchs (in Arbeit)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.6`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_6.md`;
