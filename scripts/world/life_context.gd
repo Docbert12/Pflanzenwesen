@@ -132,6 +132,9 @@ func position_of(id: int):
 		return storages[id].position
 	if structures.has(id):
 		return structures[id].position
+	# Alpha 1.9: Kadaver (Ziel von Zerlegen und Fressen)
+	if animals_sys != null and animals_sys.carcasses.has(id):
+		return animals_sys.carcasses[id].position
 	return null
 
 
