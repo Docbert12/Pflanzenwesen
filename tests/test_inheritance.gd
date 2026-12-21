@@ -32,8 +32,12 @@ func _check(name: String, ok: bool, detail: String = "") -> void:
 	results.append({"name": "[Vererbung] " + name, "ok": ok, "detail": detail})
 
 
-func _game(map: String = "lichtung_jahreslauf") -> LifeSimulation:
+## fixed = true: ausdrücklich 50 Wesen (Einstellung fixed_population), nur wo die Prüfung mehr als die Startbevölkerung von
+## Entscheidung D19 braucht (z. B. tote Spender und Helfer bei der Merkmalsaufnahme).
+func _game(map: String = "lichtung_jahreslauf", fixed := false) -> LifeSimulation:
 	var life := _env()
+	if fixed:
+		life.sim.settings["fixed_population"] = true
 	life.new_game(12345, map)
 	for cid in life.ctx.creatures:
 		(life.ctx.creatures[cid] as Creature).behavior_enabled = false
@@ -186,7 +190,7 @@ func _helper_near(life: LifeSimulation, cid: int, corpse: Creature) -> Creature:
 
 
 func _t04_part_uptake() -> void:
-	var life := _game()
+	var life := _game("lichtung_jahreslauf", true)   # braucht 5 Wesen (Spender, Lebende, Helfer)
 	var ctx := life.ctx
 	var tm: LifeTreeModule = ctx.life_trees
 	var t: LifeTree = tm.trees[0]
@@ -386,7 +390,16 @@ func _t08_start_population() -> void:
 		var cr: Creature = ctx.creatures[cid]
 		if cr.metabolism.basal_factor != 1.0 or cr.metabolism.upkeep_factor != 1.0 or cr.health.toughness != 1.0 or cr.base_genes.has("basal_factor"):
 			plain = false
-	_check("V8 Startbevölkerung: genau 50 Wesen, keine neuen Gene, alle Faktoren 1 – Verhalten und Stoffwechsel wie in Alpha 1.6 (§18.1)", ctx.creatures.size() == 50 and plain)
+	var sp := int(db.config("life_tree").get("start_population", 3))
+	_check("V8 Startbevölkerung: genau %d Wesen (Entscheidung D19), keine neuen Gene, alle Faktoren 1 – Verhalten und Stoffwechsel wie in Alpha 1.6" % ctx.creatures.size(), ctx.creatures.size() == sp and plain)
+	var l50 := _env()
+	l50.new_game(12345)
+	var plain50 := true
+	for cid in l50.ctx.creatures:
+		var c5: Creature = l50.ctx.creatures[cid]
+		if c5.metabolism.basal_factor != 1.0 or c5.metabolism.upkeep_factor != 1.0 or c5.health.toughness != 1.0 or c5.base_genes.has("basal_factor"):
+			plain50 = false
+	_check("V8 „Lichtung“ (Profil statisch): genau 50 Wesen ohne neue Gene, alle Faktoren 1 (§18.1, Gleichheitsnachweis)", l50.ctx.creatures.size() == 50 and plain50)
 
 
 # ── V9: messbar in der Simulation ───────────────────

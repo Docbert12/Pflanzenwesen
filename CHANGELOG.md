@@ -1,5 +1,66 @@
 # Changelog
 
+## Alpha 1.7 – Vererbung und Mutationen (in Arbeit)
+Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.7`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_7.md`;
+Fachdokument `docs/inheritance_and_mutations.md`.
+- **Neu:** Merkmale in `data/config/genetics.json` (Gen, Bereich, Struktur, Teiltypen, Wirkung, Kosten, Sichtbarkeit, Status);
+  Erblichkeit und Mutationschance aus der Excel (`genetics`), sonst als Annahme gekennzeichnet. Arm-Anzahl wird mit Grund als
+  „nicht unterstützt“ geführt. Statt der undefinierten Angabe „20+ / 20−“ eine symmetrische Normalverteilung (σ = 0,15 × Bereich).
+- **Neu:** `TraitDefinition`, `Genome`, `InheritanceSystem` (Kombination: Grundbauplan des Baums je erblichem Merkmal, sonst
+  Streuung des Keims; aufgenommenes Merkmal mit Gewicht 0,35; danach Mutation), `MutationSystem` (Rate, Grenzen; Entwicklermodus
+  `LifeTreeModule.force_mutation` mit Warnung und Kennzeichnung „ENTWICKLERMODUS“ in der Abstammung).
+- **Neu:** Ungültige Baupläne (Hierarchie, Gehen, Greifen, Nahrung, Masse 6–40 kg, höchstens 8 Blätter) werden bis zu viermal neu
+  gezogen, danach als nicht lebensfähig gezählt – kein Keim, keine Ressourcen gebucht.
+- **Neu:** Merkmalsaufnahme je Körperteil (Handlung `deposit_biological_part`): ein abtrennbarer biologischer Teil eines toten
+  Wesens überträgt nur die Merkmale seiner Teiltypen; Prothesen, Werkstoffe, Rumpf und Lebende werden abgewiesen; Arm-Verlust und
+  Prothese werden nicht vererbt (Excel `breeding` Z003).
+- **Neu:** Nutzen und Kosten je Merkmal: geringerer Energiebedarf macht langsamer, Widerstandsfähigkeit erhöht den Grundumsatz,
+  größere Blätter brauchen mehr Blattpflege (Faktor²), schnelleres Wachstum braucht mehr Stickstoff. Messung: Blattgröße 1,4 →
+  706 statt 360 J Licht in 120 s bei 1,96-facher Blattpflege. Neue Gene nur bei Nachkommen (Startbevölkerung wie 1.6).
+- **Neu:** Vergleichsansicht und Abstammung mit Merkmalen und Mutationen im Baumfenster (B). Importer bildet jede Excel-Zeile
+  `genetics` auf ein Spielmerkmal ab oder warnt (`tools/import_definitions.py`, `reports/import_report.md`).
+- **Spielstand:** Format 6 bleibt; Baum-Datensatz mit `base_genes` und `traits`, Keim-Plätze mit Genen, Quellen und Mutationen;
+  Migration 1.6 → 1.7 ergänzt Bäumen ohne Grundbauplan den eines neuen Spiels. `genetics.json` gehört zum Definitionsfingerabdruck.
+- **Geänderte Prüfung:** `tests/test_inheritance.gd` „V8 Startbevölkerung: genau 50 Wesen …“ prüft nach Entscheidung D19 genau
+  `start_population` (3) Wesen auf der „Lichtung im Jahreslauf“; zusätzlich prüft eine neue Prüfung die 50 Wesen der „Lichtung“
+  (statisch) ohne neue Gene – Aussage (keine neuen Gene in der Startbevölkerung) und Strenge unverändert. Die Merkmalsaufnahme
+  (`_t04_part_uptake`) braucht fünf Wesen und startet ausdrücklich mit fester Bevölkerung (`fixed_population`).
+
+## Alpha 1.6 – Lebensbaum und Nachwuchs (in Arbeit)
+Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.6`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_6.md`;
+Fachdokumente `docs/reproduction_and_trees.md`, `docs/lineage.md`.
+- **Neu:** Lebensbaum als Datensatz (`LifeTree`, Modul `bio.tree`, `scripts/modules/life_tree_module.gd`) mit Vorrat in kg
+  Trockenmasse und kg Stickstoff, Licht über die Krone, Erhaltung, Stickstoffaufnahme aus den Bodenzellen unter der Krone (als Abfuhr
+  in der Stickstoffbilanz des Ökosystems); eigene Bilanz (Anfang + Zufluss − Abfluss = Bestand). Nur im Profil „kreislauf“; auf der
+  „Lichtung“ (statisch) bleibt der Baum ein Weltobjekt, Abschnitt `{"tree_on": false}`.
+- **Neu:** Wurzelbeet (`RootBed`, Handlung `bring_biomass_to_bed`): eingebrachte Portionen werden mit Dauer, Verlust und Rest zu
+  Baumvorrat; Stein, Metall, Prothesen und andere nicht-biologische Stoffe werden abgewiesen, nichts wird verdoppelt.
+- **Neu:** Nachwuchs (`ReproductionSystem`, `DevelopmentSystem`): drei Entwicklungsplätze, Phasen Keim → Spross → Jungwesen, Bauplan
+  aus dem Grundbauplan des Baums mit Spielraum der vorhandenen Gene (Vererbung erst 1.7), je Phase eingebaute Biomasse und
+  Stickstoff, sichtbarer Keimling (`TreeViews`), Freigabe als Wesen mit leerem Erfahrungsspeicher, eigener Persönlichkeit und
+  Jugendzeit (geringere Fähigkeiten). Keim startet nur, wenn die Nahrung der Karte je Wesen reicht (Übergabe-Prompt, Auftrag 2);
+  bei Mangel pausiert die Entwicklung ohne Verlust.
+- **Neu (Entscheidung D19 des Nutzers, Plan L10):** ein neues Spiel im Profil „kreislauf“ beginnt mit **3 Wesen**
+  (`life_tree.json → start_population`, Ereignis `start_population`); mehr werden es nur durch Nachwuchs, höchstens **50**
+  (`population_limit`; vorher geplant 80). Beim Limit starten keine Keime, der Grund steht in der Baumansicht, niemand wird gelöscht.
+  Die Prüfkarte „Lichtung“ behält `initial_population` (Gleichheitsnachweis). Neue Einstellung `fixed_population` (nur ausdrücklich,
+  z. B. für Leistungs- und Gründungsprüfungen): dann gilt `initial_population` auch im Profil „kreislauf“.
+- **Neu:** Gründungsprojekt eines weiteren Lebensbaums (`TreeFounding`, Handlung `contribute_to_founding`): genau 50 gültig
+  registrierte Opfer (jedes Wesen einmal, ein Projekt), Standort und Ressourcen getrennt geprüft, Gründung atomar; Testausführung
+  gekennzeichnet; normale Tode zählen nicht. **Offener Punkt für den Nutzer:** mit der Grenze 50 (D19) bräuchte eine Gründung die
+  ganze Bevölkerung.
+- **Neu:** Abstammung (`LineageRegistry`: Ursprungsbaum, Generation, Geburtszeit, Quellen; Startwesen Generation 0), Handlung
+  `inspect_tree`, Baumfenster (`TreeInspector`, Taste B), Stamm als Hindernis für die Wegsuche.
+- **Spielstand:** Format 6 bleibt; neuer optionaler Abschnitt `bio.tree`; neue Felder der Wesen (Geburt, Baum, Generation, Jugend)
+  nur, wenn gesetzt.
+- **Geänderte Prüfungen:** `tests/test_modules.gd` – Modulliste mit `bio.tree` am Ende (25 statt 24 Module in der Zeitmessung),
+  Abschnittsliste des Spielstands ebenso (19 statt 18). Grund: neues Modul mit eigenem Abschnitt; Aussage und Strenge unverändert.
+  `tests/test_food_supply.gd` „B4 Lichtung im Jahreslauf … Startbevölkerung 50 (Abnahme A1)“: seit D19 beginnt das neue Spiel mit
+  3 Wesen; die Prüfung verlangt jetzt beide Ereignisse (`carrying_capacity`, `start_population`) und 3 Wesen; die Kopplung an die
+  Tragfähigkeit (genau 50) wird in einer zusätzlichen Prüfung mit `fixed_population` weiter geprüft – Strenge unverändert.
+  `tests/test_life_tree.gd` „M1 … genau 50 Wesen (§18.1)“ und „A1 Startbevölkerung bleibt 50“ prüfen jetzt genau
+  `start_population` (3) Wesen (D19 ersetzt Prompt 7 §18.1); die Gründungsprüfung (50 Opfer) startet ausdrücklich mit 50 Wesen.
+
 ## Alpha 1.5.1 – Nahrung reicht (in Arbeit)
 Nachbesserung nach Entscheidung D17 des Nutzers; gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.5.1`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_5_1.md`.
 - **AP0:** Prüflinge Format 6 aus unverändertem Alpha-1.5-Spielcode (`tests/fixtures/save_v6_alpha15*.json`: Lichtung mit Göttermenü-Material, Lichtung im Jahreslauf mitten im Wachstum, Weite Landschaft mit Blockeingriffen und laufendem Erdwall, Insel), Ladeprüfung `TestFoodSupply._t01_fixtures_alpha15` (neue Prüfdatei `tests/test_food_supply.gd`, eigener Starter `tools/run_food_tests.gd`, eingehängt in `tests/run_tests.gd`). Entscheidung D18 („alle Updates bis 1.20“) in der Roadmap. Prüfsummen „Lichtung“ gleich.

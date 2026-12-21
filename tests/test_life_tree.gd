@@ -66,8 +66,12 @@ func _alive(life: LifeSimulation) -> int:
 
 
 ## Neues Spiel „Lichtung im Jahreslauf“ mit Baummodul; Verhalten der Wesen angehalten (Modelltests ohne Zufall des Verhaltens).
-func _game() -> LifeSimulation:
+## fixed = true: ausdrücklich 50 Wesen (Einstellung fixed_population; nur wo die Prüfung so viele Wesen braucht, z. B. Gründung
+## mit 50 Opfern). Sonst gilt Entscheidung D19: Start mit life_tree.json → start_population Wesen.
+func _game(fixed := false) -> LifeSimulation:
 	var life := _env()
+	if fixed:
+		life.sim.settings["fixed_population"] = true
 	life.new_game(12345, "lichtung_jahreslauf")
 	for cid in life.ctx.creatures:
 		(life.ctx.creatures[cid] as Creature).behavior_enabled = false
@@ -88,8 +92,9 @@ func _t02_tree_model() -> void:
 	var life := _game()
 	var tm: LifeTreeModule = life.ctx.life_trees
 	var t: LifeTree = tm.trees[0] if not tm.trees.is_empty() else null
-	_check("M1 Neues Spiel „Lichtung im Jahreslauf“: der Lebensbaum ist ein Datensatz mit Vorrat (%.1f kg TM, %.3f kg N), Krone %.0f m² über %d Rasterzellen des Bodens, 3 Entwicklungsplätzen; genau 50 Wesen (§18.1)" % [t.bio_dm if t else 0.0, t.n_kg if t else 0.0, t.crown_m2 if t else 0.0, t.crown_cells.size() if t else 0],
-		tm.enabled and t != null and t.crown_cells.size() > 0 and t.slots.size() == 3 and t.bio_dm > 0.0 and life.ctx.creatures.size() == 50)
+	var sp := int(db.config("life_tree").get("start_population", 3))
+	_check("M1 Neues Spiel „Lichtung im Jahreslauf“: der Lebensbaum ist ein Datensatz mit Vorrat (%.1f kg TM, %.3f kg N), Krone %.0f m² über %d Rasterzellen des Bodens, 3 Entwicklungsplätzen; genau %d Wesen (Entscheidung D19, Ereignis „start_population“)" % [t.bio_dm if t else 0.0, t.n_kg if t else 0.0, t.crown_m2 if t else 0.0, t.crown_cells.size() if t else 0, life.ctx.creatures.size()],
+		tm.enabled and t != null and t.crown_cells.size() > 0 and t.slots.size() == 3 and t.bio_dm > 0.0 and sp == 3 and life.ctx.creatures.size() == sp and _has_event(life, "start_population"))
 	var eco: EcologySystem = life.ctx.ecology
 	var n0 := t.n_kg
 	var fixed0 := float(t.book["fixed"])
@@ -155,7 +160,7 @@ func _t03_offspring() -> void:
 	tm._juvenile_growth()
 	_check("M3 Jugendzeit: nach %.0f Spieltagen erwachsen (Wachstum 1), Fortbewegung %.2f → %.2f" % [jd, loco0, float(born.caps.get("locomotion", 0.0))],
 		born.growth == 1.0 and float(born.caps.get("locomotion", 0.0)) > loco0)
-	_check("A1 Die Startbevölkerung bleibt beim neuen Spiel 50; Nachwuchs zählt zusätzlich (%d Wesen)" % ctx.creatures.size(), ctx.creatures.size() > 50 and ids0.size() == 50)
+	_check("A1 Die Startbevölkerung ist beim neuen Spiel %d (D19); Nachwuchs zählt zusätzlich (%d Wesen)" % [ids0.size(), ctx.creatures.size()], ctx.creatures.size() > ids0.size() and ids0.size() == int(db.config("life_tree").get("start_population", 3)))
 
 
 # ── AP3/AP4 / A3, A8, L5 ────────────────────────────
@@ -163,6 +168,7 @@ func _t03_offspring() -> void:
 func _t04_shortage_and_limit() -> void:
 	var life := _game()
 	var ctx := life.ctx
+	var n_start := ctx.creatures.size()
 	var tm: LifeTreeModule = ctx.life_trees
 	var t: LifeTree = tm.trees[0]
 	tm._cfg = tm._cfg.duplicate(true)
@@ -181,7 +187,7 @@ func _t04_shortage_and_limit() -> void:
 		tm._hour()
 	_check("A3 Ressourcenmangel: ohne Vorrat pausiert der Keimling (%s, %d Pausenstunden), das aufgebaute Gewebe bleibt (%.3f kg TM), nichts wird negativ, kein Wesen entsteht" % [str(sl.get("status", "-")), int(sl.get("paused_h", 0)), float(sl.get("dm", 0.0))],
 		not sl.is_empty() and str(sl.get("status", "")).begins_with("pausiert") and int(sl.get("paused_h", 0)) > 0 and absf(float(sl["dm"]) - dm_at) < 1e-9
-		and t.bio_dm >= 0.0 and t.n_kg >= 0.0 and ctx.creatures.size() == 50 and absf(float(t.balance()["dm_err"])) < 1e-9)
+		and t.bio_dm >= 0.0 and t.n_kg >= 0.0 and ctx.creatures.size() == n_start and absf(float(t.balance()["dm_err"])) < 1e-9)
 	# Nahrung reicht nicht → kein neuer Keim (Auftrag 2 des Übergabe-Prompts); Baum mit freien Plätzen
 	var tf := LifeTree.new()
 	tf.slots = [{}, {}, {}]
@@ -193,7 +199,7 @@ func _t04_shortage_and_limit() -> void:
 	var why2 := ReproductionSystem.start_blocker(tf, ctx, {"start": {"food_kj_per_creature_min": 0.0, "seasons": [0, 1, 2, 3], "min_pool_dm_kg": 0.0}, "population_limit": 50}, 50, 1.0e9, 0)
 	t.slots[0] = {} if t.slots[0].is_empty() else t.slots[0]
 	_check("A8 Bevölkerungsgrenze: beim Limit startet kein Keim, der technische Grund wird angezeigt (%s); kein Wesen wird gelöscht (%d)" % [why2, ctx.creatures.size()],
-		why2.begins_with("Bevölkerungsgrenze") and ctx.creatures.size() == 50)
+		why2.begins_with("Bevölkerungsgrenze") and ctx.creatures.size() == n_start)
 
 
 # ── AP2 / M1, A4: Wurzelbeet ──────────────────────────
@@ -243,7 +249,7 @@ func _t05_root_bed() -> void:
 # ── AP5 / M5, A6: Gründungsprojekt (getrennte Testszene, gekennzeichnete Testausführung) ──
 
 func _t06_founding() -> void:
-	var life := _game()
+	var life := _game(true)   # Gründung braucht 50 Opfer: ausdrücklich 50 Wesen
 	var ctx := life.ctx
 	var tm: LifeTreeModule = ctx.life_trees
 	var t: LifeTree = tm.trees[0]
@@ -370,3 +376,10 @@ func _t08_feeding_option() -> void:
 	for o in opts:
 		ids.append(str(o["id"]))
 	_check("§14 Versorgungstendenz: ein sattes Wesen sieht am Baum einen wartenden Keimling und bietet „feed_tree“ an (Nahrung ins Wurzelbeet bringen)", "feed_tree" in ids, str(ids))
+
+
+func _has_event(life: LifeSimulation, type: String) -> bool:
+	for e in life.sim.event_log.all_entries():
+		if str(e.get("type", "")) == type:
+			return true
+	return false

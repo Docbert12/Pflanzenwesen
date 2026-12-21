@@ -517,8 +517,14 @@ func _t06_carrying() -> void:
 	var lj := PopulationSpawner.start_count(50, "lichtung_jahreslauf", EcologySystem.CYCLE, carrying)
 	var life := _env()
 	life.new_game(12345, "lichtung_jahreslauf")
-	_check("B4 „Lichtung im Jahreslauf“: gemessenes Angebot %.0f kJ im Jahr trägt %d Wesen → Startbevölkerung %d (genau 50, Abnahme A1); Ereignis „carrying_capacity“ im neuen Spiel" % [float(lj["supply_kj"]), int(lj["capacity"]), life.ctx.creatures.size()],
-		int(lj["capacity"]) >= 50 and life.ctx.creatures.size() == 50 and _has_event(life, "carrying_capacity"))
+	var sp := int(db.config("life_tree").get("start_population", 3))
+	_check("B4 „Lichtung im Jahreslauf“: gemessenes Angebot %.0f kJ im Jahr trägt %d Wesen (Ereignis „carrying_capacity“); seit Alpha 1.6 beginnt das neue Spiel nach Entscheidung D19 mit %d Wesen (Ereignis „start_population“)" % [float(lj["supply_kj"]), int(lj["capacity"]), life.ctx.creatures.size()],
+		int(lj["capacity"]) >= 50 and life.ctx.creatures.size() == sp and _has_event(life, "carrying_capacity") and _has_event(life, "start_population"))
+	var lf := _env()
+	lf.sim.settings["fixed_population"] = true
+	lf.new_game(12345, "lichtung_jahreslauf")
+	_check("B4 Mit ausdrücklich fester Bevölkerung (Einstellung fixed_population) bleibt es bei der Tragfähigkeit: %d Wesen (genau 50, Abnahme A1 von Alpha 1.5.1)" % lf.ctx.creatures.size(),
+		lf.ctx.creatures.size() == 50 and not _has_event(lf, "start_population"))
 
 
 func _option_ids(opts: Array) -> Array:
