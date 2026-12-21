@@ -6,6 +6,7 @@ extends SimModule
 
 var farm := FarmSystem.new()
 var spread: Dictionary = {}           # zum Trocknen ausgebreitete Portionen: Portion-ID → Faktor (1, mit Gestell rack_bonus)
+var placed_by: Dictionary = {}        # Portion-ID → Wesen, das sie zum Trocknen/Räuchern/Auslassen hingelegt hat (Chronik)
 var _acc: float = 0.0
 var _day_acc: float = 0.0
 var _pending: Dictionary = {}
@@ -46,25 +47,40 @@ func tick(dt: float, _zone: int) -> void:
 			var it: FoodItem = ctx.items.get(int(iid), null)
 			if it == null or it.carrier_id != 0:
 				spread.erase(iid)
-		PreserveSystem.step(ctx, step, spread)
+		for iid in placed_by.keys():
+			var it2: FoodItem = ctx.items.get(int(iid), null)
+			if it2 == null or it2.carrier_id != 0:
+				placed_by.erase(iid)
+		PreserveSystem.step(ctx, step, spread, placed_by)
 	_day_acc += dt
 	if _day_acc >= (ctx.day_night.day_length_s if ctx.day_night != null else 900.0) * 0.25:
 		_day_acc = 0.0
 		farm.refresh_boosts()
 
 
-func lay_out(item_id: int, rack: bool) -> void:
+func lay_out(item_id: int, rack: bool, actor: int = 0) -> void:
 	spread[item_id] = float(farm.c("preserve").get("rack_bonus", 1.5)) if rack else 1.0
+	if actor != 0:
+		placed_by[item_id] = actor
+
+
+func place(item_id: int, actor: int) -> void:
+	if actor != 0:
+		placed_by[item_id] = actor
 
 
 func save_section() -> Dictionary:
-	if not farm.active() and spread.is_empty():
+	if not farm.active() and spread.is_empty() and placed_by.is_empty():
 		return {"farm_on": false}
 	var d := farm.to_dict()
 	var sp := {}
 	for k in SaveManager.sorted_keys(spread):
 		sp[str(k)] = spread[k]
 	d["spread"] = sp
+	var pb := {}
+	for k in SaveManager.sorted_keys(placed_by):
+		pb[str(k)] = placed_by[k]
+	d["placed_by"] = pb
 	return d
 
 
@@ -73,6 +89,7 @@ func load_section(d: Dictionary) -> Dictionary:
 	farm.fields.clear()
 	farm.water_in.clear()
 	spread.clear()
+	placed_by.clear()
 	if not bool(d.get("farm_on", false)):
 		return {"ok": true}
 	_pending = d
@@ -85,6 +102,8 @@ func after_load() -> Array:
 	var errs := farm.from_dict(_pending)
 	for k in _pending.get("spread", {}):
 		spread[int(k)] = float(_pending["spread"][k])
+	for k in _pending.get("placed_by", {}):
+		placed_by[int(k)] = int(_pending["placed_by"][k])
 	_pending = {}
 	return errs
 

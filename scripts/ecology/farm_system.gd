@@ -109,6 +109,8 @@ func scan(dt: float) -> void:
 			var sp2 := _species_of_food(f2)
 			if sp2 != "" and raise(ctx, cr2, sp2, 5, "auf dem eigenen Feld geerntet"):
 				book["harvests"] = int(book["harvests"]) + 1
+				ctx.publish({"type": "own_harvest", "actor": cr2.id, "target": src, "position": f2.position,
+					"consequences": {"species": sp2, "cell": e.cell_of(f2.position)}, "visibility_m": 8.0})
 	_hist_seen = int(ctx.now())
 
 
@@ -416,6 +418,8 @@ func pour(cr: Creature, container_id: int, pos: Vector3) -> Dictionary:
 		var cell := e.cell_of(pos)
 		if fields.has(cell):
 			(fields[cell] as Dictionary)["water_l"] = snappedf(float((fields[cell] as Dictionary).get("water_l", 0.0)) + l, 1e-6)
+			if not ((fields[cell] as Dictionary).get("sown", {}) as Dictionary).is_empty():
+				ctx.publish({"type": "field_watered", "actor": cr.id, "target": 0, "position": pos, "consequences": {"cell": cell, "l": snappedf(l, 0.001)}, "visibility_m": 8.0})
 	return {"ok": true, "l": l, "message": "%.1f l gegossen (Bodenfeuchte dort %.0f %%)" % [l, 100.0 * hy.soil_fraction_at(col.x, col.y)]}
 
 

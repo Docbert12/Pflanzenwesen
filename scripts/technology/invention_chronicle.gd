@@ -98,6 +98,17 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 		"hearth_made":
 			_add(ctx, "Glut tragen", actor, "brennende Fackel #%d zum Lebensbaum getragen" % int(cs.get("piece", 0)), "feuer:")
 			_add(ctx, "Feuerstelle", actor, "Feuer an festem Ort beim Lebensbaum", "feuer:")
+		# ── Alpha 1.11: Landwirtschaft und Haltbarmachen ──
+		"own_harvest":
+			_add(ctx, "Ackerbau", actor, "selbst gesät und auf dem eigenen Feld geerntet (%s, Zelle %d)" % [str(cs.get("species", "")), int(cs.get("cell", 0))], "anbau:")
+		"field_watered":
+			_add(ctx, "Einfache Bewässerung", actor, "%.1f l Wasser auf ein eigenes Feld gegossen (Zelle %d)" % [float(cs.get("l", 0.0)), int(cs.get("cell", 0))], "anbau:")
+		"food_dried":
+			_add(ctx, "Trocknen von Nahrung", actor, "Portion %s an Luft und Sonne getrocknet" % str(cs.get("food", "")), "haltbar:")
+			if bool(cs.get("rack", false)):
+				_add(ctx, "Trockengestell", actor, "auf einer Matte schneller getrocknet", "haltbar:")
+		"food_smoked":
+			_add(ctx, "Räuchern", actor, "Portion %s im Rauch eines Feuers geräuchert" % str(cs.get("food", "")), "haltbar:")
 		"bow_built":
 			_add(ctx, "Pfeil und Bogen", actor, "Bogen #%d bespannt" % int(cs.get("assembly", 0)), "bogen:")
 		"object_thrown":

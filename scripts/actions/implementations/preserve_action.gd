@@ -75,7 +75,9 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 						rack = true
 						break
 				if ctx.modules != null and ctx.modules.get_module("ecology.farm") != null:
-					(ctx.modules.get_module("ecology.farm") as FarmModule).lay_out(iid, rack)
+					(ctx.modules.get_module("ecology.farm") as FarmModule).lay_out(iid, rack, cr.id)
+			elif ctx.modules != null and ctx.modules.get_module("ecology.farm") != null:
+				(ctx.modules.get_module("ecology.farm") as FarmModule).place(iid, cr.id)
 			r = {"ok": true, "message": "%s %s (%.0f g)%s" % [it.food_id, {"dry_food": "zum Trocknen ausgebreitet", "smoke_food": "in den Rauch gelegt", "render_fat": "ans Feuer gelegt"}[a.type], it.mass_kg * 1000.0, " auf einer Matte" if rack else ""]}
 		"tan_hide":
 			var inn := int(a.params.get("innards", cr.carried_item_id))

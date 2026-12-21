@@ -30,7 +30,7 @@ static func _lose_water(ctx: LifeContext, it: FoodItem, loss: float) -> void:
 
 
 ## Ein Schritt über dt Sekunden (vom Modul je Spielminute aufgerufen).
-static func step(ctx: LifeContext, dt: float, spread: Dictionary) -> Dictionary:
+static func step(ctx: LifeContext, dt: float, spread: Dictionary, placed_by: Dictionary = {}) -> Dictionary:
 	var pc := pcfg(ctx)
 	var h := dt / 3600.0 * (24.0 * 3600.0 / maxf(1.0, ctx.day_night.day_length_s)) if ctx.day_night != null else dt / 3600.0
 	var out := {"dried": 0, "smoked": 0, "rendered": 0, "tanned": 0}
@@ -52,6 +52,8 @@ static func step(ctx: LifeContext, dt: float, spread: Dictionary) -> Dictionary:
 					it.smoked = minf(1.0, b + float(pc.get("smoke_per_hour", 0.15)) * h)
 					_lose_water(ctx, it, it.mass_kg * w * float(pc.get("dry_water_loss", 0.6)) * 0.5 * (it.smoked - b))
 					out["smoked"] += 1
+					if b < 1.0 and it.smoked >= 1.0:
+						ctx.publish({"type": "food_smoked", "actor": int(placed_by.get(iid, 0)), "target": it.id, "position": it.position, "consequences": {"food": it.food_id}, "visibility_m": 4.0})
 				if it.food_id == str(pc.get("render_food", "F006")) and it.rendered < 1.0 and float(pn["dist_m"]) <= 0.7:
 					var b2 := it.rendered
 					it.rendered = minf(1.0, b2 + float(pc.get("render_per_hour", 0.5)) * h)
@@ -64,7 +66,8 @@ static func step(ctx: LifeContext, dt: float, spread: Dictionary) -> Dictionary:
 			_lose_water(ctx, it, it.mass_kg * w * float(pc.get("dry_water_loss", 0.6)) * (it.dried - b3))
 			out["dried"] += 1
 			if b3 < 1.0 and it.dried >= 1.0:
-				ctx.publish({"type": "food_dried", "actor": 0, "target": it.id, "position": it.position, "consequences": {"food": it.food_id}, "visibility_m": 4.0})
+				ctx.publish({"type": "food_dried", "actor": int(placed_by.get(iid, 0)), "target": it.id, "position": it.position,
+					"consequences": {"food": it.food_id, "rack": float(spread[iid]) > 1.0}, "visibility_m": 4.0})
 	# Häute: roh verrotten, im Rauch gerben
 	var day := (ctx.day_night.day_length_s if ctx.day_night != null else 900.0)
 	for mid in SaveManager.sorted_keys(ctx.material_pieces):
