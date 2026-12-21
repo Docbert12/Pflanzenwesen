@@ -1,5 +1,41 @@
 # Changelog
 
+## Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe (in Arbeit)
+Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.9`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_9.md`;
+Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/build_species_status.py`).
+- **Neu:** gemeinsame Akteursbasis `Actor` (`scripts/agents/actor.gd`: Körper, Stoffwechsel, Gesundheit, Bewegung,
+  Handlungsfelder); `Creature` und das neue `Animal` erben davon. `LifeContext.actor(id)`, `animal(id)`; Fortbewegung, Prüfer und
+  Ausführer der Handlungen arbeiten mit beiden. Handlungstypen erlauben Akteursarten (`ActionDefinition.allows`).
+- **Neu:** Tiere im Modul `ecology.animals` (`AnimalsModule`, `AnimalSystem`, `AnimalBehavior`, `AnimalBody`, `AnimalGenetics`,
+  `Carcass`), nur Profil „kreislauf“ und nur auf Karten mit Tieren in `data/config/animals.json`. Arten = Familien der Excel
+  (34 Familien: 25 spielbar, 4 darstellbar, 5 Pilzwesen importiert mit offener Körperform). Vierbeiner-Bauplan, Masse aus Volumen ×
+  Dichte von Tiergewebe (Mendez & Keys 1960); Grundumsatz ∝ Masse^0,75 mit denselben Spieleinheiten wie die Wesen.
+- **Neu:** Fressen nur echte Mengen: Weiden (`EcologySystem.graze`, Abfuhr `grazed_dm`), Nahrungsquellen, Fleisch und Aas über
+  Reservierungen (Handlungen `graze`, `feed`, `bite`); Dung als Zufuhr in den Boden (`dung_dm`), Kadaverreste zersetzen sich
+  (`carcass_dm`). Wachstum, Stufen und Geburt kosten gespeicherte Energie aus gefressener Nahrung; Tierbilanz geschlossen.
+- **Neu:** Ein Entscheider je Tier: Flucht > Fressen > Jagen (nur Fleisch- und Allesfresser) > Fortpflanzung > Ruhen; Wahrnehmung
+  mit Sichtweite und Sichtlinie, Verfolgung begrenzt; Angriff über das Schadensmodell. Fortpflanzung zweigeschlechtlich mit Tragzeit,
+  Wurfgröße und Mutation (Größe, Tempo); ökologische Grenzen getrennt von der technischen (`max_animals`, protokolliert, nie
+  löschen). In der Ferne Herden mit Bestandsmodell, beim Näherkommen wieder Einzeltiere.
+- **Neu:** Wesen und Tiere: Gefahr aus der Wahrnehmung → Flucht, Verteidigung, Jagd mit Wurf und Speer (Wurfmodell 1.8 erweitert:
+  `ThrowSystem.launch` trifft Tiere), Zerlegen mit einer Schneide (Handlung `butcher`: Fleisch, Fett, Innereien als Nahrung F005–F007;
+  Knochen, Geweih/Horn, Haut, Sehne als Werkstoffe; Summe = Körpermasse; Nahrungsbilanz „aus Kadaver“).
+- **Neu:** tierische Werkstoffe (Materialien `animal_tissue`, `bone`, `antler`, `hide`, `sinew`, `fat` mit Quellen oder als
+  Annahme): Ahle und Nadel mit Öhr aus Knochen über Schaben/Bohren, Haut spalten und schaben, Sehne zu Schnur drehen, **Nähen**
+  (Nadel + Schnur + Hautstücke → Verbund mit Naht), **Kleidung** als Körperhülle mit Wärmedämmung aus der Haut (Handlung
+  `hide_work`).
+- **Neu:** Pfeil und Bogen (`BowSystem`, Handlung `bow`): Bogenstab + Sehne, Zugkraft aus dem Biegebalken (k = 48·E·I/L³), Energie
+  ½·k·x², Pfeilgeschwindigkeit aus dem Wirkungsgrad, Flug über das Wurfmodell.
+- **Neu:** Merkmale von Tieren über das Wurzelbeet (nur Teiltypen, die der Tierteil trägt; Haut → Widerstandsfähigkeit, Herkunft
+  „Tier“). Tieransicht (Taste L), Tiere in der Welt (`AnimalViews`).
+- **Chronik und Leitlinie:** Erkenner für Ahle, Knochennadel mit Öhr, Genähte Kleidung, Fellkleidung, Pfeil und Bogen;
+  +39 Erfindungen möglich (nähen, Federn, Kleidung; Tier, Knochen, Geweih, Leder, Sehne) statt geplant +47.
+- **Spielstand:** Format 6 bleibt; neuer optionaler Abschnitt `ecology.animals`; neue Felder der Nahrungsbilanz nur, wenn nicht null.
+  `animals.json` gehört zum Definitionsfingerabdruck.
+- **Prüfungen:** neu `tests/test_animals.gd` (Z1–Z21), im Gesamtlauf nach den Steinzeitprüfungen.
+- **Behoben während der Prüfung:** Weiden war für Tiere nie möglich – der Handlungstyp `graze` verlangte ein Ziel aus der Registratur, die Pflanze steht aber in `params.plant` (Definition jetzt „kein Ziel“; das Tierverhalten und die Prüfung fordern es so an). Ein Kratzer (steile retuschierte Kante um 70°) schabt nach seiner Kantengüte statt nach der Schärfe einer Schneide (bei 70° war die Schärfe 0 – Schaben einer Haut war unmöglich). Flucht: erst kürzer, dann schräg (±35°, ±70°), quer (±100°) erst zuletzt (vorher lief ein Wesen bei versperrtem Weg quer statt weg). Prozentformate `%e` in Meldungen ersetzt (GDScript kennt sie nicht).
+- **Geänderte Prüfungen (Aufbau, nicht Strenge):** Z4 stellt die Wesen beiseite (sonst flieht das Tier vor ihnen und weidet nicht) und meldet das Ergebnis der Handlung; Z11 ebenso; Z14 setzt die Beute auf 2 m und übt den Werfer; Z15 prüft die Haut gegen die Masse, die der Kadaver beim Zerlegen noch hatte (die Haut verrottet während der Arbeit wie der Kadaver, 3× langsamer – vorher gegen die Masse vor der Arbeit); Z17 nimmt für die zweite Haut einen zweiten Kratzer (der erste ist nach einer Haut stumpf) und Kanten ab 3 cm; Z18 schießt auf einer ebenen Bahn (eine Geländestufe von 0,5 m fing den flach fliegenden Pfeil ab), Bogenstab 11 mm, Schnur 4 mm, geübter Schütze.
+
 ## Alpha 1.8 – Steinzeit I: Steinbearbeitung, Fasern, Werfen, Leiter (in Arbeit)
 Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.8`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_8.md`;
 Fachdokumente `docs/tools_and_construction.md` (Abschnitt 1.8), `docs/experimentation.md` (Problemlöse-Schleife),
