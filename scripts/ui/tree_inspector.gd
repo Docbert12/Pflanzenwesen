@@ -48,7 +48,7 @@ static func tree_text(life: LifeSimulation) -> String:
 	for cid in life.ctx.creatures:
 		if (life.ctx.creatures[cid] as Creature).alive:
 			alive += 1
-	L.append("[b]Lebensbäume[/b] (Taste B) · %d lebende Wesen · Grenze %d · Nahrung der Karte %s kJ (%s kJ je Wesen)" % [alive, int(cfg.get("population_limit", 80)),
+	L.append("[b]Lebensbäume[/b] (Taste B) · %d lebende Wesen · Grenze %d · Nahrung der Karte %s kJ (%s kJ je Wesen)" % [alive, int(cfg.get("population_limit", 50)),
 		_num(tm.available_food_kj(), 0), _num(tm.available_food_kj() / maxf(1.0, float(alive)), 0)])
 	for t in tm.trees:
 		var tr: LifeTree = t

@@ -98,7 +98,7 @@ const TYPES := {
 		"description": "Farbpulver (Ocker) auf einen Gegenstand oder einen Körper auftragen – Ausdruck ohne vorgegebene Bedeutung."},
 	"drum": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Mit dem gehaltenen Gegenstand auf Holz schlagen (Klang, hörbar ohne Sichtlinie) – ohne vorgegebene Bedeutung."},
-	"graze": {"capabilities": ["bite"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel", "actors": ["animal"],
+	"graze": {"capabilities": ["bite"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel", "actors": ["animal"],
 		"description": "Tier: Blätter einer Pflanze abweiden (Abfuhr aus dem Ökosystem, gebucht)."},
 	"feed": {"capabilities": ["bite"], "target": "entity", "interruptible": true, "reserves": true, "on_load": "cancel", "actors": ["animal"],
 		"description": "Tier: an einer Nahrungsquelle, einer Portion oder einem Kadaver fressen (Reservierung, kein Bissen doppelt)."},
