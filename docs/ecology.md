@@ -173,6 +173,13 @@ Ernteteile fielen ungegessen ab. Geändert (alle Annahmen, `ecology.json`): Troc
 Ernteteile (Wildkohl, Frühkraut, Wurzelknolle), Knollen beim Spielstart fast voll und im Wildbestand häufiger.
 Messung danach: 16.806 kJ im Jahr, Startbestand 4.388 kJ.
 
+**Nach dem dritten und vierten Jahreslauf** (der Vorrat blieb leer, im Winter fehlte Nahrung): eingelagert wird bis
+Hunger 0,6 mit Gewicht 0,8, aus dem Vorrat gegessen im Winter und Frühling (`stores.eat_seasons`); Wildgetreide W001
+kräftiger (Lichtnutzung 0,005 statt 0,003 kg je MJ, ausgewachsene Blätter 0,04 kg Trockenmasse, höchster Ernteteil 0,15
+statt 0,04 kg, Abfall 1,2 % je Biotag), Wurzelknolle P017 höchster Ernteteil 0,2 kg, Wildbestand dichter (Wildgetreide
+0,4, Knolle 0,3, Wildkohl 0,25 je m² Wiese). Messung danach: **20.680 kJ** im Jahr. Alle Werte sind Annahmen
+(`unverified`), Begründung im Plan 1.5.1 (F7).
+
 ## 5. Frucht = Nahrungsquelle (Plan E4, Muss 7)
 
 Die Fruchtmasse ist die Menge der gebundenen `FoodSource` (Frischmasse; Trockenmasse über den Wassergehalt der
