@@ -11,6 +11,10 @@ extends RefCounted
 static func scan(cr: Creature, ctx: LifeContext) -> void:
 	var pc: Dictionary = ctx.c("perception")
 	var radius := float(pc.get("radius_m", 10.0)) * float(cr.caps.get("perception", 1.0))
+	# Alpha 1.10: nachts sieht man weniger weit – nur auf Karten mit Jahreslauf; im Licht eines Feuers wieder voll
+	if ctx.climate != null and ctx.climate.enabled and ctx.fire != null and ctx.day_night.light(ctx.now()) < 0.05:
+		var nf := float(ctx.fire.cfg.get("night_perception_factor", 0.6))
+		radius *= lerpf(nf, 1.0, ctx.fire.light_at(cr.position))
 	var eye := cr.position + Vector3(0, float(pc.get("eye_height_m", 0.75)), 0)
 	var now := ctx.now()
 	cr.visible_food.clear()

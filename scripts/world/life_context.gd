@@ -31,6 +31,10 @@ var ledger: ResourceLedger
 var creatures: Dictionary = {}      # id -> Creature
 var animals: Dictionary = {}        # Alpha 1.9: id -> Animal (Modul ecology.animals; leer ohne Tiere)
 var animals_sys = null              # Alpha 1.9: AnimalSystem (ctx.animals_sys), null ohne Modul
+var fire = null                     # Alpha 1.10: FireSystem (ctx.fire), null ohne Modul
+var thermal: ThermalSystem:         # Alpha 1.10: Abkürzung auf die Wärmebilanz der Simulation
+	get:
+		return sim.thermal if sim != null else null
 var foods: Dictionary = {}          # id -> FoodSource
 var items: Dictionary = {}          # id -> FoodItem
 var shade_cols: Dictionary = {}     # Vector2i -> true (unter Baumkrone)

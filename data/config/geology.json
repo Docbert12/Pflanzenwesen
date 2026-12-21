@@ -18,7 +18,7 @@
       "ore": {"freq": 0.01, "vein_width": 0.045, "min_above_water_m": 2.0, "depth_freq": 0.03, "max_depth_cells": 5, "max_thickness_cells": 3},
       "finds": {
         "limestone": [{"id": "flint", "p": 0.06}, {"id": "fossil", "p": 0.012}],
-        "ore_rock": [{"id": "malachite", "p": 0.5}, {"id": "native_copper", "p": 0.05}],
+        "ore_rock": [{"id": "malachite", "p": 0.5}, {"id": "native_copper", "p": 0.05}, {"id": "pyrite", "p": 0.08}],
         "clay": [{"id": "ochre", "p": 0.05}],
         "placer": [{"id": "tin_ore", "p": 0.012}, {"id": "gold", "p": 0.003}]
       }
@@ -30,6 +30,7 @@
     "fossil": {"name": "Fossil", "host": "Kalkstein und Kreide", "model_material": "limestone", "mass_kg": [0.1, 0.8], "note": "Versteinerter Rest eines Lebewesens; Fundobjekt ohne Nutzen als Werkstoff."},
     "malachite": {"name": "Malachit (Kupfererz)", "host": "Erzgestein", "model_material": "ore_rock", "mass_kg": [0.2, 1.5], "note": "Grünes Kupfererz; Verhütten folgt in Alpha 1.15."},
     "native_copper": {"name": "Gediegenes Kupfer", "host": "Erzgestein", "model_material": "copper", "mass_kg": [0.05, 0.4], "note": "Metallisches Kupfer, ohne Verhüttung verwendbar."},
+    "pyrite": {"name": "Pyrit", "host": "Erzgestein", "model_material": "pyrite", "mass_kg": [0.1, 0.6], "note": "Alpha 1.10: Eisensulfid; mit Feuerstein angeschlagen gibt es Funken (Schlagfeuer)."},
     "ochre": {"name": "Ocker", "host": "Lehm und Ton", "model_material": "clay", "mass_kg": [0.1, 0.6], "note": "Erdfarbe aus eisenhaltigem Ton."},
     "tin_ore": {"name": "Zinnerz (Zinnstein)", "host": "Flusssand und Flusskies", "model_material": "ore_rock", "mass_kg": [0.05, 0.3], "note": "Schwere Körner im Bachbett; Verhütten folgt in Alpha 1.15."},
     "gold": {"name": "Gediegenes Gold", "host": "Flusssand und Flusskies", "model_material": "ore_rock", "mass_kg": [0.005, 0.05], "note": "Körner im Bachbett. Gold hat noch kein eigenes Material – Masse und Volumen des Stücks folgen dem Modellmaterial."}

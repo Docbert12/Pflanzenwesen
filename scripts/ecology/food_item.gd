@@ -12,6 +12,7 @@ var carrier_id: int = 0          # 0 = liegt am Boden
 var position: Vector3
 var source_id: int = 0
 var reserved_by: int = 0         # Reservierungs-ID oder 0
+var cooked: float = 0.0          # Alpha 1.10: gegart 0..1 (verdaulicher, hält länger; nur gespeichert, wenn > 0)
 
 
 func props() -> Dictionary:
@@ -20,7 +21,7 @@ func props() -> Dictionary:
 
 func to_dict() -> Dictionary:
 	return {"id": id, "food_id": food_id, "kind": kind, "mass_kg": mass_kg, "energy_j_per_kg": energy_j_per_kg,
-		"nutrients_g_per_kg": nutrients_g_per_kg, "carrier_id": carrier_id, "position": [position.x, position.y, position.z], "source_id": source_id}
+		"nutrients_g_per_kg": nutrients_g_per_kg, "carrier_id": carrier_id, "position": [position.x, position.y, position.z], "source_id": source_id}.merged({"cooked": cooked} if cooked > 0.0 else {})
 
 
 static func from_dict(d: Dictionary) -> FoodItem:
@@ -34,4 +35,5 @@ static func from_dict(d: Dictionary) -> FoodItem:
 	it.carrier_id = int(d.get("carrier_id", 0))
 	it.position = Vector3(d["position"][0], d["position"][1], d["position"][2])
 	it.source_id = int(d.get("source_id", 0))
+	it.cooked = float(d.get("cooked", 0.0))
 	return it

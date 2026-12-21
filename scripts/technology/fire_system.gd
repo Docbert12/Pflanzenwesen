@@ -1,0 +1,650 @@
+class_name FireSystem
+extends RefCounted
+## Alpha 1.10 (Roadmap Muss 1–9, Prompt 12 §3, §6–8 vorgezogen): Feuer als begrenzte Reaktion.
+##
+## Brennende Stücke: ein Stück aus brennbarem Stoff (combustion.combustible und Brennwert in der Materialdatei) brennt, sobald es
+##   seine Zündtemperatur erreicht. Abbrand dm = burn_rate × Oberfläche × Luftfaktor × dt (Luftfaktor 1 offen, char_air unter einer
+##   Erdabdeckung); freigesetzte Energie E = dm × Brennwert. Aufteilung: ein Teil hält das Stück auf Flammentemperatur, ein Teil
+##   strahlt auf Stücke und Körper im Umkreis (Anteil nach Fläche ÷ 4πr²), der Rest geht in die Umgebung – gebucht im
+##   ThermalSystem (fire_energy_j als Quelle). Masse: Asche (ash_frac) bleibt als Stück am Ort, der Rest geht als Gase ins
+##   Atmosphärenreservoir (gebucht: verbrannt, Sauerstoff, Kohlendioxid, Wasser; Annahme Holz ≈ CH₁,₄O₀,₆). Unter Luftabschluss
+##   verkohlt Holz (char_yield) statt zu verbrennen.
+## Vegetationsfeuer: eine Rasterzelle des Ökosystems brennt (Streu, Blätter, Holz der Pflanzen); Ausbreitung zu Nachbarzellen nach
+##   Trockenheit und Wind, höchstens max_cells gleichzeitig; Regen löscht; verbrannte Trockenmasse ist Abfuhr (exported_dm,
+##   Anzeige burned_dm), ein Teil des Stickstoffs entweicht, der Rest geht in den Boden.
+## Zünden: Blitz (ClimateModule), Reibung (fire_drill: Reibleistung erwärmt ein Glutnest bis zur Zündung), Schlagfeuer (Feuerstein
+##   auf Pyrit: Funken), Berührung eines heißen oder brennenden Stücks.
+## Nutzen: Wärme (wirksame Temperatur für Wesen), Licht (Wahrnehmung in der Nacht), Garen (Portionen im Umkreis), Glut tragen
+##   (brennender Stab in der Hand), Holzkohle (abgedeckte Grube). Gefahr: Verbrennungen in der Flamme (Health), Brand von Pflanzen.
+## Werte: data/config/fire.json (Spielwerte), Brennstoffdaten in den Materialdateien.
+
+var ctx: LifeContext
+var cfg: Dictionary = {}
+var enabled: bool = false
+var burning: Dictionary = {}        # Stück-ID -> {start_t, covered, ash_id}
+var cells: Dictionary = {}          # Zellindex -> {start_t, fuel_dm, burned_dm}
+var embers: Dictionary = {}         # Glutnest-ID (Feuerbohrer) -> {pos, temp_k, mass_kg, actor, until_t}
+var next_ember_id: int = 1
+var hours_since_rain: float = 48.0
+var book := {"burned_kg": 0.0, "ash_kg": 0.0, "gas_kg": 0.0, "o2_kg": 0.0, "co2_kg": 0.0, "h2o_kg": 0.0, "energy_j": 0.0,
+	"to_objects_j": 0.0, "to_environment_j": 0.0, "charcoal_kg": 0.0, "veg_burned_dm": 0.0, "veg_n_lost": 0.0, "veg_n_to_soil": 0.0,
+	"ignitions": 0, "lightning_fires": 0, "rain_out": 0}
+var _acc: float = 0.0
+
+
+func setup(p_ctx: LifeContext, p_cfg: Dictionary) -> void:
+	ctx = p_ctx
+	cfg = p_cfg
+
+
+func active() -> bool:
+	return not burning.is_empty() or not cells.is_empty() or not embers.is_empty()
+
+
+# ── Brennstoffe ─────────────────────────────────
+
+static func fuel(mp: PhysicalObject) -> Dictionary:
+	if mp == null or mp.material() == null:
+		return {}
+	var c: Dictionary = mp.material().raw.get("combustion", {})
+	if not bool(c.get("combustible", {}).get("value", false)) or not c.has("heat_of_combustion_j_kg"):
+		return {}
+	return {"hoc": float(c["heat_of_combustion_j_kg"]["value"]), "ignition_k": float(c.get("ignition_k", {}).get("value", 573.0)),
+		"ash": float(c.get("ash_frac", {}).get("value", 0.01)), "rate": float(c.get("burn_rate_kg_m2_s", {}).get("value", 0.005)),
+		"char": float(c.get("char_yield", {}).get("value", 0.0))}
+
+
+func is_burning(id: int) -> bool:
+	return burning.has(id)
+
+
+## Ein Stück anzünden (es muss brennbar sein; Temperatur wird auf die Zündtemperatur gehoben – die Energie dafür kommt aus der
+## Zündquelle und ist dort gebucht). Rückgabe ok.
+func ignite_piece(mp: MaterialPiece, why: String, actor: int = 0) -> bool:
+	var f := fuel(mp)
+	if f.is_empty() or burning.has(mp.id):
+		return false
+	if mp.temperature_k() < float(f["ignition_k"]):
+		var e_need := mp.mass_kg * mp.material().enthalpy_from_temperature(float(f["ignition_k"]), 0.0) - mp.thermal_energy_j
+		if e_need > 0.0:
+			mp.thermal_energy_j += e_need
+			ctx.thermal.fire_energy_j += e_need
+	burning[mp.id] = {"start_t": ctx.now(), "covered": _covered(mp.position), "why": why}
+	book["ignitions"] = int(book["ignitions"]) + 1
+	enabled = true
+	ctx.publish({"type": "fire_started", "actor": actor, "target": mp.id, "position": mp.position,
+		"consequences": {"piece": mp.id, "material": mp.material_id, "why": why}, "visibility_m": float(cfg.get("fire_visibility_m", 25.0))}, "warning")
+	return true
+
+
+## Liegt über dem Stück eine feste Zelle (Erdabdeckung einer Grube)? Dann wenig Luft → Verkohlen.
+func _covered(pos: Vector3) -> bool:
+	if ctx.terrain == null or ctx.world == null or ctx.world.data == null:
+		return false
+	var c := ctx.terrain.world_to_cell(pos)
+	var d = ctx.world.data
+	for dy in range(1, int(cfg.get("cover_cells", 2)) + 1):
+		if d.in_bounds(c.x, c.y + dy, c.z) and d.get_cell(c.x, c.y + dy, c.z) != 0:
+			return true
+	return false
+
+
+# ── Takt ─────────────────────────────────────────
+
+func tick(dt: float) -> void:
+	if ctx.climate != null and ctx.climate.enabled:
+		var rain := float(ctx.climate.weather.rain_mm_h)
+		var hour_s := float(ctx.day_night.day_length_s) / 24.0
+		if rain > float(cfg.get("rain_resets_mm_h", 0.2)):
+			hours_since_rain = 0.0
+		else:
+			hours_since_rain += dt / hour_s
+	if not active():
+		return
+	_acc += dt
+	var step := float(cfg.get("step_s", 0.25))
+	if _acc < step:
+		return
+	var sdt := _acc
+	_acc = 0.0
+	var raining: bool = ctx.climate != null and ctx.climate.enabled and float(ctx.climate.weather.rain_mm_h) >= float(cfg.get("rain_extinguish_mm_h", 1.0))
+	_step_pieces(sdt, raining)
+	_step_cells(sdt, raining)
+	_step_embers(sdt)
+	_cook(sdt)
+	_burns(sdt)
+
+
+func _step_pieces(dt: float, raining: bool) -> void:
+	var ids := burning.keys()
+	ids.sort()
+	var flame_k := float(cfg.get("flame_k", 1000.0))
+	var r_heat := float(cfg.get("heat_radius_m", 1.5))
+	for id in ids:
+		var mp: MaterialPiece = ctx.material_pieces.get(id, null)
+		if mp == null:
+			burning.erase(id)
+			continue
+		var f := fuel(mp)
+		var st: Dictionary = burning[id]
+		var covered := _covered(mp.position)
+		st["covered"] = covered
+		var carried := mp.carrier_id != 0 or mp.assembly_id != 0
+		if raining and not covered and not bool(st.get("sheltered", false)):
+			burning.erase(id)
+			book["rain_out"] = int(book["rain_out"]) + 1
+			ctx.log_event("fire_out", [id], {"why": "Regen"})
+			continue
+		var air := float(cfg.get("char_air", 0.08)) if covered else 1.0
+		var dm := minf(float(f["rate"]) * mp.surface_area_m2() * air * dt, mp.mass_kg)
+		if dm <= 0.0:
+			continue
+		var de := mp.thermal_energy_j * dm / mp.mass_kg
+		if covered and float(f["char"]) > 0.0:
+			_char(mp, dm, de, f)
+		else:
+			_burn(mp, dm, de, f, r_heat, flame_k)
+		if mp.mass_kg <= float(cfg.get("min_kg", 0.002)):
+			_finish(mp, "abgebrannt")
+
+
+## Verbrennung von dm kg: Energie verteilen, Asche ansammeln, Gase buchen.
+func _burn(mp: MaterialPiece, dm: float, de: float, f: Dictionary, r_heat: float, flame_k: float) -> void:
+	var e := dm * float(f["hoc"])
+	ctx.thermal.fire_energy_j += e
+	book["energy_j"] += e
+	book["burned_kg"] += dm
+	var ash := dm * float(f["ash"])
+	var gas := dm - ash
+	book["ash_kg"] += ash
+	book["gas_kg"] += gas
+	book["o2_kg"] += dm * float(cfg.get("o2_per_kg", 1.4))
+	book["co2_kg"] += dm * float(cfg.get("co2_per_kg", 1.8))
+	book["h2o_kg"] += dm * float(cfg.get("h2o_per_kg", 0.6))
+	# Masse und mitgeführte Wärme des verbrannten Anteils verlassen das Stück (Gase → Umgebung)
+	mp.mass_kg -= dm
+	mp.thermal_energy_j -= de
+	ctx.thermal.environment_energy_j += de * (gas / dm)
+	if ash > 0.0:
+		_ash_at(mp.position, ash, de * (ash / dm))
+	# 1) das Stück selbst bis Flammentemperatur
+	var e_left := e
+	var cap := mp.mass_kg * mp.material().enthalpy_from_temperature(flame_k, 0.0) - mp.thermal_energy_j
+	var to_self := clampf(cap, 0.0, e_left * float(cfg.get("self_frac", 0.3)))
+	mp.thermal_energy_j += to_self
+	e_left -= to_self
+	# 2) Strahlung auf Stücke im Umkreis (Fläche ÷ 4πr², höchstens rad_frac der Energie)
+	var rad := e * float(cfg.get("rad_frac", 0.3))
+	var given := 0.0
+	for oid in ctx.material_pieces:
+		if oid == mp.id:
+			continue
+		var o: MaterialPiece = ctx.material_pieces[oid]
+		var r := maxf(0.05, o.position.distance_to(mp.position))
+		if r > r_heat:
+			continue
+		var share := minf(0.25, o.surface_area_m2() / (4.0 * PI * r * r))
+		var q := minf(rad * share, rad - given)
+		if q <= 0.0:
+			break
+		var room := o.mass_kg * o.material().enthalpy_from_temperature(minf(flame_k, o.material().valid_max_k), 0.0) - o.thermal_energy_j
+		q = clampf(q, 0.0, maxf(0.0, room))
+		o.thermal_energy_j += q
+		given += q
+		var of := fuel(o)
+		if not of.is_empty() and not burning.has(o.id) and o.temperature_k() >= float(of["ignition_k"]):
+			ignite_piece(o, "Hitze des Feuers #%d" % mp.id)
+	e_left -= given
+	book["to_objects_j"] += to_self + given
+	ctx.thermal.environment_energy_j += e_left
+	book["to_environment_j"] += e_left
+
+
+## Verkohlen unter Luftabschluss: dm kg Holz → char_yield × dm Holzkohle (ein Stück je Grube), Rest als Gase.
+func _char(mp: MaterialPiece, dm: float, de: float, f: Dictionary) -> void:
+	var ck := dm * float(f["char"])
+	var gas := dm - ck
+	mp.mass_kg -= dm
+	mp.thermal_energy_j -= de
+	book["gas_kg"] += gas
+	book["charcoal_kg"] += ck
+	# Pyrolyse braucht wenig Energie; vereinfacht: die mitgeführte Wärme bleibt in der Kohle bzw. geht mit den Gasen
+	var st: Dictionary = burning[mp.id]
+	var cid := int(st.get("char_id", 0))
+	var ch: MaterialPiece = ctx.material_pieces.get(cid, null)
+	if ch == null:
+		var m := ctx.sim.materials.get_material("charcoal")
+		ch = MaterialPiece.new()
+		ch.bind_material(m)
+		ch.material_id = "charcoal"
+		ch.shape = "lump"
+		ch.mass_kg = 0.0
+		ch.thermal_energy_j = 0.0
+		ch.dims_m = Vector3(0.01, 0.01, 0.01)
+		ch.position = mp.position + Vector3(0.05, 0, 0)
+		ch.label = "Holzkohle"
+		ch.origin = "verkohlt:#%d" % mp.id
+		ch.created_t = ctx.now()
+		ch.mass_kg = ck
+		ch.thermal_energy_j = de * (ck / dm)
+		ch.rescale_to_mass()
+		cid = ConstructionSystem.add_piece(ctx, ch)
+		st["char_id"] = cid
+	else:
+		ch.mass_kg += ck
+		ch.thermal_energy_j += de * (ck / dm)
+		ch.rescale_to_mass()
+	ctx.thermal.environment_energy_j += de * (gas / dm)
+
+
+func _ash_at(pos: Vector3, kg: float, e: float) -> void:
+	for id in ctx.material_pieces:
+		var p: MaterialPiece = ctx.material_pieces[id]
+		if p.material_id == "ash" and p.carrier_id == 0 and p.position.distance_to(pos) < 0.4:
+			p.mass_kg += kg
+			p.thermal_energy_j += e
+			p.rescale_to_mass()
+			return
+	var m := ctx.sim.materials.get_material("ash")
+	var a := MaterialPiece.new()
+	a.bind_material(m)
+	a.material_id = "ash"
+	a.shape = "lump"
+	a.mass_kg = kg
+	a.thermal_energy_j = e
+	a.dims_m = Vector3.ONE * pow(kg / m.density, 1.0 / 3.0)
+	a.position = Vector3(pos.x, pos.y, pos.z)
+	if ctx.nav != null:
+		var col := ctx.nav.world_to_col(pos)
+		if ctx.nav.in_bounds(col):
+			a.position.y = ctx.nav.ground_y(col)
+	a.label = "Asche"
+	a.origin = "feuer"
+	a.created_t = ctx.now()
+	ConstructionSystem.add_piece(ctx, a)
+
+
+func _finish(mp: MaterialPiece, why: String) -> void:
+	burning.erase(mp.id)
+	ctx.log_event("fire_out", [mp.id], {"why": why})
+	if mp.mass_kg <= 0.0:
+		ctx.thermal.environment_energy_j += maxf(0.0, mp.thermal_energy_j)
+		mp.thermal_energy_j = 0.0
+	# Reste unter der Mindestmenge: verbrennen restlos (gebucht wie oben)
+	if mp.mass_kg > 0.0:
+		var f := fuel(mp)
+		if not f.is_empty():
+			_burn(mp, mp.mass_kg, mp.thermal_energy_j, f, 0.0, float(cfg.get("flame_k", 1000.0)))
+	if mp.carrier_id != 0 and ctx.creatures.has(mp.carrier_id):
+		ToolUseSystem.release(ctx, ctx.creatures[mp.carrier_id], "abgebrannt")
+	if mp.assembly_id == 0:
+		ctx.thermal.environment_energy_j += maxf(0.0, mp.thermal_energy_j)
+		mp.thermal_energy_j = 0.0
+		ConstructionSystem.remove_piece(ctx, mp.id)
+
+
+# ── Vegetationsfeuer ─────────────────────────────
+
+## Trockenheit 0..1: Stunden seit dem letzten Regen und Jahreszeit (Schnee: 0).
+func dryness() -> float:
+	if ctx.climate == null or not ctx.climate.enabled:
+		return 0.0
+	if bool(ctx.climate.weather.snowing):
+		return 0.0
+	var season: int = ctx.day_night.calendar.season_index(ctx.now())
+	var sf := float((cfg.get("season_dryness", [0.5, 1.0, 0.9, 0.2]) as Array)[season])
+	return clampf(hours_since_rain / float(cfg.get("dry_after_h", 24.0)), 0.0, 1.0) * sf
+
+
+func cell_fuel_dm(c: int) -> float:
+	var eco: EcologySystem = ctx.ecology
+	if eco == null:
+		return 0.0
+	var s := float(eco.litter[c])
+	for pid in eco._cell_ids.get(c, []):
+		var pl: Plant = eco.plants.get(pid, null)
+		if pl != null and pl.alive():
+			s += pl.leaf + pl.wood
+	return s
+
+
+func ignite_cell(pos: Vector3, why: String) -> bool:
+	var eco: EcologySystem = ctx.ecology
+	if eco == null or not eco.enabled():
+		return false
+	if eco._idx_dirty:
+		eco._rebuild_index()
+	var c := eco.cell_of(pos)
+	if cells.has(c) or cells.size() >= int(cfg.get("max_cells", 60)):
+		return false
+	var fuel_dm := cell_fuel_dm(c)
+	if fuel_dm < float(cfg.get("cell_min_fuel_kg", 0.05)) or dryness() < float(cfg.get("min_dryness", 0.5)):
+		return false
+	cells[c] = {"start_t": ctx.now(), "burned_dm": 0.0, "why": why}
+	enabled = true
+	book["ignitions"] = int(book["ignitions"]) + 1
+	ctx.publish({"type": "fire_started", "actor": 0, "target": 0, "position": pos,
+		"consequences": {"cell": c, "fuel_dm": snappedf(fuel_dm, 0.001), "why": why}, "visibility_m": float(cfg.get("fire_visibility_m", 25.0))}, "warning")
+	return true
+
+
+func cell_center(c: int) -> Vector3:
+	var eco: EcologySystem = ctx.ecology
+	var gx: int = int(c) % eco.gw
+	var gz: int = int(c) / eco.gw
+	var x := (float(gx) + 0.5) * eco.grid_m
+	var z := (float(gz) + 0.5) * eco.grid_m
+	var y := 0.0
+	if ctx.nav != null:
+		var col := ctx.nav.world_to_col(Vector3(x, 0, z))
+		if ctx.nav.in_bounds(col):
+			y = ctx.nav.ground_y(col)
+	return Vector3(x, y, z)
+
+
+func _step_cells(dt: float, raining: bool) -> void:
+	if cells.is_empty():
+		return
+	var eco: EcologySystem = ctx.ecology
+	if raining:
+		for c in cells.keys():
+			cells.erase(c)
+			book["rain_out"] = int(book["rain_out"]) + 1
+		ctx.log_event("fire_out", [], {"why": "Regen löscht das Vegetationsfeuer"})
+		return
+	if eco._idx_dirty:
+		eco._rebuild_index()
+	var rate := float(cfg.get("cell_burn_kg_s", 0.02)) * (0.5 + dryness())
+	var n_lost := float(cfg.get("veg_n_volatile", 0.5))
+	var keys := cells.keys()
+	keys.sort()
+	var rng := ctx.rng_streams.stream("fire")
+	for c in keys:
+		var want := rate * dt
+		var took := 0.0
+		# Streu zuerst, dann Blätter und Holz der Pflanzen in der Zelle
+		var lit := minf(want, float(eco.litter[c]))
+		if lit > 0.0:
+			var ln := float(eco.litter_n[c]) * lit / maxf(1e-12, float(eco.litter[c]))
+			eco.litter[c] -= lit
+			eco.litter_n[c] -= ln
+			_book_veg(lit, ln, n_lost, c)
+			took += lit
+		for pid in eco._cell_ids.get(c, []):
+			if took >= want:
+				break
+			var pl: Plant = eco.plants.get(pid, null)
+			if pl == null or not pl.alive():
+				continue
+			for part in ["leaf", "wood"]:
+				var have := float(pl.get(part))
+				var k := minf(want - took, have)
+				if k <= 0.0:
+					continue
+				var nfrac := float(eco.species(pl.species).get("n_frac", {}).get(part, 0.0))
+				var nn := minf(pl.n, k * nfrac)
+				pl.set(part, have - k)
+				pl.n -= nn
+				_book_veg(k, nn, n_lost, c)
+				took += k
+			pl.damage = clampf(pl.damage + 0.2 * dt, 0.0, 1.0)
+		cells[c]["burned_dm"] = float(cells[c]["burned_dm"]) + took
+		if took < want * 0.05 or cell_fuel_dm(c) < float(cfg.get("cell_min_fuel_kg", 0.05)) * 0.2:
+			cells.erase(c)
+			ctx.log_event("fire_out", [], {"why": "abgebrannt", "cell": c})
+			continue
+		# Ausbreitung: Nachbarzellen, wahrscheinlicher mit dem Wind und bei Trockenheit
+		var p := float(cfg.get("spread_per_s", 0.03)) * dryness() * dt
+		var wd := deg_to_rad(float(ctx.climate.weather.wind_dir_deg) + 180.0) if ctx.climate != null and ctx.climate.enabled else 0.0
+		var wv := float(ctx.climate.weather.wind_m_s) if ctx.climate != null and ctx.climate.enabled else 0.0
+		var gx: int = int(c) % eco.gw
+		var gz: int = int(c) / eco.gw
+		for off in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nx: int = gx + off.x
+			var nz: int = gz + off.y
+			if nx < 0 or nz < 0 or nx >= eco.gw or nz >= eco.gh:
+				continue
+			var align := cos(atan2(float(off.y), float(off.x)) - wd)
+			var pp := p * (1.0 + float(cfg.get("wind_spread", 0.15)) * wv * maxf(0.0, align))
+			if rng.randf() < pp:
+				ignite_cell(cell_center(nx + nz * eco.gw), "Ausbreitung von Zelle %d" % c)
+
+
+func _book_veg(dm: float, n: float, n_lost_frac: float, c: int) -> void:
+	var eco: EcologySystem = ctx.ecology
+	eco.book["exported_dm"] += dm
+	eco.book["burned_dm"] = float(eco.book.get("burned_dm", 0.0)) + dm
+	var lost := n * n_lost_frac
+	eco.book["n_exported"] += lost
+	eco.soil_n[c] += n - lost
+	book["veg_burned_dm"] += dm
+	book["veg_n_lost"] += lost
+	book["veg_n_to_soil"] += n - lost
+	var e := dm * float(cfg.get("veg_hoc_j_kg", 1.6e7))
+	ctx.thermal.fire_energy_j += e
+	ctx.thermal.environment_energy_j += e
+	book["energy_j"] += e
+	book["to_environment_j"] += e
+
+
+# ── Zünden ───────────────────────────────────────
+
+func on_lightning(pos: Vector3) -> Dictionary:
+	if ctx.ecology == null or not ctx.ecology.enabled():
+		return {"ok": false, "message": "kein Ökosystem"}
+	var d := dryness()
+	var hit := {}
+	for id in ctx.material_pieces:
+		var mp: MaterialPiece = ctx.material_pieces[id]
+		if mp.position.distance_to(pos) < 1.0 and not fuel(mp).is_empty() and d >= float(cfg.get("min_dryness", 0.5)):
+			ignite_piece(mp, "Blitz")
+			hit = {"piece": id}
+	if ignite_cell(pos, "Blitz"):
+		book["lightning_fires"] = int(book["lightning_fires"]) + 1
+		return {"ok": true, "message": "Blitz zündet trockene Vegetation (Trockenheit %.2f)" % d, "dryness": d}.merged(hit)
+	return {"ok": not hit.is_empty(), "message": "Blitz zündet nicht (Trockenheit %.2f, Brennstoff %.3f kg)" % [d, cell_fuel_dm(ctx.ecology.cell_of(pos))], "dryness": d}
+
+
+## Feuerbohrer: Reibleistung P = μ · F · v erwärmt ein Glutnest (Bohrmehl) auf dem Brett; Verlust ∝ Übertemperatur.
+## Ein Schritt über dt; Rückgabe {temp_k, ember (true, wenn Glut entsteht)}. Arbeit = P · dt aus dem Stoffwechsel (Handlung).
+func drill_step(nest: Dictionary, power_w: float, dt: float) -> Dictionary:
+	var c := cfg.get("drill", {}) as Dictionary
+	var m := float(c.get("dust_kg", 0.0005))
+	var cp := float(c.get("dust_cp", 1700.0))
+	var g := float(c.get("loss_w_k", 0.02))
+	var air := float(nest.get("air_k", 288.15))
+	var t := float(nest.get("temp_k", air))
+	var eta := float(c.get("heat_frac", 0.5))
+	var dT := (power_w * eta - g * (t - air)) / (m * cp) * dt
+	t += dT
+	nest["temp_k"] = t
+	nest["work_j"] = float(nest.get("work_j", 0.0)) + power_w * dt
+	var ign := float(c.get("ember_k", 673.0))
+	return {"temp_k": t, "ember": t >= ign}
+
+
+## Reibleistung des Wesens; mit einem Bogen in der Hand (BowSystem) als Bogenbohrer schneller.
+func friction_power(cr: Creature, bow: bool = false) -> float:
+	var c := cfg.get("drill", {}) as Dictionary
+	var f := float(c.get("press_n_per_kg", 3.0)) * cr.mass_kg * minf(1.0, float(cr.caps.get("grasp", 0.0)))
+	var v := float(cfg.get("bow_drill_speed_m_s", 1.5)) if bow else float(c.get("surface_speed_m_s", 0.4))
+	return float(c.get("mu", 0.4)) * f * v
+
+
+## Glut ins Zunderbündel: das Zunderstück entzündet sich (Energie der Glut, gebucht in der Zündung).
+func ember_to_tinder(tinder: MaterialPiece, actor: int) -> bool:
+	return ignite_piece(tinder, "Glut aus dem Feuerbohrer", actor)
+
+
+## Schlagfeuer: Feuerstein auf Pyrit, Funken treffen den Zunder mit spark_p je Schlag (trockener Zunder, Pflanzenfaser).
+func strike_spark(flint: MaterialPiece, pyrite: MaterialPiece, tinder: MaterialPiece, rng: RandomNumberGenerator, actor: int) -> Dictionary:
+	if flint == null or pyrite == null or tinder == null:
+		return {"ok": false, "message": "Feuerstein, Pyrit und Zunder nötig"}
+	var hard := flint.material_id == "flint" and pyrite.material_id == "pyrite"
+	if not hard:
+		return {"ok": true, "spark": false, "lit": false, "message": "keine Funken (nur Feuerstein auf Pyrit sprüht Funken)"}
+	if tinder.material_id != "plant_fiber":
+		return {"ok": true, "spark": true, "lit": false, "message": "Funken, aber kein feiner Zunder"}
+	var p := float(cfg.get("spark_p", 0.12)) * (0.5 + 0.5 * dryness()) if ctx.climate != null and ctx.climate.enabled else float(cfg.get("spark_p", 0.12))
+	if rng.randf() < p:
+		ignite_piece(tinder, "Funke (Schlagfeuer)", actor)
+		return {"ok": true, "spark": true, "lit": true, "message": "Funke entzündet den Zunder"}
+	return {"ok": true, "spark": true, "lit": false, "message": "Funken, Zunder fängt nicht"}
+
+
+func _step_embers(_dt: float) -> void:
+	pass
+
+
+# ── Wärme, Licht, Garen, Verbrennungen ───────────
+
+## Leistung [W] der Feuer im Umkreis r um pos und Abstand des nächsten Feuers.
+func power_near(pos: Vector3, r: float) -> Dictionary:
+	var p := 0.0
+	var dmin := INF
+	for id in burning:
+		var mp: MaterialPiece = ctx.material_pieces.get(id, null)
+		if mp == null:
+			continue
+		var d := mp.position.distance_to(pos)
+		if d <= r:
+			var f := fuel(mp)
+			p += float(f.get("rate", 0.0)) * mp.surface_area_m2() * float(f.get("hoc", 0.0)) * (float(cfg.get("char_air", 0.08)) if bool(burning[id].get("covered", false)) else 1.0)
+			dmin = minf(dmin, d)
+	if not cells.is_empty() and ctx.ecology != null:
+		for c in cells:
+			var cp := cell_center(c)
+			var d2 := cp.distance_to(pos)
+			if d2 <= r:
+				p += float(cfg.get("cell_burn_kg_s", 0.02)) * float(cfg.get("veg_hoc_j_kg", 1.6e7))
+				dmin = minf(dmin, d2)
+	return {"power_w": p, "dist_m": dmin}
+
+
+## Erwärmung am Ort durch Feuer [K] (Strahlung): ΔT = rad_frac · P ÷ (4π r²) ÷ h_body, gekappt.
+func warmth_k(pos: Vector3) -> float:
+	if burning.is_empty() and cells.is_empty():
+		return 0.0
+	var pn := power_near(pos, float(cfg.get("warmth_radius_m", 4.0)))
+	if float(pn["power_w"]) <= 0.0:
+		return 0.0
+	var r := maxf(0.5, float(pn["dist_m"]))
+	return minf(float(cfg.get("warmth_max_k", 25.0)), float(cfg.get("rad_frac", 0.3)) * float(pn["power_w"]) / (4.0 * PI * r * r) / float(cfg.get("body_h_w_m2k", 10.0)))
+
+
+## Licht am Ort (0..1) für die Wahrnehmung in der Nacht.
+func light_at(pos: Vector3) -> float:
+	if burning.is_empty() and cells.is_empty():
+		return 0.0
+	var pn := power_near(pos, float(cfg.get("light_radius_m", 10.0)))
+	if float(pn["power_w"]) <= 0.0:
+		return 0.0
+	return clampf(1.0 - float(pn["dist_m"]) / float(cfg.get("light_radius_m", 10.0)), 0.0, 1.0)
+
+
+func _cook(dt: float) -> void:
+	if burning.is_empty():
+		return
+	var r := float(cfg.get("cook_radius_m", 0.6))
+	var rate := float(cfg.get("cook_per_s", 0.004))
+	for iid in ctx.items:
+		var it: FoodItem = ctx.items[iid]
+		if it.carrier_id != 0 or float(it.cooked) >= 1.0:
+			continue
+		var pn := power_near(it.position, r)
+		if float(pn["power_w"]) < float(cfg.get("cook_min_w", 200.0)):
+			continue
+		var before := float(it.cooked)
+		it.cooked = minf(1.0, before + rate * dt * minf(2.0, float(pn["power_w"]) / 1000.0))
+		# Rösten: Wasser verdampft (Masse sinkt, Energie bleibt → mehr Energie je kg)
+		var loss := it.mass_kg * float(cfg.get("cook_water_loss", 0.2)) * (it.cooked - before)
+		if loss > 0.0:
+			var e_tot := it.energy_j_per_kg * it.mass_kg
+			var n_tot := it.nutrients_g_per_kg * it.mass_kg
+			it.mass_kg -= loss
+			it.energy_j_per_kg = e_tot / it.mass_kg
+			it.nutrients_g_per_kg = n_tot / it.mass_kg
+			ctx.ledger.cooking_loss_kg += loss
+		if before < 1.0 and it.cooked >= 1.0:
+			ctx.publish({"type": "food_cooked", "actor": 0, "target": it.id, "position": it.position, "consequences": {"food": it.food_id}, "visibility_m": 4.0})
+
+
+func _burns(dt: float) -> void:
+	if burning.is_empty() and cells.is_empty():
+		return
+	var r := float(cfg.get("flame_radius_m", 0.35))
+	var dmg := float(cfg.get("burn_damage_per_s", 0.05))
+	for cid in ctx.creatures:
+		var cr: Creature = ctx.creatures[cid]
+		if not cr.alive:
+			continue
+		var pn := power_near(cr.position, r)
+		if float(pn["power_w"]) > float(cfg.get("burn_min_w", 500.0)):
+			cr.health.damage_part(cr.plan, "torso", dmg * dt, "Verbrennung", ctx.now())
+			cr.refresh_body(ctx)
+	if not ctx.animals.is_empty():
+		for aid in ctx.animals:
+			var an: Animal = ctx.animals[aid]
+			if an.alive and an.herd_id == 0 and float(power_near(an.position, r)["power_w"]) > float(cfg.get("burn_min_w", 500.0)):
+				an.health.damage_part(an.plan, "torso", dmg * dt, "Verbrennung", ctx.now())
+
+
+# ── Wissen der Wesen: Feuer gesehen ─────────────
+
+## Jedes Wesen in Sichtweite eines Feuers merkt es sich (organischer Anlass, Roadmap Muss 3).
+func note_seen() -> void:
+	if burning.is_empty() and cells.is_empty():
+		return
+	var vis := float(cfg.get("fire_visibility_m", 25.0))
+	for cid in ctx.creatures:
+		var cr: Creature = ctx.creatures[cid]
+		if not cr.alive:
+			continue
+		var pn := power_near(cr.position, vis)
+		if float(pn["power_w"]) > 0.0:
+			var fs: Dictionary = cr.tech.get("fire", {})
+			if not fs.has("seen_t"):
+				ctx.log_event("fire_seen", [cr.id], {"dist_m": snappedf(float(pn["dist_m"]), 0.1)})
+			fs["seen_t"] = snappedf(ctx.now(), 0.1)
+			fs["seen_n"] = int(fs.get("seen_n", 0)) + 1
+			cr.tech["fire"] = fs
+
+
+# ── Prüfung und Spielstand ───────────────────────
+
+func audit() -> Array:
+	var p: Array = []
+	for id in burning:
+		if not ctx.material_pieces.has(id):
+			p.append("Feuer: brennendes Stück #%d fehlt" % id)
+	return p
+
+
+func to_dict() -> Dictionary:
+	var bl: Array = []
+	for id in SaveManager.sorted_keys(burning):
+		var st: Dictionary = burning[id]
+		bl.append({"id": id, "start_t": st["start_t"], "covered": st.get("covered", false), "why": str(st.get("why", "")), "char_id": int(st.get("char_id", 0)), "sheltered": bool(st.get("sheltered", false))})
+	var cl: Array = []
+	for c in SaveManager.sorted_keys(cells):
+		cl.append({"cell": c, "start_t": cells[c]["start_t"], "burned_dm": cells[c]["burned_dm"], "why": str(cells[c].get("why", ""))})
+	return {"fire_on": true, "burning": bl, "cells": cl, "hours_since_rain": hours_since_rain, "fire_book": book.duplicate(), "acc": _acc}
+
+
+func from_dict(d: Dictionary) -> Array:
+	burning.clear()
+	cells.clear()
+	for b in d.get("burning", []):
+		burning[int(b["id"])] = {"start_t": float(b["start_t"]), "covered": bool(b.get("covered", false)), "why": str(b.get("why", "")), "char_id": int(b.get("char_id", 0)), "sheltered": bool(b.get("sheltered", false))}
+	for c in d.get("cells", []):
+		cells[int(c["cell"])] = {"start_t": float(c["start_t"]), "burned_dm": float(c["burned_dm"]), "why": str(c.get("why", ""))}
+	hours_since_rain = float(d.get("hours_since_rain", 48.0))
+	for k in d.get("fire_book", {}):
+		book[k] = d["fire_book"][k]
+	_acc = float(d.get("acc", 0.0))
+	enabled = true
+	var errs: Array = []
+	for id in burning:
+		if not ctx.material_pieces.has(id):
+			errs.append("Feuer: Stück #%d fehlt" % id)
+	return errs

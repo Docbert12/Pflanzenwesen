@@ -300,6 +300,8 @@ func tick(dt: float, _zone: int) -> void:
 			lp.y = ctx.terrain.surface_y_m(cell.x, cell.z)
 			last_flash = {"t": float(ev["t"]), "pos": lp}
 			ctx.log_event("lightning", [], {"pos": [snappedf(lp.x, 0.01), snappedf(lp.y, 0.01), snappedf(lp.z, 0.01)], "t": float(ev["t"])})
+			if ctx.fire != null:
+				ctx.fire.on_lightning(lp)        # Alpha 1.10: ein Blitz zündet trockenen Brennstoff
 		else:
 			ctx.log_event("weather_changed", [], {"from": ev["from"], "to": ev["to"], "t": float(ev["t"])})
 	# Wasserkreislauf: Niederschlag vormerken, fällige Schritte rechnen (vor dem Wassermodul dieses Takts)
@@ -324,7 +326,7 @@ func tick(dt: float, _zone: int) -> void:
 	_refresh()
 
 
-## Letzter Blitz {"t", "pos"} (leer = noch keiner). Ereignis mit Licht und Schall; zündet erst ab Alpha 1.10.
+## Letzter Blitz {"t", "pos"} (leer = noch keiner). Ereignis mit Licht und Schall; zündet seit Alpha 1.10 trockenen Brennstoff (FireSystem).
 var last_flash: Dictionary = {}
 
 

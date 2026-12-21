@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "id": "pyrite",
+  "display_name": "Pyrit",
+  "description": "Pyrit (Eisensulfid, „Katzengold“, Alpha 1.10): schlägt man Feuerstein dagegen, sprühen heiße Funken – Schlagfeuer.",
+  "model_material": "Pyrit FeS₂ (Annahme).",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 5000.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Pyrit rund 5,0 g/cm³ (Größenordnung aus Mineraltabellen, nicht nachgeprüft)."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 520.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 20.0,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 1500.0,
+      "unit": "K",
+      "kind": "game"
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "brittle",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 10.0,
+      "unit": "J/kg",
+      "kind": "game"
+    },
+    "max_fragments": {
+      "value": 4,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Spielparameter (Alpha 1.10).",
+    "hardness": {
+      "value": 6.0,
+      "kind": "game"
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false,
+    "sparks_with": {
+      "value": "flint",
+      "kind": "game",
+      "note": "Funken beim Schlag mit Feuerstein (Spielregel; reale Funken aus abgeschlagenen, oxidierenden Pyritteilchen)."
+    }
+  },
+  "render": {
+    "color": "#B8A04A",
+    "liquid_color": "#B8A04A",
+    "kind": "game"
+  },
+  "sources": []
+}

@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "id": "ash",
+  "display_name": "Asche",
+  "description": "Asche (Alpha 1.10): mineralischer Rest der Verbrennung.",
+  "model_material": "Holzasche (Annahme).",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 600.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "lockere Asche, Annahme."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 800.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 0.1,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 1500.0,
+      "unit": "K",
+      "kind": "game"
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "brittle",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 1.0,
+      "unit": "J/kg",
+      "kind": "game"
+    },
+    "max_fragments": {
+      "value": 2,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Spielparameter (Alpha 1.10).",
+    "hardness": {
+      "value": 0.5,
+      "kind": "game"
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#9A958C",
+    "liquid_color": "#9A958C",
+    "kind": "game"
+  },
+  "sources": []
+}

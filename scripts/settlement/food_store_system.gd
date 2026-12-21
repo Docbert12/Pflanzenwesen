@@ -290,6 +290,8 @@ static func spoil(ctx: LifeContext, bio: float) -> float:
 		var rate := spoil_rate(ctx, it.food_id)
 		if rate <= 0.0:
 			continue
+		if it.cooked > 0.0 and ctx.fire != null:
+			rate *= 1.0 - float(ctx.fire.cfg.get("cooked_spoil_factor", 0.5)) * it.cooked     # Alpha 1.10: gegart hält länger
 		var loss := it.mass_kg * (1.0 - exp(-rate * bio))
 		if it.mass_kg - loss < float(cfg(ctx).get("min_item_kg", 0.002)):
 			loss = it.mass_kg

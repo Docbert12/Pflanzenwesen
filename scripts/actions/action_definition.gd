@@ -112,6 +112,8 @@ const TYPES := {
 		"description": "Tierische Werkstoffe: Knochen spalten, Haut schaben, nähen (Nadel, Schnur, Häute), Körperhülle anziehen."},
 	"bow": {"capabilities": ["grasp"], "target": "entity_or_position", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Bogen: Holzstab und Schnur bespannen (op build) oder mit dem Bogen einen Pfeil schießen (op shoot)."},
+	"fire": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Feuer: Feuerbohrer (drill), Schlagfeuer mit Feuerstein und Pyrit (strike), Fackel am Feuer entzünden (light), Brennstoff nachlegen (feed)."},
 	"build_ladder": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Aus zwei Holmen, Sprossen und Bindungen eine Leiter binden (Verbund)."},
 	"place_ladder": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",

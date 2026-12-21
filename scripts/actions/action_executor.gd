@@ -36,7 +36,7 @@ func _init(p_ctx: LifeContext) -> void:
 		"deposit_biological_part": DepositPartAction.new(), "knap": KnapAction.new(), "abrade": AbradeAction.new(), "fiber_work": FiberWorkAction.new(), "throw": ThrowAction.new(), "paint": ExpressAction.new(), "drum": ExpressAction.new(),
 		"build_ladder": LadderAction.new(), "place_ladder": LadderAction.new(),
 		"graze": GrazeAction.new(), "feed": FeedAction.new(), "bite": BiteAction.new(),
-		"attack_animal": AttackAnimalAction.new(), "butcher": ButcherAction.new(), "hide_work": HideWorkAction.new(), "bow": BowAction.new()}
+		"attack_animal": AttackAnimalAction.new(), "butcher": ButcherAction.new(), "hide_work": HideWorkAction.new(), "bow": BowAction.new(), "fire": FireAction.new()}
 
 
 ## Fordert eine Handlung an. Rückgabe {"result": ActionResult, "action": GameAction}.

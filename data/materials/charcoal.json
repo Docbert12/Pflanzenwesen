@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "id": "charcoal",
+  "display_name": "Holzkohle",
+  "description": "Holzkohle (Alpha 1.10): verkohltes Holz aus einer abgedeckten Grube – brennt heißer und ohne Flamme, Brennstoff für Öfen (1.13).",
+  "model_material": "Holzkohle (Kohlenstoff mit Restgasen), Stückkohle.",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 400.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Stückkohle, Größenordnung 300–500 kg/m³ (Annahme)."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 1000.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 0.1,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 1500.0,
+      "unit": "K",
+      "kind": "game"
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "brittle",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 8.0,
+      "unit": "J/kg",
+      "kind": "game"
+    },
+    "max_fragments": {
+      "value": 4,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Spielparameter (Alpha 1.10).",
+    "hardness": {
+      "value": 1.0,
+      "kind": "game"
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": true,
+      "kind": "assumed"
+    },
+    "heat_of_combustion_j_kg": {
+      "value": 30000000.0,
+      "unit": "J/kg",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Brennwert von Holzkohle, Größenordnung 29–33 MJ/kg (Annahme)."
+    },
+    "ignition_k": {
+      "value": 623.0,
+      "unit": "K",
+      "kind": "assumed",
+      "unverified": true
+    },
+    "ash_frac": {
+      "value": 0.03,
+      "kind": "assumed",
+      "unverified": true
+    },
+    "burn_rate_kg_m2_s": {
+      "value": 0.004,
+      "kind": "game",
+      "note": "glimmt langsam (Spielwert)."
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": true
+  },
+  "render": {
+    "color": "#2B2B2B",
+    "liquid_color": "#2B2B2B",
+    "kind": "game"
+  },
+  "sources": []
+}

@@ -95,7 +95,7 @@ func _register_modules(extra: Array = []) -> bool:
 	for m in [CoreModule.new(), ZonesModule.new(), TimeModule.new(), ClimateModule.new(), ActorsModule.new(), ActionsModule.new(), ToolUseModule.new(), LifeModule.new(),
 			PerceptionModule.new(), TechPerceptionModule.new(), SettlementModule.new(), DecisionModule.new(), SocialModule.new(),
 			GodModule.new(), TechnologyModule.new(), WorkModule.new(), CommunicationModule.new(), FoodModule.new(),
-			ExplorationModule.new(), SkyAwarenessModule.new(), WaterModule.new(), EarthworksModule.new(), PlantsModule.new(), FishModule.new(), LifeTreeModule.new(), AnimalsModule.new()] + extra:
+			ExplorationModule.new(), SkyAwarenessModule.new(), WaterModule.new(), EarthworksModule.new(), PlantsModule.new(), FishModule.new(), LifeTreeModule.new(), AnimalsModule.new(), FireModule.new()] + extra:
 		modules.register(m)
 	if not modules.errors.is_empty() or not modules.resolve():
 		errors.append_array(modules.errors)

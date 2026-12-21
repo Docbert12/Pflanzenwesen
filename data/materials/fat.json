@@ -79,14 +79,36 @@
   "combustion": {
     "combustible": {
       "value": true,
-      "kind": "assumed",
-      "note": "Brennen ist erst mit Feuer (1.10) modelliert."
+      "kind": "assumed"
     },
     "decomposition_onset_k": {
       "value": null,
       "kind": "not_applicable"
     },
-    "simulated": false
+    "simulated": true,
+    "heat_of_combustion_j_kg": {
+      "value": 30000000.0,
+      "unit": "J/kg",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Fettgewebe, Größenordnung 30 MJ/kg (reines Fett ≈ 37 MJ/kg; Annahme)."
+    },
+    "ignition_k": {
+      "value": 620.0,
+      "unit": "K",
+      "kind": "assumed",
+      "unverified": true
+    },
+    "ash_frac": {
+      "value": 0.001,
+      "kind": "assumed",
+      "unverified": true
+    },
+    "burn_rate_kg_m2_s": {
+      "value": 0.01,
+      "kind": "game"
+    },
+    "_note_1_10": "Alpha 1.10 (FireSystem): Verbrennung simuliert – Brennwert, Zündtemperatur, Abbrand, Asche; Produkte (Gase) ins Atmosphärenreservoir (docs/fire.md)."
   },
   "render": {
     "color": "#F2E6C2",

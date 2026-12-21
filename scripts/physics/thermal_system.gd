@@ -19,6 +19,7 @@ var environment_enabled: bool = true
 var convection_coefficient: float = 10.0  # W/(m²·K), Annahme
 var environment_energy_j: float = 0.0     # von der Umgebung aufgenommen (+)
 var body_energy_j: float = 0.0            # von Wesenskörpern aufgenommen (+), Prompt 6
+var fire_energy_j: float = 0.0            # Alpha 1.10: durch Verbrennung (und Zündung) freigesetzt – Quelle wie eine Heizung
 var contacts: Dictionary = {}             # "a:b" -> Dictionary
 var heaters: Dictionary = {}              # name -> Dictionary
 var sinks: Dictionary = {}                # name -> Dictionary
@@ -351,7 +352,8 @@ func ledger(registry: EntityRegistry) -> Dictionary:
 		"sinks_j": sink_out,
 		"heaters_j": heat_in,
 		"body_j": body_energy_j,
-		"balance_j": objects + environment_energy_j + sink_out + body_energy_j - heat_in,
+		"fire_j": fire_energy_j,
+		"balance_j": objects + environment_energy_j + sink_out + body_energy_j - heat_in - fire_energy_j,
 	}
 
 
@@ -365,7 +367,7 @@ func to_dict() -> Dictionary:
 		"contacts": contacts.duplicate(true),
 		"heaters": heaters.duplicate(true),
 		"sinks": sinks.duplicate(true),
-	}
+	}.merged({"fire_energy_j": fire_energy_j} if fire_energy_j != 0.0 else {})
 
 
 func _log(type: String, ids: Array, data: Dictionary, severity: String = "info") -> void:

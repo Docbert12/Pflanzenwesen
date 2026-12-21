@@ -107,6 +107,8 @@ func ingest(kg: float, props: Dictionary, ledger: ResourceLedger) -> void:
 	var m_eff := 0.8
 	if ledger != null:
 		m_eff = ledger.digest_efficiency
+	if props.has("digest_bonus"):
+		m_eff = minf(0.98, m_eff + float(props["digest_bonus"]))     # Alpha 1.10: gegarte Nahrung
 	var assimilated := kg * m_eff
 	var waste := kg - assimilated
 	var e := assimilated * float(props.get("energy_j_per_kg", 0.0))

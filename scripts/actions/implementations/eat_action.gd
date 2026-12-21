@@ -94,6 +94,12 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 		kg = f.take_reserved(a.reservation_id, minf(rate * dt, total - eaten))
 		ctx.ledger.taken_from_sources_kg += kg
 		props = f.props()
+	if a.state["mode"] == "carried" and ctx.items.has(a.target_id) and ctx.fire != null:
+		# Alpha 1.10: gegarte Portion ist verdaulicher (Verdauungsgrad + cooked_digest_bonus × gar)
+		var it2: FoodItem = ctx.items[a.target_id]
+		if it2.cooked > 0.0:
+			props = props.duplicate()
+			props["digest_bonus"] = float(ctx.fire.cfg.get("cooked_digest_bonus", 0.1)) * it2.cooked
 	cr.metabolism.ingest(kg, props, ctx.ledger)
 	if PlantEffects.active(ctx):
 		# Alpha 1.5 (AP8): Wirkstoffe der Pflanze (nur Profil „kreislauf“); Wirkung der Mahlzeit aufsummiert
