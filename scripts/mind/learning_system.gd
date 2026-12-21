@@ -146,7 +146,7 @@ static func on_own_action(cr: Creature, a: GameAction, ctx: LifeContext) -> void
 		while pend.size() > int(lc.get("pending_max", 12)):
 			pend.pop_front()
 	# Nahrungsorte: Erfolg bei Aufnahme/Essen an einer Quelle, Gegenbeispiel bei leerer/vergebener Quelle
-	if a.type in ["pick_up", "eat"] and ctx.foods.has(a.target_id):
+	if a.type in ["pick_up", "eat", "harvest_part"] and ctx.foods.has(a.target_id):
 		var pos: Vector3 = ctx.foods[a.target_id].position
 		var cell := float(ctx.m("beliefs").get("place_cell_m", 4.0))
 		var pk := MemoryStore.place_key(pos, cell)

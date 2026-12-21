@@ -247,6 +247,9 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 	# Alpha 1.9 (Plan T15): Tiere – Flucht, Jagd, Zerlegen (nur wenn Tiere aktiv sind)
 	if ctx.animals_sys != null and ctx.animals_sys.enabled:
 		options.append_array(AnimalEncounter.options(cr, ctx, food_u, surv, hungry))
+	# Alpha 1.11: Zähmung und Anbau (nur im Ökosystem-Profil „kreislauf“, nur aus eigenem Wissen)
+	if ctx.farm != null and ctx.ecology != null and ctx.ecology.enabled():
+		options.append_array(HusbandryBehavior.options(cr, ctx, food_u, free, hungry))
 	# Bindung und externe Vorschläge
 	for o in options:
 		var bb := GoalManager.binding_bonus(cr, o["goal"], ctx)
@@ -289,6 +292,10 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			var fr2 := FireBehavior.execute(cr, o, ctx)
 			fr2["reason"] = "%s. %s" % [str(fr2.get("reason", "")), why]
 			return fr2
+		"approach_animal", "feed_animal", "lead_animal", "sow_seed":
+			var hr := HusbandryBehavior.execute(cr, o, ctx)
+			hr["reason"] = "%s. %s" % [str(hr.get("reason", "")), why]
+			return hr
 		"flee_animal", "hunt_animal", "butcher":
 			var ar := AnimalEncounter.execute(cr, o, ctx)
 			ar["reason"] = "%s. %s" % [str(ar.get("reason", "")), why]

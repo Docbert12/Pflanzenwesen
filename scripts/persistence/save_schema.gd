@@ -17,7 +17,7 @@ const DEFINITION_FILES := ["res://data/config/life.json", "res://data/config/min
 	"res://data/config/creature_defaults.json", "res://data/config/material_mapping.json", "res://data/settings/simulation.json",
 	"res://data/config/technology.json", "res://data/config/climate.json", "res://data/config/ecology.json",
 	"res://data/config/life_tree.json", "res://data/config/genetics.json", "res://data/config/chronicle.json",
-	"res://data/config/animals.json", "res://data/config/fire.json"]   # climate.json seit Alpha 1.3, ecology.json seit 1.5, life_tree.json 1.6, genetics.json 1.7, chronicle.json 1.8, animals.json 1.9, fire.json 1.10
+	"res://data/config/animals.json", "res://data/config/husbandry.json", "res://data/config/agriculture.json", "res://data/config/fire.json"]   # climate.json seit Alpha 1.3, ecology.json seit 1.5, life_tree.json 1.6, genetics.json 1.7, chronicle.json 1.8, animals.json 1.9, fire.json 1.10, husbandry.json und agriculture.json 1.11
 const EXCLUDED := ["_manifest.json"]
 
 const REQUIRED := {"format_version": TYPE_FLOAT, "game_version": TYPE_STRING, "definitions": TYPE_DICTIONARY, "simulation": TYPE_DICTIONARY,

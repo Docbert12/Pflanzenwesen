@@ -195,6 +195,9 @@ func tick(dt: float) -> void:
 		if a == null or not a.alive or a.herd_id != 0:
 			continue
 		var aw := _action_power(a)
+		if not a.carry.is_empty():
+			aw += PackAnimal.carry_power(ctx, a, dt)        # Alpha 1.11: Last kostet Bewegungsenergie wie eigene Masse
+			PackAnimal.sync(ctx, a)
 		var r := a.metabolism.step(dt, a.mass_kg, 0, a.tick_moved_m, aw, 0.0, {"metabolism": a.mcfg})
 		a.tick_moved_m = 0.0
 		if r["energy_empty"]:
@@ -434,6 +437,8 @@ func _herds_tick() -> void:
 			var a: Animal = ctx.animals[id]
 			if not a.alive or a.herd_id != 0 or ctx.executor.running.has(a.id) and (ctx.executor.running[a.id] as GameAction).type in ["bite", "feed", "graze"]:
 				continue
+			if not a.carry.is_empty() or a.goal.get("type", "") == "follow":     # Alpha 1.11: Lasttiere und folgende Tiere bleiben einzeln
+				continue
 			if float(a.repro.get("pregnant_until", -1.0)) >= 0.0 or _dist_pts(a.position, pts) <= br + 4.0:
 				continue
 			var key := "%s:%d:%d" % [a.species_id, int(floor(a.position.x / cell)), int(floor(a.position.z / cell))]
@@ -645,6 +650,8 @@ func on_death(a: Animal, cause: String) -> void:
 	ctx.executor.cancel(a.id, "actor_died", "Tier ist gestorben (%s)." % cause)
 	ctx.executor.release_all_for(a.id, "Tier gestorben")
 	Locomotion.stop(a)
+	if not a.carry.is_empty():
+		PackAnimal.drop_all(ctx, a, "Tier gestorben")     # Alpha 1.11: Geschirr und Last bleiben als Gegenstände liegen
 	stats["died"] += 1
 	var bc: Dictionary = stats["by_cause"]
 	bc[cause] = int(bc.get(cause, 0)) + 1

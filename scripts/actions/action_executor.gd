@@ -36,7 +36,13 @@ func _init(p_ctx: LifeContext) -> void:
 		"deposit_biological_part": DepositPartAction.new(), "knap": KnapAction.new(), "abrade": AbradeAction.new(), "fiber_work": FiberWorkAction.new(), "throw": ThrowAction.new(), "paint": ExpressAction.new(), "drum": ExpressAction.new(),
 		"build_ladder": LadderAction.new(), "place_ladder": LadderAction.new(),
 		"graze": GrazeAction.new(), "feed": FeedAction.new(), "bite": BiteAction.new(),
-		"attack_animal": AttackAnimalAction.new(), "butcher": ButcherAction.new(), "hide_work": HideWorkAction.new(), "bow": BowAction.new(), "fire": FireAction.new()}
+		"attack_animal": AttackAnimalAction.new(), "butcher": ButcherAction.new(), "hide_work": HideWorkAction.new(), "bow": BowAction.new(), "fire": FireAction.new(),
+		# Alpha 1.11: Zähmung, Lastentragen, Landwirtschaft, Haltbarmachen
+		"approach_animal": TameAction.new(), "feed_animal": TameAction.new(), "signal_follow": TameAction.new(),
+		"attach_carrying_gear": PackAction.new(), "load_animal": PackAction.new(), "unload_animal": PackAction.new(),
+		"collect_seed": FarmAction.new(), "prepare_soil": FarmAction.new(), "sow_seed": FarmAction.new(), "water_plant": FarmAction.new(),
+		"seal_container": FarmAction.new(), "harvest_part": PickUpAction.new(), "transport_harvest": DepositFoodAction.new(),
+		"dry_food": PreserveAction.new(), "smoke_food": PreserveAction.new(), "render_fat": PreserveAction.new(), "tan_hide": PreserveAction.new()}
 
 
 ## Fordert eine Handlung an. Rückgabe {"result": ActionResult, "action": GameAction}.

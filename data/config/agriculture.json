@@ -1,0 +1,52 @@
+{
+  "_note": "Alpha 1.11 (Prompt 8 §13–14, Roadmap 1.11): Landwirtschaft und Haltbarmachen. Spielwerte und Annahmen (unverified) – Felder entstehen nur durch Handlungen; Wissen bleibt beim Wesen.",
+  "unverified": true,
+  "seed": {
+    "_note": "Saatgut: aus der Samenbank einer Bodenzelle sammeln oder Körner (Ernteteil einer Art mit seed) als Saat nehmen. Masse und Stickstoff bleiben (Abfuhr beim Sammeln, Zufuhr beim Säen).",
+    "collect_s": 20.0,
+    "collect_max_kg": 0.05,
+    "food_seed": {"F001": "W001"}
+  },
+  "soil": {
+    "_note": "Boden vorbereiten: eine Rasterzelle des Ökosystems lockern und von Konkurrenz befreien (Pflanzen anderer Arten → Streu). Mit Grabstock schneller. Ein vorbereitetes Feld lässt eingebrachte Saat besser keimen (germ_factor) und bleibt prepared_days.",
+    "work_j_per_m2": 3000.0,
+    "hand_factor": 0.4,
+    "tool_factor": 1.0,
+    "prepared_days": 16.0,
+    "germ_factor": 3.0,
+    "max_power_w": 30.0
+  },
+  "sow": {"s_per_kg": 200.0, "min_kg": 0.002},
+  "water": {
+    "_note": "Bewässern: Wasser aus einem Gewässer schöpfen (dichtes Gefäß: genähter Hautbeutel oder abgedichteter Korb) und auf eine Rasterzelle gießen – das Wasser wechselt vom Gewässer in die Bodenfeuchte (Bilanz des Wasserkreislaufs mit den Posten geschöpft/gegossen).",
+    "fill_s": 6.0,
+    "pour_s": 4.0,
+    "bag_l_per_m2": 6.0,
+    "basket_seal_l_per_m2": 3.0,
+    "max_l": 8.0
+  },
+  "harvest": {"s": 8.0},
+  "knowledge": {
+    "_note": "§14: gesehen → essbarer Teil gefunden → Keimung beobachtet → selbst ausgesät → gepflegt → geerntet (je Art). Ein Wesen sät nur Arten, deren Keimung es gesehen hat; ein Modellvorschlag ist nur eine Vermutung.",
+    "levels": ["gesehen", "essbar", "keimung", "gesaet", "gepflegt", "geerntet"]
+  },
+  "decision": {"sow_weight": 0.35, "water_weight": 0.25, "prepare_weight": 0.3, "dry_moist": 0.35, "budget_per_day": 3},
+  "preserve": {
+    "_note": "Haltbarmachen: Trocknen an Luft und Sonne (am Tag ohne Regen), Räuchern im Rauch eines Feuers, Fett auslassen am Feuer. Wasser verdampft (Nahrungsbilanz „getrocknet“), die Energie bleibt; der Verderb sinkt um spoil_factor × Zustand. Gerben: Haut mit Innereien (Hirngerbung) oder im Rauch – gegerbte Haut verrottet nicht.",
+    "dry_per_hour_sun": 0.03,
+    "dry_water_loss": 0.6,
+    "dry_spoil_factor": 0.8,
+    "smoke_per_hour": 0.15,
+    "smoke_radius_m": 1.2,
+    "smoke_min_w": 300.0,
+    "smoke_spoil_factor": 0.7,
+    "render_food": "F006",
+    "render_per_hour": 0.5,
+    "render_spoil_factor": 0.9,
+    "tan_innards_kg_per_m2": 0.3,
+    "tan_s_per_m2": 600.0,
+    "tan_smoke_hours": 6.0,
+    "hide_rot_per_day": 0.04,
+    "rack_bonus": 1.5
+  }
+}

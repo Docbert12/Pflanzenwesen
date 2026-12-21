@@ -89,7 +89,7 @@ func on_action_finished(a: GameAction, ctx: LifeContext) -> void:
 	# Fehlschlagserie (Anlass für eine Modellanfrage); Erfolg beim Essen/Aufnehmen setzt zurück
 	if a.status == ActionDefinition.STATUS_FAILED:
 		ai["fail_streak"] = int(ai.get("fail_streak", 0)) + 1
-	elif a.status == ActionDefinition.STATUS_SUCCEEDED and a.type in ["eat", "pick_up"]:
+	elif a.status == ActionDefinition.STATUS_SUCCEEDED and a.type in ["eat", "pick_up", "harvest_part"]:
 		ai["fail_streak"] = 0
 	PlanManager.on_action_finished(self, a, ctx)
 	if ctx.experiments != null:
@@ -105,7 +105,7 @@ func on_action_finished(a: GameAction, ctx: LifeContext) -> void:
 			var fid: int = goal.get("id", 0)
 			if fid != 0:
 				unreachable[fid] = ctx.now() + float(ctx.c("perception").get("unreachable_blacklist_s", 60.0))
-	if a.status != ActionDefinition.STATUS_SUCCEEDED and a.type in ["pick_up", "eat"] and a.result_code in ["unavailable", "target_lost", "out_of_reach"]:
+	if a.status != ActionDefinition.STATUS_SUCCEEDED and a.type in ["pick_up", "eat", "harvest_part"] and a.result_code in ["unavailable", "target_lost", "out_of_reach"]:
 		if a.target_id != 0 and a.target_id != carried_item_id:
 			food_memory.erase(a.target_id)
 

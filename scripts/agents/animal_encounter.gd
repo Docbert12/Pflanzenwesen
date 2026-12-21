@@ -23,10 +23,8 @@ static func hurt(ctx: LifeContext, an: Animal, cr: Creature, dmg: float, how: St
 	var d := dmg / maxf(0.5, float(an.stage_def(ctx).get("defense", 5.0)) / 10.0)
 	an.health.damage_part(an.plan, "torso", d, "%s von Pflanzenwesen #%d" % [how, cr.id], ctx.now())
 	an.refresh_body(ctx)
-	var e: Dictionary = an.known.get(cr.id, {"threat": 0.0})
-	e["threat"] = minf(1.0, float(e.get("threat", 0.0)) + 0.6)
-	e["t"] = ctx.now()
-	an.known[cr.id] = e
+	# Alpha 1.11: bedrohlicher Kontakt – Gefahr steigt, Vertrauen und gelerntes Folgen sinken (AnimalRelation)
+	AnimalRelation.negative(ctx, an, cr.id, "throw" if how == "Wurf" or how == "Pfeil" else "attack")
 	an.next_decision_t = ctx.now()
 	if an.health.is_dead():
 		ctx.animals_sys.on_death(an, "erlegt von Pflanzenwesen #%d (%s)" % [cr.id, how])

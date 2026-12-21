@@ -4,7 +4,8 @@ extends RefCounted
 ## Nutzt die Verteilung des MutationSystem der Wesen (Alpha 1.7: normal, σ = mutation_sigma × Bereich). Eigene Gene der
 ## Tiere: size_factor, speed_factor (Bereich 0,8 … 1,2). Keine Veränderung der Eltern (Prompt 8 §21.11).
 
-const GENES := {"size_factor": [0.8, 1.2], "speed_factor": [0.8, 1.2]}
+## Alpha 1.11: „tameness“ (Zahmheit, 0,5 … 1,5) – Domestikation über Generationen; Tiere ohne das Gen gelten als 1.
+const GENES := {"size_factor": [0.8, 1.2], "speed_factor": [0.8, 1.2], "tameness": [0.5, 1.5]}
 
 
 static func child_genes(mother: Dictionary, father: Dictionary, rng: RandomNumberGenerator, cfg: Dictionary) -> Dictionary:

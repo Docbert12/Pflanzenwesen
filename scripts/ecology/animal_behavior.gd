@@ -23,10 +23,13 @@ static func tick(a: Animal, ctx: LifeContext, sys: AnimalSystem) -> void:
 static func _perceive(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dictionary) -> void:
 	var sight := float(sys.species(a.species_id).get("sight_m", b.get("sight_m", 14.0)))
 	a.visible = []
+	var dt_p := float(b.get("perception_s", 1.0))
 	for cid in ctx.nearby_creatures(a.position, sight):
 		var cr: Creature = ctx.creatures[cid]
 		if cr.alive and _line_ok(ctx, a.position, cr.position):
-			a.visible.append({"id": cid, "kind": "creature", "d": ctx.distance_xz(a.position, cr.position), "mass": cr.mass_kg})
+			var dc := ctx.distance_xz(a.position, cr.position)
+			a.visible.append({"id": cid, "kind": "creature", "d": dc, "mass": cr.mass_kg})
+			AnimalRelation.habituate(ctx, a, cid, dc, dt_p)      # Alpha 1.11: Gewöhnung an friedliche Nähe
 	for oid in sys.nearby_animals(a.position, sight):
 		if oid == a.id:
 			continue
@@ -39,7 +42,8 @@ static func _perceive(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Diction
 	for k in a.known.keys():
 		var e: Dictionary = a.known[k]
 		e["threat"] = float(e.get("threat", 0.0)) * pow(0.5, float(b.get("perception_s", 1.0)) / decay)
-		if float(e["threat"]) < 0.02:
+		# Alpha 1.11: Vertrautheit, Vertrauen und Folgen vergehen langsam; der Eintrag bleibt, solange etwas davon da ist
+		if AnimalRelation.decay(ctx, e, dt_p):
 			a.known.erase(k)
 
 
@@ -82,6 +86,11 @@ static func _decide(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dictionar
 			a.goal["issued_t"] = ctx.now()
 		return
 	if a.goal.get("type", "") == "flee":
+		a.goal = {}
+	# Alpha 1.11: einem Wesen folgen (Signal „folgen“, nur gelernt und zahm); Last und Geschirr kommen mit
+	if a.goal.get("type", "") == "follow":
+		if _follow_step(a, ctx, sys, running):
+			return
 		a.goal = {}
 	# laufende Fress- oder Bisshandlung nicht unterbrechen
 	if running != null and running.type in ["graze", "feed", "bite"]:
@@ -137,7 +146,9 @@ static func _threat(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dictionar
 				why = "Jäger %s (#%d) in %.1f m" % [str(osp.get("name", v["species"])), int(v["id"]), d]
 		else:
 			var thr := float(a.known.get(int(v["id"]), {}).get("threat", 0.0))
-			if not bool(sp.get("eats", {}).get("hunts", []).has("creature")) and (d <= float(b.get("flee_creature_m", 4.0)) * (1.3 - 0.6 * a.boldness) or (thr > 0.3 and d <= float(b.get("flee_m", 8.0)))):
+			# Alpha 1.11: Vertrauen verkürzt den Fluchtabstand vor genau diesem Wesen (zahm: kaum Flucht, solange es nicht angreift)
+			var ff := AnimalRelation.flee_factor(ctx, a, int(v["id"]))
+			if not bool(sp.get("eats", {}).get("hunts", []).has("creature")) and (d <= float(b.get("flee_creature_m", 4.0)) * (1.3 - 0.6 * a.boldness) * ff or (thr > 0.3 and d <= float(b.get("flee_m", 8.0)))):
 				why = "Pflanzenwesen #%d in %.1f m%s" % [int(v["id"]), d, (" (hat angegriffen)" if thr > 0.3 else "")]
 		if why != "" and d < best_d:
 			var p = ctx.position_of(int(v["id"]))
@@ -145,6 +156,34 @@ static func _threat(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dictionar
 				best = {"id": int(v["id"]), "x": p.x, "z": p.z, "why": why}
 				best_d = d
 	return best
+
+
+## Alpha 1.11: Folgen – das Tier hält Abstand keep_m zum Wesen; endet nach signal_s ohne neues Signal, wenn das Wesen
+## zu weit weg ist (lose_m) oder das Tier nicht (mehr) folgt. Hunger geht vor (dann frisst es zuerst).
+static func _follow_step(a: Animal, ctx: LifeContext, sys: AnimalSystem, running: GameAction) -> bool:
+	var fc: Dictionary = AnimalRelation.cfg(ctx).get("follow", {})
+	var lid := int(a.goal.get("id", 0))
+	var cr: Creature = ctx.creatures.get(lid, null)
+	if cr == null or not cr.alive or not AnimalRelation.follows(ctx, a, lid):
+		return false
+	if ctx.now() - float(a.goal.get("since", 0.0)) > float(fc.get("signal_s", 30.0)):
+		return false
+	var d := ctx.distance_xz(a.position, cr.position)
+	if d > float(fc.get("lose_m", 25.0)):
+		return false
+	if a.metabolism.hunger() >= float(sys.bcfg().get("hunger_critical", 0.8)):
+		return false
+	a.behavior_state = "Folgt"
+	a.behavior_reason = "folgt Pflanzenwesen #%d (%.1f m; %s)" % [lid, d, AnimalRelation.describe(ctx, a, lid)]
+	if d > float(fc.get("keep_m", 2.0)):
+		if running == null or running.type != "move_to" or float(a.goal.get("issued_t", -99.0)) < ctx.now() - 1.5:
+			var save_goal := a.goal.duplicate()
+			_move(a, ctx, cr.position, d > 6.0, float(fc.get("keep_m", 2.0)) * 0.8)
+			a.goal = save_goal
+			a.goal["issued_t"] = ctx.now()
+	elif running != null and running.type == "move_to":
+		ctx.executor.cancel(a.id, "arrived", "angekommen beim Wesen")
+	return true
 
 
 static func _move(a: Animal, ctx: LifeContext, tgt: Vector3, fast: bool, arrive: float = 0.3) -> Dictionary:

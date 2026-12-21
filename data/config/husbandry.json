@@ -1,0 +1,38 @@
+{
+  "_note": "Alpha 1.11 (Prompt 8 §10–12, Roadmap 1.11): Gewöhnung, Zähmung, Zucht, Lastentragen. Alle Werte sind Spielwerte (Annahmen) – keine Messwerte; die Excel enthält keine Zahmheit (nur Zucht-Notizen Z001–Z003, Projektentscheidung P2/P4).",
+  "unverified": true,
+  "relation": {
+    "_note": "Beziehung je Tier und Wesen (Animal.known): Vertrautheit fam 0..1 (Gewöhnung an die Nähe), Vertrauen trust 0..1 (erwartete Sicherheit), gute und bedrohliche Kontakte (Zähler), gelernte Antwort auf das Signal „folgen“ follow 0..1. Gewöhnung: ein Wesen in near_m ohne Angriff erhöht fam je Sekunde um habituate_per_s × (1 − fam). Füttern und ruhige Annäherung sind gute Kontakte; Angriff, Wurf, Verfolgung bedrohliche.",
+    "near_m": 6.0,
+    "habituate_per_s": 0.0008,
+    "fam_decay_per_day": 0.02,
+    "trust_decay_per_day": 0.01,
+    "follow_decay_per_day": 0.03,
+    "positive": {"approach": 0.015, "feed": 0.06, "follow_reward": 0.05},
+    "negative": {"attack": 0.6, "throw": 0.4, "chase": 0.1, "flee_trigger": 0.03},
+    "trust_needs_fam": 0.25,
+    "tame_trust": 0.6,
+    "tame_fam": 0.5,
+    "follow_learn": 0.08,
+    "follow_min": 0.5,
+    "flee_tolerance": 0.9,
+    "species_tameness": {"_note": "Grundzahmheit je Ernährungsweise (Annahme: Pflanzenfresser lassen sich eher gewöhnen); einzelne Arten können in species überschrieben werden.", "herbivore": 1.0, "omnivore": 0.6, "carnivore": 0.25},
+    "species": {"schattenwolf": 0.15}
+  },
+  "approach": {"speed_factor": 0.4, "stop_m": 1.4, "contact_s": 3.0},
+  "feed": {"reach_m": 1.2, "hunger_min": 0.15},
+  "follow": {"keep_m": 2.0, "lose_m": 25.0, "signal_s": 30.0},
+  "breeding": {
+    "_note": "Zucht (§10): ein Wesen führt zwei vertraute Tiere derselben Art und verschiedenen Geschlechts zusammen; gepaart wird nur nach den Regeln der Tiere (reif, gesund, Energie, Tragzeit). Auslese: das Wesen wählt unter den bereiten Tieren das mit dem höchsten wahrgenommenen Merkmal (sichtbar: Größe; Verhalten: Ruhe = Vertrauen gegenüber Wesen). Kein Zuchtknopf.",
+    "select_traits": ["size_factor", "tameness"],
+    "lead_m": 1.5
+  },
+  "carrying": {
+    "_note": "Lastentragen (§12): Geschirr aus Haut und Schnur (Verbund, Methode geschirr); Tragfähigkeit = carry_kg der Stufe (Excel) × Größe × Anteil des Körpers; Last verlangsamt (bis slow_at_full) und kostet Bewegungsenergie wie eigene Masse.",
+    "min_hide_m2": 0.25,
+    "min_cord_n": 150.0,
+    "capacity_frac": 1.0,
+    "slow_at_full": 0.5,
+    "reach_m": 1.3
+  }
+}

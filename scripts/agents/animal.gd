@@ -26,6 +26,7 @@ var herd_id: int = 0                 # Alpha 1.9 (Plan T14): Mitglied einer Herd
 var herd_offset := Vector3.ZERO      # Lage relativ zur Herdenmitte (für die Rückkehr als Einzeltier)
 var visible: Array = []              # letzte Wahrnehmung [{id, kind, d, species}] (nur Diagnose/Inspektor)
 var mcfg: Dictionary = {}            # Stoffwechselwerte der Art (nicht gespeichert, aus animals.json)
+var carry: Dictionary = {}           # Alpha 1.11: {"gear": Verbund-ID des Geschirrs, "load": [IDs]} (leer = trägt nichts)
 
 
 func actor_kind() -> String:
@@ -59,6 +60,9 @@ func speed_m_s(ctx: LifeContext) -> float:
 		s *= float(species_def(ctx).get("behavior", {}).get("sprint_factor", 1.6))
 	if metabolism.energy_fraction() < 0.1:
 		s *= 0.6
+	# Alpha 1.11: Last verlangsamt (bis carrying.slow_at_full bei voller Tragfähigkeit)
+	if not carry.is_empty() and ctx.animals_sys != null:
+		s *= PackAnimal.speed_factor(ctx, self)
 	return s
 
 
@@ -86,7 +90,8 @@ func to_dict() -> Dictionary:
 		"behavior_state": behavior_state, "behavior_reason": behavior_reason, "goal": goal.duplicate(true),
 		"target_id": target_id, "chase_since_t": chase_since_t, "book": book.duplicate(), "stats": stats.duplicate(),
 		"rng": str(rng.state), "rng_seed": str(rng.seed), "next_decision_t": next_decision_t, "next_perception_t": next_perception_t}.merged(
-			{"herd": herd_id, "herd_offset": [herd_offset.x, herd_offset.y, herd_offset.z]} if herd_id != 0 else {})
+			{"herd": herd_id, "herd_offset": [herd_offset.x, herd_offset.y, herd_offset.z]} if herd_id != 0 else {}).merged(
+			{"carry": carry.duplicate(true)} if not carry.is_empty() else {})
 
 
 static func _int_keys_out(d: Dictionary) -> Dictionary:
@@ -134,6 +139,11 @@ static func from_dict(d: Dictionary, materials: MaterialRegistry) -> Dictionary:
 	for v in d.get("parents", []):
 		a.parents.append(int(v))
 	a.generation = int(d.get("generation", 0))
+	if d.has("carry"):
+		var cd: Dictionary = d["carry"]
+		a.carry = {"gear": int(cd.get("gear", 0)), "load": []}
+		for v in cd.get("load", []):
+			(a.carry["load"] as Array).append(int(v))
 	var h: Array = d.get("home", [0, 0, 0])
 	a.home = Vector3(float(h[0]), float(h[1]), float(h[2]))
 	a.behavior_state = str(d.get("behavior_state", "neu"))

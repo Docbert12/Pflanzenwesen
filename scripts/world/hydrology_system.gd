@@ -522,6 +522,11 @@ func _step(wa: WaterSystem, hours: float, air_c: float, wind_m_s: float, cloud: 
 ## Niederschlag + Grundwasser hinein − Verdunstung − Grundwasser hinaus = Zuwachs von Bodenfeuchte + Schnee + Gewässern.
 func balance_error_m3() -> float:
 	var flux: float = totals["precip_m3"] + totals["ground_in_m3"] - totals["evap_m3"] - totals["et_m3"] - totals["ground_out_m3"]
+	# Alpha 1.11: Wasser, das Wesen aus Gewässern schöpfen (geschöpft) und auf den Boden gießen (gegossen) – nur wenn es vorkam
+	if totals.has("taken_m3"):
+		flux -= float(totals["taken_m3"])
+	if totals.has("poured_m3"):
+		flux += float(totals["poured_m3"])
 	return (soil_m3() + snow_m3() - start_store_m3) + float(totals["water_net_m3"]) - flux
 
 
@@ -566,6 +571,9 @@ func from_dict(d: Dictionary, sea: PackedByteArray = PackedByteArray()) -> Array
 	var t: Dictionary = d.get("totals", {})
 	for k in totals:
 		totals[k] = float(t.get(k, 0.0))
+	for k in ["taken_m3", "poured_m3"]:        # Alpha 1.11 (nur wenn vorhanden)
+		if t.has(k):
+			totals[k] = float(t[k])
 	done = -1
 	# Alpha 1.4 (AP6): Bestand der Gewässer und Gezeitengebiet, mit denen zuletzt gerechnet wurde
 	var n := size_x * size_z

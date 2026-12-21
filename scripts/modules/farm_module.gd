@@ -1,0 +1,103 @@
+class_name FarmModule
+extends SimModule
+## Alpha 1.11 (Plan 1.11): Landwirtschaft, Haltbarmachen und Wissen über Anbau als Modul „ecology.farm“ (optionaler
+## Speicherabschnitt). Nur im Ökosystem-Profil „kreislauf“ wirksam; auf der „Lichtung“ (statisch) tut es nichts und
+## speichert {"farm_on": false} (Gleichheitsnachweis).
+
+var farm := FarmSystem.new()
+var spread: Dictionary = {}           # zum Trocknen ausgebreitete Portionen: Portion-ID → Faktor (1, mit Gestell rack_bonus)
+var _acc: float = 0.0
+var _day_acc: float = 0.0
+var _pending: Dictionary = {}
+
+
+func _init() -> void:
+	id = "ecology.farm"
+	title = "Landwirtschaft und Haltbarmachen"
+	depends_on = ["ecology.plants", "technology.fire"]
+	has_section = true
+	section_optional = true
+	load_order = 46
+
+
+func setup(p_life, p_ctx: LifeContext) -> void:
+	super.setup(p_life, p_ctx)
+	ctx.farm = farm
+	farm.setup(ctx, {})
+
+
+func on_world_built() -> void:
+	farm.setup(ctx, life.db.config("agriculture"))
+
+
+func _on() -> bool:
+	return ctx.ecology != null and ctx.ecology.enabled()
+
+
+func tick(dt: float, _zone: int) -> void:
+	if not _on():
+		return
+	farm.scan(dt)
+	_acc += dt
+	if _acc >= 60.0:
+		var step := _acc
+		_acc = 0.0
+		for iid in spread.keys():
+			var it: FoodItem = ctx.items.get(int(iid), null)
+			if it == null or it.carrier_id != 0:
+				spread.erase(iid)
+		PreserveSystem.step(ctx, step, spread)
+	_day_acc += dt
+	if _day_acc >= (ctx.day_night.day_length_s if ctx.day_night != null else 900.0) * 0.25:
+		_day_acc = 0.0
+		farm.refresh_boosts()
+
+
+func lay_out(item_id: int, rack: bool) -> void:
+	spread[item_id] = float(farm.c("preserve").get("rack_bonus", 1.5)) if rack else 1.0
+
+
+func save_section() -> Dictionary:
+	if not farm.active() and spread.is_empty():
+		return {"farm_on": false}
+	var d := farm.to_dict()
+	var sp := {}
+	for k in SaveManager.sorted_keys(spread):
+		sp[str(k)] = spread[k]
+	d["spread"] = sp
+	return d
+
+
+func load_section(d: Dictionary) -> Dictionary:
+	farm.setup(ctx, life.db.config("agriculture"))
+	farm.fields.clear()
+	farm.water_in.clear()
+	spread.clear()
+	if not bool(d.get("farm_on", false)):
+		return {"ok": true}
+	_pending = d
+	return {"ok": true}
+
+
+func after_load() -> Array:
+	if _pending.is_empty():
+		return []
+	var errs := farm.from_dict(_pending)
+	for k in _pending.get("spread", {}):
+		spread[int(k)] = float(_pending["spread"][k])
+	_pending = {}
+	return errs
+
+
+func metrics() -> Dictionary:
+	return {"felder": farm.fields.size(), "gesaet_g": float(farm.book["sown_dm"]) * 1000.0, "wasser_l": float(farm.book["water_poured_l"]),
+		"ernten": int(farm.book["harvests"]), "trocknend": spread.size()}
+
+
+func audit() -> Array:
+	return farm.audit() + PackAnimal.audit(ctx)
+
+
+func dispose() -> void:
+	if ctx != null and ctx.farm == farm:
+		ctx.farm = null

@@ -82,6 +82,7 @@ var start_dm: float = 0.0
 var start_n: float = 0.0
 var errors: Array = []
 var seeds: Dictionary = {}               # Rasterzelle → {Art: kg Samen bzw. Sporen}
+var germ_boost: Dictionary = {}          # Alpha 1.11: Rasterzelle → Keimfaktor eines vorbereiteten Feldes (FarmSystem; nicht gespeichert)
 var land := PackedFloat32Array()         # Landanteil je Rasterzelle (aus der Ausgangslage der Karte; nicht gespeichert)
 var rng := RandomNumberGenerator.new()   # eigener Zufallsstrom (Verbreitung durch Wind, Keimung, Ausläufer)
 var died_by: Dictionary = {}             # Todesursache → Anzahl
@@ -1326,6 +1327,8 @@ func _germinate(c: int, sid: String, sp: Dictionary, kg: float, bio: float, snam
 	if room <= 0:
 		return kg
 	var expect := (kg / unit) * float(sd.get("germ_per_bioday", 0.01)) * gs * bio
+	if not germ_boost.is_empty() and germ_boost.has(c):
+		expect *= float(germ_boost[c])          # Alpha 1.11: vorbereiteter Boden (gelockert, ohne Konkurrenz)
 	var n := int(floor(expect))
 	if rng.randf() < expect - float(n):
 		n += 1
