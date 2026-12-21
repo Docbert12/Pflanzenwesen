@@ -1,7 +1,7 @@
 # Plan Alpha 1.12 – Siedlungen und gemeinsames Bauen (Prompt 9); Hebel; Spinnen und Weben
 
 **Auftrag:** `docs/ROADMAP_ALPHA.md` Abschnitt 6 „Alpha 1.12“, Prompt 9 vollständig (`design/prompts/prompt_09_siedlungen_bauen_handel.txt`),
-Prompt 12 §11 (Hebel vorgezogen), Leitlinie (Spinnen und Weben), Entscheidung **D18**.
+Prompt 12 §11 (Hebel vorgezogen), Leitlinie (Spinnen und Weben), Entscheidung **D20**.
 **Ziel:** Aus wiederholter Nutzung entstehen Orte, Lager und Bauten; Wesen planen gemeinsam, teilen Arbeit, beanspruchen Besitz
 und tauschen. Hebel und Schlitten für schwere Lasten, Spinnen und Weben.
 **Beginn:** 21.12.2026 im Chat, als Entwurf auf `wip/alpha-1.11`. **Arbeitszweig:** `wip/alpha-1.12`. **Lieferung:** `main` und

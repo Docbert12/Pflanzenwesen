@@ -518,7 +518,7 @@ func _t06_carrying() -> void:
 	var life := _env()
 	life.new_game(12345, "lichtung_jahreslauf")
 	var sp := int(db.config("life_tree").get("start_population", 3))
-	_check("B4 „Lichtung im Jahreslauf“: gemessenes Angebot %.0f kJ im Jahr trägt %d Wesen (Ereignis „carrying_capacity“); seit Alpha 1.6 beginnt das neue Spiel nach Entscheidung D19 mit %d Wesen (Ereignis „start_population“)" % [float(lj["supply_kj"]), int(lj["capacity"]), life.ctx.creatures.size()],
+	_check("B4 „Lichtung im Jahreslauf“: gemessenes Angebot %.0f kJ im Jahr trägt %d Wesen (Ereignis „carrying_capacity“); seit Alpha 1.6 beginnt das neue Spiel nach Entscheidung D21 mit %d Wesen (Ereignis „start_population“)" % [float(lj["supply_kj"]), int(lj["capacity"]), life.ctx.creatures.size()],
 		int(lj["capacity"]) >= 50 and life.ctx.creatures.size() == sp and _has_event(life, "carrying_capacity") and _has_event(life, "start_population"))
 	var lf := _env()
 	lf.sim.settings["fixed_population"] = true

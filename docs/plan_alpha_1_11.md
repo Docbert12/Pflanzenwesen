@@ -2,7 +2,7 @@
 
 **Auftrag:** `docs/ROADMAP_ALPHA.md` Abschnitt 6 „Alpha 1.11“ (Muss, Abnahme), Prompt 8 §10–14, §16, §20 (Schritte 5–8, 10),
 §21–22 (`design/prompts/prompt_08_oekosystem_tiere_landwirtschaft.txt`), Leitlinie (Trocknen, Räuchern, Gerben, Öl und Fett),
-Entscheidung **D18**.
+Entscheidung **D20**.
 **Ziel:** Wesen gewöhnen Tiere an sich, züchten sie, nutzen Lasttiere, säen und ernten, machen Nahrung haltbar.
 **Beginn:** 21.12.2026 im Chat, als Entwurf auf `wip/alpha-1.10`. **Arbeitszweig:** `wip/alpha-1.11`. **Lieferung:** `main` und
 `version/alpha-1.11`.
