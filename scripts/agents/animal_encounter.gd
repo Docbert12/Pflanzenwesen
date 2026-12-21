@@ -148,11 +148,12 @@ static func execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionary
 			var away := Vector2(cr.position.x - p.x, cr.position.z - p.z)
 			if away.length() < 0.01:
 				away = Vector2(1, 0)
-			# weg vom Tier; ist der Weg dorthin versperrt (Baum, Wasser, Hang), schräg weg (±35°, ±70°, ±100°), dann kürzer
+			# weg vom Tier; ist das Ziel versperrt (Baum, Wasser, Hang, Kartenrand), erst kürzer, dann schräg weg (±35°, ±70°),
+			# zuletzt quer (±100°)
 			var fd := float(c.get("flee_dist_m", 10.0))
 			var last_msg := ""
-			for dist_f in [1.0, 0.6]:
-				for ang in [0.0, 35.0, -35.0, 70.0, -70.0, 100.0, -100.0]:
+			for ang in [0.0, 35.0, -35.0, 70.0, -70.0, 100.0, -100.0]:
+				for dist_f in [1.0, 0.6, 0.35]:
 					var dir: Vector2 = away.normalized().rotated(deg_to_rad(float(ang)))
 					var tgt: Vector3 = cr.position + Vector3(dir.x, 0, dir.y) * fd * float(dist_f)
 					var r := ctx.executor.request(cr.id, "move_to", 0, tgt, {"arrive_radius_m": 1.0, "preempt": true})
