@@ -147,8 +147,16 @@ func _t03_offspring() -> void:
 	var rec: Dictionary = tm.lineage.records.get(born.id, {})
 	var bc: Dictionary = tm._cfg.get("body", {})
 	var se := ReproductionSystem.start_energy(born.mass_kg, ctx, tm._cfg)
-	_check("A2 Masse und Ressourcen passen zusammen: Körper %.2f kg × Trockenanteil %.2f = %.3f kg TM Gewebe; freigegeben %.3f kg TM (Gewebe + Startenergie %.3f kg TM)" % [born.mass_kg, float(bc.get("dm_frac", 0.25)), born.mass_kg * float(bc.get("dm_frac", 0.25)), float(t.book["released_dm"]), float(se["dm"])],
-		absf(float(t.book["released_dm"]) - (born.mass_kg * float(bc.get("dm_frac", 0.25)) + float(se["dm"]))) < 1e-9)
+	# alle in derselben Stunde freigegebenen Jungwesen zählen (seit Alpha 1.7 können zwei Keime gleichzeitig reifen)
+	var exp_dm := 0.0
+	var n_new := 0
+	for cid2 in ctx.creatures:
+		if not cid2 in ids0:
+			var nb: Creature = ctx.creatures[cid2]
+			exp_dm += nb.mass_kg * float(bc.get("dm_frac", 0.25)) + float(ReproductionSystem.start_energy(nb.mass_kg, ctx, tm._cfg)["dm"])
+			n_new += 1
+	_check("A2 Masse und Ressourcen passen zusammen: Körper %.2f kg × Trockenanteil %.2f = %.3f kg TM Gewebe; freigegeben %.3f kg TM (Gewebe + Startenergie %.3f kg TM; %d Jungwesen, erwartet zusammen %.3f kg TM)" % [born.mass_kg, float(bc.get("dm_frac", 0.25)), born.mass_kg * float(bc.get("dm_frac", 0.25)), float(t.book["released_dm"]), float(se["dm"]), n_new, exp_dm],
+		absf(float(t.book["released_dm"]) - exp_dm) < 1e-9)
 	_check("M3/A5 Jungwesen: neue ID, Geburtszeit, Ursprungsbaum 1, Generation 1 in der Abstammung; eigene Persönlichkeit; leerer Erfahrungsspeicher (keine fremden Erinnerungen, kein Wissen); Jugendzeit mit geringeren Fähigkeiten (Wachstum %.2f)" % born.growth,
 		born.alive and not born.id in ids0 and int(rec.get("tree", 0)) == 1 and int(rec.get("generation", 0)) == 1 and absf(float(rec.get("born_t", -1.0)) - ctx.now()) < 30.0
 		and born.memory.to_dict().get("entries", []).size() == 0 and born.food_memory.is_empty() and born.growth < 1.0 and born.mind_since_t >= float(rec["born_t"]) - 1e-6
