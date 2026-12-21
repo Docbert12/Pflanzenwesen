@@ -3,7 +3,7 @@
  "generated_by": "tools/build_leitlinie.py --json – NICHT VON HAND BEARBEITEN",
  "hinweis": "Leitlinie, kein Technologiebaum: nichts wird freigeschaltet. im_spiel_moeglich = alle Verfahren und Materialien sind im normalen Spiel vorhanden (Spielstand A).",
  "anzahl": 2680,
- "im_spiel_moeglich": 406,
+ "im_spiel_moeglich": 548,
  "erfindungen": [
   {
    "id": "Z01-001",
@@ -264,10 +264,10 @@
     "holz",
     "stein"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z01-014",
@@ -1461,12 +1461,12 @@
     "holz",
     "stein"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stock als Hebel"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z02-015",
@@ -1607,12 +1607,12 @@
     "stein",
     "erde"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stock als Hebel"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z02-022",
@@ -1902,10 +1902,10 @@
    "materialien": [
     "nahrung"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z02-036",
@@ -2175,12 +2175,12 @@
     "siedlung"
    ],
    "materialien": [],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Wachen und Sammeln aufteilen"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z02-050",
@@ -2715,12 +2715,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Holzspeer"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-021",
@@ -3113,12 +3113,12 @@
     "holz",
     "leder"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Windschutz aus Ästen"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-039",
@@ -3136,12 +3136,12 @@
     "holz",
     "erde"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stangenhütte"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-040",
@@ -3421,12 +3421,12 @@
    "materialien": [
     "feuerstein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rohstein über weite Strecken tragen"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-053",
@@ -3859,12 +3859,12 @@
     "holz",
     "stein"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stock als Hebel"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-073",
@@ -4960,12 +4960,12 @@
     "holz",
     "rinde"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stangenhütte"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-035",
@@ -4981,12 +4981,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rundhütte mit Pfosten"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-036",
@@ -5002,13 +5002,13 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rundhütte mit Pfosten",
     "Vorratsgrube"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-037",
@@ -5220,13 +5220,13 @@
    "materialien": [
     "feuerstein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tauschnetz",
     "Einbaum"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-047",
@@ -5349,12 +5349,12 @@
     "holz",
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Fischzaun"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-053",
@@ -5370,12 +5370,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Wippe zum Heben"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-054",
@@ -5453,12 +5453,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Dornenhecke um den Ruheplatz"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-058",
@@ -6006,12 +6006,12 @@
     "holz",
     "ton"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Vorratsgrube"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-014",
@@ -6245,12 +6245,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Palisade"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-025",
@@ -6534,12 +6534,12 @@
     "ton",
     "seil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Spindel mit Wirtel"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-038",
@@ -6555,13 +6555,13 @@
    "materialien": [
     "faser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gewichtswebstuhl",
     "Flachsanbau"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-039",
@@ -6582,7 +6582,7 @@
    "vorlaeufer": [
     "Schafhaltung"
    ],
-   "alpha": "1.12"
+   "alpha": "1.9"
   },
   {
    "id": "Z05-040",
@@ -6895,12 +6895,12 @@
     "ton",
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Lehmziegel"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-054",
@@ -6918,12 +6918,12 @@
     "holz",
     "ton"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Lehmhaus"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-055",
@@ -6942,12 +6942,12 @@
     "ton",
     "blatt"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rundhütte mit Pfosten"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-056",
@@ -7033,12 +7033,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Palisade"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-060",
@@ -7055,12 +7055,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stadtmauer"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-061",
@@ -7077,12 +7077,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Steinkreis"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-062",
@@ -7099,12 +7099,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Wippe zum Heben"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-063",
@@ -7121,12 +7121,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Dolmen"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-064",
@@ -7144,13 +7144,13 @@
     "stein",
     "jahreslauf"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Menhir",
     "Sonnenstand für Jahreszeiten"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-065",
@@ -7189,12 +7189,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Holzplattform am Ufer"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-067",
@@ -7212,12 +7212,12 @@
     "holz",
     "wasser"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Vorratsgrube"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-068",
@@ -7301,12 +7301,12 @@
     "holz",
     "ton"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Ganzjährige Siedlung"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-072",
@@ -7342,12 +7342,12 @@
     "siedlung"
    ],
    "materialien": [],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Dorf"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-074",
@@ -7363,12 +7363,12 @@
    "materialien": [
     "obsidian"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tauschnetz"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-075",
@@ -7642,12 +7642,12 @@
     "holz",
     "erde"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Grabenwerk"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-088",
@@ -8467,12 +8467,12 @@
     "stein",
     "holzkohle"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Grubenofen"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-010",
@@ -9391,12 +9391,12 @@
    "materialien": [
     "ton"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Lehmhaus"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-051",
@@ -9413,12 +9413,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Dolmen"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-052",
@@ -9436,12 +9436,12 @@
     "blatt",
     "seil"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Schilfboot"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-053",
@@ -9481,12 +9481,12 @@
     "ton",
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Dorf"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-055",
@@ -9503,12 +9503,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stadtmauer"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-056",
@@ -9675,12 +9675,12 @@
    "materialien": [
     "kupfer"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Handwerker"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-064",
@@ -9696,12 +9696,12 @@
    "materialien": [
     "kupfer"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Fernhandel mit Obsidian"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-065",
@@ -9915,12 +9915,12 @@
     "stein",
     "holzkohle"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Grubenofen"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-075",
@@ -10633,7 +10633,7 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P12",
+   "spielstand": "P10",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Stadtmauer"
@@ -10943,12 +10943,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Brett und Bohle"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-042",
@@ -10967,12 +10967,12 @@
     "seil",
     "stein"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Wippe zum Heben"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-043",
@@ -11082,12 +11082,12 @@
     "tier",
     "textil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Leinenstoff"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-048",
@@ -11147,12 +11147,12 @@
     "ton",
     "nahrung"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Getreidespeicher"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-051",
@@ -11239,12 +11239,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Paddel"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-055",
@@ -11284,12 +11284,12 @@
     "ton",
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gepflasterte Straße"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-057",
@@ -11306,12 +11306,12 @@
    "materialien": [
     "tier"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Esel als Lasttier"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-058",
@@ -11329,12 +11329,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Megalithtempel"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-059",
@@ -11351,12 +11351,12 @@
    "materialien": [
     "ton"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tempelplattform"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-060",
@@ -11373,12 +11373,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pfeilerheiligtum"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-061",
@@ -11395,12 +11395,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Menhir"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-062",
@@ -11418,12 +11418,12 @@
     "stein",
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stadt"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-063",
@@ -11439,12 +11439,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Dolmen"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-064",
@@ -11462,12 +11462,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stadtmauer"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-065",
@@ -11598,12 +11598,12 @@
     "stein",
     "erde"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Grabenwerk"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-071",
@@ -12472,12 +12472,12 @@
    "materialien": [
     "textil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Leinenstoff"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-111",
@@ -12498,7 +12498,7 @@
    "vorlaeufer": [
     "Gewichtswebstuhl"
    ],
-   "alpha": "1.12"
+   "alpha": "1.9"
   },
   {
    "id": "Z07-112",
@@ -12689,12 +12689,12 @@
    "materialien": [
     "holzkohle"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Holzkohle für Metall"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-121",
@@ -13786,12 +13786,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Hafenbecken"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-039",
@@ -13833,12 +13833,12 @@
     "erde",
     "wasser"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bewässerungskanal"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-041",
@@ -13924,13 +13924,13 @@
    "materialien": [
     "tier"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Karawane",
     "Dromedar als Lasttier"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-045",
@@ -13994,12 +13994,12 @@
     "stein",
     "wasser"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Wasserrinne aus Stein"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-048",
@@ -14060,12 +14060,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Steinsäule"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-051",
@@ -14129,12 +14129,12 @@
     "ton",
     "blatt"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rundhütte mit Pfosten"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-054",
@@ -14153,12 +14153,12 @@
     "stein",
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Befestigtes Dorf"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-055",
@@ -14434,12 +14434,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Säulentempel"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-068",
@@ -14794,12 +14794,12 @@
     "holz",
     "erz"
    ],
-   "spielstand": "P9",
+   "spielstand": "WA",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Kupferbergbau"
    ],
-   "alpha": "1.12"
+   "alpha": "1.8"
   },
   {
    "id": "Z08-085",
@@ -15084,7 +15084,7 @@
     "holz",
     "stein"
    ],
-   "spielstand": "P12",
+   "spielstand": "P11",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Wippe zum Heben"
@@ -15794,12 +15794,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kragsteingewölbe"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-033",
@@ -15887,12 +15887,12 @@
     "erde",
     "wasser"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bogenbrücke"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-037",
@@ -15981,12 +15981,12 @@
     "stein",
     "wasser"
    ],
-   "spielstand": "P9",
+   "spielstand": "WA",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Kanalisation"
    ],
-   "alpha": "1.12"
+   "alpha": "1.8"
   },
   {
    "id": "Z09-041",
@@ -16097,12 +16097,12 @@
     "stein",
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Säulentempel"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-046",
@@ -16120,12 +16120,12 @@
     "stein",
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Leuchtfeuer"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-047",
@@ -16278,12 +16278,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Steuerruder"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-054",
@@ -16506,12 +16506,12 @@
     "erde",
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Legionslager"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-064",
@@ -16529,12 +16529,12 @@
     "stein",
     "erde"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Grenzwall"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-065",
@@ -17695,12 +17695,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rasterstadt"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-119",
@@ -18880,12 +18880,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kloster"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-026",
@@ -19036,12 +19036,12 @@
     "tier",
     "textil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Seidenraupenzucht"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-033",
@@ -19172,12 +19172,12 @@
     "holz",
     "seil"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Torsionsgeschütz"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-039",
@@ -19193,12 +19193,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Doppelte Landmauer"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-040",
@@ -19307,12 +19307,12 @@
     "tier",
     "textil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kamelkarawane im Fernhandel"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-045",
@@ -19328,12 +19328,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pilgerherberge"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-046",
@@ -19552,12 +19552,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bogenbrücke"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-056",
@@ -19685,12 +19685,12 @@
     "stein",
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kirchenglocke"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-062",
@@ -20431,12 +20431,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rundbogen"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-032",
@@ -20452,12 +20452,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rundbogen"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-033",
@@ -20475,12 +20475,12 @@
     "erde",
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Höhensiedlung mit Wall"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-034",
@@ -20594,7 +20594,7 @@
    "vorlaeufer": [
     "Hochseeschiff mit Rahsegel"
    ],
-   "alpha": "1.12"
+   "alpha": "1.9"
   },
   {
    "id": "Z11-039",
@@ -20991,12 +20991,12 @@
    "materialien": [
     "erz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Erzgang verfolgen"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-058",
@@ -21195,12 +21195,12 @@
     "seil",
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pontonbrücke"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-067",
@@ -21216,12 +21216,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Brücke mit Spitzpfeilern"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-068",
@@ -21421,7 +21421,7 @@
     "holz",
     "seil"
    ],
-   "spielstand": "L",
+   "spielstand": "P12",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Spindel mit Wirtel"
@@ -21466,12 +21466,12 @@
     "holz",
     "seil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gewichtswebstuhl"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-006",
@@ -21763,12 +21763,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Spitzbogen"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-019",
@@ -21784,12 +21784,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rippengewölbe"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-020",
@@ -21852,12 +21852,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gotische Kathedrale"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-023",
@@ -21875,12 +21875,12 @@
     "holz",
     "ton"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Flechtwerkwand mit Lehm"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-024",
@@ -21919,12 +21919,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Doppelte Landmauer"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-026",
@@ -21962,12 +21962,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Ringmauer mit Zwinger"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-028",
@@ -21986,12 +21986,12 @@
     "stein",
     "seil"
    ],
-   "spielstand": "P12",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Zugkraft-Blide"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-029",
@@ -22075,7 +22075,7 @@
    "materialien": [
     "textil"
    ],
-   "spielstand": "L",
+   "spielstand": "P11",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Topfhelm"
@@ -22464,12 +22464,12 @@
     "handel"
    ],
    "materialien": [],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Marktrecht"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-051",
@@ -22844,12 +22844,12 @@
     "pflanze",
     "tier"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Klostergarten"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-068",
@@ -22932,12 +22932,12 @@
    "materialien": [
     "nahrung"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Getreideversorgung der Stadt"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-072",
@@ -23025,7 +23025,7 @@
     "Walkmühle",
     "Trittwebstuhl"
    ],
-   "alpha": "1.12"
+   "alpha": "1.9"
   },
   {
    "id": "Z12-076",
@@ -23219,12 +23219,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pilgerherberge"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-085",
@@ -23376,12 +23376,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gotische Kathedrale"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-092",
@@ -24704,12 +24704,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Ringmauer mit Zwinger"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-051",
@@ -24772,12 +24772,12 @@
     "stein",
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stadtrat"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-054",
@@ -25000,12 +25000,12 @@
    "materialien": [
     "tier"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Hirtenwanderung"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-064",
@@ -25175,12 +25175,12 @@
    "materialien": [
     "textil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tuchmacherei"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-072",
@@ -25670,12 +25670,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stadtbefestigung mit Geschütztürmen"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-095",
@@ -26149,7 +26149,7 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "L",
+   "spielstand": "P12",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Spinnrad"
@@ -26525,12 +26525,12 @@
     "handel"
    ],
    "materialien": [],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Messe"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-036",
@@ -26702,12 +26702,12 @@
     "erz",
     "holz"
    ],
-   "spielstand": "P9",
+   "spielstand": "WA",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Bergbausiedlung"
    ],
-   "alpha": "1.12"
+   "alpha": "1.8"
   },
   {
    "id": "Z14-044",
@@ -26772,12 +26772,12 @@
     "pflanze",
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Klostergarten"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-047",
@@ -27030,12 +27030,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Karacke"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-059",
@@ -27053,12 +27053,12 @@
     "erde",
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stadtbefestigung mit Geschütztürmen"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-060",
@@ -27249,12 +27249,12 @@
    "materialien": [
     "textil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Seidenherstellung im Mittelmeerraum"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-069",
@@ -27275,7 +27275,7 @@
    "vorlaeufer": [
     "Spinnrad"
    ],
-   "alpha": "1.12"
+   "alpha": "1.9"
   },
   {
    "id": "Z14-070",
@@ -27378,12 +27378,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rathaus"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-075",
@@ -27442,12 +27442,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rundbogen"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-078",
@@ -27464,12 +27464,12 @@
     "holz",
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pfahlbau"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-079",
@@ -27487,12 +27487,12 @@
     "wasser",
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pfahlrost unter Gebäuden"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-080",
@@ -27530,12 +27530,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Karacke"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-082",
@@ -27772,12 +27772,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Hobel"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-093",
@@ -28193,12 +28193,12 @@
     "pflanze",
     "samen"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Seidenstraße"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-011",
@@ -28280,12 +28280,12 @@
    "materialien": [
     "pflanze"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Teeanbau"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-015",
@@ -29240,7 +29240,7 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "L",
+   "spielstand": "P12",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Trittwebstuhl"
@@ -29523,12 +29523,12 @@
     "wasser",
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stemmtor"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-071",
@@ -29637,12 +29637,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Steinbrücke mit flachem Bogen"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-076",
@@ -29787,12 +29787,12 @@
    "materialien": [
     "erde"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bastionärbefestigung"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-083",
@@ -29831,12 +29831,12 @@
     "stein",
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Schiffbauwerft"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-085",
@@ -29872,7 +29872,7 @@
    "materialien": [
     "textil"
    ],
-   "spielstand": "L",
+   "spielstand": "P10",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Waffenrock mit Wappen"
@@ -30206,12 +30206,12 @@
    "materialien": [
     "pflanze"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Obstbaumschule"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-102",
@@ -30252,12 +30252,12 @@
    "materialien": [
     "pflanze"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Baumschule im großen Stil"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-104",
@@ -31723,12 +31723,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Trittwebstuhl"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-063",
@@ -32032,12 +32032,12 @@
     "erde",
     "wasser"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Scheitelkanal"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-077",
@@ -32055,13 +32055,13 @@
     "stein",
     "wasser"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Arkadenaquädukt",
     "Industriekanal"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-078",
@@ -32101,12 +32101,12 @@
     "erde",
     "wasser"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Scheitelkanal"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-080",
@@ -32124,12 +32124,12 @@
     "stein",
     "sand"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Römerstraße"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-081",
@@ -36013,12 +36013,12 @@
     "handel"
    ],
    "materialien": [],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Messe"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z17-122",
@@ -36137,12 +36137,12 @@
    "materialien": [
     "nahrung"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Konservendose"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z17-128",
@@ -36411,12 +36411,12 @@
     "wasser",
     "erde"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Industriekanal"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z17-140",
@@ -39003,12 +39003,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P9",
+   "spielstand": "WA",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Kanaltunnel"
    ],
-   "alpha": "1.12"
+   "alpha": "1.8"
   },
   {
    "id": "Z18-099",
@@ -39049,12 +39049,12 @@
     "wasser",
     "erde"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Industriekanal"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z18-101",
@@ -46994,12 +46994,12 @@
    "materialien": [
     "tier"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Künstliche Besamung in der Tierzucht"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z20-108",
@@ -53502,12 +53502,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Holz-Hochhaus"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z22-117",
@@ -53525,12 +53525,12 @@
     "pflanze",
     "erde"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Passivhaus"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z22-118",
@@ -57912,12 +57912,12 @@
     "pflanze",
     "holz"
    ],
-   "spielstand": "P9",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Holz-Hochhaus"
    ],
-   "alpha": "1.12"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z24-062",

@@ -98,6 +98,13 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 		"hearth_made":
 			_add(ctx, "Glut tragen", actor, "brennende Fackel #%d zum Lebensbaum getragen" % int(cs.get("piece", 0)), "feuer:")
 			_add(ctx, "Feuerstelle", actor, "Feuer an festem Ort beim Lebensbaum", "feuer:")
+		# ── Alpha 1.12: Hebel, Bauwerke ──
+		"lever_used":
+			_add(ctx, "Wippe zum Heben", actor, "%.0f kg über einen Stein als Drehpunkt bewegt (Übersetzung %.1f : 1)" % [float(cs.get("load_kg", 0.0)), float(cs.get("ratio", 0.0))], "hebel:")
+		"parts_bound", "part_built_in":
+			var stc: Structure = ctx.structures.get(int(cs.get("structure", 0)), null)
+			if stc != null and stc.blueprint == "unterstand" and stc.status == "fertig":
+				_add(ctx, "Stangenhütte", actor, "Pfosten, Balken und Dach gebunden: %.2f m² überdacht" % BuildingSystem.roof_area(ctx, stc), "bauen:")
 		# ── Alpha 1.11: Landwirtschaft und Haltbarmachen ──
 		"own_harvest":
 			_add(ctx, "Ackerbau", actor, "selbst gesät und auf dem eigenen Feld geerntet (%s, Zelle %d)" % [str(cs.get("species", "")), int(cs.get("cell", 0))], "anbau:")

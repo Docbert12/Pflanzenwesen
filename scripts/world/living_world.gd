@@ -89,6 +89,7 @@ var _conv: ConversationViewer
 var _map: OverviewMap                # Alpha 1.2 (AP10): Übersichtskarte (M)
 var _eco_panel: EcologyPanel          # Alpha 1.5 (AP10): Ökosystem-Übersicht und Pflanzeninspektor (P)
 var _animal_panel: AnimalPanel        # Alpha 1.9: Tierinspektor und Artenübersicht (L)
+var _settlement_panel: SettlementPanel   # Alpha 1.12: Siedlung, Projekte, Ansprüche, Tausch (O)
 var _tree_panel: TreeInspector         # Alpha 1.6: Baumfenster (B)
 var _chronicle_panel: ChroniclePanel   # Alpha 1.8: Erfindungs-Chronik und Ideenkatalog (J)
 var plant_views: PlantViews           # Alpha 1.5 (AP10): Pflanzen in Sichtweite, Größe nach Stufe, Farbe nach Phase
@@ -990,6 +991,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			toggle_ecology()
 		KEY_L:
 			toggle_animals()
+		KEY_O:
+			toggle_settlement()
 		KEY_B:
 			toggle_tree_panel()
 		KEY_J:
@@ -1071,6 +1074,12 @@ func toggle_chronicle() -> void:
 		_chronicle_panel.refresh(life, true)
 
 
+func toggle_settlement() -> void:
+	_settlement_panel.visible = not _settlement_panel.visible
+	if _settlement_panel.visible:
+		_settlement_panel.refresh(life, true)
+
+
 func toggle_animals() -> void:
 	_animal_panel.visible = not _animal_panel.visible
 	if _animal_panel.visible:
@@ -1140,6 +1149,7 @@ func _build_ui() -> void:
 	Nav.button(hb, "Karte (M)", toggle_map)
 	Nav.button(hb, "Pflanzen (P)", toggle_ecology)
 	Nav.button(hb, "Tiere (L)", toggle_animals)
+	Nav.button(hb, "Siedlung (O)", toggle_settlement)
 	Nav.button(hb, "Baum (B)", toggle_tree_panel)
 	_top_label = Nav.label(top_rows, "", 14, false)
 	# Population links
@@ -1299,6 +1309,14 @@ func _build_ui() -> void:
 	_animal_panel.offset_right = -10
 	_animal_panel.offset_bottom = -120
 	_animal_panel.visible = false
+	_settlement_panel = SettlementPanel.new()
+	root.add_child(_settlement_panel)
+	_settlement_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_settlement_panel.offset_left = -490
+	_settlement_panel.offset_top = -620
+	_settlement_panel.offset_right = -10
+	_settlement_panel.offset_bottom = -120
+	_settlement_panel.visible = false
 	_tree_panel = TreeInspector.new()
 	root.add_child(_tree_panel)
 	_tree_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -1365,6 +1383,9 @@ func _refresh_ui() -> void:
 		_eco_panel.refresh(life)
 	if _animal_panel != null and _animal_panel.visible:
 		_animal_panel.refresh(life)
+	if _settlement_panel != null and _settlement_panel.visible:
+		_settlement_panel.creature_id = selected_id
+		_settlement_panel.refresh(life)
 	if _tree_panel != null and _tree_panel.visible:
 		_tree_panel.refresh(life)
 	if _chronicle_panel != null and _chronicle_panel.visible:
