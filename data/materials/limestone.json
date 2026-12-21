@@ -46,10 +46,10 @@
       "kind": "game"
     },
     "model_valid_max_k": {
-      "value": 1000.0,
+      "value": 1400.0,
       "unit": "K",
       "kind": "game",
-      "note": "Spielgrenze; Brennen, Sintern und Zerfall sind nicht modelliert."
+      "note": "Spielgrenze. Alpha 1.13: über 1.173 K zerfällt Kalkstein beim Brennen zu Branntkalk (LimeSystem, begrenzte Reaktion); vorher 1.000 K (nur fester Zustand bis dahin modelliert)."
     }
   },
   "mechanical": {

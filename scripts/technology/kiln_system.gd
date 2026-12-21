@@ -176,6 +176,21 @@ func air_factor(pos: Vector3) -> float:
 	return 1.0
 
 
+## Lehmwände eines Töpferofens halten die Strahlung eines Feuers in der Kammer: ein Stück außerhalb bekommt keine
+## Strahlung von einem Feuer darin (die Wärme geht über die Kammerbilanz). Die offene Grube hält nichts zurück.
+func blocks_radiation(fire_pos: Vector3, obj_pos: Vector3) -> bool:
+	if kilns.is_empty():
+		return false
+	for kid in kilns:
+		if str(kilns[kid]["kind"]) != "ofen":
+			continue
+		var cpos := center(int(kid))
+		var r := radius(int(kid))
+		if ctx.distance_xz(fire_pos, cpos) <= r and ctx.distance_xz(obj_pos, cpos) > r + 0.1:
+			return true
+	return false
+
+
 func radius(kid: int) -> float:
 	return float(c("kiln").get(str(kilns[kid]["kind"]), {}).get("radius_m", 0.5))
 

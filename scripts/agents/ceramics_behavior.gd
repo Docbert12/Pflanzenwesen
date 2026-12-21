@@ -138,10 +138,10 @@ static func execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionary
 				if ctx.distance_xz(cr.position, mp.position) > 0.9:
 					var r3 := ctx.executor.request(cr.id, "move_to", 0, mp.position, {"arrive_radius_m": 0.6})
 					return {"ok": (r3["result"] as ActionResult).ok, "state": "geht_zum_ton", "reason": "holt das getrocknete Tonstück"}
-				var r4 := ctx.executor.request(cr.id, "equip_tool", mp.id)
+				var r4 := ctx.executor.request(cr.id, "equip_tool", mp.id, null, {"carry": true})   # schwere Gefäße mit beiden Händen
 				return {"ok": (r4["result"] as ActionResult).ok, "state": "nimmt", "reason": "nimmt das getrocknete Tonstück"}
-			if ctx.distance_xz(cr.position, sp) > 1.2:
-				var r5 := ctx.executor.request(cr.id, "move_to", 0, sp, {"arrive_radius_m": 1.0})
+			if ctx.distance_xz(cr.position, sp) > 0.95:
+				var r5 := ctx.executor.request(cr.id, "move_to", 0, sp, {"arrive_radius_m": 0.75})
 				return {"ok": (r5["result"] as ActionResult).ok, "state": "trägt_zum_feuer", "reason": "trägt das Tonstück zum Feuer"}
 			var r6: Dictionary
 			if int(spot["kiln"]) != 0:

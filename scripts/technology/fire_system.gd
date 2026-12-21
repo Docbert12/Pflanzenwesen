@@ -186,6 +186,8 @@ func _burn(mp: MaterialPiece, dm: float, de: float, f: Dictionary, r_heat: float
 		var r := maxf(0.05, o.position.distance_to(mp.position))
 		if r > r_heat:
 			continue
+		if ctx.kilns != null and ctx.kilns.blocks_radiation(mp.position, o.position):
+			continue   # Alpha 1.13: die Ofenwand hält die Strahlung in der Kammer
 		var share := minf(0.25, o.surface_area_m2() / (4.0 * PI * r * r))
 		var q := minf(rad * share, rad - given)
 		if q <= 0.0:
