@@ -622,7 +622,11 @@ func _diff_close(a, b, path: String) -> String:
 			return "%s: Schlüssel %s ≠ %s" % [path, str(ka), str(kb)]
 		for k in ka:
 			var d := ""
-			if str(k).ends_with("_b64") and typeof(a[k]) == TYPE_STRING:
+			if str(k).ends_with("_b64") and typeof(a[k]) == TYPE_STRING and (Marshalls.base64_to_raw(str(a[k])).size() % 8 != 0 or Marshalls.base64_to_raw(str(b[k])).size() % 8 != 0):
+				# Bytefelder (z. B. eco_near_b64, ein Bitfeld) sind keine Float64-Felder: genau vergleichen
+				if str(a[k]) != str(b[k]):
+					d = "%s.%s: Bytefeld verschieden" % [path, str(k)]
+			elif str(k).ends_with("_b64") and typeof(a[k]) == TYPE_STRING:
 				var fa := Marshalls.base64_to_raw(str(a[k])).to_float64_array()
 				var fb := Marshalls.base64_to_raw(str(b[k])).to_float64_array()
 				if fa.size() != fb.size():

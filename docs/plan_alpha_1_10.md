@@ -2,7 +2,7 @@
 
 **Auftrag:** `docs/ROADMAP_ALPHA.md` Abschnitt 6 „Alpha 1.10“ (Muss 1–9, Abnahme), Prompt 12 §3, §6–8, §17 (**vorgezogen**,
 nur Verbrennung und Oxidation), Leitlinien-Zwischenschritt „Feuer, Ton und eigener Ofen“ (Teil Feuer, Holzkohle), Blitz aus 1.3,
-Entscheidung **D18**.
+Entscheidung **D20**.
 **Ziel:** Feuer wird physikalisch: Blitz oder Reibung zündet, es braucht Brennstoff und Luft, gibt Wärme und Licht ab, gart Nahrung
 und kann sich ausbreiten.
 **Beginn:** 21.12.2026 im Chat, als Entwurf auf `wip/alpha-1.9`. **Arbeitszweig:** `wip/alpha-1.10`. **Lieferung:** `main` und

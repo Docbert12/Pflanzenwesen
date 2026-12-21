@@ -134,6 +134,28 @@ class LeitlinieQuellenTest(unittest.TestCase):
             if e["status"] == "A":
                 self.assertEqual(e["alpha"], "0.6.1", e["name"])
 
+    def test_alpha_plan_bis_zum_ende(self):
+        """D19 (20.12.2026): jede Grundlage ist bis zum Planende eingeplant; nur Sprengen bleibt „nie“."""
+        self.assertIn(V.PLAN_ENDE, [vid for vid, _t in V.ALPHA_VERSIONEN])
+        ende = V.ALPHA_RANG[V.PLAN_ENDE]
+        for art, tabelle in (("v", V.VERFAHREN), ("m", V.MATERIALIEN)):
+            for code in tabelle:
+                vid = V.alpha_von(art, code)
+                if code == "sprengen":
+                    self.assertEqual(vid, "nie")
+                else:
+                    self.assertLessEqual(V.ALPHA_RANG[vid], ende, "%s:%s nicht eingeplant (%s)" % (art, code, vid))
+        nie = [e for e in self.erf if e["alpha"] == "nie"]
+        self.assertTrue(nie)
+        for e in nie:
+            self.assertIn("sprengen", e["verfahren"], e["name"])
+        # Werkzeug „je Version“: Zählung stimmt mit den Erfindungen überein
+        import leitlinie_je_version as J
+        zeilen = J.zahlen(self.erf)
+        self.assertEqual(sum(n for _v, _t, n, _k in zeilen), len(self.erf))
+        letzte = [z for z in zeilen if z[0] == V.PLAN_ENDE][0]
+        self.assertEqual(letzte[3], len(self.erf) - len(nie))
+
     def test_spielstand_ist_spaetester_teil(self):
         for e in self.erf:
             codes = [V.VERFAHREN[v][3] for v in e["verfahren"]] + [V.MATERIALIEN[m][3] for m in e["materialien"]]
