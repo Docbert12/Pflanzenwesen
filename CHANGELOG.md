@@ -1,5 +1,31 @@
 # Changelog
 
+## Alpha 1.7 – Vererbung und Mutationen (in Arbeit)
+Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.7`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_7.md`;
+Fachdokument `docs/inheritance_and_mutations.md`.
+- **Neu:** Merkmale in `data/config/genetics.json` (Gen, Bereich, Struktur, Teiltypen, Wirkung, Kosten, Sichtbarkeit, Status);
+  Erblichkeit und Mutationschance aus der Excel (`genetics`), sonst als Annahme gekennzeichnet. Arm-Anzahl wird mit Grund als
+  „nicht unterstützt“ geführt. Statt der undefinierten Angabe „20+ / 20−“ eine symmetrische Normalverteilung (σ = 0,15 × Bereich).
+- **Neu:** `TraitDefinition`, `Genome`, `InheritanceSystem` (Kombination: Grundbauplan des Baums je erblichem Merkmal, sonst
+  Streuung des Keims; aufgenommenes Merkmal mit Gewicht 0,35; danach Mutation), `MutationSystem` (Rate, Grenzen; Entwicklermodus
+  `LifeTreeModule.force_mutation` mit Warnung und Kennzeichnung „ENTWICKLERMODUS“ in der Abstammung).
+- **Neu:** Ungültige Baupläne (Hierarchie, Gehen, Greifen, Nahrung, Masse 6–40 kg, höchstens 8 Blätter) werden bis zu viermal neu
+  gezogen, danach als nicht lebensfähig gezählt – kein Keim, keine Ressourcen gebucht.
+- **Neu:** Merkmalsaufnahme je Körperteil (Handlung `deposit_biological_part`): ein abtrennbarer biologischer Teil eines toten
+  Wesens überträgt nur die Merkmale seiner Teiltypen; Prothesen, Werkstoffe, Rumpf und Lebende werden abgewiesen; Arm-Verlust und
+  Prothese werden nicht vererbt (Excel `breeding` Z003).
+- **Neu:** Nutzen und Kosten je Merkmal: geringerer Energiebedarf macht langsamer, Widerstandsfähigkeit erhöht den Grundumsatz,
+  größere Blätter brauchen mehr Blattpflege (Faktor²), schnelleres Wachstum braucht mehr Stickstoff. Messung: Blattgröße 1,4 →
+  706 statt 360 J Licht in 120 s bei 1,96-facher Blattpflege. Neue Gene nur bei Nachkommen (Startbevölkerung wie 1.6).
+- **Neu:** Vergleichsansicht und Abstammung mit Merkmalen und Mutationen im Baumfenster (B). Importer bildet jede Excel-Zeile
+  `genetics` auf ein Spielmerkmal ab oder warnt (`tools/import_definitions.py`, `reports/import_report.md`).
+- **Spielstand:** Format 6 bleibt; Baum-Datensatz mit `base_genes` und `traits`, Keim-Plätze mit Genen, Quellen und Mutationen;
+  Migration 1.6 → 1.7 ergänzt Bäumen ohne Grundbauplan den eines neuen Spiels. `genetics.json` gehört zum Definitionsfingerabdruck.
+- **Geänderte Prüfung:** `tests/test_inheritance.gd` „V8 Startbevölkerung: genau 50 Wesen …“ prüft nach Entscheidung D19 genau
+  `start_population` (3) Wesen auf der „Lichtung im Jahreslauf“; zusätzlich prüft eine neue Prüfung die 50 Wesen der „Lichtung“
+  (statisch) ohne neue Gene – Aussage (keine neuen Gene in der Startbevölkerung) und Strenge unverändert. Die Merkmalsaufnahme
+  (`_t04_part_uptake`) braucht fünf Wesen und startet ausdrücklich mit fester Bevölkerung (`fixed_population`).
+
 ## Alpha 1.6 – Lebensbaum und Nachwuchs (in Arbeit)
 Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.6`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_6.md`;
 Fachdokumente `docs/reproduction_and_trees.md`, `docs/lineage.md`.
