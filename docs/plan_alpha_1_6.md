@@ -46,14 +46,14 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | M1 | Baumressourcen: Licht + Bodenstoffe (1.5) + Wurzelbeet; Ressourcen- getrennt von Merkmalsaufnahme; Kupfer, Stein, Prothesen nie Biomasse | **erledigt** (Entwurf, 22/22 Baum-Prüfungen) | `TestLifeTree._t02_tree_model`, `_t05_root_bed` | AP1, AP2 |
 | M2 | Nachwuchs-Ablauf (§8): Voraussetzungen → Platz → Bauplan → Ressourcen je Phase → Keimling sichtbar → Wachstum → Freigabe; Pause bei Mangel | **erledigt** (Entwurf) | `_t03_offspring` | AP3 |
 | M3 | Jungwesen erben kein Wissen (Beobachtung, Unterricht) | **erledigt** (Entwurf) | `_t03_offspring` (leerer Erfahrungsspeicher, Jugendzeit) | AP3 |
-| M4 | Bevölkerungsgrenze konfigurierbar (80), Pause ohne Löschung, Grund angezeigt | **erledigt** (Entwurf) | `_t04_shortage_and_limit` | AP4 |
+| M4 | Bevölkerungsgrenze konfigurierbar (**50** nach D19, vorher 80), Pause ohne Löschung, Grund angezeigt | **erledigt** (Entwurf) | `_t04_shortage_and_limit` | AP4 |
 | M5 | Gründungsprojekt weiterer Lebensbaum: genau 50 Opfer, einmal, ein Projekt; Standort und Ressourcen getrennt; atomar; Testausführung gekennzeichnet; keine organisierte Opferung | **erledigt** (Entwurf) | `_t06_founding` | AP5 |
 | M6 | Abstammung als Grundgerüst (§13), neue Handlungen (§14), Baumfenster (§16), Speichern (§17) | **erledigt** (Entwurf) | `_t03_offspring`, `_t06_founding`, `_t07_save_load`; Baumfenster Taste B | AP3–AP6 |
 
 ### 3.2 Abnahme (Roadmap; Prompt 7 §18, Nachwuchsteil)
 | Nr | Punkt | Status | Nachweis | Paket |
 |---|---|---|---|---|
-| A1 | Neues Spiel startet weiter mit genau 50 Wesen (§18.1) | **erledigt** (Entwurf) | `_t04_shortage_and_limit` „A1 Startbevölkerung 50“ | AP3 |
+| A1 | ~~Neues Spiel startet weiter mit genau 50 Wesen (§18.1)~~ – **ersetzt durch D19:** im Profil „kreislauf“ genau `start_population` (3) Wesen, auf der „Lichtung“ weiter 50 | Entwurf (Prüfung angepasst) | `_t02_tree_model` „M1 … genau 3 Wesen“, `_t03_offspring` „A1“ | AP3 |
 | A2 | Nachwuchs verbraucht reale Ressourcen; Masse und Ressourcen passen zusammen, kein sofortiger Körper (§18.2) | **erledigt** (Entwurf) | `_t03_offspring` „A2 Masse und Ressourcen“ | AP3 |
 | A3 | Ressourcenmangel verhindert ungültiges Wachstum (§18.3) | **erledigt** (Entwurf) | `_t04_shortage_and_limit` „A3 Ressourcenmangel“ | AP3 |
 | A4 | Ungeeignete Materialien werden nicht zu Biomasse; ein eingebrachter Teil wird nicht dupliziert (§18.4–5) | **erledigt** (Entwurf) | `_t05_root_bed` „A4 Ungeeignete Stoffe“ | AP2 |
