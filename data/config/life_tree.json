@@ -1,26 +1,90 @@
 {
-  "_note": "Alpha 1.6 – Lebensbaum und Nachwuchs (Plan docs/plan_alpha_1_6.md, docs/reproduction_and_trees.md). Spielwerte, Annahmen (unverified): ein dokumentiertes Spielmodell, keine reale Genetik oder Baumphysiologie. Massen in kg Trockenmasse (TM), Raten je Biotag wie im Ökosystem (ein Spieltag = 365 / Tage je Spieljahr Biotage). Nur im Ökosystem-Profil „kreislauf“ wirksam.",
-  "unverified": true,
-  "light": {"lue_kg_per_mj": 0.0025, "alloc_to_pool": 0.25, "t_min_c": 3.0, "t_opt_c": 20.0, "t_max_c": 35.0, "water_wilt": 0.2, "water_crit": 0.5,
-    "_note": "Die Krone bindet Kohlenstoff wie eine Pflanze (Lichtnutzung, Strahlung aus dem Ökosystem); nur alloc_to_pool davon geht in den Vorrat für den Nachwuchs, der Rest erhält den Baum (gilt als veratmet)"},
-  "pool": {"rm_per_bioday": 0.002, "dm_max_kg": 40.0, "n_max_kg": 1.2, "start_dm_kg": 2.0, "start_n_kg": 0.06,
-    "n_uptake_per_bioday": 0.01, "_note": "Vorrat des Baums; Stickstoff aus den Rasterzellen unter der Krone (höchstens n_uptake_per_bioday des Bodenvorrats je Biotag)"},
-  "slots": 3,
-  "body": {"dm_frac": 0.25, "n_frac_of_dm": 0.03, "energy_kj_per_kg_dm": 70.0, "release_energy_frac": 0.5,
-    "_note": "Ein Wesen besteht zu dm_frac aus Trockenmasse (Körpermasse aus dem Bauplan); seine Startenergie (release_energy_frac des Speichers) stammt ebenfalls aus dem Vorrat (energy_kj_per_kg_dm)"},
-  "phases": [
-    {"id": "keim", "label": "Keim", "until": 0.15},
-    {"id": "spross", "label": "Spross", "until": 0.5},
-    {"id": "jungwesen", "label": "Jungwesen", "until": 1.0}
+ "_note": "Alpha 1.6 – Lebensbaum und Nachwuchs (Plan docs/plan_alpha_1_6.md, docs/reproduction_and_trees.md). Spielwerte, Annahmen (unverified): ein dokumentiertes Spielmodell, keine reale Genetik oder Baumphysiologie. Massen in kg Trockenmasse (TM), Raten je Biotag wie im Ökosystem (ein Spieltag = 365 / Tage je Spieljahr Biotage). Nur im Ökosystem-Profil „kreislauf“ wirksam.",
+ "unverified": true,
+ "light": {
+  "lue_kg_per_mj": 0.0025,
+  "alloc_to_pool": 0.25,
+  "t_min_c": 3.0,
+  "t_opt_c": 20.0,
+  "t_max_c": 35.0,
+  "water_wilt": 0.2,
+  "water_crit": 0.5,
+  "_note": "Die Krone bindet Kohlenstoff wie eine Pflanze (Lichtnutzung, Strahlung aus dem Ökosystem); nur alloc_to_pool davon geht in den Vorrat für den Nachwuchs, der Rest erhält den Baum (gilt als veratmet)"
+ },
+ "pool": {
+  "rm_per_bioday": 0.002,
+  "dm_max_kg": 40.0,
+  "n_max_kg": 1.2,
+  "start_dm_kg": 2.0,
+  "start_n_kg": 0.06,
+  "n_uptake_per_bioday": 0.01,
+  "_note": "Vorrat des Baums; Stickstoff aus den Rasterzellen unter der Krone (höchstens n_uptake_per_bioday des Bodenvorrats je Biotag)"
+ },
+ "slots": 3,
+ "body": {
+  "dm_frac": 0.25,
+  "n_frac_of_dm": 0.03,
+  "energy_kj_per_kg_dm": 70.0,
+  "release_energy_frac": 0.5,
+  "_note": "Ein Wesen besteht zu dm_frac aus Trockenmasse (Körpermasse aus dem Bauplan); seine Startenergie (release_energy_frac des Speichers) stammt ebenfalls aus dem Vorrat (energy_kj_per_kg_dm)"
+ },
+ "phases": [
+  {
+   "id": "keim",
+   "label": "Keim",
+   "until": 0.15
+  },
+  {
+   "id": "spross",
+   "label": "Spross",
+   "until": 0.5
+  },
+  {
+   "id": "jungwesen",
+   "label": "Jungwesen",
+   "until": 1.0
+  }
+ ],
+ "grow_dm_per_bioday": 0.12,
+ "start": {
+  "min_pool_dm_kg": 1.0,
+  "min_pool_n_kg": 0.03,
+  "seasons": [
+   0,
+   1,
+   2
   ],
-  "grow_dm_per_bioday": 0.12,
-  "start": {"min_pool_dm_kg": 1.0, "min_pool_n_kg": 0.03, "seasons": [0, 1, 2], "food_kj_per_creature_min": 120.0, "check_h": 1,
-    "_note": "Ein Keim startet nur mit genug Vorrat, in Frühling bis Herbst und wenn die Nahrung der Karte (Quellen + Vorräte + Fische, kJ je lebendem Wesen) reicht"},
-  "population_limit": 80,
-  "juvenile": {"days": 4.0, "growth_start": 0.6, "_note": "Jugendzeit nach der Freigabe: Fähigkeiten (Fortbewegung, Greifen) wachsen von growth_start linear auf 1"},
-  "bed": {"process_s_per_kg": 60.0, "loss_frac": 0.2, "max_queue": 8, "reach_m": 2.5,
-    "_note": "Wurzelbeet: eingebrachte Biomasse (Portionen) wird in process_s_per_kg je kg Frischmasse verarbeitet; loss_frac der Trockenmasse geht verloren (veratmet), ihr Stickstoff in den Boden unter der Krone. Nicht-biologische Stoffe werden abgewiesen"},
-  "feeding": {"weight": 0.35, "max_hunger": 0.3, "pool_low_kg": 1.5, "_note": "Versorgungstendenz: satte, hilfsbereite Wesen bringen Nahrung ins Beet, wenn sie einen wartenden Keimling sehen (Vorrat knapp)"},
-  "founding": {"victims": 50, "min_dm_kg": 20.0, "min_n_kg": 0.5, "min_dist_m": 12.0, "crown_m2": 20.0,
-    "_note": "Gründung eines weiteren Lebensbaums (Prompt 7 §12): genau 50 gültig registrierte Opfer (ausdrückliche Handlung contribute_to_founding oder gekennzeichnete Testausführung), dazu Standort und Ressourcen getrennt geprüft; Gründung atomar"}
+  "food_kj_per_creature_min": 120.0,
+  "check_h": 1,
+  "_note": "Ein Keim startet nur mit genug Vorrat, in Frühling bis Herbst und wenn die Nahrung der Karte (Quellen + Vorräte + Fische, kJ je lebendem Wesen) reicht"
+ },
+ "population_limit": 50,
+ "juvenile": {
+  "days": 4.0,
+  "growth_start": 0.6,
+  "_note": "Jugendzeit nach der Freigabe: Fähigkeiten (Fortbewegung, Greifen) wachsen von growth_start linear auf 1"
+ },
+ "bed": {
+  "process_s_per_kg": 60.0,
+  "loss_frac": 0.2,
+  "max_queue": 8,
+  "reach_m": 2.5,
+  "_note": "Wurzelbeet: eingebrachte Biomasse (Portionen) wird in process_s_per_kg je kg Frischmasse verarbeitet; loss_frac der Trockenmasse geht verloren (veratmet), ihr Stickstoff in den Boden unter der Krone. Nicht-biologische Stoffe werden abgewiesen"
+ },
+ "feeding": {
+  "weight": 0.35,
+  "max_hunger": 0.3,
+  "pool_low_kg": 1.5,
+  "_note": "Versorgungstendenz: satte, hilfsbereite Wesen bringen Nahrung ins Beet, wenn sie einen wartenden Keimling sehen (Vorrat knapp)"
+ },
+ "founding": {
+  "victims": 50,
+  "min_dm_kg": 20.0,
+  "min_n_kg": 0.5,
+  "min_dist_m": 12.0,
+  "crown_m2": 20.0,
+  "_note": "Gründung eines weiteren Lebensbaums (Prompt 7 §12): genau 50 gültig registrierte Opfer (ausdrückliche Handlung contribute_to_founding oder gekennzeichnete Testausführung), dazu Standort und Ressourcen getrennt geprüft; Gründung atomar"
+ },
+ "start_population": 3,
+ "_population_note": "Entscheidung D19 des Nutzers (21.12.2026): ein neues Spiel beginnt im Profil „kreislauf“ mit start_population Wesen; mehr werden es nur durch Nachwuchs, höchstens population_limit (technische Grenze: keine neuen Keime, sichtbar und protokolliert). Die Prüfkarte „Lichtung“ (Profil „statisch“) behält initial_population (Gleichheitsnachweis)."
 }
