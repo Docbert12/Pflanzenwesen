@@ -1,5 +1,41 @@
 # Changelog
 
+## Alpha 1.8 – Steinzeit I: Steinbearbeitung, Fasern, Werfen, Leiter (in Arbeit)
+Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.8`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_8.md`;
+Fachdokumente `docs/tools_and_construction.md` (Abschnitt 1.8), `docs/experimentation.md` (Problemlöse-Schleife),
+`docs/inventions_catalog.md` (Chronik, Ideenkatalog).
+- **Neu:** Feuerstein als eigenes Material (`data/materials/flint.json`, muscheliger Bruch; Werte als Annahmen), Funde im Kalkstein.
+- **Neu:** Abschlagen (`KnappingSystem`, Handlung `knap`): Kantenwinkel, Kraft, Schlagpunkt und Gefüge entscheiden; Abschlag mit
+  Masse, Maßen und Kanten, Kernstein mit Narben, ein Kern ist irgendwann abgebaut; Retusche ändert die Kante, Absplisse werden
+  gesammelt. Funktion nur aus der Geometrie (`LithicForm`: schneiden, schaben, hacken, stechen/bohren) – der Name zählt nicht.
+- **Neu:** Materialabtrag nach Archard (`AbrasionSystem`, Handlung `abrade`): Schneiden, Schaben, Bohren, Schleifen; ohne
+  Härteunterschied kein Abtrag, Wasser beschleunigt das Schleifen, das Werkzeug wird stumpf.
+- **Neu:** Fasern aus Pflanzen mit „fiber“ (Faserpflanze P011, Halme des Wildgetreides W001; im Ökosystem als Abfuhr `fiber_dm`),
+  Schnur mit Reißkraft aus Querschnitt, Festigkeit, Packung und Drall (hält 90 %, reißt bei 110 %), Korb, Matte und Netz
+  (Handlung `fiber_work`); ein gehaltener Korb nimmt Schüttgut auf (verbindet Alpha 1.4).
+- **Neu:** Werfen (`ThrowSystem`, Handlung `throw`): Abwurf aus dem Schwung des Schlagmodells, Wurfparabel ohne Luftwiderstand,
+  Treffer und Wucht nach Physik, Zielfehler sinkt mit der Übung; Speer (angespitzt oder geschäftet) mit Speerfaktor, auch beim
+  Fischen.
+- **Neu:** Farbe und Klang (`ExpressionSystem`, Handlungen `paint`, `drum`): Ocker → Farbpulver, auftragen auf Gegenstand oder
+  Körper; Trommeln mit Hörweite aus Schlagenergie und Resonanz, ohne Sichtlinie hörbar.
+- **Neu:** Problemlöse-Schleife (`ProblemSolver`) als Planquelle des `ExperimentSystem`: Bedarfe aus echten Anlässen mit
+  Halbwertszeit, Versuch, Nutzen, Weitergabe; eine Option im Entscheider.
+- **Neu:** Erfindungs-Chronik (`InventionChronicle`, Taste J; Erkenner prüfen Ergebnisse, Herkunft selbst entdeckt / gelernt /
+  Modellvorschlag; `data/config/chronicle.json`) und Ideenkatalog (`tools/build_leitlinie.py --json` →
+  `data/generated/leitlinie/erfindungen.json`, `IdeaCatalog` gibt dem Modell nur mögliche Erfindungen).
+- **Neu (D16):** Leiter (`LadderSystem`, Handlungen `build_ladder`, `place_ladder`): zwei Holme, mindestens drei Sprossen und
+  Bindung (Methode `ladder_binding`); aufgestellt verbindet sie zwei Spalten in der Wegsuche (`NavigationService.links`, Kosten je
+  Block); Abbau, reißende Bindung, Speichern/Laden. **Abweichung:** mehrstöckige Wegsuche (Tunnel begehbar) nach Alpha 1.15
+  verschoben (Plan Abschnitt 5, Roadmap 1.15); keine Strickleiter.
+- **Leitlinie:** +87 Erfindungen möglich (abschlagen, schneiden, bohren, schleifen, Schnur, flechten, werfen, Klang, Farbe; Seil;
+  Behälter) statt geplant +92 (der Rest hängt an Leder, Sehnen, Knochen – Alpha 1.9).
+- **Behoben:** `ProceduralKnowledge.from_save` verwarf beim Laden Einträge im Wissen der Wesen außerhalb der Grundfelder (Bedarfe,
+  Wurfübung, Vorratsgänge, auch die älteren `model_asked_*`); jetzt übernommen (Prüfung K6).
+- **Spielstand:** Format 6 bleibt; neue optionale Felder (`lithic` an Stücken, `chronicle`/`ladders` im Abschnitt `technology`,
+  Bedarfe und Übung im Wissen der Wesen). `chronicle.json` gehört zum Definitionsfingerabdruck.
+- **Prüfungen:** neu `tests/test_stone_tools.gd` (K1–K7, A1–A4, F1–F4, W1–W5, E1–E3, P1–P6, C1–C7, L1–L4), im Gesamtlauf nach
+  den Vererbungsprüfungen. Keine bestehende Prüfung geändert.
+
 ## Alpha 1.7 – Vererbung und Mutationen (in Arbeit)
 Gebaut im Chat (D11, D18) auf dem Zweig `wip/alpha-1.7`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_7.md`;
 Fachdokument `docs/inheritance_and_mutations.md`.
