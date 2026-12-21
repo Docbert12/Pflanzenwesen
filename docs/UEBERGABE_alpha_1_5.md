@@ -7,8 +7,9 @@ So geht es weiter: Einen neuen Chat öffnen und den passenden Block unten **ganz
 **Bau-Chat**, er baut weiter. Prompt B ist der **Prüf-Chat**, er prüft Alpha 1.5 unabhängig. Beide können
 nebeneinander laufen. Sie arbeiten auf verschiedenen Zweigen, und nur der Bau-Chat liefert aus.
 
-Deine Entscheidung vom 20.12.2026 (D17) steht schon im Prompt A: **Zuerst wird das Verhungern gelöst** – als
-**Alpha 1.5.1 – Nahrung reicht** (Nachbesserung innerhalb der Version, Roadmap Abschnitt 4), danach Alpha 1.6.
+Deine Entscheidungen vom 20.12.2026 stehen schon im Prompt A: **Zuerst wird das Verhungern gelöst** (D17) – als
+**Alpha 1.5.1 – Nahrung reicht** (Nachbesserung innerhalb der Version, Roadmap Abschnitt 4) –, und **neue Spiele
+beginnen mit 10 Wesen statt 50** (D18). Danach kommt Alpha 1.6.
 
 ---
 
@@ -22,19 +23,21 @@ Hänge das Repository an (add_repo, owner Docbert12, repo Pflanzenwesen, Zugriff
 2. docs/ROADMAP_ALPHA.md (Abschnitt 1 mit meinen Entscheidungen D1–D16, Abschnitt 6 der nächsten Version, Änderungsprotokoll am Ende),
 3. docs/plan_alpha_1_5.md (Abschnitt 3 Aufgabenliste mit Nachweis, Abschnitt 7 Offene Punkte O1–O8),
 4. docs/ecology.md (Ökosystem, Grenzen in Abschnitt 11).
+5. Für die späteren Versionen: docs/planung_alpha_1_24_bis_1_33.md (meine Entscheidung D19: Plan bis Alpha 1.33 – Bauvorlage mit Regeln, Muss, Abnahme, Materialien, Lagerstätten, Modulen) und docs/leitlinie_erfindungen_je_version.md (alle Erfindungen je Version). Einige Grundlagen sind dadurch in frühere Versionen gerückt (z. B. Gären, Salz, Wachs in 1.11; Glas in 1.13; Papier in 1.16) – das steht in den Roadmap-Abschnitten dieser Versionen.
 
 Stand: Alpha 1.5 ist geliefert (main = version/alpha-1.5). Alpha 1.4 und 1.5 wurden im Chat gebaut (D11), es gibt keinen automatischen Dauerlauf: richte KEINE geplante Aufgabe ein, die Datei AUTOLAUF_STOPP bleibt auf main. Prüfe vor jedem Push die Sperre (bash tools/autolauf_sperre.sh pruefen) und pushe nicht, solange ein Lauf arbeitet.
 
-Auftrag 1 – zuerst: Alpha 1.5.1 – Nahrung reicht (meine Entscheidung D17 vom 20.12.2026: „wir müssen das mit dem Verhungern lösen – Fischen? Nahrung sammeln wie Gras, Kohl …“).
+Auftrag 1 – zuerst: Alpha 1.5.1 – Nahrung reicht (meine Entscheidungen vom 20.12.2026: D17 „wir müssen das mit dem Verhungern lösen – Fischen? Nahrung sammeln wie Gras, Kohl …“ und D18 „man startet später mit 10 Figuren“; beide stehen schon in der Roadmap, Abschnitt 1 und Abschnitt 6 „Alpha 1.5.1“).
 Befund aus Alpha 1.5 (Plan 1.5, O6; docs/test_results.md, Bild docs/bilder/alpha15_beobachtung.png): Auf „Lichtung im Jahreslauf“ (32 × 32 m) bilden die Pflanzen rund 35 kg Ernteteile im Jahr, 50 Wesen brauchen rund 300 kg. Die Startnahrung (37 kg) ist nach 3 Spieltagen aufgegessen, im Frühling wächst keine Frucht nach, und bis Tag 6 sind alle verhungert.
-Trage D17 in die Roadmap ein (Abschnitt 1 und Änderungsprotokoll), lege docs/plan_alpha_1_5_1.md an (Bestandsprüfung, Entscheidungen, Aufgabenliste mit Nachweis, Arbeitspakete) und arbeite auf dem Zweig wip/alpha-1.5.1. Erzeuge vor der ersten Codeänderung echte Prüflinge aus dem unveränderten Alpha-1.5-Code. Bausteine – in dieser Reihenfolge prüfen und so viel bauen, wie nötig ist, damit die Abnahme besteht:
+Lege docs/plan_alpha_1_5_1.md an (Bestandsprüfung, Entscheidungen, Aufgabenliste mit Nachweis, Arbeitspakete) und arbeite auf dem Zweig wip/alpha-1.5.1. Erzeuge vor der ersten Codeänderung echte Prüflinge aus dem unveränderten Alpha-1.5-Code. Bausteine – in dieser Reihenfolge prüfen und so viel bauen, wie nötig ist, damit die Abnahme besteht:
   a) Mehr essbare Wildpflanzen im Ökosystem, besonders für das Frühjahr: Gras mit essbaren Samen (Wildgetreide, Ernteteil Samen), Wildkohl (Blätter fast das ganze Jahr), frühe Kräuter. Als neue Arten bzw. Ernteteile in data/config/ecology.json (Werte ohne Quelle als Annahme, unverified: true), über den vorhandenen Weg „Ernteteil = Nahrungsquelle“, mit Platz im Kartengenerator über spot_species (Prüfsummen der „Lichtung“ bleiben gleich).
   b) Fischen: Fische als gebuchter Bestand je Gewässer (Biomasse, Vermehrung, Tod, keine heimliche Wiederherstellung), Fang durch die Wesen mit einer Handlung am Ufer bzw. im flachen Wasser über DecisionSystem und ActionExecutor; ein vorgezogener, kleiner Teil von Alpha 1.9 (Tiere) – in der Roadmap vermerken.
   c) Nahrung sammeln und lagern: Im Sommer und Herbst Vorrat in die vorhandenen Lager (Prompt 6B) tragen, im Winter und Frühling daraus essen; Verderb einfach und gebucht. Ein vorgezogener Teil von 1.11/1.12 – vermerken.
-  d) Erst danach, falls a)–c) nicht reichen: Spielwerte (Erträge, Energiebedarf der Wesen) begründet anpassen und dokumentieren; die Startbevölkerung kleiner Karten an ihre Tragfähigkeit koppeln.
-Abnahme 1.5.1: 50 Wesen überleben ein ganzes Spieljahr (32 Spieltage) auf „Lichtung im Jahreslauf“ UND auf einer Landschaftskarte (Beobachtungslauf mit tools/oekologie_jahr.gd, Wesen-Spalten); beide Bilanzen des Ökosystems und die Nahrungsbilanz bleiben geschlossen; keine Nahrung ohne Quelle; die Karte „Lichtung“ bleibt bitgleich; alle Tests auf Godot 4.7.2 und 4.5. Liefere 1.5.1 aus (main und version/alpha-1.5.1) und behebe dabei auch Plan 1.5, O8 (Konsolenmeldung beim Speichern in der ersten Spielminute).
+  d) Start mit 10 Wesen (D18): Neue Spiele beginnen mit 10 statt 50 Wesen – Vorgabe im Neues-Spiel-Dialog, am besten eine Startanzahl je Kartenvorlage. Die einzige Quelle der Startanzahl ist heute data/settings/simulation.json → initial_population (50). Die Karte „Lichtung“ (Gleichheitsnachweis, Prüfsummen), die Prüflinge und alle Tests, die 50 Wesen erwarten, behalten ausdrücklich 50; wer eine Prüfung ändert, begründet das im CHANGELOG unter „Geänderte Prüfung“.
+  e) Erst danach, falls a)–d) nicht reichen: Spielwerte (Erträge, Energiebedarf der Wesen) begründet anpassen und dokumentieren.
+Abnahme 1.5.1: 10 Wesen (neuer Start) überleben ein ganzes Spieljahr (32 Spieltage) sicher auf „Lichtung im Jahreslauf“ UND auf einer Landschaftskarte; zusätzlich übersteht eine Landschaftskarte ein Spieljahr mit 50 Wesen (Beobachtungsläufe mit tools/oekologie_jahr.gd, Wesen-Spalten); beide Bilanzen des Ökosystems und die Nahrungsbilanz bleiben geschlossen; keine Nahrung ohne Quelle; die Karte „Lichtung“ bleibt bitgleich; alle Tests auf Godot 4.7.2 und 4.5. Liefere 1.5.1 aus (main und version/alpha-1.5.1) und behebe dabei auch Plan 1.5, O8 (Konsolenmeldung beim Speichern in der ersten Spielminute).
 
-Auftrag 2 – danach: Alpha 1.6 – Lebensbaum und Nachwuchs laut Roadmap (Prompt 7, Teil 1; Text in design/prompts/prompt_07_lebensbaum_fortpflanzung_vererbung.txt). Lege docs/plan_alpha_1_6.md an (offene Punkte aus den Plänen 1.5 und 1.5.1 übernehmen), Zweig wip/alpha-1.6, Prüflinge aus 1.5.1. Nachwuchs nur, wenn die Nahrung reicht.
+Auftrag 2 – danach: Alpha 1.6 – Lebensbaum und Nachwuchs laut Roadmap (Prompt 7, Teil 1; Text in design/prompts/prompt_07_lebensbaum_fortpflanzung_vererbung.txt). Lege docs/plan_alpha_1_6.md an (offene Punkte aus den Plänen 1.5 und 1.5.1 übernehmen), Zweig wip/alpha-1.6, Prüflinge aus 1.5.1. Die Bevölkerung wächst von 10 Wesen über den Nachwuchs, aber nur, wenn die Nahrung reicht.
 
 Arbeite die Arbeitspakete nacheinander durch, bis ich „stop“ sage. Nach jeder gelieferten Version bekomme ich eine Übergabedatei mit einem Prompt für den nächsten Chat.
 
@@ -80,5 +83,5 @@ Ergebnis: eine Liste der Befunde, je Befund Datei und Zeile, wie es zum Fehler k
 
 - **Fertig in 1.5:** Pflanzen und Pilze wachsen aus Licht, Wasser, Wärme und Bodenstickstoff, vermehren sich, konkurrieren und zerfallen. 10 Excel-Arten sind spielbar. Heilkraut und Giftpflanze lernen die Wesen selbst kennen. Dazu Ökosystem-Übersicht (Taste P), Pflanzeninspektor und Sandbox im Göttermenü. Alles ist gebucht, und die Bilanzen gehen über ein ganzes Jahr auf.
 - **Tests:** 1.162/1.162 (1.848,0 s) auf Godot 4.7.2, 1.162/1.162 (1.862,4 s) auf 4.5, Szenenstarts 10/10 ohne Fehler, Python 39/39; „Lichtung“ unverändert.
-- **Offen:** Die Wesen verhungern auf „Lichtung im Jahreslauf“, das löst **Alpha 1.5.1** (dein D17, Prompt A, Auftrag 1). Bäume, Moose und Wasserpflanzen sind noch nicht spielbar. Beobachtet ist nur ein Spieljahr, nicht mehrere.
+- **Offen:** Die Wesen verhungern auf „Lichtung im Jahreslauf“, das löst **Alpha 1.5.1** (dein D17, Prompt A, Auftrag 1). Dort beginnen neue Spiele dann mit **10 Wesen** (dein D18). Bäume, Moose und Wasserpflanzen sind noch nicht spielbar. Beobachtet ist nur ein Spieljahr, nicht mehrere.
 - **Bitte bei dir testen:** Spiel auf der Grafikkarte, Windows-Build `Pflanzenwesen_alpha-1.5_windows.zip`, Taste P und Klick auf Pflanzen, Sandbox im Göttermenü (G).
