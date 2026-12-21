@@ -1,0 +1,44 @@
+# Feuer (Alpha 1.10)
+
+Plan: `docs/plan_alpha_1_10.md`. Werte: `data/config/fire.json` (Spielwerte und Annahmen), Brennstoffdaten in den Materialdateien
+(`combustion`). Prüfungen: `tests/test_fire.gd` (F1–F13).
+
+## Verbrennung
+Ein Stück aus brennbarem Stoff brennt ab seiner **Zündtemperatur**. Je Schritt verbrennt `dm = Abbrand × Oberfläche × Luft × dt`
+(Luft = 1 offen, 0,08 unter einer Erdabdeckung). Freigesetzt: `E = dm × Brennwert` (Holz 18,6 MJ/kg, Pflanzenfaser 16 MJ/kg,
+frisches Gewebe 1,6 MJ/kg nach Abzug der Verdampfungswärme, Fett 30 MJ/kg, Holzkohle 30 MJ/kg – Annahmen). Aufteilung: bis zu
+30 % hält das Stück auf Flammentemperatur (1.000 K), 30 % strahlen auf Stücke im Umkreis von 1,5 m (Anteil Fläche ÷ 4πr²), der
+Rest geht in die Umgebung. Die Energie steht als Quelle `fire_energy_j` in der Wärmebilanz; die Bilanz bleibt geschlossen.
+**Produkte:** Asche (Aschegehalt) als Stück am Ort; Gase ins **Atmosphärenreservoir** (unbegrenzt, nur gezählt: verbrannt,
+O₂ 1,4 kg, CO₂ 1,8 kg, H₂O 0,6 kg je kg Holz). **Ende:** kein Brennstoff, Regen über 1 mm/h (offenes Feuer), Rest unter 2 g.
+
+## Natürliches Feuer
+**Trockenheit** = Stunden seit dem letzten Regen ÷ 24 × Faktor der Jahreszeit (Frühling 0,5, Sommer 1, Herbst 0,9, Winter 0,2;
+Schnee 0). Ein **Blitz** zündet nur bei Trockenheit ≥ 0,5: Stücke am Einschlag und die Rasterzelle des Ökosystems.
+**Vegetationsfeuer:** Zelle verbrennt Streu, dann Blätter und Holz der Pflanzen (0,02 kg/s × (0,5 + Trockenheit)); Ausbreitung in
+Nachbarzellen mit 0,03/s × Trockenheit × (1 + 0,15 × Wind in Ausbreitungsrichtung); höchstens 60 Zellen; Regen löscht alle.
+Gebucht als Abfuhr (`burned_dm`); die Hälfte des Stickstoffs entweicht, der Rest geht in den Boden.
+
+## Feuer machen
+- **Feuerbohrer** (`fire` op `drill`): Reibleistung `P = 0,4 × Andruck (3 N je kg Körper × Greifen) × Umfangsgeschwindigkeit`;
+  die Hälfte erwärmt 0,5 g Bohrmehl (Verlust 0,02 W/K). Mit den Händen (0,4 m/s) bleibt ein 14,5-kg-Wesen bei rund 175 K über der
+  Luft – keine Glut. Mit einem Bogen (1.9) als **Bogenbohrer** (1,5 m/s) entsteht nach rund 40 s Glut (400 °C), der Zunder brennt.
+  Die Arbeit kommt aus dem Stoffwechsel (Leistung der Handlung).
+- **Schlagfeuer** (`fire` op `strike`): Feuerstein in der Hand gegen Pyrit (Fund im Erzgestein); je Schlag entzündet ein Funke
+  trockene Pflanzenfaser mit 12 %.
+
+## Feuer nutzen
+Fackel am Feuer entzünden (`light`), nachlegen (`feed`), Glut tragen (brennender Stab in der Hand) und an der Feuerstelle beim
+Lebensbaum ablegen. **Wärme:** ΔT = 0,3 × P ÷ (4πr²) ÷ 10 W/(m²·K), höchstens 25 K – wirkt im Stoffwechsel und in der
+Photosynthese wie wärmere Luft. **Licht:** auf Karten mit Jahreslauf sehen Wesen nachts 60 % so weit, im Feuerschein voll.
+**Garen:** Portionen im Umkreis von 0,6 m eines Feuers ab 200 W werden gar; 20 % der Masse verdampfen (Nahrungsbilanz
+„verdampft“), die Energie bleibt; gegart +10 % Verdauungsgrad, halber Verderb. **Holzkohle:** Holz unter zwei festen Zellen
+verkohlt (25 % Ausbeute). **Verbrennungen:** wer in der Flamme steht (0,35 m, über 500 W), nimmt 0,05 Schaden je s am Rumpf.
+
+## Entscheider der Wesen (`FireBehavior`)
+Nur wenn ein Feuer brennt oder ein Wesen eine Fackel trägt: ans Feuer setzen (kalt), Portion zum Garen hinlegen, nachlegen,
+Fackel entzünden und heimtragen (Feuerstelle). Wer ein Feuer sieht, merkt es sich (`tech.fire`).
+
+## Grenzen
+Kein wasserdichtes Gefäß (Kochen mit heißen Steinen ab 1.13); Flammen und Rauch noch nicht gezeichnet; keine Ofen-Luftzufuhr
+(1.13); Rauch hat keine Wirkung.
