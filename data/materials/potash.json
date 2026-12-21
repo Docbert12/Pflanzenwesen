@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "id": "potash",
+  "display_name": "Pottasche",
+  "description": "Kaliumcarbonat aus ausgelaugter Holzasche, durch Eindampfen der Lauge (Alpha 1.13, D19): Flussmittel für Glas.",
+  "model_material": "Kaliumcarbonat (K₂CO₃), wasserfrei, verunreinigt.",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 2290.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung für K₂CO₃; Quelle nicht eingetragen – Annahme (Alpha 1.13)."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 900.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung für K₂CO₃; Quelle nicht eingetragen – Annahme (Alpha 1.13)."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 0.5,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung für K₂CO₃; Quelle nicht eingetragen – Annahme (Alpha 1.13)."
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable",
+      "note": "Schmelzen (801 °C) nicht modelliert."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 243.15,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 1150.0,
+      "unit": "K",
+      "kind": "game",
+      "unverified": true,
+      "note": "Spielgrenze"
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "brittle",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 10.0,
+      "unit": "J/kg",
+      "kind": "game"
+    },
+    "max_fragments": {
+      "value": 4,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Spielparameter (Alpha 1.13, D19).",
+    "hardness": {
+      "value": 2.0,
+      "kind": "game",
+      "note": "Relative Härte 0–10 (Annahme)."
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#E9E5DA",
+    "liquid_color": "#E9E5DA",
+    "kind": "game"
+  },
+  "sources": []
+}

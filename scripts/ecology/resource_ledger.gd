@@ -34,6 +34,7 @@ var ferment_water_kg: float = 0.0 # Alpha 1.11 (D19): Wasser aus dem Gefäß in 
 var salt_added_kg: float = 0.0   # Alpha 1.11 (D19): Salz in Nahrung (Einsalzen, Gäransatz)
 var from_seed_kg: float = 0.0    # Alpha 1.11 (D19): Öl und Presskuchen aus gepressten Samen (Saatgut-Stücke)
 var honey_kg: float = 0.0        # Alpha 1.11 (D19): Honig aus einem Bienenvolk (Vorrat des Volkes)
+var from_extract_kg: float = 0.0 # Alpha 1.13 (D19): Auszug aus einem Tongefäß getrunken (Wasser + gelöster Wirkstoff)
 
 
 func balance_error(ctx: LifeContext) -> float:
@@ -44,7 +45,7 @@ func balance_error(ctx: LifeContext) -> float:
 		s += ctx.items[id].mass_kg
 	if ctx.ferment != null:
 		s += ctx.ferment.food_mass_kg()        # Alpha 1.11 (D19): Nahrung in Gäransätzen
-	return (initial_kg + refill_kg + god_kg + grown_kg + caught_kg + from_carcass_kg + ferment_o2_kg + ferment_water_kg + salt_added_kg + from_seed_kg + honey_kg) \
+	return (initial_kg + refill_kg + god_kg + grown_kg + caught_kg + from_carcass_kg + ferment_o2_kg + ferment_water_kg + salt_added_kg + from_seed_kg + honey_kg + from_extract_kg) \
 		- (s + eaten_kg + to_litter_kg + spoiled_kg + to_tree_kg + animal_eaten_kg + cooking_loss_kg + sown_kg + dried_loss_kg + used_kg + ferment_gas_kg)
 
 
@@ -80,7 +81,7 @@ func to_dict() -> Dictionary:
 		d["dried_loss_kg"] = dried_loss_kg
 	if used_kg != 0.0:
 		d["used_kg"] = used_kg
-	for k in ["ferment_gas_kg", "ferment_o2_kg", "ferment_water_kg", "salt_added_kg", "from_seed_kg", "honey_kg"]:
+	for k in ["ferment_gas_kg", "ferment_o2_kg", "ferment_water_kg", "salt_added_kg", "from_seed_kg", "honey_kg", "from_extract_kg"]:
 		if float(get(k)) != 0.0:
 			d[k] = get(k)
 	return d

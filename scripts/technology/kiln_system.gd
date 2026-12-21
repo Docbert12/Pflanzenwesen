@@ -27,6 +27,7 @@ var _dry_acc: float = 0.0
 var _bodies: bool = false           # gibt es Tonkörper oder Kalkstücke? (sonst nichts zu tun)
 var shield_last: Dictionary = {}    # Stück-ID -> Brennstelle: Stücke in einer Kammer (tauschen Wärme mit ihr statt mit der Luft)
 var loaded_by: Dictionary = {}      # Stück-ID -> Wesen, das es in eine Brennstelle gelegt hat (Chronik)
+var extract := ExtractSystem.new()  # Alpha 1.13 (D19): Auszüge in Tongefäßen (im Abschnitt dieses Moduls gespeichert)
 
 const CU_MELT_K := 1357.77
 
@@ -34,6 +35,7 @@ const CU_MELT_K := 1357.77
 func setup(p_ctx: LifeContext, p_cfg: Dictionary) -> void:
 	ctx = p_ctx
 	cfg = p_cfg
+	extract.setup(p_ctx)
 
 
 func c(section: String) -> Dictionary:
@@ -41,7 +43,8 @@ func c(section: String) -> Dictionary:
 
 
 func active() -> bool:
-	return not kilns.is_empty() or _bodies or float(book["clay_in_kg"]) > 0.0 or float(book["ca_mol_in"]) > 0.0
+	return not kilns.is_empty() or _bodies or float(book["clay_in_kg"]) > 0.0 or float(book["ca_mol_in"]) > 0.0 \
+		or float(book.get("glass_batch_kg", 0.0)) > 0.0 or extract.active()
 
 
 # ── Brennstellen anlegen ─────────────────────────
@@ -238,6 +241,7 @@ func tick(dt: float) -> void:
 		_dry_acc = 0.0
 		book["cracked"] = int(book["cracked"]) + ClaySystem.dry_step(ctx, d)
 		LimeSystem.harden_step(ctx, d)
+		extract.step(d)                       # Alpha 1.13 (D19): Auszüge
 	_sync_store()
 
 
@@ -324,6 +328,17 @@ func _step_bodies(dt: float, shield: Dictionary) -> void:
 						kd["firings"] = int(kd["firings"]) + 1
 			if not b0 and bool(mp.lithic.get("burst", false)):
 				book["burst"] = int(book["burst"]) + 1
+			if mp.material_id == "earthenware" and mp.lithic.has("glaze"):
+				GlassSystem.glaze_step(ctx, mp, dt)
+		elif GlassSystem.is_batch(mp):
+			# Alpha 1.13 (D19): Glasgemenge – Zerfall der Carbonate, Schmelzen über der Liquidustemperatur
+			any = true
+			if mp.temperature_k() >= 850.0:
+				GlassSystem.melt_step(ctx, mp, dt)
+		elif mp.material_id == "earthenware" and mp.lithic.has("glaze") and float(mp.lithic.get("glazed", 0.0)) < 1.0:
+			any = true
+			if mp.temperature_k() >= 850.0:
+				GlassSystem.glaze_step(ctx, mp, dt)
 		elif mp.material_id in ["limestone", "quicklime", "slaked_lime", "lime_mortar"]:
 			any = true
 			if mp.material_id == "limestone" and mp.temperature_k() >= float(c("lime").get("calc_k", 1173.0)):
@@ -362,6 +377,7 @@ func audit() -> Array:
 	var wb := ClaySystem.water_balance(ctx)
 	if absf(float(wb["error_kg"])) > 1e-3:
 		p.append("Keramik: Wasser-/Massenbilanz des Tons nicht geschlossen (%.6f kg)" % float(wb["error_kg"]))
+	p.append_array(extract.audit())
 	var lb := LimeSystem.balance(ctx)
 	if absf(float(lb["error_mol"])) > 1e-6:
 		p.append("Kalk: Calcium-Bilanz nicht geschlossen (%.9f mol)" % float(lb["error_mol"]))
@@ -385,7 +401,10 @@ func to_dict() -> Dictionary:
 	for lid in SaveManager.sorted_keys(loaded_by):
 		if ctx.material_pieces.has(int(lid)):
 			lb.append([int(lid), int(loaded_by[lid])])
-	return {"kilns": ks, "next_id": next_id, "book": book.duplicate(true), "acc": snappedf(_acc, 1e-6), "dry_acc": snappedf(_dry_acc, 1e-6), "shield": sh, "loaded_by": lb}
+	var out := {"kilns": ks, "next_id": next_id, "book": book.duplicate(true), "acc": snappedf(_acc, 1e-6), "dry_acc": snappedf(_dry_acc, 1e-6), "shield": sh, "loaded_by": lb}
+	if extract.active():
+		out["extract"] = extract.to_dict()
+	return out
 
 
 func from_dict(d: Dictionary) -> Array:
@@ -412,6 +431,9 @@ func from_dict(d: Dictionary) -> Array:
 	for e2 in d.get("loaded_by", []):
 		loaded_by[int(e2[0])] = int(e2[1])
 	_bodies = true
+	extract.vessels.clear()
+	if d.has("extract"):
+		extract.from_dict(d["extract"])
 	return []
 
 

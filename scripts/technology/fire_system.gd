@@ -580,7 +580,9 @@ func _cook(dt: float) -> void:
 	if ctx.farm != null and not ctx.farm.water_in.is_empty():
 		for vid in SaveManager.sorted_keys(ctx.farm.water_in):
 			var v: MaterialPiece = ctx.material_pieces.get(int(vid), null)
-			if v == null or v.carrier_id != 0 or not ClaySystem.holds_water(v) or float(ctx.farm.water_in[vid]) <= 0.05:
+			# Salzwasser und Auszüge kochen bis zur Trockne ein (Salzsieden, Pottasche); sonst bleibt ein Rest
+			var w_min := 0.0 if ctx.farm.salt_in.has(vid) or (ctx.kilns != null and ctx.kilns.extract.vessels.has(int(vid))) else 0.05
+			if v == null or v.carrier_id != 0 or not ClaySystem.holds_water(v) or float(ctx.farm.water_in[vid]) <= w_min:
 				continue
 			var pv := power_near(v.position, r)
 			if float(pv["power_w"]) < float(cfg.get("cook_min_w", 200.0)):
@@ -589,6 +591,16 @@ func _cook(dt: float) -> void:
 			ctx.farm.water_in[vid] = float(ctx.farm.water_in[vid]) - boil
 			ctx.farm.book["water_used_l"] = float(ctx.farm.book.get("water_used_l", 0.0)) + boil
 			pots.append(v)
+			if ctx.farm.salt_in.has(vid):
+				# Alpha 1.13 (D19): Salzsieden – das nächste Wesen am Gefäß (höchstens 3 m) siedet (Chronik)
+				var by := 0
+				var bdd := 3.0
+				for cid3 in SaveManager.sorted_keys(ctx.creatures):
+					var c3: Creature = ctx.creatures[cid3]
+					if c3.alive and c3.position.distance_to(v.position) < bdd:
+						bdd = c3.position.distance_to(v.position)
+						by = int(cid3)
+				ctx.farm.concentrate(int(vid), by)
 	for iid in ctx.items:
 		var it: FoodItem = ctx.items[iid]
 		if it.carrier_id != 0 or float(it.cooked) >= 1.0:

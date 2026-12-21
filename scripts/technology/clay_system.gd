@@ -299,6 +299,8 @@ static func _props(ctx: LifeContext, mp: MaterialPiece) -> void:
 	if float(mp.lithic.get("fired", 0.0)) >= 1.0:
 		mp.lithic["strength_mpa"] = snappedf(float(fc.get("strength_base_mpa", 30.0)) * (0.3 + 0.7 * s) * (0.3 if bool(mp.lithic.get("cracked", false)) else 1.0) * (0.2 if bool(mp.lithic.get("bloated", false)) else 1.0), 0.01)
 		mp.lithic["porosity"] = snappedf(float(fc.get("porosity_raw", 0.35)) * (1.0 - 0.7 * s), 0.0001)
+		if float(mp.lithic.get("glazed", 0.0)) >= 1.0:
+			mp.lithic["porosity"] = 0.0          # Alpha 1.13 (D19): glasiert – die Oberfläche ist dicht
 
 
 ## Hält das Gefäß Wasser? Gebrannt, nicht gerissen, nicht geplatzt; ungebrannter Ton weicht auf.
@@ -338,8 +340,8 @@ static func water_balance(ctx: LifeContext) -> Dictionary:
 		if is_body(mp):
 			bodies += mp.mass_kg
 	var b: Dictionary = ctx.kilns.book if ctx.kilns != null else {}
-	var src := float(b.get("clay_in_kg", 0.0)) + float(b.get("water_added_l", 0.0)) + float(b.get("soak_l", 0.0))
-	var out := bodies + float(b.get("evaporated_l", 0.0)) + float(b.get("removed_kg", 0.0))
+	var src := float(b.get("clay_in_kg", 0.0)) + float(b.get("water_added_l", 0.0)) + float(b.get("soak_l", 0.0)) + float(b.get("glaze_in_kg", 0.0))
+	var out := bodies + float(b.get("evaporated_l", 0.0)) + float(b.get("removed_kg", 0.0)) + float(b.get("glaze_gas_kg", 0.0))   # 1.13 D19: Glasur
 	return {"bodies_kg": bodies, "in_kg": src, "out_kg": out, "error_kg": out - src}
 
 

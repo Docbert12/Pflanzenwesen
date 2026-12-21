@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "id": "glass",
+  "display_name": "Glas (Kalk-Kali-Glas)",
+  "description": "Glas aus Quarzsand, Pottasche (aus Asche) und Kalk, im Ofen mit Luftzufuhr geschmolzen (Alpha 1.13, D19): spröde, durchscheinend; Glasperlen, Glasur, Gefäße aus der Form.",
+  "model_material": "Kalk-Alkali-Silikatglas; kein fester Schmelzpunkt – das Zähfließen beim Erwärmen modelliert GlassSystem (Arbeitstemperatur).",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 2500.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung für Kalk-Natron-Glas laut Planung D19 Anhang A (Dichte ≈ 2,5 g/cm³, spröde, Brechzahl ≈ 1,5); Quelle nicht eingetragen – Annahme."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 840.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung für Kalk-Natron-Glas laut Planung D19 Anhang A (Dichte ≈ 2,5 g/cm³, spröde, Brechzahl ≈ 1,5); Quelle nicht eingetragen – Annahme."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 1.0,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung für Kalk-Natron-Glas laut Planung D19 Anhang A (Dichte ≈ 2,5 g/cm³, spröde, Brechzahl ≈ 1,5); Quelle nicht eingetragen – Annahme."
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable",
+      "note": "Glas erweicht ohne festen Schmelzpunkt; Arbeitstemperatur und Schmelzbereich in ceramics.json → glass (GlassSystem)."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 243.15,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 1900.0,
+      "unit": "K",
+      "kind": "game",
+      "unverified": true,
+      "note": "Spielgrenze"
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "brittle",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 15.0,
+      "unit": "J/kg",
+      "kind": "game"
+    },
+    "max_fragments": {
+      "value": 4,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Spielparameter (Alpha 1.13, D19).",
+    "hardness": {
+      "value": 5.5,
+      "kind": "game",
+      "note": "Relative Härte 0–10 (Annahme)."
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#9FD8CF",
+    "liquid_color": "#9FD8CF",
+    "kind": "game"
+  },
+  "sources": [],
+  "optical": {
+    "refractive_index": {
+      "value": 1.5,
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Planung D19 Anhang A; Optik erst 1.24."
+    },
+    "transparent": {
+      "value": true,
+      "kind": "game"
+    }
+  }
+}

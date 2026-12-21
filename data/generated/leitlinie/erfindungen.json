@@ -3,7 +3,7 @@
  "generated_by": "tools/build_leitlinie.py --json – NICHT VON HAND BEARBEITEN",
  "hinweis": "Leitlinie, kein Technologiebaum: nichts wird freigeschaltet. im_spiel_moeglich = alle Verfahren und Materialien sind im normalen Spiel vorhanden (Spielstand A).",
  "anzahl": 2680,
- "im_spiel_moeglich": 664,
+ "im_spiel_moeglich": 703,
  "erfindungen": [
   {
    "id": "Z01-001",
@@ -5412,12 +5412,12 @@
    "materialien": [
     "blatt"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pfeil und Bogen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-056",
@@ -6803,12 +6803,12 @@
     "nahrung",
     "stein"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Mörser und Stößel"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-050",
@@ -8085,12 +8085,12 @@
     "faser",
     "blatt"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Leinenstoff"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-108",
@@ -10784,12 +10784,12 @@
     "glas",
     "sand"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Fayence"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-035",
@@ -10805,12 +10805,12 @@
    "materialien": [
     "glas"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Glasperle"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-036",
@@ -10828,12 +10828,12 @@
     "sand",
     "keramik"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Töpferofen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-037",
@@ -12451,12 +12451,12 @@
     "oel",
     "blatt"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Öl pressen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-110",
@@ -13948,12 +13948,12 @@
     "stein",
     "nahrung"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Öl pressen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-046",
@@ -14083,13 +14083,13 @@
     "ziegel",
     "glas"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gebrannter Ziegel",
     "Fayence"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-052",
@@ -15014,12 +15014,12 @@
    "materialien": [
     "glas"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kerngeformtes Glasgefäß"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-095",
@@ -15042,7 +15042,7 @@
    "vorlaeufer": [
     "Färben mit Pflanzen"
    ],
-   "alpha": "1.13"
+   "alpha": "1.9"
   },
   {
    "id": "Z08-096",
@@ -15061,12 +15061,12 @@
     "stein",
     "nahrung"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Ölmühle mit Mahlstein"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-001",
@@ -15307,7 +15307,7 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "L",
+   "spielstand": "P12",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Baumkelter",
@@ -15660,12 +15660,12 @@
    "materialien": [
     "glas"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Glasgefäß aus der Form"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-027",
@@ -15705,12 +15705,12 @@
     "glas",
     "moertel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Glasblasen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-029",
@@ -17717,12 +17717,12 @@
     "glas",
     "pflanze"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Fensterglas"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-120",
@@ -19285,12 +19285,12 @@
     "glas",
     "moertel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Glasmosaik"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-044",
@@ -19508,12 +19508,12 @@
     "glas",
     "oel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Glasblasen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-054",
@@ -21262,12 +21262,12 @@
     "keramik",
     "glas"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Fayence"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-070",
@@ -21807,12 +21807,12 @@
     "stein",
     "glas"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Strebewerk"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-021",
@@ -23042,12 +23042,12 @@
    "materialien": [
     "textil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Purpurfärberei"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-077",
@@ -23130,12 +23130,12 @@
     "glas",
     "seil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Glasperle"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-081",
@@ -25473,12 +25473,12 @@
     "holz",
     "sand"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Glasblasen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-086",
@@ -25519,12 +25519,12 @@
     "erz",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pottasche sieden"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-088",
@@ -25547,7 +25547,7 @@
    "vorlaeufer": [
     "Färberzunft"
    ],
-   "alpha": "1.13"
+   "alpha": "1.9"
   },
   {
    "id": "Z13-089",
@@ -26795,12 +26795,12 @@
     "glas",
     "jahreslauf"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gewächshaus"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-048",
@@ -27161,12 +27161,12 @@
    "materialien": [
     "glas"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Glasblasen"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-065",
@@ -27970,7 +27970,7 @@
     "glas",
     "oel"
    ],
-   "spielstand": "L",
+   "spielstand": "P10",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Kerzengießerei"
@@ -30051,12 +30051,12 @@
     "tier",
     "textil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Indigo-Färberei"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-095",
@@ -30230,12 +30230,12 @@
     "ziegel",
     "pflanze"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Zitruskübel und Orangerie"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-103",
@@ -31658,12 +31658,12 @@
     "erz",
     "glas"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Glasur"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-060",
@@ -32503,12 +32503,12 @@
    "materialien": [
     "pflanze"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Futterrübe"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-098",
@@ -32548,12 +32548,12 @@
     "holz",
     "pflanze"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gewächshaus mit Ofenheizung"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-100",
@@ -33255,12 +33255,12 @@
     "glas",
     "oel"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gläserne Hängelampe"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-132",
@@ -35385,12 +35385,12 @@
     "nahrung",
     "glas"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Dampfkochtopf"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z17-093",
@@ -40891,12 +40891,12 @@
    "materialien": [
     "glas"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Technische Hochschule"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z18-184",
@@ -42588,7 +42588,7 @@
     "glas",
     "wasser"
    ],
-   "spielstand": "L",
+   "spielstand": "P12",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Atomkern entdecken"
@@ -42814,13 +42814,13 @@
    "materialien": [
     "glas"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Wiederentdeckung der Vererbungsregeln",
     "Zellteilung beobachten"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z19-077",
@@ -42993,12 +42993,12 @@
    "materialien": [
     "tier"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Vitamine"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z19-085",
@@ -44564,12 +44564,12 @@
     "stein",
     "glas"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Fertighaus"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z19-156",
@@ -49642,12 +49642,12 @@
     "holz",
     "glas"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Wärmedämmung mit Mineralwolle"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z21-080",
@@ -50853,12 +50853,12 @@
     "erz",
     "mikroben"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Schaumflotation"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z21-136",
@@ -54770,12 +54770,12 @@
    "materialien": [
     "pflanze"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Präzisionsfermentation"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z23-042",
@@ -57437,13 +57437,13 @@
     "pflanze",
     "glas"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Geschlossene Lebenserhaltung mit Pflanzen",
     "Marsstation"
    ],
-   "alpha": "1.13"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z24-041",

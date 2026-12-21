@@ -170,6 +170,24 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 			_add(ctx, "Wachskerze", actor, "Kerze aus Bienenwachs entzündet (Wachsstück #%d)" % int(cs.get("piece", 0)), "")
 		"wax_tablet_made":
 			_add(ctx, "Wachstafel", actor, "warmes Wachs auf Holz gestrichen (%.0f cm²)" % (float(cs.get("area_m2", 0.0)) * 10000.0), "")
+		# ── Alpha 1.13 (D19): Glas, Auszüge, Salzsieden ──
+		"glass_shaped":
+			match str(cs.get("product", "")):
+				"perle":
+					_add(ctx, "Glasperle", actor, "Perle aus heißem Glas (%.0f °C) um einen Stab gewickelt" % float(cs.get("t_c", 0.0)), "")
+				"kern":
+					_add(ctx, "Kerngeformtes Glasgefäß", actor, "Glas über einen Tonkern geformt (%.0f g)" % (float(cs.get("kg", 0.0)) * 1000.0), "")
+				"form":
+					_add(ctx, "Glasgefäß aus der Form", actor, "Glas in eine gebrannte Gussform gegossen (%.0f g)" % (float(cs.get("kg", 0.0)) * 1000.0), "")
+		"glaze_fired":
+			if str(cs.get("product", "")) == "ziegel":
+				_add(ctx, "Glasierte Ziegel", actor, "Glasur auf einem Ziegel bei %.0f °C verschmolzen" % float(cs.get("t_c", 0.0)), "")
+		"dyed":
+			_add(ctx, "Färben mit Pflanzen", actor, "%s %s mit Pflanzenfarbe gefärbt" % [str(cs.get("kind", cs.get("material", ""))), str(cs.get("color", ""))], "")
+		"poison_hit":
+			_add(ctx, "Pfeilgift", actor, "vergiftete Spitze traf ein Tier (%s, Schaden %.2f)" % [str(cs.get("species", "")), float(cs.get("damage", 0.0))], "")
+		"salt_boiled":
+			_add(ctx, "Salzsieden", actor, "Meerwasser im Tongefäß am Feuer eingekocht: %.0f g Salz auskristallisiert" % (float(cs.get("kg", 0.0)) * 1000.0), "")
 		"bow_built":
 			_add(ctx, "Pfeil und Bogen", actor, "Bogen #%d bespannt" % int(cs.get("assembly", 0)), "bogen:")
 		"object_thrown":

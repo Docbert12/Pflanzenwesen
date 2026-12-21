@@ -112,7 +112,11 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 		if not a.state.has("eff_injured"):
 			a.state["eff_injured"] = not cr.health.part_damage.is_empty()
 		var src := int(a.target_id) if a.state["mode"] != "carried" else int((ctx.items[a.target_id] as FoodItem).source_id)
-		var eff := PlantEffects.apply(ctx, cr, str(props.get("kind", "")), src, kg)
+		# Alpha 1.13 (D19): ein Auszug wirkt wie seine Menge frischer Blätter (potency = Blattäquivalent je kg)
+		var kg_eff := kg
+		if a.state["mode"] == "carried" and ctx.items.has(a.target_id) and (ctx.items[a.target_id] as FoodItem).potency > 0.0:
+			kg_eff = kg * (ctx.items[a.target_id] as FoodItem).potency
+		var eff := PlantEffects.apply(ctx, cr, str(props.get("kind", "")), src, kg_eff)
 		a.state["eff_harm"] = float(a.state.get("eff_harm", 0.0)) + float(eff["harm"])
 		a.state["eff_heal"] = float(a.state.get("eff_heal", 0.0)) + float(eff["heal"])
 		a.state["eff_kind"] = str(props.get("kind", ""))

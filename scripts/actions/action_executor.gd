@@ -55,7 +55,10 @@ func _init(p_ctx: LifeContext) -> void:
 		"mix_mortar": CeramicsAction.new(),
 		"ferment_food": ProvisionAction.new(), "take_ferment": ProvisionAction.new(), "salt_food": ProvisionAction.new(), "scrape_salt": ProvisionAction.new(),
 		"harvest_hive": ProvisionAction.new(), "place_hive": ProvisionAction.new(), "press_oil": ProvisionAction.new(), "make_candle": ProvisionAction.new(),
-		"coat_tablet": ProvisionAction.new()}
+		"coat_tablet": ProvisionAction.new(),
+		"mix_glass_batch": GlassExtractAction.new(), "apply_glaze": GlassExtractAction.new(), "shape_glass": GlassExtractAction.new(),
+		"extract_add": GlassExtractAction.new(), "extract_take": GlassExtractAction.new(), "dye": GlassExtractAction.new(), "tan_bark": GlassExtractAction.new(),
+		"coat_poison": GlassExtractAction.new(), "scrape_potash": GlassExtractAction.new()}
 
 
 ## Fordert eine Handlung an. Rückgabe {"result": ActionResult, "action": GameAction}.

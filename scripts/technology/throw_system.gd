@@ -126,6 +126,9 @@ static func launch(ctx: LifeContext, cr: Creature, top: int, v: float, m: float,
 		# Alpha 1.9: Wurf auf ein Tier – dasselbe Schadensmodell, Verteidigung der Stufe dämpft (AnimalEncounter.hurt)
 		var dmg2 := e_imp * float(c.get("damage_per_j", 0.01)) * (float(c.get("spear_factor", 3.0)) if pointed else 1.0)
 		res["damage"] = AnimalEncounter.hurt(ctx, ctx.animals[hit], cr, dmg2, how)
+		var pd := ExtractSystem.poison_hit(ctx, ctx.animals[hit], top, cr)     # Alpha 1.13 (D19): Pfeilgift
+		if pd > 0.0:
+			res["poison_damage"] = pd
 	ctx.publish({"type": "object_thrown", "actor": cr.id, "target": hit, "position": land,
 		"consequences": {"object": top, "hit": hit, "impact_j": snappedf(e_imp, 0.01), "flight_s": snappedf(t, 0.01), "distance_m": snappedf(Vector2(land.x - start.x, land.z - start.z).length(), 0.01)},
 		"visibility_m": 12.0}, "warning" if hit != 0 and ctx.creatures.has(hit) else "info")

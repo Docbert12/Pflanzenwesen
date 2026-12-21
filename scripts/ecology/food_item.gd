@@ -19,6 +19,7 @@ var rendered: float = 0.0        # Alpha 1.11: ausgelassen 0..1 (Fett am Feuer �
 var salt: float = 0.0            # Alpha 1.11 (D19): Salzanteil der Masse (eingesalzen; Salz ist Teil der Masse)
 var acid: float = 0.0            # Alpha 1.11 (D19): Säureanteil (Milch- und Essigsäure aus der Gärung)
 var alcohol: float = 0.0         # Alpha 1.11 (D19): Alkoholanteil (Hefegärung)
+var potency: float = 0.0         # Alpha 1.13 (D19): Wirkstoff eines Auszugs als kg frischer Blätter je kg Portion (Art = kind)
 
 
 func props() -> Dictionary:
@@ -29,7 +30,8 @@ func to_dict() -> Dictionary:
 	return {"id": id, "food_id": food_id, "kind": kind, "mass_kg": mass_kg, "energy_j_per_kg": energy_j_per_kg,
 		"nutrients_g_per_kg": nutrients_g_per_kg, "carrier_id": carrier_id, "position": [position.x, position.y, position.z], "source_id": source_id}.merged({"cooked": cooked} if cooked > 0.0 else {}).merged(
 		{"dried": dried} if dried > 0.0 else {}).merged({"smoked": smoked} if smoked > 0.0 else {}).merged({"rendered": rendered} if rendered > 0.0 else {}).merged(
-		{"salt": salt} if salt > 0.0 else {}).merged({"acid": acid} if acid > 0.0 else {}).merged({"alcohol": alcohol} if alcohol > 0.0 else {})
+		{"salt": salt} if salt > 0.0 else {}).merged({"acid": acid} if acid > 0.0 else {}).merged({"alcohol": alcohol} if alcohol > 0.0 else {}).merged(
+		{"potency": potency} if potency > 0.0 else {})
 
 
 static func from_dict(d: Dictionary) -> FoodItem:
@@ -50,6 +52,7 @@ static func from_dict(d: Dictionary) -> FoodItem:
 	it.salt = float(d.get("salt", 0.0))
 	it.acid = float(d.get("acid", 0.0))
 	it.alcohol = float(d.get("alcohol", 0.0))
+	it.potency = float(d.get("potency", 0.0))
 	return it
 
 

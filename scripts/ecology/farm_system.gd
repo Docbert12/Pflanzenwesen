@@ -534,6 +534,32 @@ func salt_step(dt: float) -> int:
 	return n
 
 
+## Alpha 1.13 (D19): Salzwasser kocht im Tongefäß am Feuer ein (FireSystem._cook nimmt das Wasser): über der Löslichkeit
+## kristallisiert Salz aus – Salzsieden. Rückgabe: neu auskristallisiert [kg].
+func concentrate(vid: int, actor: int = 0) -> float:
+	if not salt_in.has(vid):
+		return 0.0
+	var w_left := float(water_in.get(vid, 0.0))
+	var sol := float(c("salt").get("solubility_kg_per_kg", 0.36)) * w_left
+	var cr_kg := 0.0
+	if w_left <= 1e-9:
+		cr_kg = float(salt_in[vid])
+		salt_in.erase(vid)
+		water_in.erase(vid)
+	elif float(salt_in[vid]) > sol:
+		cr_kg = float(salt_in[vid]) - sol
+		salt_in[vid] = sol
+	if cr_kg <= 0.0:
+		return 0.0
+	var first := float(salt_solid.get(vid, 0.0)) <= 0.0
+	salt_solid[vid] = float(salt_solid.get(vid, 0.0)) + cr_kg
+	if first:
+		var p = ctx.position_of(vid)
+		ctx.publish({"type": "salt_boiled", "actor": actor, "target": vid, "position": p if p != null else Vector3.ZERO,
+			"consequences": {"kg": snappedf(cr_kg, 0.0001)}, "visibility_m": 4.0})
+	return cr_kg
+
+
 ## Salz aus dem Gefäß kratzen: ein Salzstück (Klumpen) beim Wesen; nur auskristallisiertes Salz.
 func scrape_salt(cr: Creature, vessel_id: int) -> Dictionary:
 	var kg := float(salt_solid.get(vessel_id, 0.0))

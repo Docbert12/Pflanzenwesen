@@ -144,5 +144,69 @@
     "form_weight": 0.3,
     "wet_weight": 0.25,
     "fire_weight": 0.3
+  },
+  "glass": {
+    "_note": "Alpha 1.13 (D19 „Glas“): Gemenge aus Quarzsand (SiO₂), Pottasche (K₂CO₃, Flussmittel) und Kalk (CaCO₃, CaO oder Ca(OH)₂). Beim Erhitzen zerfallen die Carbonate (CO₂ entweicht, Reaktionswärme dem Stück entzogen), das Gemenge schmilzt über der Liquidustemperatur: T_liq = liq_pure_c − liq_per_flux × Flussmittelanteil + liq_per_cao × Kalkanteil (Annahme, Größenordnung: 72 % SiO₂, 15 % Alkali, 10 % CaO → rund 1.100–1.200 °C). Ohne Kalk ist Glas nicht wasserbeständig. Formen nur über der Arbeitstemperatur. Werte: unverified.",
+    "unverified": true,
+    "sand_sio2": 0.92,
+    "min_sand_frac": 0.5,
+    "liq_pure_c": 1710.0,
+    "liq_per_flux": 3600.0,
+    "liq_per_cao": 400.0,
+    "liq_min_c": 950.0,
+    "caco3_k": 1073.0,
+    "caco3_per_h": 0.15,
+    "dh_caco3_j_kg": 1778400.0,
+    "caoh2_k": 853.0,
+    "caoh2_per_h": 0.3,
+    "dh_caoh2_j_kg": 1470000.0,
+    "k2co3_k": 1164.0,
+    "k2co3_per_h": 0.2,
+    "dh_k2co3_j_kg": 1200000.0,
+    "fuse_per_h": 0.1,
+    "work_k": 1273.0,
+    "pour_k": 1373.0,
+    "durable_cao": 0.05,
+    "bead_kg": 0.005,
+    "vessel_kg": 0.15,
+    "glaze_mm": 0.5,
+    "glaze_fuse_per_h": 0.2,
+    "_note_shapes": "Glasperle: ein Tropfen um einen Stab (Holz- oder Tonstab in der Hand); Gefäß über einem Tonkern (Kern aus ungebranntem Ton, wird ausgekratzt) oder in eine gebrannte Gussform gegossen (über pour_k). Glasblasen braucht ein Blasrohr aus Metall (offen, ab 1.15)."
+  },
+  "extract": {
+    "_note": "Alpha 1.13 (D19 „Auszüge“): Pflanzenteile oder Asche in einem gebrannten Tongefäß mit Wasser einweichen oder auskochen. Löslicher Anteil geht nach 1 − e^(−k·t) in die Lösung (k einweichen < k kochen, kochen = Gefäß am Feuer mit mindestens cook_min_w); verdampft das Wasser beim Kochen ganz, bleibt der gelöste Stoff als Rückstand (Pottasche als Stück). Anteile je Quelle: Annahmen (unverified).",
+    "unverified": true,
+    "sources": {
+      "_note": "Art (Nahrungsquelle der Portion, FoodItem.kind) oder Material → {Stoff: Anteil der Masse}",
+      "P007": {
+        "farbstoff_rot": 0.012
+      },
+      "P008": {
+        "farbstoff_rot": 0.008,
+        "gerbstoff": 0.06
+      },
+      "P018": {
+        "wirkstoff_P018": 0.02
+      },
+      "P019": {
+        "wirkstoff_P019": 0.02
+      },
+      "ash": {
+        "pottasche": 0.1
+      }
+    },
+    "k_soak_per_h": 0.03,
+    "k_boil_per_h": 0.4,
+    "min_water_l_per_kg": 2.0,
+    "take_kg": 0.2,
+    "dye_per_kg": 0.01,
+    "tan_per_m2": 0.05,
+    "tan_s_per_m2": 1800.0,
+    "poison_dose_kg": 0.002,
+    "colors": {
+      "farbstoff_rot": "rotviolett"
+    },
+    "potency_note": "Ein Auszug mit Wirkstoff wirkt beim Trinken wie die entsprechende Menge frischer Blätter (potency = Wirkstoff in der Portion ÷ Wirkstoff je kg Blätter).",
+    "poison_note": "Pfeilgift: Wirkstoff der Giftpflanze (P019) auf eine Pfeilspitze; beim Treffer schadet er dem Tier zusätzlich (poison_per_kg der Art × Blattäquivalent), einmal je Bestreichen."
   }
 }
