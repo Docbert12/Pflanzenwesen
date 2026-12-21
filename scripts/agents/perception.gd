@@ -127,6 +127,7 @@ static func broadcast(ctx: LifeContext, ev: Dictionary) -> void:
 	var target := int(ev.get("target", 0))
 	var stats: Dictionary = ctx.observation_stats
 	stats["events"] = int(stats.get("events", 0)) + 1
+	var seen_by: Array = []     # Alpha 1.12: wer das Ereignis wahrgenommen hat (Projekte, Ansprüche)
 	for oid in ctx.nearby_creatures(pos, vis):
 		var cr: Creature = ctx.creatures[oid]
 		if not cr.alive:
@@ -166,5 +167,8 @@ static func broadcast(ctx: LifeContext, ev: Dictionary) -> void:
 		o.event_seq = int(ev.get("seq", 0))
 		stats["observations"] = int(stats.get("observations", 0)) + 1
 		ctx.last_observers.append({"id": oid, "q": snappedf(q, 0.01)})
+		seen_by.append(oid)
 		LearningSystem.on_observation(cr, o, ctx)
 		ProblemSolver.on_observation(cr, o, ctx)
+	if ctx.community != null and not seen_by.is_empty():
+		ctx.community.on_event(ev, seen_by)

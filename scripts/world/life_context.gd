@@ -33,6 +33,10 @@ var animals: Dictionary = {}        # Alpha 1.9: id -> Animal (Modul ecology.ani
 var animals_sys = null              # Alpha 1.9: AnimalSystem (ctx.animals_sys), null ohne Modul
 var fire = null                     # Alpha 1.10: FireSystem (ctx.fire), null ohne Modul
 var farm = null                     # Alpha 1.11: FarmSystem (ctx.farm), null ohne Modul
+var community = null                # Alpha 1.12: CommunityModule (Projekte, Ansprüche, Tausch), null ohne Modul
+var projects = null                 # Alpha 1.12: ProjectSystem
+var claims = null                   # Alpha 1.12: OwnershipClaims
+var trades = null                   # Alpha 1.12: TradeSystem
 var modules = null                  # Alpha 1.11: Modulregister (für Handlungen, die ein Modul brauchen)
 var thermal: ThermalSystem:         # Alpha 1.10: Abkürzung auf die Wärmebilanz der Simulation
 	get:

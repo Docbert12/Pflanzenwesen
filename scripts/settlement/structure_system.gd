@@ -12,6 +12,8 @@ static func bp(ctx: LifeContext, blueprint: String) -> Dictionary:
 
 
 static func create_site(ctx: LifeContext, blueprint: String, pos: Vector3, heading: float, initiator: int, origin: String, label: String = "") -> Structure:
+	if BuildingSystem.is_blueprint(ctx, blueprint):
+		return BuildingSystem.create_site(ctx, blueprint, pos, heading, initiator, origin, label)   # Alpha 1.12
 	var b := bp(ctx, blueprint)
 	if b.is_empty():
 		return null
@@ -51,7 +53,9 @@ static func next_free_slot(s: Structure) -> int:
 
 
 ## Eignung eines Stücks für einen Platz (Material, Form, Masse, Größe, Zustand). Ohne Seiteneffekte.
-static func check_part(ctx: LifeContext, s: Structure, piece_id: int) -> ActionResult:
+static func check_part(ctx: LifeContext, s: Structure, piece_id: int, slot_i: int = -1) -> ActionResult:
+	if BuildingSystem.is_blueprint(ctx, s.blueprint):
+		return BuildingSystem.check_part(ctx, s, slot_i if slot_i >= 0 else next_free_slot(s), piece_id)    # Alpha 1.12: Rollen
 	var b := bp(ctx, s.blueprint)
 	if ctx.assemblies.has(piece_id):
 		return ActionResult.fail("unsuitable_part", "Ein zusammengesetzter Gegenstand ist kein Bauteil für %s." % s.label)
@@ -93,6 +97,8 @@ static func place(ctx: LifeContext, s: Structure, i: int, p: MaterialPiece, acto
 	p.structure_id = s.id
 	s.slots[i]["part_id"] = p.id
 	s.status = "fertig" if next_free_slot(s) == -1 else "im Bau"
+	if BuildingSystem.is_blueprint(ctx, s.blueprint):
+		BuildingSystem.placed(ctx, s, i, p)        # Alpha 1.12: Höhe aus dem Bauplan, Status mit Verbindungen
 	p.add_history(ctx.now(), "in Bauwerk #%d (Platz %d) verbaut von #%d" % [s.id, i + 1, actor_id])
 	s.add_history(ctx.now(), "Platz %d: #%d (%.3f kg %s) von #%d" % [i + 1, p.id, p.mass_kg, p.material_id, actor_id])
 	ctx.publish({"type": "part_built_in", "actor": actor_id, "target": 0, "position": p.position,
@@ -102,6 +108,8 @@ static func place(ctx: LifeContext, s: Structure, i: int, p: MaterialPiece, acto
 
 ## Messbare Funktion aus den tatsächlich verbauten Teilen (nicht aus dem Namen).
 static func evaluate(ctx: LifeContext, s: Structure) -> Dictionary:
+	if BuildingSystem.is_blueprint(ctx, s.blueprint):
+		return BuildingSystem.evaluate(ctx, s)     # Alpha 1.12
 	var mass := 0.0
 	var height := 0.0
 	var parts: Array = []

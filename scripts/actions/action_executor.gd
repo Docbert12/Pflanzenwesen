@@ -42,7 +42,13 @@ func _init(p_ctx: LifeContext) -> void:
 		"attach_carrying_gear": PackAction.new(), "load_animal": PackAction.new(), "unload_animal": PackAction.new(),
 		"collect_seed": FarmAction.new(), "prepare_soil": FarmAction.new(), "sow_seed": FarmAction.new(), "water_plant": FarmAction.new(),
 		"seal_container": FarmAction.new(), "harvest_part": PickUpAction.new(), "transport_harvest": DepositFoodAction.new(),
-		"dry_food": PreserveAction.new(), "smoke_food": PreserveAction.new(), "render_fat": PreserveAction.new(), "tan_hide": PreserveAction.new()}
+		"dry_food": PreserveAction.new(), "smoke_food": PreserveAction.new(), "render_fat": PreserveAction.new(), "tan_hide": PreserveAction.new(),
+		# Alpha 1.12: Projekte, Bauen, Besitz, Tausch, Hebel, Schlitten, Spinnen, Weben
+		"propose_project": CommunityAction.new(), "accept_project_task": CommunityAction.new(), "connect_building_parts": CommunityAction.new(),
+		"inspect_structure": CommunityAction.new(), "repair_connection": CommunityAction.new(), "put_on_shelf": CommunityAction.new(),
+		"assert_claim": CommunityAction.new(), "propose_trade": CommunityAction.new(), "accept_trade": CommunityAction.new(),
+		"exchange_items": CommunityAction.new(), "lever_lift": CommunityAction.new(), "drag": CommunityAction.new(),
+		"spin": CommunityAction.new(), "weave": CommunityAction.new(), "withdraw_from_storage": EquipToolAction.new(), "collect_for_project": EquipToolAction.new()}
 
 
 ## Fordert eine Handlung an. Rückgabe {"result": ActionResult, "action": GameAction}.

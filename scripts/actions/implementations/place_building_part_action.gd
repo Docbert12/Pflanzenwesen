@@ -25,7 +25,7 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 		return ActionResult.fail("site_complete", "Baustelle #%d hat keinen freien Platz mehr." % s.id)
 	if int(s.slots[i].get("part_id", 0)) != 0:
 		return ActionResult.fail("slot_taken", "Platz %d ist bereits belegt." % (i + 1))
-	var chk := StructureSystem.check_part(ctx, s, cr.held_object_id)
+	var chk := StructureSystem.check_part(ctx, s, cr.held_object_id, i)
 	if not chk.ok:
 		return chk
 	var g := StructureSystem.check_ground(ctx, StructureSystem.slot_world(s, i))
@@ -63,19 +63,20 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 			return ActionResult.success()
 		a.state["approached"] = true
 		a.state["t0"] = a.elapsed_s
-	var work_s := float(ctx.tc("structures").get("place_s", 1.6))
+	var work_s := float(ctx.tc("structures").get("place_s", 1.6)) * Practice.factor(ctx, cr, "bauen")   # Alpha 1.12: Übung
 	var ph := WorkMotion.phase_at(a.elapsed_s, float(a.state["t0"]), float(mc.get("prepare_s", 0.25)), work_s, float(mc.get("recover_s", 0.3)))
 	WorkMotion.set_anim(a, "place_two" if cr.hold_mode == "two" and not a.state.get("placed", false) else "place", str(ph["phase"]), float(ph["u"]), tt, {"object": int(a.state["piece"]), "slot": i})
 	a.progress = clampf((a.elapsed_s - float(a.state["t0"])) / (work_s + float(mc.get("prepare_s", 0.25))), 0.0, 1.0)
 	if str(ph["phase"]) == "recover" and not a.state.get("placed", false):
 		if int(s.slots[i].get("part_id", 0)) != 0:
 			return ActionResult.fail("slot_taken", "Platz %d wurde inzwischen belegt." % (i + 1))
-		var chk := StructureSystem.check_part(ctx, s, cr.held_object_id)
+		var chk := StructureSystem.check_part(ctx, s, cr.held_object_id, i)
 		if not chk.ok:
 			return chk
 		var pid := ToolUseSystem.release_at(ctx, cr, w, "verbaut in Bauwerk #%d" % s.id)
 		StructureSystem.place(ctx, s, i, ctx.material_pieces[pid], cr.id)
 		a.state["placed"] = true
+		Practice.note(cr, "bauen")
 		a.consumed = {"structure": s.id, "slot": i + 1, "piece": pid, "kg": (ctx.material_pieces[pid] as MaterialPiece).mass_kg, "status": s.status}
 	if ph["done"]:
 		return ActionResult.success("#%d auf Platz %d von Bauwerk #%d gesetzt (%s)." % [int(a.consumed.get("piece", 0)), i + 1, s.id, s.status], {"done": true})
