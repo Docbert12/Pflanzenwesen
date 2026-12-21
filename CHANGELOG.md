@@ -34,6 +34,9 @@ Nachbesserung nach Entscheidung D17 des Nutzers; gebaut im Chat (D11, D18) auf d
   Fehler kam mit den neuen Abgängen von 1.5.1 (Verderb, Vorrat); im Lauf von Alpha 1.5 trat er nicht auf. „Lichtung“ bitgleich.
 - **Plan 1.5, O8 behoben:** ein leerer Nahbereich des Ökosystems wird als `""` gespeichert und so gelesen (keine Konsolenmeldung „Condition ret.is_empty()“ beim Speichern in der ersten Spielminute).
 
+- **Geändert (Testlauf):** Wächter von `tests/run_tests.gd` 2.400 → 14.400 s. Grund: der Logikteil läuft in einem Bild; auf einem ausgelasteten Rechner (zwei Kerne, Beobachtungsläufe nebenher) dauerte er 6.300 s, und der Wächter brach danach die Szenentests ab, ohne Bericht. Die Prüfungen selbst sind unverändert.
+- **Geänderte Prüfung:** `tests/test_ecology.gd` `_diff_close` (Ladevergleich): Felder auf `_b64`, deren Länge kein Vielfaches von 8 Byte ist (Bitfeld `eco_near_b64`), werden **genau** verglichen statt als Float64 gelesen (vorher Konsolenfehler „PackedByteArray size must be a multiple of 8“ und ein Vergleich von Bruchstücken). Strenger als vorher.
+
 ## Alpha 1.5 – Ökosystem I: Pflanzen und Pilze (20.12.2026)
 Gebaut im Chat (D11) auf dem Zweig `wip/alpha-1.5`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_5.md`.
 - **AP0:** Prüflinge Format 6 aus unverändertem Alpha-1.4-Spielcode (`tests/fixtures/save_v6_alpha14*.json`: Lichtung mit Göttermenü-Material, Weite Landschaft mit zwei Blockeingriffen und laufendem Erdwall, Insel mit Gezeiten); Werkzeug `tools/make_save_fixture.gd` mit neuer Option `--mit-erdarbeit`. Neue Prüfdatei `tests/test_ecology.gd` mit Einzelstart `tools/run_ecology_tests.gd`, eingebunden in `tests/run_tests.gd`; `_t01_fixtures_alpha14` 10/10. Plan `docs/plan_alpha_1_5.md`.
