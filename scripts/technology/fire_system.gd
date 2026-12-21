@@ -192,7 +192,9 @@ func _burn(mp: MaterialPiece, dm: float, de: float, f: Dictionary, r_heat: float
 		o.thermal_energy_j += q
 		given += q
 		var of := fuel(o)
-		if not of.is_empty() and not burning.has(o.id) and o.temperature_k() >= float(of["ignition_k"]):
+		# Fremdzündung an der Flamme: entzündet bei der Zündtemperatur – oder, wenn die Stoffdaten nur bis valid_max_k gelten
+		# (Holz: Zersetzung ab 500 K), dort: die Zersetzungsgase brennen an der benachbarten Flamme (Annahme, Plan 1.10 B2)
+		if not of.is_empty() and not burning.has(o.id) and o.temperature_k() >= minf(float(of["ignition_k"]), o.material().valid_max_k) - 0.5:
 			ignite_piece(o, "Hitze des Feuers #%d" % mp.id)
 	e_left -= given
 	book["to_objects_j"] += to_self + given

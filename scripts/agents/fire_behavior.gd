@@ -24,8 +24,19 @@ static func _nearest_fire(cr: Creature, ctx: LifeContext, r: float) -> Dictionar
 	return best
 
 
+## Feuerstelle: erste begehbare, trockene Spalte auf einem Ring um den Lebensbaum (hearth_offset_m … +2 m; feste
+## Reihenfolge der Winkel) – sonst stünde sie unter Umständen im Stamm oder im Wasser.
 static func home(ctx: LifeContext) -> Vector3:
-	return ctx.tree_center() + Vector3(float(ctx.fire.cfg.get("behavior", {}).get("hearth_offset_m", 3.0)), 0, 0)
+	var c := ctx.tree_center()
+	var r0 := float(ctx.fire.cfg.get("behavior", {}).get("hearth_offset_m", 3.0))
+	for ring in 3:
+		for k in 8:
+			var a := float(k) * TAU / 8.0
+			var p := c + Vector3(cos(a), 0, sin(a)) * (r0 + float(ring))
+			var col := ctx.nav.world_to_col(p)
+			if ctx.nav.in_bounds(col) and ctx.nav.is_walkable(col) and ctx.terrain.water_depth_m(col.x, col.y) <= 0.0:
+				return Vector3(p.x, ctx.nav.ground_y(col), p.z)
+	return c + Vector3(r0, 0, 0)
 
 
 static func options(cr: Creature, ctx: LifeContext, food_u: float, free: float) -> Array:

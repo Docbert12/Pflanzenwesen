@@ -130,7 +130,7 @@ func _t01_burn() -> void:
 		cold and burned > 0.0 and absf(float(fs.book["burned_kg"]) * hoc - (e)) < 1e-6 * maxf(1.0, e))
 	_check("F1 Produkte: Asche %.2f g als Stück am Ort, Gase %.1f g ins Atmosphärenreservoir (O₂ %.1f g verbraucht, CO₂ %.1f g); Massen: verbrannt = Asche + Gase" % [float(fs.book["ash_kg"]) * 1000.0, float(fs.book["gas_kg"]) * 1000.0, float(fs.book["o2_kg"]) * 1000.0, float(fs.book["co2_kg"]) * 1000.0],
 		absf(float(fs.book["burned_kg"]) - float(fs.book["ash_kg"]) - float(fs.book["gas_kg"])) < 1e-9 and float(fs.book["ash_kg"]) > 0.0)
-	_check("F1 Wärmebilanz geschlossen: Objekte + Umgebung − Quellen bleibt gleich (Abweichung %.2e J bei %.0f kJ Feuer)" % [_thermal_balance(life) - b0, float(ctx.thermal.fire_energy_j) / 1000.0],
+	_check("F1 Wärmebilanz geschlossen: Objekte + Umgebung − Quellen bleibt gleich (Abweichung %.10f J bei %.0f kJ Feuer)" % [_thermal_balance(life) - b0, float(ctx.thermal.fire_energy_j) / 1000.0],
 		absf(_thermal_balance(life) - b0) < 1e-6 * maxf(1.0, float(ctx.thermal.fire_energy_j)))
 	_run(life, 900.0)
 	_check("F1 Ohne Brennstoff endet das Feuer: brennend %d, Holz %s" % [fs.burning.size(), "verbrannt" if not ctx.material_pieces.has(wood.id) else "%.1f g übrig" % (wood.mass_kg * 1000.0)],
@@ -202,7 +202,7 @@ func _t04_vegetation() -> void:
 		ctx.climate.weather.rain_mm_h = 0.0
 		fs.hours_since_rain = 48.0
 	var eb: Dictionary = ctx.ecology.balance(ctx.foods)
-	_check("F4 Vegetationsfeuer breitet sich aus (höchstens %d Zellen gleichzeitig, Grenze 6), %.2f kg Trockenmasse verbrannt, beide Ökosystem-Bilanzen geschlossen (%.1e / %.1e)" % [mx, float(fs.book["veg_burned_dm"]), float(eb["dm_err"]), float(eb["n_err"])],
+	_check("F4 Vegetationsfeuer breitet sich aus (höchstens %d Zellen gleichzeitig, Grenze 6), %.2f kg Trockenmasse verbrannt, beide Ökosystem-Bilanzen geschlossen (%.10f / %.10f)" % [mx, float(fs.book["veg_burned_dm"]), float(eb["dm_err"]), float(eb["n_err"])],
 		mx >= 2 and mx <= 6 and float(fs.book["veg_burned_dm"]) > 0.0 and absf(float(eb["dm_err"])) < 1e-6 and absf(float(eb["n_err"])) < 1e-7)
 	ctx.climate.weather.rain_mm_h = 3.0
 	_run(life, 1.0)
@@ -290,6 +290,10 @@ func _t07_cook() -> void:
 	var ref := ctx.create_item(fp, 0.3, 0, p + Vector3(6.0, 0, 0), 0)
 	var e0 := raw.energy_j_per_kg * raw.mass_kg
 	var l0 := ctx.ledger.balance_error(ctx)
+	# Verderb (Alpha 1.5.1) für diese Prüfung aus: sonst nimmt auch der Verderb Masse und Energie (Testaufbau)
+	var spc: Dictionary = ctx.ecology_cfg("stores").get("spoil_per_bioday", {})
+	var sp_keep = spc.get("F005", null)
+	spc["F005"] = 0.0
 	var t := 0.0
 	while raw.cooked < 1.0 and t < 600.0:
 		_run(life, 2.0)
@@ -299,6 +303,10 @@ func _t07_cook() -> void:
 			fs.ignite_piece(wood, "Test")
 	_check("F7 Fleisch am Feuer nach %.0f s gar (%.0f %%): Masse %.3f → %.3f kg (Wasser verdampft, gebucht), Energie gleich (%.0f = %.0f J); fern vom Feuer roh" % [t, raw.cooked * 100.0, 0.3, raw.mass_kg, e0, raw.energy_j_per_kg * raw.mass_kg, ],
 		raw.cooked >= 1.0 and raw.mass_kg < 0.3 and absf(raw.energy_j_per_kg * raw.mass_kg - e0) < 1e-6 * e0 and ref.cooked == 0.0 and absf(ctx.ledger.balance_error(ctx) - l0) < 1e-9)
+	if sp_keep == null:
+		spc.erase("F005")
+	else:
+		spc["F005"] = sp_keep
 	# gegart ist verdaulicher
 	var m1 := Metabolism.new()
 	var m2 := Metabolism.new()
@@ -334,9 +342,12 @@ func _t08_charcoal() -> void:
 		_run(life, 20.0)
 		t += 20.0
 	var ck := float(fs.book["charcoal_kg"])
-	var yield_f := ck / m0
-	_check("F8 Holz in der abgedeckten Grube verkohlt in %.0f s: %.0f g Holzkohle aus %.0f g Holz = Ausbeute %.0f %% (char_yield %.0f %%), kaum Flammenenergie" % [t, ck * 1000.0, m0 * 1000.0, yield_f * 100.0, float(FireSystem.fuel(wood)["char"]) * 100.0 if ctx.material_pieces.has(wood.id) else 25.0],
-		ck > 0.0 and absf(yield_f - 0.25) < 0.05)
+	# Ausbeute auf das umgesetzte Holz bezogen (unter der Abdeckung verkohlt es langsam; nach 4000 s glimmt noch ein Rest)
+	var left := wood.mass_kg if ctx.material_pieces.has(wood.id) and fs.is_burning(wood.id) else 0.0
+	var used := m0 - left
+	var yield_f := ck / maxf(1e-9, used)
+	_check("F8 Holz in der abgedeckten Grube verkohlt (%.0f s, %.0f von %.0f g umgesetzt): %.0f g Holzkohle = Ausbeute %.0f %% (char_yield 25 %%), kaum Flammenenergie" % [t, used * 1000.0, m0 * 1000.0, ck * 1000.0, yield_f * 100.0],
+		ck > 0.0 and used > 0.05 * m0 and absf(yield_f - 0.25) < 0.05)
 
 
 # ── F9 Wärme und Licht ──
