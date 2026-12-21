@@ -543,6 +543,10 @@ static func tick(ctx: LifeContext, dt: float) -> void:
 		if g == null:
 			continue
 		var t := g.temperature_k()
+		# Alpha 1.10: Fackel – ein brennender Holzstab ab 0,3 m brennt am Ende; der Griff bleibt kühl (Holz leitet Wärme
+		# schlecht; das Stück hat nur eine Temperatur, deshalb hier ausdrücklich, Annahme)
+		if t > 310.0 and ctx.fire != null and ctx.fire.is_burning(g.id) and g.shape == "rod" and g.dims_m.x >= 0.3:
+			continue
 		if t > 310.0:
 			ctx.sim.thermal.transfer_to_body(g, float(tc.get("hand_conductance_w_k", 0.25)), 310.0, dt)
 		if t > safe_k(ctx):
