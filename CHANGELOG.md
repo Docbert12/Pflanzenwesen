@@ -14,14 +14,16 @@ Fachdokumente `docs/reproduction_and_trees.md`, `docs/lineage.md`.
   Stickstoff, sichtbarer Keimling (`TreeViews`), Freigabe als Wesen mit leerem Erfahrungsspeicher, eigener Persönlichkeit und
   Jugendzeit (geringere Fähigkeiten). Keim startet nur, wenn die Nahrung der Karte je Wesen reicht (Übergabe-Prompt, Auftrag 2);
   bei Mangel pausiert die Entwicklung ohne Verlust.
-- **Neu (Entscheidung D19 des Nutzers, Plan L10):** ein neues Spiel im Profil „kreislauf“ beginnt mit **3 Wesen**
+- **Neu (Entscheidung D21 des Nutzers, Plan L10):** ein neues Spiel im Profil „kreislauf“ beginnt mit **3 Wesen**
   (`life_tree.json → start_population`, Ereignis `start_population`); mehr werden es nur durch Nachwuchs, höchstens **50**
   (`population_limit`; vorher geplant 80). Beim Limit starten keine Keime, der Grund steht in der Baumansicht, niemand wird gelöscht.
   Die Prüfkarte „Lichtung“ behält `initial_population` (Gleichheitsnachweis). Neue Einstellung `fixed_population` (nur ausdrücklich,
   z. B. für Leistungs- und Gründungsprüfungen): dann gilt `initial_population` auch im Profil „kreislauf“.
+  Im Neues-Spiel-Dialog ist die Zahl der **Startwesen wählbar** (1 … 50, Standard 3; nur Karten im Profil „kreislauf“; die Wahl
+  senkt nur, Tragfähigkeit bleibt Obergrenze; Ereignis `start_population` mit `chosen`).
 - **Neu:** Gründungsprojekt eines weiteren Lebensbaums (`TreeFounding`, Handlung `contribute_to_founding`): genau 50 gültig
   registrierte Opfer (jedes Wesen einmal, ein Projekt), Standort und Ressourcen getrennt geprüft, Gründung atomar; Testausführung
-  gekennzeichnet; normale Tode zählen nicht. **Offener Punkt für den Nutzer:** mit der Grenze 50 (D19) bräuchte eine Gründung die
+  gekennzeichnet; normale Tode zählen nicht. **Offener Punkt für den Nutzer:** mit der Grenze 50 (D21) bräuchte eine Gründung die
   ganze Bevölkerung.
 - **Neu:** Abstammung (`LineageRegistry`: Ursprungsbaum, Generation, Geburtszeit, Quellen; Startwesen Generation 0), Handlung
   `inspect_tree`, Baumfenster (`TreeInspector`, Taste B), Stamm als Hindernis für die Wegsuche.
@@ -29,11 +31,11 @@ Fachdokumente `docs/reproduction_and_trees.md`, `docs/lineage.md`.
   nur, wenn gesetzt.
 - **Geänderte Prüfungen:** `tests/test_modules.gd` – Modulliste mit `bio.tree` am Ende (25 statt 24 Module in der Zeitmessung),
   Abschnittsliste des Spielstands ebenso (19 statt 18). Grund: neues Modul mit eigenem Abschnitt; Aussage und Strenge unverändert.
-  `tests/test_food_supply.gd` „B4 Lichtung im Jahreslauf … Startbevölkerung 50 (Abnahme A1)“: seit D19 beginnt das neue Spiel mit
+  `tests/test_food_supply.gd` „B4 Lichtung im Jahreslauf … Startbevölkerung 50 (Abnahme A1)“: seit D21 beginnt das neue Spiel mit
   3 Wesen; die Prüfung verlangt jetzt beide Ereignisse (`carrying_capacity`, `start_population`) und 3 Wesen; die Kopplung an die
   Tragfähigkeit (genau 50) wird in einer zusätzlichen Prüfung mit `fixed_population` weiter geprüft – Strenge unverändert.
   `tests/test_life_tree.gd` „M1 … genau 50 Wesen (§18.1)“ und „A1 Startbevölkerung bleibt 50“ prüfen jetzt genau
-  `start_population` (3) Wesen (D19 ersetzt Prompt 7 §18.1); die Gründungsprüfung (50 Opfer) startet ausdrücklich mit 50 Wesen.
+  `start_population` (3) Wesen (D21 ersetzt Prompt 7 §18.1); die Gründungsprüfung (50 Opfer) startet ausdrücklich mit 50 Wesen.
 
 ## Alpha 1.5.1 – Nahrung reicht (in Arbeit)
 Nachbesserung nach Entscheidung D17 des Nutzers; gebaut im Chat (D11, D20 – zuerst als D18 eingetragen) auf dem Zweig `wip/alpha-1.5.1`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_5_1.md`.
