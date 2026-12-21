@@ -30,7 +30,7 @@ Jahreszeit mit Keimung, nahe dem Lebensbaum, satt und im Tagesbudget (3). Ein Sp
 - Wasser verdampft (Nahrungsbilanz „getrocknet“), Energie und Nährstoffe der Portion bleiben (mehr je kg).
 - **Öl pressen:** nicht umgesetzt – es gibt keine Ölpflanze.
 
-## Gären und Mikroben (Nachtrag D21)
+## Gären und Mikroben (Nachtrag D19)
 Ein **Gäransatz** liegt in einem dichten Gefäß (genähter Hautbeutel, abgedichteter Korb; Tongefäß ab 1.13): Nahrung + Wasser aus
 dem Gefäß (+ Salz). Darin wachsen vier Populationen (Stufe B, ohne Krankheit): **Hefen** (Zucker → Ethanol + CO₂, 0,511/0,489),
 **Milchsäurebakterien** (Zucker → Milchsäure), **Essigbakterien** (nur offen: Ethanol + 0,6946 O₂ → 1,3035 Essigsäure + 0,3911
@@ -43,7 +43,7 @@ Reaktionsenthalpie) als Quelle `chem_energy_j` der Wärmebilanz. Alle Kinetik-We
 **Natürlicher Anlass:** liegende reife Beeren gären an der Schale bis 3 % Alkohol. Wer Gegorenes isst, kennt die Gärung
 (`tech["ferment"]`) – nur dann setzt ein Wesen selbst einen Ansatz an.
 
-## Salz (Nachtrag D21)
+## Salz (Nachtrag D19)
 Meerwasser (Gezeitengebiet) bringt **35,9 g Salz je Liter** mit. In einem Gefäß am Boden verdunstet Salzwasser in der Sonne
 (Licht × 600 W/m² × 0,7 ÷ 2,45 MJ/kg, dazu Grundverdunstung; Regen hält an); über der Löslichkeit (0,36 kg je kg Wasser)
 kristallisiert Salz aus. Eine mit Lehm abgedichtete **Matte** ist eine flache Pfanne (1 cm Wasser über ihrer Fläche).
@@ -51,7 +51,7 @@ Salz abkratzen gibt ein Stück aus `salt`; **Einsalzen** macht das Salz zum Teil
 10 %). Salzbilanz: aus dem Meer = gelöst + kristallin + abgekratzt + in den Boden + in Gäransätze. Offen: Steinsalz und
 Solequellen (Generator-Version 3), Sieden im Tongefäß (1.13).
 
-## Wildbienen, Honig, Wachs (Nachtrag D21)
+## Wildbienen, Honig, Wachs (Nachtrag D19)
 Wilde **Bienenvölker** (Bienen, Honig, Waben) leben in Hohlräumen an Strauchstandorten des Waldes (beim neuen Spiel fest aus dem
 Startwert). Je Bio-Tag: Nektar = 0,5 kg je kg Bienen × Tracht (Frühling 0,7, Sommer 1, Herbst 0,25, Winter 0) bei mindestens
 12 °C – als Zufuhr gebucht; Honig reift (40 → 82 % Zucker, Wasser verdunstet); Unterhalt 0,03 kg Honig je kg Bienen; Brut bei Tracht

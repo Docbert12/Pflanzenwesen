@@ -88,7 +88,7 @@ func after_load() -> Array:
 	th.environment_energy_j = float(_thermal.get("environment_energy_j", 0.0))
 	th.body_energy_j = float(_thermal.get("body_energy_j", 0.0))
 	th.fire_energy_j = float(_thermal.get("fire_energy_j", 0.0))      # Alpha 1.10
-	th.chem_energy_j = float(_thermal.get("chem_energy_j", 0.0))      # Alpha 1.11 (D21)
+	th.chem_energy_j = float(_thermal.get("chem_energy_j", 0.0))      # Alpha 1.11 (D19)
 	for k in _thermal.get("contacts", {}):
 		var c: Dictionary = _thermal["contacts"][k].duplicate(true)
 		c["a"] = int(c["a"])

@@ -70,7 +70,7 @@
     "rack_bonus": 1.5
   },
   "ferment": {
-    "_note": "Alpha 1.11 (D21 „Gären und Mikroben“): Hefen, Milchsäurebakterien, Essigbakterien und fremde Mikroben (Verderb) als Population ohne Krankheit (Stufe B) je Gäransatz in einem dichten Gefäß. Wachstum nach Kardinaltemperaturen (CTMI), Monod-Sättigung und Hemmung durch Alkohol, Säure, Salz; Umsatz nach Stöchiometrie (Glucose → 2 Ethanol + 2 CO₂: 0,511/0,489; Glucose → 2 Milchsäure: 1,0; Ethanol + O₂ → Essigsäure + Wasser: 1,304/0,391, O₂ 0,696). Wärme der Umsetzung (reale Reaktionsenthalpie) geht an die Umgebung (ThermalSystem chem_energy_j). Alle Kinetik-Werte sind Annahmen in der Größenordnung der Lebensmittelmikrobiologie (unverified).",
+    "_note": "Alpha 1.11 (D19 „Gären und Mikroben“): Hefen, Milchsäurebakterien, Essigbakterien und fremde Mikroben (Verderb) als Population ohne Krankheit (Stufe B) je Gäransatz in einem dichten Gefäß. Wachstum nach Kardinaltemperaturen (CTMI), Monod-Sättigung und Hemmung durch Alkohol, Säure, Salz; Umsatz nach Stöchiometrie (Glucose → 2 Ethanol + 2 CO₂: 0,511/0,489; Glucose → 2 Milchsäure: 1,0; Ethanol + O₂ → Essigsäure + Wasser: 1,304/0,391, O₂ 0,696). Wärme der Umsetzung (reale Reaktionsenthalpie) geht an die Umgebung (ThermalSystem chem_energy_j). Alle Kinetik-Werte sind Annahmen in der Größenordnung der Lebensmittelmikrobiologie (unverified).",
     "unverified": true,
     "step_h": 0.5,
     "substrates": {
@@ -235,7 +235,7 @@
     "salt_per_kg_food": 0.1
   },
   "salt": {
-    "_note": "Alpha 1.11 (D21 „Salz“): Meerwasser bringt gelöstes Salz mit (≈ 35 g je kg, 1,025 kg je l → 0,0359 kg/l). In Gefäßen am Boden verdunstet es mit der Sonne (Licht × sun_w_m2 × absorb ÷ Verdampfungswärme 2,45 MJ/kg) und etwas Grundverdunstung; über der Löslichkeit (0,36 kg Salz je kg Wasser) kristallisiert Salz aus. Abgedichtete Matte = flache Pfanne (pan_depth_m). Sieden über dem Feuer im Tongefäß ab Alpha 1.13. Steinsalz und Solequellen kommen mit der Generator-Version 3 (offen, Plan 1.11). Werte: Größenordnung, unverified.",
+    "_note": "Alpha 1.11 (D19 „Salz“): Meerwasser bringt gelöstes Salz mit (≈ 35 g je kg, 1,025 kg je l → 0,0359 kg/l). In Gefäßen am Boden verdunstet es mit der Sonne (Licht × sun_w_m2 × absorb ÷ Verdampfungswärme 2,45 MJ/kg) und etwas Grundverdunstung; über der Löslichkeit (0,36 kg Salz je kg Wasser) kristallisiert Salz aus. Abgedichtete Matte = flache Pfanne (pan_depth_m). Sieden über dem Feuer im Tongefäß ab Alpha 1.13. Steinsalz und Solequellen kommen mit der Generator-Version 3 (offen, Plan 1.11). Werte: Größenordnung, unverified.",
     "unverified": true,
     "sea_kg_per_l": 0.0359,
     "solubility_kg_per_kg": 0.36,
@@ -249,7 +249,7 @@
     "scrape_s": 20.0
   },
   "bees": {
-    "_note": "Alpha 1.11 (D21 „Wachs“): Wildbienen als Volk (Bienen, Honig, Waben), Imkerei mit Korb. Werte als Annahme in der Größenordnung der Bienenkunde, auf die kleinen Karten angepasst (Spielwerte): ein Volk ≈ 1 kg Bienen (≈ 10.000 Bienen), Nektar 40 %, Honig 82 % Zucker, 8 kg Honig je kg Wachs, Winterbedarf aus dem Unterhalt. Nektar als Zufuhr gebucht (Blütenproduktion nicht einzeln modelliert, wie die Fische F4).",
+    "_note": "Alpha 1.11 (D19 „Wachs“): Wildbienen als Volk (Bienen, Honig, Waben), Imkerei mit Korb. Werte als Annahme in der Größenordnung der Bienenkunde, auf die kleinen Karten angepasst (Spielwerte): ein Volk ≈ 1 kg Bienen (≈ 10.000 Bienen), Nektar 40 %, Honig 82 % Zucker, 8 kg Honig je kg Wachs, Winterbedarf aus dem Unterhalt. Nektar als Zufuhr gebucht (Blütenproduktion nicht einzeln modelliert, wie die Fische F4).",
     "unverified": true,
     "seed_offset": 7700,
     "colonies_per_ha": 1.0,
@@ -301,7 +301,7 @@
     }
   },
   "oil": {
-    "_note": "Alpha 1.11 (D21, Plan H11 behoben): Öl pressen aus ölhaltigen Samen. Wildkohl (W002) als Kohlgewächs mit ≈ 40 % Öl in den Samen (Größenordnung von Raps; Annahme). Ausbeute beim Pressen von Hand niedrig, mit Stein höher (Annahme).",
+    "_note": "Alpha 1.11 (D19, Plan H11 behoben): Öl pressen aus ölhaltigen Samen. Wildkohl (W002) als Kohlgewächs mit ≈ 40 % Öl in den Samen (Größenordnung von Raps; Annahme). Ausbeute beim Pressen von Hand niedrig, mit Stein höher (Annahme).",
     "unverified": true,
     "species": {
       "W002": 0.4
@@ -318,7 +318,7 @@
     ]
   },
   "wax": {
-    "_note": "Alpha 1.11 (D21 „Wachs“): Kerze (Wachs um eine Schnur), Wachstafel (warmes Wachs 2 mm auf flachem Holz). Werte: Spielwerte/Annahmen.",
+    "_note": "Alpha 1.11 (D19 „Wachs“): Kerze (Wachs um eine Schnur), Wachstafel (warmes Wachs 2 mm auf flachem Holz). Werte: Spielwerte/Annahmen.",
     "unverified": true,
     "candle_min_kg": 0.02,
     "board_max_thick_m": 0.04,

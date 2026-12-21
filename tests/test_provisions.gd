@@ -1,7 +1,7 @@
 class_name TestProvisions
 extends RefCounted
-## Abnahmetests Alpha 1.11, Nachtrag D21 – Gären und Mikroben, Salz, Wachs (Wildbienen, Imkerei), Öl pressen
-## (Plan: docs/plan_alpha_1_11.md Abschnitt 5; Roadmap 1.11 „Gären und Mikroben (D21)“, „Salz (D21)“, „Wachs (D21)“).
+## Abnahmetests Alpha 1.11, Nachtrag D19 – Gären und Mikroben, Salz, Wachs (Wildbienen, Imkerei), Öl pressen
+## (Plan: docs/plan_alpha_1_11.md Abschnitt 5; Roadmap 1.11 „Gären und Mikroben (D19)“, „Salz (D19)“, „Wachs (D19)“).
 ## Gezielte Regeltests mit direkten Zeitschritten der Systeme; eigenständiges Verhalten misst der Beobachtungslauf.
 
 const DT := 1.0 / 60.0
@@ -32,7 +32,7 @@ func run_all(p_only: String = "") -> Array:
 
 
 func _check(name: String, ok: bool, detail: String = "") -> void:
-	results.append({"name": "[Vorrat D21] " + name, "ok": ok, "detail": detail})
+	results.append({"name": "[Vorrat D19] " + name, "ok": ok, "detail": detail})
 
 
 func _env() -> LifeSimulation:
@@ -667,14 +667,14 @@ func _t14_save() -> void:
 		ok = ok and absf(float(c2.farm.salt_solid.get(v2.id, 0.0)) - 0.01) < 1e-12 and absf(float(c2.farm.salt_in.get(v2.id, 0.0)) - 0.03) < 1e-12
 		ok = ok and c2.items.has(fish.id) and absf((c2.items[fish.id] as FoodItem).salt - 0.08) < 1e-12 and absf(c2.ledger.ferment_gas_kg - ctx.ledger.ferment_gas_kg) < 1e-12
 		ok = ok and absf(c2.sim.thermal.chem_energy_j - ctx.sim.thermal.chem_energy_j) < 1e-6
-	_check("D21 Speichern/Laden: Gäransatz (Zusammensetzung, Energie), Bienenvölker und Buch, Salz in Gefäßen, Salz- und Alkoholanteil einer Portion, Buchungen gleich (%s) %s" % [str(lr.get("message", "")).substr(0, 80), str(det)],
+	_check("D19 Speichern/Laden: Gäransatz (Zusammensetzung, Energie), Bienenvölker und Buch, Salz in Gefäßen, Salz- und Alkoholanteil einer Portion, Buchungen gleich (%s) %s" % [str(lr.get("message", "")).substr(0, 80), str(det)],
 		sv.get("ok", false) and ok)
 
 
 func _t15_lichtung() -> void:
 	var lj := _env()
 	lj.new_game(12345, "lichtung")
-	_check("D21 „Lichtung“ (statisch): keine Bienen, kein Gären; Modul ecology.farm speichert nur {farm_on: false}",
+	_check("D19 „Lichtung“ (statisch): keine Bienen, kein Gären; Modul ecology.farm speichert nur {farm_on: false}",
 		lj.modules.get_module("ecology.farm").save_section() == {"farm_on": false} and (lj.modules.get_module("ecology.farm") as FarmModule).bees.colonies.is_empty())
 
 
@@ -696,7 +696,7 @@ func _t16_options() -> void:
 	cr.metabolism.energy_j = cr.metabolism.energy_capacity_j
 	var opts_full := ProvisionBehavior.options(cr, ctx, 0.1, 0.8, false)
 	var ids_f: Array = opts_full.map(func(o): return str(o["id"]))
-	_check("D21 Entscheider: hungrig neben einem Bienenvolk mit Honig → „raid_hive“ (%s); satt nicht (%s)" % [str(ids_o), str(ids_f)],
+	_check("D19 Entscheider: hungrig neben einem Bienenvolk mit Honig → „raid_hive“ (%s); satt nicht (%s)" % [str(ids_o), str(ids_f)],
 		"raid_hive" in ids_o and not "raid_hive" in ids_f)
 	# Wissen: wer die Gärung kennt, trägt Beeren und hat ein Gefäß in der Nähe → „start_ferment“
 	var v := _vessel(life, cr.position + Vector3(1.0, 0, 0), 2.0)
@@ -705,5 +705,5 @@ func _t16_options() -> void:
 	var o0: Array = ProvisionBehavior.options(cr, ctx, 0.1, 0.8, false).map(func(o): return str(o["id"]))
 	cr.tech["ferment"] = {"tasted": 1, "alcohol": true}
 	var o1: Array = ProvisionBehavior.options(cr, ctx, 0.1, 0.8, false).map(func(o): return str(o["id"]))
-	_check("D21 Gäransatz nur aus eigenem Wissen: ohne Kosten %s, nach dem Kosten %s" % [str(o0), str(o1)],
+	_check("D19 Gäransatz nur aus eigenem Wissen: ohne Kosten %s, nach dem Kosten %s" % [str(o0), str(o1)],
 		not "start_ferment" in o0 and "start_ferment" in o1)

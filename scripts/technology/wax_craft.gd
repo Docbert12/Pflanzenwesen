@@ -1,6 +1,6 @@
 class_name WaxCraft
 extends RefCounted
-## Alpha 1.11 (D21 „Wachs“): Kerze und Wachstafel aus Bienenwachs.
+## Alpha 1.11 (D19 „Wachs“): Kerze und Wachstafel aus Bienenwachs.
 ##   Kerze: Wachsstück um eine Schnur kneten (Verbund „docht“). Angezündet brennt nur der Docht: das Wachs schmilzt und
 ##     verbrennt mit der Rate des Dochts (fire.json → candle_kg_s; FireSystem), Licht und Wärme wie ein kleines Feuer.
 ##   Wachstafel: warmes (weiches) Wachs dünn auf ein flaches Holzstück streichen (Verbund „wachsschicht“); Fläche zum

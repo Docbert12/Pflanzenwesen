@@ -120,7 +120,7 @@ static func tan_with(ctx: LifeContext, cr: Creature, hide_id: int, innards_id: i
 	return {"ok": true, "message": "Haut #%d gegerbt (%.0f g Innereien)" % [hide_id, need * 1000.0]}
 
 
-## Alpha 1.11 (D21, Plan H11 behoben): Öl pressen. Ölhaltige Samen (Saatgut-Stück einer Art aus agriculture.json → oil.species,
+## Alpha 1.11 (D19, Plan H11 behoben): Öl pressen. Ölhaltige Samen (Saatgut-Stück einer Art aus agriculture.json → oil.species,
 ## z. B. Wildkohl) zerdrücken und pressen: Öl = Masse × Ölanteil × Ausbeute (mit Stein in der Hand höher als mit bloßen Händen);
 ## der Rest wird Presskuchen. Beides sind Portionen (Nahrungsbilanz „aus Samen gepresst“); das Saatgut-Stück ist verbraucht,
 ## seine Wärme geht an die Umgebung.

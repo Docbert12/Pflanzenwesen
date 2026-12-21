@@ -1,6 +1,6 @@
 class_name FermentSystem
 extends RefCounted
-## Alpha 1.11 (D21 „Gären und Mikroben“): Mikroben als Population ohne Krankheit (Stufe B).
+## Alpha 1.11 (D19 „Gären und Mikroben“): Mikroben als Population ohne Krankheit (Stufe B).
 ## Ein Gäransatz liegt in einem dichten Gefäß (genähter Hautbeutel oder abgedichteter Korb, ab 1.13 auch Tongefäß):
 ## Nahrung + Wasser aus dem Gefäß (+ Salz). Darin wachsen Hefen, Milchsäurebakterien, Essigbakterien (nur offen, mit Luft)
 ## und fremde Mikroben (Verderb). Die Keime kommen von der Oberfläche der Nahrung (Anteil der Masse, nichts aus dem Nichts).

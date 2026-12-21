@@ -54,19 +54,19 @@ Entscheidung **D20**.
 | B1 | Beobachtungslauf mit festen Startwerten: Populationsverläufe, Ressourcen, eigenständige Zähmung/Aussaat als Messwert (§21) | offen | offen |
 
 ## 4. Abweichungen und offene Punkte
-- ~~Öl pressen (H11) offen.~~ Mit dem Nachtrag D21 umgesetzt (Wildkohlsamen, Abschnitt 5). Gerberei mit Rinde (Leitlinie) nicht – es gibt keine Rinde als Stoff; Hirn- und Rauchgerbung sind da.
+- ~~Öl pressen (H11) offen.~~ Mit dem Nachtrag D19 umgesetzt (Wildkohlsamen, Abschnitt 5). Gerberei mit Rinde (Leitlinie) nicht – es gibt keine Rinde als Stoff; Hirn- und Rauchgerbung sind da.
 - Zucht als Option der Wesen: das Zusammenführen geht über „folgen“ (geführtes Tier, Paarung nach den Regeln der Tiere);
   eine eigene Auswahlregel im Entscheider (welches Tier führen) folgt mit dem Beobachtungslauf.
 - Melken, Reiten, Pflügen: nicht (Prompt 8 §12: erst mit passenden Körper- und Handlungsregeln).
 - Leitlinie +112 (geplant +108).
 
-## 5. Nachtrag D21 (Planung bis 1.33): Gären und Mikroben, Salz, Wachs, Öl
-Die Planung aus dem Planungs-Chat (Entscheidung D21, `docs/planung_alpha_1_24_bis_1_33.md`) hat nach dem Bau dieser Version
+## 5. Nachtrag D19 (Planung bis 1.33): Gären und Mikroben, Salz, Wachs, Öl
+Die Planung aus dem Planungs-Chat (Entscheidung D19, `docs/planung_alpha_1_24_bis_1_33.md`) hat nach dem Bau dieser Version
 „Gären und Mikroben“, „Salz“ und „Wachs“ in 1.11 eingeordnet (Roadmap 1.11). Nachgeliefert am 21.12.2026 im Chat (D20).
 
 | Nr | Entscheidung | Grund |
 |---|---|---|
-| H14 | **Gäransatz je dichtem Gefäß** (`FermentSystem`): Bestandteile Zucker, Stärke, übrige Trockenmasse, Wasser, Ethanol, Milch-, Essigsäure, Salz und vier Mikrobenpopulationen; Keime aus der Nahrung (Anteil ihrer Masse) | Stufe B „Population ohne Krankheit“ (D21), nichts aus dem Nichts |
+| H14 | **Gäransatz je dichtem Gefäß** (`FermentSystem`): Bestandteile Zucker, Stärke, übrige Trockenmasse, Wasser, Ethanol, Milch-, Essigsäure, Salz und vier Mikrobenpopulationen; Keime aus der Nahrung (Anteil ihrer Masse) | Stufe B „Population ohne Krankheit“ (D19), nichts aus dem Nichts |
 | H15 | **Kinetik:** Kardinaltemperaturen (CTMI), Monod, Hemmung (Alkohol, Säure, Salz), Höchstbiomasse; Stöchiometrie mit Molmassen; Wärme der Umsetzung an die Umgebung (`chem_energy_j`) | Energie- und Massenbilanz |
 | H16 | **Produkte nach Anteilen** beim Entnehmen (Bier, Wein, Essig, Sauerkohl, Sauerteig, verdorben); eine Portion trägt Alkohol-, Säure-, Salzanteil (hemmen den Verderb) | keine Rezepte, sondern Zustand |
 | H17 | **Wissen:** Gärung kennt, wer Gegorenes gegessen hat; natürlicher Anlass = liegende reife Beeren gären an der Schale. Ansetzen nur mit Wissen | gezielt ausgelöst ist nicht entdeckt |
@@ -80,11 +80,11 @@ Die Planung aus dem Planungs-Chat (Entscheidung D21, `docs/planung_alpha_1_24_bi
 | D1 | Hefen vergären Zucker (Stöchiometrie, Gas, Wärme, Energie); Produkt Wein; Wissen durch Essen | `test_provisions` G1, G2 | **erledigt** (34/34, 21.12.2026) |
 | D2 | Korn: Verzuckerung, Bier; wenig Wasser → Sauerteig; Kohl mit Salz → Sauerkohl | G3 | **erledigt** |
 | D3 | Essig nur offen (O₂ gebucht); fremde Mikroben = Verderb | G4 | **erledigt** |
-| D4 | Natürlicher Anlass; kein Freischalter | G5, D21 Entscheider | **erledigt** |
+| D4 | Natürlicher Anlass; kein Freischalter | G5, D19 Entscheider | **erledigt** |
 | D5 | Meerwasser, Verdunstung, Salzkristalle, Abkratzen; Einsalzen hemmt Verderb | S1, S2 | **erledigt** |
 | D6 | Bienenvölker beim neuen Spiel, Jahreslauf, Hunger; Ernte mit Stichen und Rauch; Schwarm in Korb | B1–B3 | **erledigt** |
 | D7 | Öl pressen; Kerze; Wachstafel | O1, W1, W2 | **erledigt** |
-| D8 | Speichern/Laden; „Lichtung“ unverändert | D21 Speichern/Laden, D21 „Lichtung“, Prüfsummen | **erledigt** (Prüfsummen siehe Lieferung) |
+| D8 | Speichern/Laden; „Lichtung“ unverändert | D19 Speichern/Laden, D19 „Lichtung“, Prüfsummen | **erledigt** (Prüfsummen siehe Lieferung) |
 
 **Offen (mit Grund):** Steinsalz und Solequellen brauchen die Generator-Version 3 von `landschaft_v1` (Anhang B der Planung) –
 gelöstes Salz im Wasser der Welt ist noch nicht modelliert; zusammen mit der Version 3 nachzuliefern (spätestens mit der

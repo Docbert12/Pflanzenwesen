@@ -1,6 +1,6 @@
 class_name ProvisionBehavior
 extends RefCounted
-## Alpha 1.11 (D21): Gären, Salz und Bienen im Entscheider der Wesen – Optionen, kein zweiter Entscheider, kein Freischalter.
+## Alpha 1.11 (D19): Gären, Salz und Bienen im Entscheider der Wesen – Optionen, kein zweiter Entscheider, kein Freischalter.
 ## Jede Option gründet auf Wahrnehmung oder eigenem Wissen:
 ##   raid_hive      – hungrig, ein Bienenvolk in Sicht (Umkreis radius_m) mit Honig → hingehen und Honig nehmen (Stiche!)
 ##   take_ferment   – hungrig, kennt die Gärung (selbst gekostet), ein Gäransatz mit Produkt in der Nähe → eine Portion nehmen

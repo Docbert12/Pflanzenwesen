@@ -137,7 +137,7 @@ func _run() -> void:
 	var tse := TestSettlement.new()
 	results.append_array(tse.run_all())
 	notes.append_array(tse.notes)
-	print("== Alpha 1.11 (D21): Gären, Salz, Bienen, Öl, Wachs ==")
+	print("== Alpha 1.11 (D19): Gären, Salz, Bienen, Öl, Wachs ==")
 	var tpv := TestProvisions.new()
 	results.append_array(tpv.run_all())
 	notes.append_array(tpv.notes)

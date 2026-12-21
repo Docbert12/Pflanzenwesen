@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "salt",
   "display_name": "Salz (Kochsalz)",
-  "description": "Natriumchlorid aus verdunstetem Meerwasser oder Steinsalz (Alpha 1.11, D21): Würze und Haltbarmachen (Einsalzen).",
+  "description": "Natriumchlorid aus verdunstetem Meerwasser oder Steinsalz (Alpha 1.11, D19): Würze und Haltbarmachen (Einsalzen).",
   "model_material": "Kristallines Natriumchlorid (NaCl), trocken.",
   "phase_model": "solid_only",
   "properties": {
@@ -69,7 +69,7 @@
     }
   },
   "working": {
-    "_note": "Spielparameter (Alpha 1.11, D21).",
+    "_note": "Spielparameter (Alpha 1.11, D19).",
     "hardness": {
       "value": 2.0,
       "kind": "game",

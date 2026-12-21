@@ -1,5 +1,5 @@
 extends SceneTree
-## Nur die Tests von Alpha 1.11, Nachtrag D21 (Gären, Salz, Bienen, Öl, Wachs): godot --headless --path . -s res://tools/run_provision_tests.gd -- [--only=NAME]
+## Nur die Tests von Alpha 1.11, Nachtrag D19 (Gären, Salz, Bienen, Öl, Wachs): godot --headless --path . -s res://tools/run_provision_tests.gd -- [--only=NAME]
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -19,5 +19,5 @@ func _run() -> void:
 		print("%s %s%s" % ["PASS" if r["ok"] else "FAIL", r["name"], (" | " + r["detail"]) if r["detail"] != "" else ""])
 	for n in tt.notes:
 		print("- " + n)
-	print("ERGEBNIS Vorrat D21: %d von %d" % [passed, res.size()])
+	print("ERGEBNIS Vorrat D19: %d von %d" % [passed, res.size()])
 	quit(0 if passed == res.size() else 1)

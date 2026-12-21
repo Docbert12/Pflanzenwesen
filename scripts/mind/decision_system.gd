@@ -253,7 +253,7 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 	# Alpha 1.11: Zähmung und Anbau (nur im Ökosystem-Profil „kreislauf“, nur aus eigenem Wissen)
 	if ctx.farm != null and ctx.ecology != null and ctx.ecology.enabled():
 		options.append_array(HusbandryBehavior.options(cr, ctx, food_u, free, hungry))
-		# Alpha 1.11 (D21): Bienen, Gären, Salz (Wahrnehmung oder eigenes Wissen)
+		# Alpha 1.11 (D19): Bienen, Gären, Salz (Wahrnehmung oder eigenes Wissen)
 		options.append_array(ProvisionBehavior.options(cr, ctx, food_u, free, hungry))
 	# Bindung und externe Vorschläge
 	for o in options:

@@ -14,8 +14,8 @@ var ctx: LifeContext
 var cfg: Dictionary = {}
 var fields: Dictionary = {}           # Bodenzelle des Ökosystems → {prepared_t, prepared_by, sown: {Art: kg}, sown_by: [IDs], sown_t, water_l}
 var water_in: Dictionary = {}         # Gefäß-ID → Liter Wasser darin
-var salt_in: Dictionary = {}          # Alpha 1.11 (D21): Gefäß-ID → gelöstes Salz [kg] (Meerwasser)
-var salt_solid: Dictionary = {}       # Alpha 1.11 (D21): Gefäß-ID → auskristallisiertes Salz [kg]
+var salt_in: Dictionary = {}          # Alpha 1.11 (D19): Gefäß-ID → gelöstes Salz [kg] (Meerwasser)
+var salt_solid: Dictionary = {}       # Alpha 1.11 (D19): Gefäß-ID → auskristallisiertes Salz [kg]
 var book := {"seed_collected_dm": 0.0, "seed_from_food_kg": 0.0, "sown_dm": 0.0, "prepared_cells": 0, "weeded_dm": 0.0,
 	"water_taken_l": 0.0, "water_poured_l": 0.0, "harvests": 0}
 var _scan_acc: float = 0.0
@@ -315,13 +315,13 @@ func capacity_l(id: int) -> float:
 	var mp: MaterialPiece = ctx.material_pieces.get(id, null)
 	if mp != null and str(mp.lithic.get("kind", "")) == "basket" and bool(mp.lithic.get("sealed", false)):
 		return minf(float(wc.get("max_l", 8.0)), float(mp.lithic.get("cavity_m3", mp.cavity_m3)) * 1000.0)
-	# Alpha 1.11 (D21): abgedichtete Matte = flache Pfanne (Salzpfanne), fasst pan_depth_m Wasser über ihrer Fläche
+	# Alpha 1.11 (D19): abgedichtete Matte = flache Pfanne (Salzpfanne), fasst pan_depth_m Wasser über ihrer Fläche
 	if mp != null and str(mp.lithic.get("kind", "")) == "mat" and bool(mp.lithic.get("sealed", false)):
 		return mp.dims_m.x * mp.dims_m.y * float(c("salt").get("pan_depth_m", 0.01)) * 1000.0
 	return 0.0
 
 
-## Alpha 1.11 (D21): offene Wasserfläche eines Gefäßes [m²] (Verdunstung): Pfanne = Mattenfläche, Korb = Grundfläche
+## Alpha 1.11 (D19): offene Wasserfläche eines Gefäßes [m²] (Verdunstung): Pfanne = Mattenfläche, Korb = Grundfläche
 ## des Hohlraums, Beutel bag_open_m2.
 func open_area_m2(id: int) -> float:
 	var mp: MaterialPiece = ctx.material_pieces.get(id, null)
@@ -409,7 +409,7 @@ func fill(cr: Creature, container_id: int) -> Dictionary:
 	hy.totals["taken_m3"] = float(hy.totals.get("taken_m3", 0.0)) + take_m3
 	water_in[container_id] = float(water_in.get(container_id, 0.0)) + take_m3 * 1000.0
 	book["water_taken_l"] = float(book["water_taken_l"]) + take_m3 * 1000.0
-	# Alpha 1.11 (D21): Meerwasser bringt gelöstes Salz mit (aus dem offenen Meer, das die Gezeiten nachfüllen)
+	# Alpha 1.11 (D19): Meerwasser bringt gelöstes Salz mit (aus dem offenen Meer, das die Gezeiten nachfüllen)
 	var sea := is_sea_col(i)
 	if sea:
 		var skg := take_m3 * 1000.0 * float(c("salt").get("sea_kg_per_l", 0.0359))
@@ -418,7 +418,7 @@ func fill(cr: Creature, container_id: int) -> Dictionary:
 	return {"ok": true, "l": take_m3 * 1000.0, "sea": sea, "message": "%.1f l %s geschöpft (im Gefäß %.1f von %.1f l)" % [take_m3 * 1000.0, "Meerwasser" if sea else "Wasser", float(water_in[container_id]), cap]}
 
 
-## Alpha 1.11 (D21): Spalte des Meeres (Gezeitengebiet der Insel)?
+## Alpha 1.11 (D19): Spalte des Meeres (Gezeitengebiet der Insel)?
 func is_sea_col(i: int) -> bool:
 	var w = ctx.world
 	return w != null and i >= 0 and i < w.sea_mask.size() and w.sea_mask[i] == 1
@@ -447,7 +447,7 @@ func pour(cr: Creature, container_id: int, pos: Vector3) -> Dictionary:
 	var l_before := float(water_in[container_id])
 	water_in[container_id] = float(water_in[container_id]) - l
 	if salt_in.has(container_id):
-		# Alpha 1.11 (D21): gelöstes Salz geht anteilig mit in den Boden (Bodensalz nicht weiter modelliert)
+		# Alpha 1.11 (D19): gelöstes Salz geht anteilig mit in den Boden (Bodensalz nicht weiter modelliert)
 		var sk := float(salt_in[container_id]) * l / maxf(1e-9, l_before)
 		salt_in[container_id] = float(salt_in[container_id]) - sk
 		book["salt_to_soil_kg"] = float(book.get("salt_to_soil_kg", 0.0)) + sk
@@ -475,7 +475,7 @@ func water_error_l() -> float:
 	return float(book["water_taken_l"]) - float(book["water_poured_l"]) - inside - float(book.get("water_to_ferment_l", 0.0)) - float(book.get("water_evaporated_l", 0.0))
 
 
-# ── Alpha 1.11 (D21): Salz aus Meerwasser ────────
+# ── Alpha 1.11 (D19): Salz aus Meerwasser ────────
 
 ## Verdunstung aus Gefäßen mit Salzwasser (am Boden, nicht getragen, ohne Regen): Leistung der Sonne (Licht × sun_w_m2 ×
 ## absorb) plus Grundverdunstung night_mm_day; Verdampfungswärme 2,45 MJ/kg aus der Sonne (außerhalb der Wärmebilanz der

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bild zum Nachtrag D21 (Alpha 1.11): Verlauf dreier Gäransätze und eines Bienenvolks.
+"""Bild zum Nachtrag D19 (Alpha 1.11): Verlauf dreier Gäransätze und eines Bienenvolks.
 Aufruf: python3 tools/bild_vorrat_d19.py <gaer.csv> <bienen.csv> <ziel.png> (CSV aus tools/gaer_verlauf.gd)."""
 import csv, sys
 import matplotlib
@@ -87,7 +87,7 @@ def main():
     ax.set_xlabel("Spieltag", color=TXT2, fontsize=9)
     ax.set_xlim(0, 39)
     ax.legend(frameon=False, fontsize=8, loc="center left", bbox_to_anchor=(0.0, 0.62))
-    fig.suptitle("Alpha 1.11 – Nachtrag D21: Gären und Mikroben, Wildbienen", x=0.01, ha="left", fontsize=13, color=TXT)
+    fig.suptitle("Alpha 1.11 – Nachtrag D19: Gären und Mikroben, Wildbienen", x=0.01, ha="left", fontsize=13, color=TXT)
     fig.text(0.01, 0.005, "Aus tools/gaer_verlauf.gd: Populationen von Hefe, Milchsäure-, Essigbakterien und fremden Mikroben nach Kardinaltemperaturen und Stöchiometrie; "
              "Nektar des Volkes als Zufuhr gebucht. Werte sind Annahmen (unverified).", fontsize=7.5, color=TXT2)
     fig.tight_layout(rect=(0, 0.02, 1, 0.96))

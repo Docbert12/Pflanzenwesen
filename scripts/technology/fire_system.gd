@@ -77,7 +77,7 @@ func ignite_piece(mp: MaterialPiece, why: String, actor: int = 0) -> bool:
 	return true
 
 
-## Alpha 1.11 (D21): Kerze anzünden – nur der Docht fängt Feuer (keine Erwärmung des ganzen Wachses nötig; die kleine
+## Alpha 1.11 (D19): Kerze anzünden – nur der Docht fängt Feuer (keine Erwärmung des ganzen Wachses nötig; die kleine
 ## Zündenergie ist vernachlässigt). Brennt danach mit der Rate des Dochts (candle_kg_s).
 func ignite_candle(wax: MaterialPiece, why: String, actor: int = 0) -> bool:
 	if wax == null or burning.has(wax.id) or fuel(wax).is_empty():

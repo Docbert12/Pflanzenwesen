@@ -1155,7 +1155,7 @@
       "water_content": 0.75,
       "_note": "Alpha 1.9: Organe – 96 kJ/kg frisch (Annahme)."
     },
-    "_note_1_11": "Alpha 1.11 (D21): Gärprodukte, Honig, Öl, Presskuchen – Annahmen (unverified), Nährwert in der Skala der eigenen Nahrung (Energie je kg Trockenmasse wie Excel-Nahrung); die Energie einer Portion aus einem Gäransatz kommt aus dem Ansatz selbst.",
+    "_note_1_11": "Alpha 1.11 (D19): Gärprodukte, Honig, Öl, Presskuchen – Annahmen (unverified), Nährwert in der Skala der eigenen Nahrung (Energie je kg Trockenmasse wie Excel-Nahrung); die Energie einer Portion aus einem Gäransatz kommt aus dem Ansatz selbst.",
     "F011": {
       "name": "Bier",
       "type": "Getränk",

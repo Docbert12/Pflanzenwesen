@@ -50,7 +50,7 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 				return ActionResult.fail("out_of_reach", "Pyrit oder Zunder nicht in Reichweite.")
 		"light":
 			if held == null and WaxCraft.candle_wax(ctx, cr.held_object_id) != null:
-				held = WaxCraft.candle_wax(ctx, cr.held_object_id)     # Alpha 1.11 (D21): Kerze – der Docht fängt Feuer
+				held = WaxCraft.candle_wax(ctx, cr.held_object_id)     # Alpha 1.11 (D19): Kerze – der Docht fängt Feuer
 			if held == null or FireSystem.fuel(held).is_empty():
 				return ActionResult.fail("not_fuel", "Nichts Brennbares in der Hand.")
 			if not ctx.fire.is_burning(a.target_id) or not _near(cr, ctx, a.target_id, 1.0):

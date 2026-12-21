@@ -188,7 +188,7 @@ const TYPES := {
 		"description": "Mit der Spindel aus Fasern Garn spinnen."},
 	"weave": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Am Webrahmen aus Garn ein Textil weben."},
-	# ── Alpha 1.11 (D21): Gären, Salz, Bienen, Öl, Wachs ──
+	# ── Alpha 1.11 (D19): Gären, Salz, Bienen, Öl, Wachs ──
 	"ferment_food": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Die getragene Portion (Frucht, Korn, Blätter, Knolle) in ein dichtes Gefäß geben – sie gärt mit dem Wasser darin."},
 	"take_ferment": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",

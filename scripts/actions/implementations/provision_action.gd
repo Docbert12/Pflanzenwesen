@@ -1,6 +1,6 @@
 class_name ProvisionAction
 extends ActionImpl
-## Alpha 1.11 (D21): Gären, Salz, Bienen, Öl, Wachs. Typ = Vorgang:
+## Alpha 1.11 (D19): Gären, Salz, Bienen, Öl, Wachs. Typ = Vorgang:
 ##   ferment_food  – die getragene Portion in ein dichtes Gefäß (target) geben (Gäransatz; params open, salt, salt_kg)
 ##   take_ferment  – eine Portion aus dem Gäransatz im Gefäß (target) nehmen (params kg)
 ##   salt_food     – die getragene Portion mit einem Salzstück (params salt, sonst Gehaltenes) einsalzen

@@ -28,12 +28,12 @@ var cooking_loss_kg: float = 0.0 # Alpha 1.10: beim Garen/Rösten verdampftes Wa
 var sown_kg: float = 0.0         # Alpha 1.11: als Saat in den Boden gebrachte Portionen (Körner → Samenbank des Ökosystems)
 var dried_loss_kg: float = 0.0   # Alpha 1.11: beim Trocknen, Räuchern, Auslassen verdampftes Wasser
 var used_kg: float = 0.0         # Alpha 1.11: Nahrung als Werkstoff verbraucht (Fett zum Abdichten, Innereien zum Gerben)
-var ferment_gas_kg: float = 0.0  # Alpha 1.11 (D21): bei Gärung und Verderb im Gärgefäß entwichenes Gas (CO₂)
-var ferment_o2_kg: float = 0.0   # Alpha 1.11 (D21): aus der Luft aufgenommener Sauerstoff (Essiggärung, Atmung fremder Mikroben)
-var ferment_water_kg: float = 0.0 # Alpha 1.11 (D21): Wasser aus dem Gefäß in den Gäransatz
-var salt_added_kg: float = 0.0   # Alpha 1.11 (D21): Salz in Nahrung (Einsalzen, Gäransatz)
-var from_seed_kg: float = 0.0    # Alpha 1.11 (D21): Öl und Presskuchen aus gepressten Samen (Saatgut-Stücke)
-var honey_kg: float = 0.0        # Alpha 1.11 (D21): Honig aus einem Bienenvolk (Vorrat des Volkes)
+var ferment_gas_kg: float = 0.0  # Alpha 1.11 (D19): bei Gärung und Verderb im Gärgefäß entwichenes Gas (CO₂)
+var ferment_o2_kg: float = 0.0   # Alpha 1.11 (D19): aus der Luft aufgenommener Sauerstoff (Essiggärung, Atmung fremder Mikroben)
+var ferment_water_kg: float = 0.0 # Alpha 1.11 (D19): Wasser aus dem Gefäß in den Gäransatz
+var salt_added_kg: float = 0.0   # Alpha 1.11 (D19): Salz in Nahrung (Einsalzen, Gäransatz)
+var from_seed_kg: float = 0.0    # Alpha 1.11 (D19): Öl und Presskuchen aus gepressten Samen (Saatgut-Stücke)
+var honey_kg: float = 0.0        # Alpha 1.11 (D19): Honig aus einem Bienenvolk (Vorrat des Volkes)
 
 
 func balance_error(ctx: LifeContext) -> float:
@@ -43,7 +43,7 @@ func balance_error(ctx: LifeContext) -> float:
 	for id in ctx.items:
 		s += ctx.items[id].mass_kg
 	if ctx.ferment != null:
-		s += ctx.ferment.food_mass_kg()        # Alpha 1.11 (D21): Nahrung in Gäransätzen
+		s += ctx.ferment.food_mass_kg()        # Alpha 1.11 (D19): Nahrung in Gäransätzen
 	return (initial_kg + refill_kg + god_kg + grown_kg + caught_kg + from_carcass_kg + ferment_o2_kg + ferment_water_kg + salt_added_kg + from_seed_kg + honey_kg) \
 		- (s + eaten_kg + to_litter_kg + spoiled_kg + to_tree_kg + animal_eaten_kg + cooking_loss_kg + sown_kg + dried_loss_kg + used_kg + ferment_gas_kg)
 

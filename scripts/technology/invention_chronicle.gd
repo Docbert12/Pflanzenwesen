@@ -116,7 +116,7 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 				_add(ctx, "Trockengestell", actor, "auf einer Matte schneller getrocknet", "haltbar:")
 		"food_smoked":
 			_add(ctx, "Räuchern", actor, "Portion %s im Rauch eines Feuers geräuchert" % str(cs.get("food", "")), "haltbar:")
-		# ── Alpha 1.11 (D21): Gären, Bienen, Öl, Wachs ──
+		# ── Alpha 1.11 (D19): Gären, Bienen, Öl, Wachs ──
 		"ferment_taken":
 			match str(cs.get("product", "")):
 				"F011":

@@ -1,6 +1,6 @@
 class_name BeeSystem
 extends RefCounted
-## Alpha 1.11 (D21 „Wachs“): Wildbienen und Imkerei. Ein Volk lebt in einem Hohlraum (wild: Felsspalte oder Totholz, beim
+## Alpha 1.11 (D19 „Wachs“): Wildbienen und Imkerei. Ein Volk lebt in einem Hohlraum (wild: Felsspalte oder Totholz, beim
 ## neuen Spiel fest aus dem Startwert der Welt an Strauchstandorten des Waldes; oder ein hingestellter Korb = Bienenkorb).
 ## Bestand je Volk: Bienen [kg], Honig [kg], Wachs (Waben) [kg]. Tageslauf (Bio-Zeit):
 ##   Nektar = Sammelrate × Bienen × Tracht(Jahreszeit) × Flug(Temperatur) – als Zufuhr gebucht (Blütenproduktion der

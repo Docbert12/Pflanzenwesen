@@ -5,8 +5,8 @@ extends SimModule
 ## speichert {"farm_on": false} (Gleichheitsnachweis).
 
 var farm := FarmSystem.new()
-var ferment := FermentSystem.new()    # Alpha 1.11 (D21): Gären und Mikroben, Einsalzen
-var bees := BeeSystem.new()           # Alpha 1.11 (D21): Wildbienen und Imkerei (Honig, Wachs)
+var ferment := FermentSystem.new()    # Alpha 1.11 (D19): Gären und Mikroben, Einsalzen
+var bees := BeeSystem.new()           # Alpha 1.11 (D19): Wildbienen und Imkerei (Honig, Wachs)
 var spread: Dictionary = {}           # zum Trocknen ausgebreitete Portionen: Portion-ID → Faktor (1, mit Gestell rack_bonus)
 var placed_by: Dictionary = {}        # Portion-ID → Wesen, das sie zum Trocknen/Räuchern/Auslassen hingelegt hat (Chronik)
 var _acc: float = 0.0
@@ -41,7 +41,7 @@ func on_world_built() -> void:
 	bees.free_cavities.clear()
 
 
-## Alpha 1.11 (D21): beim neuen Spiel im Profil „kreislauf“ wilde Bienenvölker an Strauchstandorten.
+## Alpha 1.11 (D19): beim neuen Spiel im Profil „kreislauf“ wilde Bienenvölker an Strauchstandorten.
 func on_new_game() -> void:
 	if not _on() or ctx.world == null:
 		return
@@ -73,7 +73,7 @@ func tick(dt: float, _zone: int) -> void:
 			if it2 == null or it2.carrier_id != 0:
 				placed_by.erase(iid)
 		PreserveSystem.step(ctx, step, spread, placed_by)
-		ferment.step(step)          # Alpha 1.11 (D21)
+		ferment.step(step)          # Alpha 1.11 (D19)
 		farm.salt_step(step)
 		bees.step(step)
 	_day_acc += dt
