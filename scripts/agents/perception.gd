@@ -18,10 +18,23 @@ static func scan(cr: Creature, ctx: LifeContext) -> void:
 	var eye := cr.position + Vector3(0, float(pc.get("eye_height_m", 0.75)), 0)
 	var now := ctx.now()
 	cr.visible_food.clear()
+	# Alpha 1.5.1 (Leistung, dasselbe Ergebnis): Steht das Wesen noch an derselben Stelle und hat sich das Gelände nicht
+	# geändert, gilt jeder Strahl vom letzten Blick weiter. Portionen im Vorrat liegen zu hunderten am selben Ort – ein Strahl.
+	var rev := ctx.terrain.revision()
+	if cr.sight_eye != eye or cr.sight_rev != rev or cr.sight_radius != radius:
+		cr.sight_eye = eye
+		cr.sight_rev = rev
+		cr.sight_radius = radius
+		cr.sight_far.clear()
+		cr.sight_item.clear()
 	for fid in food_candidates(ctx, eye, radius, int(pc.get("max_food_seen", 40))):
 		var f: FoodSource = ctx.foods[fid]
-		var dist := eye.distance_to(f.position + Vector3(0, 0.3, 0))
-		if not _line_of_sight(ctx, eye, f.position + Vector3(0, 0.3, 0), dist):
+		var fp := f.position + Vector3(0, 0.3, 0)
+		var free = cr.sight_far.get(fp)
+		if free == null:
+			free = _line_of_sight(ctx, eye, fp, eye.distance_to(fp))
+			cr.sight_far[fp] = free
+		if not free:
 			continue
 		cr.visible_food.append(fid)
 		if f.amount_kg <= 1e-6:
@@ -32,10 +45,20 @@ static func scan(cr: Creature, ctx: LifeContext) -> void:
 		var it: FoodItem = ctx.items[iid]
 		if it.carrier_id != 0:
 			continue
-		var dist2 := eye.distance_to(it.position)
-		if dist2 <= radius and _line_of_sight(ctx, eye, it.position + Vector3(0, 0.1, 0), dist2):
+		var ip := it.position
+		var see = cr.sight_item.get(ip)
+		if see == null:
+			var dist2 := eye.distance_to(ip)
+			see = dist2 <= radius and _line_of_sight(ctx, eye, ip + Vector3(0, 0.1, 0), dist2)
+			cr.sight_item[ip] = see
+		if see:
 			cr.visible_food.append(iid)
-			cr.food_memory[iid] = {"pos": [it.position.x, it.position.y, it.position.z], "available_kg": it.mass_kg, "seen_t": now, "kind": "item"}
+			var m = cr.food_memory.get(iid)
+			if m != null and m["kind"] == "item" and m["pos"][0] == ip.x and m["pos"][1] == ip.y and m["pos"][2] == ip.z:
+				m["available_kg"] = it.mass_kg      # bekannt und unbewegt: nur Menge und Zeit nachführen
+				m["seen_t"] = now
+			else:
+				cr.food_memory[iid] = {"pos": [ip.x, ip.y, ip.z], "available_kg": it.mass_kg, "seen_t": now, "kind": "item"}
 	# Sichtbare andere Wesen (nächste 8): Position, ob sie sichtbar etwas tragen; Vertrautheit wächst leicht
 	cr.visible_creatures.clear()
 	var vis: Array = []
@@ -86,7 +109,8 @@ static func food_candidates(ctx: LifeContext, eye: Vector3, radius: float, max_s
 	var x1 := int(floor((eye.x + radius) / cell))
 	var z0 := int(floor((eye.z - radius) / cell))
 	var z1 := int(floor((eye.z + radius) / cell))
-	var cand: Array = []
+	var ids: Array = []
+	var ds := PackedFloat64Array()
 	for gz in range(z0, z1 + 1):
 		for gx in range(x0, x1 + 1):
 			var b = ctx.food_grid.get(Vector2i(gx, gz), null)
@@ -98,14 +122,26 @@ static func food_candidates(ctx: LifeContext, eye: Vector3, radius: float, max_s
 					continue
 				var d := eye.distance_to(f.position + Vector3(0, 0.3, 0))
 				if d <= radius:
-					cand.append([fid, d])
-	if cand.size() > max_seen and max_seen > 0:
-		cand.sort_custom(func(a, b): return a[1] < b[1] if a[1] != b[1] else a[0] < b[0])
-		cand.resize(max_seen)
-	cand.sort_custom(func(a, b): return a[0] < b[0])
+					ids.append(fid)
+					ds.append(d)
+	if ids.size() <= max_seen or max_seen <= 0:
+		ids.sort()
+		return ids
+	# die nächsten max_seen: alle näher als der Abstand auf Platz max_seen, bei Gleichstand die kleineren IDs
+	# (native Sortierung statt Vergleichsfunktion – auf der Lichtung im Jahreslauf rund 400 Quellen je Blick)
+	var sorted := ds.duplicate()
+	sorted.sort()
+	var cut := sorted[max_seen - 1]
 	var out: Array = []
-	for c in cand:
-		out.append(c[0])
+	var tie: Array = []
+	for i in ids.size():
+		if ds[i] < cut:
+			out.append(ids[i])
+		elif ds[i] == cut:
+			tie.append(ids[i])
+	tie.sort()
+	out.append_array(tie.slice(0, max_seen - out.size()))
+	out.sort()
 	return out
 
 
@@ -127,6 +163,7 @@ static func broadcast(ctx: LifeContext, ev: Dictionary) -> void:
 	var target := int(ev.get("target", 0))
 	var stats: Dictionary = ctx.observation_stats
 	stats["events"] = int(stats.get("events", 0)) + 1
+	ctx.last_observers.clear()       # Diagnose: nur die Beobachter dieses Ereignisses (bis Alpha 1.5 wuchs die Liste ohne Grenze)
 	for oid in ctx.nearby_creatures(pos, vis):
 		var cr: Creature = ctx.creatures[oid]
 		if not cr.alive:
