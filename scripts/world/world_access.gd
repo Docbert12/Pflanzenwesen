@@ -162,6 +162,11 @@ func water_total_m3() -> float:
 	return world.water.total()
 
 
+## Zählt jede Änderung am Gelände (Alpha 1.5.1): gleiche Zahl = jeder Strahl hat noch dasselbe Ergebnis.
+func revision() -> int:
+	return world.data.rev
+
+
 func raycast(from: Vector3, dir: Vector3, max_dist: float = 200.0) -> Dictionary:
 	return world.raycast(from, dir, max_dist)
 

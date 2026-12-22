@@ -16,6 +16,11 @@ var hold_side: String = ""          # Prompt 6B: Hand, die den Gegenstand hält 
 var food_memory: Dictionary = {}     # id -> {pos, available_kg, seen_t, kind}
 var unreachable: Dictionary = {}     # id -> bis Zeitpunkt
 var visible_food: Array = []
+var sight_eye := Vector3.INF         # Alpha 1.5.1: gemerkte Sichtstrahlen von genau dieser Augenlage (nicht im Spielstand)
+var sight_rev: int = -1
+var sight_radius: float = -1.0
+var sight_far: Dictionary = {}       # Ziel (Nahrungsquelle) -> frei?
+var sight_item: Dictionary = {}      # Lage einer Portion -> im Umkreis und frei?
 var visible_creatures: Array = []    # letzte Wahrnehmung anderer Wesen [{id, d, alive, carrying}]
 var explore_attempts: int = 0
 
