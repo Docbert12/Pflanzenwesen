@@ -30,7 +30,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha15, _t02_wild_plants, _t03_fish, _t04_stores, _t05_save_first_minute, _t06_carrying]:
+	for f in [_t01_fixtures_alpha15, _t02_wild_plants, _t03_fish, _t04_stores, _t05_save_first_minute, _t06_carrying, _t07_perception_speed]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Nahrungs-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -533,3 +533,63 @@ func _has_event(life: LifeSimulation, type: String) -> bool:
 		if str(e.get("type", "")) == type:
 			return true
 	return false
+
+
+# ── AP4: schnellere Wahrnehmung mit demselben Ergebnis, kein Speicherleck ───
+
+func _t07_perception_speed() -> void:
+	var life := _env()
+	life.new_game(12345, "lichtung_jahreslauf")
+	_run(life, 30.0)
+	var ctx := life.ctx
+	_check("Die Beobachterliste des letzten Ereignisses wächst nicht mit der Spielzeit (nach 30 s %d Einträge, höchstens so viele wie Wesen)" % ctx.last_observers.size(),
+		int(ctx.observation_stats.get("observations", 0)) > ctx.creatures.size() and ctx.last_observers.size() <= ctx.creatures.size())
+	# 100 Portionen an einem Ort neben einem Wesen: gemerkte Strahlen = neu gerechnete Strahlen
+	var ids := ctx.creatures.keys()
+	ids.sort()
+	var cr: Creature = ctx.creatures[int(ids[0])]
+	var pos := cr.position + Vector3(1.5, 0, 0)
+	for i in 100:
+		var it := FoodItem.new()
+		it.id = 900000 + i
+		it.position = pos
+		it.mass_kg = 0.1
+		ctx.items[it.id] = it
+	var bad := 0
+	for id in ids:
+		var c: Creature = ctx.creatures[int(id)]
+		Perception.scan(c, ctx)
+		Perception.scan(c, ctx)              # zweiter Blick von derselben Stelle: aus den gemerkten Strahlen
+		var fast := c.visible_food.duplicate()
+		c.sight_eye = Vector3.INF            # alles neu rechnen
+		Perception.scan(c, ctx)
+		if fast != c.visible_food:
+			bad += 1
+	var seen_items := cr.visible_food.filter(func(x): return int(x) >= 900000).size()
+	_check("Gemerkte Sichtstrahlen geben bei allen %d Wesen dasselbe Ergebnis wie neu gerechnete (%d abweichend; %d von 100 Portionen am selben Ort gesehen)" % [ids.size(), bad, seen_items],
+		bad == 0 and seen_items == 100)
+	# Geländeänderung macht die gemerkten Strahlen ungültig: eine Wand zwischen Auge und Portionen
+	var eye_y := cr.position.y + 0.75
+	var w0 := ctx.terrain.world_to_cell(Vector3(cr.position.x + 0.75, cr.position.y + 0.1, cr.position.z))
+	var stone := ctx.terrain.type_id("stone")
+	for dy in 4:
+		for dz in range(-1, 2):
+			ctx.terrain.set_material(w0 + Vector3i(0, dy, dz), stone)
+	Perception.scan(cr, ctx)
+	var after := cr.visible_food.filter(func(x): return int(x) >= 900000).size()
+	_check("Eine neue Wand (Augenhöhe %.2f m) verdeckt die Portionen sofort: %d → %d gesehen" % [eye_y, seen_items, after], after == 0)
+	# Auswahl der nächsten Quellen gegen eine einfache Nachrechnung
+	var wrong := 0
+	for id in ids:
+		var eye := (ctx.creatures[int(id)] as Creature).position + Vector3(0, 0.75, 0)
+		var all: Array = []
+		for fid in ctx.foods:
+			var d := eye.distance_to((ctx.foods[fid] as FoodSource).position + Vector3(0, 0.3, 0))
+			if d <= 10.0:
+				all.append([fid, d])
+		all.sort_custom(func(a, b): return a[1] < b[1] if a[1] != b[1] else a[0] < b[0])
+		var want: Array = all.slice(0, 40).map(func(x): return x[0])
+		want.sort()
+		if want != Perception.food_candidates(ctx, eye, 10.0, 40):
+			wrong += 1
+	_check("Die 40 nächsten Nahrungsquellen stimmen bei allen Wesen mit der einfachen Nachrechnung überein (%d abweichend)" % wrong, wrong == 0)
