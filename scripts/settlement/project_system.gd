@@ -169,6 +169,13 @@ func _free_task(p: Dictionary, k: String, reason: String) -> void:
 		return
 	p["tasks"].erase(k)
 	ctx.log_event("project_task_released", [int(t["creature"])], {"project": p["id"], "task": k, "reason": reason})
+	# Alpha 1.14: eine übernommene Aufgabe abzubrechen (nicht erledigt, nicht gestorben) ist sichtbar – nur wenn es Regeln gibt
+	# (sonst kein neues Ereignis; Gleichheitsnachweis 1.12).
+	if reason != "erledigt" and reason != "Bearbeiter gestorben" and ctx.society != null and ctx.society.norms.active():
+		var cr: Creature = ctx.creatures.get(int(t["creature"]), null)
+		if cr != null and cr.alive:
+			ctx.publish({"type": "project_task_abandoned", "actor": cr.id, "target": 0, "position": cr.position,
+				"consequences": {"project": int(p["id"]), "task": k, "reason": reason}, "visibility_m": 6.0})
 
 
 ## Fortschritt einer Aufgabe. real = false (nur suchen, nichts gefunden): Zustand merken, aber kein Fortschritt des Projekts

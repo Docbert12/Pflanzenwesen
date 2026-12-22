@@ -258,6 +258,9 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 	# Alpha 1.13: Töpfern und Brennen (nur wenn es Ton gibt; aus dem, was das Wesen sieht und hält)
 	if ctx.kilns != null:
 		options.append_array(CeramicsBehavior.options(cr, ctx, free, hungry))
+	# Alpha 1.14: Gemeinschaften, Konflikte, Gefangenschaft, Zwang, Fürsorge (nur mit Ökokreislauf oder laufendem Vorgang)
+	if ctx.society != null:
+		options.append_array(SocietyBehavior.options(cr, ctx, free, hungry, critical))
 	# Bindung und externe Vorschläge
 	for o in options:
 		var bb := GoalManager.binding_bonus(cr, o["goal"], ctx)
@@ -308,6 +311,10 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			var cer := CeramicsBehavior.execute(cr, o, ctx)
 			cer["reason"] = "%s. %s" % [str(cer.get("reason", "")), why]
 			return cer
+		"escape", "push_gate", "coerced", "conflict_step", "answer_invite", "care_wound", "found_group", "invite_group":
+			var so := SocietyBehavior.execute(cr, o, ctx)
+			so["reason"] = "%s. %s" % [str(so.get("reason", "")), why]
+			return so
 		"raid_hive", "take_ferment", "start_ferment", "scrape_salt", "salt_food":
 			var pr := ProvisionBehavior.execute(cr, o, ctx)
 			pr["reason"] = "%s. %s" % [str(pr.get("reason", "")), why]

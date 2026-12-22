@@ -53,6 +53,8 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 		AnimalEncounter.note_attack(ctx, v as Creature, an)
 	var hr: Dictionary = v.health.damage_part(v.plan, part, dmg, "Biss von %s #%d" % [str(sys.species(an.species_id).get("name", an.species_id)), an.id], ctx.now())
 	v.refresh_body(ctx)
+	if ctx.society != null and v is Creature:
+		ctx.society.care.note_wound(v as Creature, part)       # Alpha 1.14: Wunde erfasst (heilt im Gesundheitsmodell)
 	ctx.publish({"type": "attacked", "actor": an.id, "target": v.id, "position": v.position,
 		"consequences": {"part": part, "damage": snappedf(dmg, 0.0001), "by_species": an.species_id}, "visibility_m": 10.0}, "warning")
 	a.consumed = {"target": v.id, "part": part, "damage": dmg}

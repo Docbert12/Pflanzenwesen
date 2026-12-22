@@ -1,0 +1,204 @@
+{
+  "_note": "Alpha 1.14 (Prompt 10): Gemeinschaften, Regeln, Führung, Religion, Rituale, Konflikte, Gefangenschaft, Zwang, Abspaltungen und Fürsorge. Spielwerte und Annahmen (unverified) – sie gewichten Entscheidungen der Wesen, sie setzen kein Ergebnis.",
+  "unverified": true,
+  "step_s": 1.0,
+  "groups": {
+    "_note": "Beitritt: das Eingeladene bewertet selbst (Vertrauen zum Einladenden, gemeinsame Praxis, Geselligkeit, Größe); Schwelle join_threshold. Ausschlussversuch: Mitglieder, die ihn wahrnehmen, stimmen nach Vertrauen und Ruf zu oder widersprechen; erst bei mehr Zustimmung als Widerspruch (mindestens exclude_min) verliert das Ziel die Anerkennung – es bleibt, wo es ist.",
+    "join_threshold": 0.5,
+    "w_trust": 0.45,
+    "w_interest": 0.25,
+    "w_social": 0.3,
+    "size_penalty_per_member": 0.01,
+    "exclude_min": 2,
+    "invite_valid_s": 600.0
+  },
+  "norms": {
+    "_note": "Regeltypen (Prompt 10 §6); Bekanntheit nur durch Vorschlag, Gespräch oder Beobachtung einer Reaktion; Verstoß nur, wenn jemand ihn wahrnimmt.",
+    "types": [
+      "nahrung_teilen",
+      "vorrat_schonen",
+      "anspruch_achten",
+      "projekt_helfen",
+      "ort_achten"
+    ],
+    "hear_certainty": 0.6,
+    "see_certainty": 0.8,
+    "support_threshold": 0.5,
+    "sanction_trust_weight": 0.3,
+    "misunderstand_chance": 0.15
+  },
+  "reputation": {
+    "_note": "Ruf ist die Sicht eines einzelnen Wesens auf ein anderes (wahrgenommene Einhaltung und Verstöße), wirkt über das Vertrauen der Beziehung.",
+    "violation_weight": 0.4,
+    "compliance_weight": 0.1
+  },
+  "leadership": {
+    "_note": "Anerkennung je Mitglied: Erfahrung (Erfindungen, gelungene Projekte), Vertrauen, Koordination; ein Vorschlag wird von jedem Empfänger selbst bewertet.",
+    "w_trust": 0.5,
+    "w_experience": 0.3,
+    "w_coordination": 0.2,
+    "recognize_threshold": 0.55,
+    "follow_bonus": 0.15
+  },
+  "religion": {
+    "_note": "Deutungen außergewöhnlicher Ereignisse (göttliche Eingriffe, Blitz, Gaben): jedes Wesen deutet selbst nach dem, was es wahrgenommen hat; gemeinsame Vorstellungen entstehen erst durch Austausch und Wiederholung.",
+    "events": [
+      "food_appeared",
+      "material_appeared",
+      "ground_changed",
+      "healed",
+      "plants_appeared",
+      "blitz_feuer"
+    ],
+    "causes": [
+      "handlung_vorher",
+      "ort",
+      "baum",
+      "zufall",
+      "jemand_anderes"
+    ],
+    "min_supporters_shared": 2
+  },
+  "rituals": {
+    "_note": "Rituale aus vorhandenen Handlungen; Ressourcen werden tatsächlich verbraucht (Opfergabe bleibt als Portion am Ort liegen, verdirbt). Opfergaben sind keine Opfer der Baumgründung.",
+    "max_steps": 5,
+    "gather_radius_m": 4.0
+  },
+  "prejudice": {
+    "_note": "Einstellung zu sichtbaren Merkmalen: eine Erfahrung mit einem Einzelnen wirkt nur zum Teil auf die Merkmalsgruppe (generalize), widersprechende Erfahrungen korrigieren; persönliches Vertrauen bleibt getrennt.",
+    "generalize": 0.25,
+    "max_abs": 0.8
+  },
+  "honesty": {
+    "_note": "Täuschung nur, wenn der Sprecher selbst etwas anderes glaubt; der Empfänger erkennt die Absicht nicht – nur spätere Prüfung senkt Vertrauen (wie jede falsche Aussage).",
+    "deceive_max_trust": 0.35,
+    "deceive_hunger": 0.7
+  },
+  "conflict": {
+    "_note": "Abgestufte Schritte; jeder Schritt wird neu bewertet (Hunger, Verletzung, Kräfteverhältnis, Beziehung, Fluchtweg). Höchstens max_steps Schritte, dann Ende ohne Ergebnis.",
+    "steps": [
+      "widersprechen",
+      "verhandeln",
+      "abstand",
+      "hilfe_suchen",
+      "zurueckfordern",
+      "vermitteln",
+      "drohen",
+      "angreifen",
+      "fliehen",
+      "aufgeben"
+    ],
+    "max_steps": 12,
+    "attack_reach_m": 1.2,
+    "attack_power_w": 120.0,
+    "attack_damage_per_j": 0.004,
+    "attack_s": 2.0,
+    "threat_visibility_m": 8.0
+  },
+  "confinement": {
+    "_note": "Gefangenschaft nur aus realen Bedingungen: der Weg nach draußen (Wegsuche) ist versperrt; ein Tor ist eine Geländezelle, die geöffnet (entfernt) oder geschlossen (gesetzt) wird; Bewachung = ein Wesen am Tor.",
+    "guard_radius_m": 3.0,
+    "escape_check_s": 5.0,
+    "gate_s": 4.0,
+    "gate_min_kg": 0.5,
+    "reach_m": 1.6,
+    "push_frac": 0.5,
+    "push_wear": 0.02,
+    "work_w": 60.0,
+    "out_m": 1.0
+  },
+  "coercion": {
+    "_note": "Erzwungene Mitarbeit: Forderung + wahrgenommene Drohung + Durchsetzungsmöglichkeit; das Betroffene entscheidet selbst (befolgen, verweigern, fliehen, Hilfe suchen); eigene Bedürfnisse gehen vor.",
+    "power_ratio_fear": 1.2,
+    "need_override_hunger": 0.7,
+    "refuse_base": 0.3
+  },
+  "split": {
+    "_note": "Abspaltung: Vorschlag (Gespräch), Zustimmung je Wesen, Ortswechsel um mindestens min_move_m oder organisatorische Trennung; nur mitgetragene Gegenstände.",
+    "min_move_m": 6.0
+  },
+  "care": {
+    "_note": "Fürsorge und einfache Eingriffe. Natürliche Wundheilung: Schaden eines Teils heilt je Spieltag (Tageslänge aus life.json) um heal_per_day × Faktor (gereinigt, abgedeckt, geschont, satt); Schäden über heal_max heilen nicht von selbst. Ein Fremdkörper (Splitter, Pfeilspitze) blockiert die Heilung des Teils. Eingriffe mit Werkzeugfunktionen aus 1.8 und Risiko (Zusatzschaden) – keine Wunderheilung. Krankheiten gibt es nicht (Erreger kommen mit 1.29); Hygiene zählt nur als Praxis.",
+    "heal_delay_h": 6.0,
+    "heal_per_day": 0.04,
+    "heal_max": 0.85,
+    "f_clean": 1.5,
+    "f_cover": 1.3,
+    "f_rest": 1.4,
+    "f_hungry": 0.3,
+    "f_sutured": 1.8,
+    "splinter_block": 0.1,
+    "procedures": {
+      "splitter": {
+        "tool": "schneiden",
+        "s": 30.0,
+        "risk": 0.15,
+        "risk_damage": 0.05,
+        "label": "Splitter entfernen"
+      },
+      "naht": {
+        "tool": "nähen",
+        "s": 120.0,
+        "risk": 0.1,
+        "risk_damage": 0.03,
+        "min_damage": 0.15,
+        "label": "Wunde nähen"
+      },
+      "zahn": {
+        "tool": "bohren",
+        "s": 90.0,
+        "risk": 0.25,
+        "risk_damage": 0.05,
+        "label": "Zahnbohrung"
+      },
+      "trepanation": {
+        "tool": "bohren",
+        "s": 300.0,
+        "risk": 0.45,
+        "risk_damage": 0.2,
+        "min_damage": 0.4,
+        "label": "Trepanation"
+      }
+    },
+    "skill_risk_factor": 0.5,
+    "clean_water_l": 0.2,
+    "cover_area_m2": 0.01,
+    "hygiene_min_dist_m": 8.0,
+    "check_s": 60.0,
+    "rest_max_m": 2.0,
+    "work_w": 20.0,
+    "suture_wear": 0.2,
+    "cover_max_kg": 0.3,
+    "cover_materials": [
+      "hide",
+      "plant_fiber",
+      "plant_tissue",
+      "beeswax"
+    ],
+    "waste_kinds": [
+      "verdorben"
+    ],
+    "waste_materials": [
+      "animal_tissue"
+    ]
+  },
+  "behavior": {
+    "_note": "Optionen im Entscheider (SocietyBehavior). Budgets je Spieltag verhindern Dauerschleifen; Nutzwerte gewichten nur.",
+    "budget_per_day": {
+      "care": 4,
+      "found": 1,
+      "invite": 2
+    },
+    "escape_u": 0.8,
+    "push_u": 0.35,
+    "push_cooldown_s": 60.0,
+    "coerced_u": 0.45,
+    "coerce_cooldown_s": 60.0,
+    "conflict_u": 0.5,
+    "step_cooldown_s": 10.0,
+    "care_u": 0.3,
+    "care_water_m": 12.0,
+    "trust_min": 0.6,
+    "found_sociability": 0.6
+  }
+}

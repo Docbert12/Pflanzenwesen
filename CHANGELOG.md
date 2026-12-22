@@ -1,5 +1,49 @@
 # Changelog
 
+## Alpha 1.14 – Gemeinschaften, Regeln, Religion, Konflikte; Fürsorge und einfache Eingriffe (in Arbeit)
+Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.14`. Entscheidungen S1–S20 und Nachweise: `docs/plan_alpha_1_14.md`; Fachdoku:
+`docs/groups_and_norms.md`, `docs/religion_and_rituals.md`, `docs/power_and_conflict.md`, `docs/confinement_and_coercion.md`.
+- **Neu:** Modul **`society`** (`scripts/modules/society_module.gd`, optionaler Speicherabschnitt, `ctx.society`) mit getrennten
+  Systemen: **Gemeinschaften** (`GroupSystem`, `GroupMembership`: gründen, einladen mit eigener Bewertung, verlassen, Ausschluss
+  nur über Streit und Abstimmung, Abspaltung ohne neue Ressourcen), **Regeln** (`NormSystem`: fünf Regeltypen als soziale
+  Erwartung; bekannt nur durch Vorschlag, Gespräch mit Kette der Erzähler oder Beobachtung, missverstehbar; Verstoß nur vor
+  Kundigen erkannt), **Ruf und Vorurteile** (`ReputationSystem`: nur eigene Beobachtungen; Haltung zu sichtbaren
+  Merkmalsgruppen, gute persönliche Erfahrungen schwächen sie), **Führung** (`LeadershipSystem`: Anerkennung, Vorschläge mit
+  eigenen Antworten, keine Befehlsgewalt), **Religion** (`ReligionSystem`: jedes Wesen deutet außergewöhnliche Ereignisse
+  selbst), **Rituale** (`RitualSystem`: Schritte mit realen Folgen, Opfergaben werden tatsächlich abgegeben, nie
+  Gründungsopfer), **Weitergabe** (`CulturalTransmission`), **Ehrlichkeit** (`HonestySystem`: Täuschung in derselben Form wie
+  eine ehrliche Aussage, wird nie als Lüge erkannt, nur Weltfakt), **Konflikte** (`ConflictSystem`: zehn abgestufte Schritte,
+  jedes Mal neu bewertet, höchstens 12; Angriff mit Reichweite 1,2 m, Schlagenergie und Schaden), **Gefangenschaft**
+  (`ConfinementSystem`: Tor aus einem realen Stück sperrt die Spalte, Riegel aus Schnur reißt bei zu großem Druck, Zustand aus
+  der Wegsuche; Fesseln nicht implementiert), **Zwang** (`CoercionSystem`: nur mit realer Projektaufgabe, eigene Entscheidung,
+  Hunger geht vor; behaupteter Besitz ohne Wirkung).
+- **Neu (Fürsorge, D19):** `CareSystem` (`scripts/biology/care_system.gd`) – **natürliche Wundheilung** im Gesundheitsmodell
+  (`Health.heal_part`, neu): erfasste Wunden heilen nach 6 Spielstunden mit 0,04 je Spieltag × Faktoren (gereinigt, abgedeckt,
+  geschont, genäht; Hunger bremst, Fremdkörper blockiert); über 0,85 keine Selbstheilung, verlorene Teile wachsen nicht nach.
+  **Reinigen** mit Wasser, **Hygiene** (Abfall in 8 m macht das Wasser unbrauchbar), **Abdecken** (Fell, Faser, Blatt, Wachs).
+  **Einfache Eingriffe:** Splitter entfernen, Wunde nähen, Zahnbohrung, Trepanation – mit Werkzeugfunktion aus 1.8/1.9, Risiko
+  und Zusatzschaden, Erfahrung senkt das Risiko. Krankheiten gibt es weiter nicht (1.29).
+- **Neu:** Handlungen `found_group`, `invite_group`, `answer_invite`, `leave_group`, `propose_norm`, `tell_norm`,
+  `tell_interpretation`, `perform_ritual`, `conflict_step`, `open_gate`, `close_gate`, `push_gate`, `latch_gate`,
+  `release_captive`, `demand_work`, `claim_creature`, `clean_wound`, `cover_wound`, `care_procedure` (`SocietyAction`);
+  Verhalten `SocietyBehavior` (Einladung beantworten, Konfliktschritt, Flucht, gegen das Tor drücken, Zwang entscheiden,
+  Wunden auswaschen, Gemeinschaft gründen und einladen – nur mit Ökokreislauf oder laufendem Vorgang). Oberfläche:
+  **Gemeinschaftsfenster (Taste U)** mit Weltfakten, Überzeugungen, Gerüchten und Spielerdiagnose getrennt.
+- **Geändert:** `Perception.broadcast` gibt wahrgenommene Ereignisse auch an `ctx.society`; `PickUpAction` meldet
+  `store_taken` (nur bei Gemeinschaftsvorrat), `ProjectSystem` meldet `project_task_abandoned` (nur wenn es Regeln gibt);
+  `BiteAction` erfasst Wunden; `ClaimEvaluator` unverändert (Täuschung läuft über denselben Weg).
+- **Neu:** Chronik-Erkenner Wunden auswaschen, Gegenseitige Pflege, Wundnaht, Trepanation, Zahnbohrung, Rangordnung,
+  Drohgebärde, Rituale am Feuer; Leitlinie A 703 → 851 (+148; geplant +152): Regeln, Religion, Konflikt, Heilen, Hygiene,
+  Chirurgie auf A.
+- **Spielstand:** Format 6 bleibt; neuer optionaler Abschnitt `society` (Lichtung `{"society_on": false}`); geschlossene Tore
+  sperren ihre Spalte nach dem Laden wieder; fehlende Torstücke werden gemeldet.
+- **Prüfungen:** `tests/test_society.gd` (37 Prüfungen, Prompt 10 §20 Punkte 1–18, Fürsorge, Eingriffe, Oberfläche) mit
+  Starter `tools/run_society_tests.gd`, im Gesamtlauf. Messwerkzeuge `tools/gesellschaft_verlauf.gd`,
+  `tools/gesellschaft_beobachtung.gd`; Bild `docs/bilder/alpha_1_14_gesellschaft.png` (`tools/bild_gesellschaft.py`).
+- **Nicht implementiert (gekennzeichnet):** Fesseln, Ollama-Vorschläge für Regeln/Deutungen/Verhandlungen, Schienen von Brüchen;
+  Regeln, Rituale, Deutungen, Tore, Forderungen, Abspaltung und Eingriffe entstehen noch nicht spontan (Handlungen vorhanden,
+  kontrolliert getestet).
+
 ## Alpha 1.13 – Ton, Keramik und eigener Ofen (in Arbeit)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.13`. Entscheidungen K1–K14 und Nachweise: `docs/plan_alpha_1_13.md`; Modell und Grenzen: `docs/ceramics.md`.
 - **Neu:** Tonkörper (`ClaySystem`, `scripts/technology/clay_system.gd`): Ton aus dem Gelände wird beim ersten Bearbeiten ein Tonkörper (Grubenfeuchte 10 %, keine neue Masse; die Ladung verlässt die Erdbilanz als „verarbeitet“). **Formbarkeit** aus dem Wassergehalt (16–30 %), Anfeuchten mit Wasser aus einem dichten Gefäß (gebucht), Formen in Wulst-, Plattentechnik oder auf der **Töpferscheibe** (Scheibe auf Holzachse; dünnere, gleichmäßigere Wand); Produkte Gefäß, Tiegel, Gussform, Ziegel, Wirtel, Ofenwand, Düse. **Trocknen** mit Schwund und Rissgefahr (dicke Wände, am Feuer). **Brennen** nach der eigenen Temperatur: ab 823 K unumkehrbar zu **Irdenware** (neuer Werkstoff `earthenware`), Sintern nach Temperatur und Zeit (Festigkeit ↑, Porosität ↓), feucht platzt, zu heiß bläht. Gebrannte Gefäße halten Wasser (auch für die Bewässerung aus 1.11), ungebrannte weichen auf.

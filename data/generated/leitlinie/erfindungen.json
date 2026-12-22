@@ -3,7 +3,7 @@
  "generated_by": "tools/build_leitlinie.py --json – NICHT VON HAND BEARBEITEN",
  "hinweis": "Leitlinie, kein Technologiebaum: nichts wird freigeschaltet. im_spiel_moeglich = alle Verfahren und Materialien sind im normalen Spiel vorhanden (Spielstand A).",
  "anzahl": 2680,
- "im_spiel_moeglich": 703,
+ "im_spiel_moeglich": 851,
  "erfindungen": [
   {
    "id": "Z01-001",
@@ -651,10 +651,10 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z01-034",
@@ -670,10 +670,10 @@
    "materialien": [
     "blatt"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z01-035",
@@ -852,10 +852,10 @@
     "konflikt"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z01-045",
@@ -873,10 +873,10 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z01-046",
@@ -893,10 +893,10 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z01-047",
@@ -910,10 +910,10 @@
     "konflikt"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z01-048",
@@ -932,7 +932,7 @@
    "spielstand": "L",
    "im_spiel_moeglich": false,
    "vorlaeufer": [],
-   "alpha": "1.14"
+   "alpha": "1.10"
   },
   {
    "id": "Z01-049",
@@ -948,10 +948,10 @@
    "materialien": [
     "blatt"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z01-050",
@@ -1960,10 +1960,10 @@
     "konflikt"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z02-039",
@@ -2134,12 +2134,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Angespitzter Stock"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z02-048",
@@ -2196,12 +2196,12 @@
    "materialien": [
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Nahrung abspülen"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z02-051",
@@ -3400,12 +3400,12 @@
    "materialien": [
     "erde"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Erdmulde als Liegeplatz"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-052",
@@ -3443,12 +3443,12 @@
    "materialien": [
     "nahrung"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Fürsorge für Verletzte"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-054",
@@ -3487,10 +3487,10 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-056",
@@ -3507,12 +3507,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gemeinsame Abwehr"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-057",
@@ -4074,12 +4074,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Feuerstelle"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-083",
@@ -4093,12 +4093,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rangordnung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-084",
@@ -4112,12 +4112,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gruppenwissen"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-085",
@@ -4132,12 +4132,12 @@
     "konflikt"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Fremde Gruppen meiden"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-086",
@@ -4152,12 +4152,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Jahreszeiten-Wanderung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z03-087",
@@ -5155,12 +5155,12 @@
    "materialien": [
     "erde"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bestattung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-044",
@@ -5182,7 +5182,7 @@
    "vorlaeufer": [
     "Gräberfeld"
    ],
-   "alpha": "1.14"
+   "alpha": "1.9"
   },
   {
    "id": "Z04-045",
@@ -5199,12 +5199,12 @@
    "materialien": [
     "geweih"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rituale am Feuer"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-046",
@@ -5240,12 +5240,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gruppengrenzen"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-048",
@@ -5431,12 +5431,12 @@
     "konflikt"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Treibjagd"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-057",
@@ -5539,12 +5539,12 @@
    "materialien": [
     "blatt"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Wunden auswaschen"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-062",
@@ -5560,12 +5560,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Zahnstocher"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-063",
@@ -5583,12 +5583,12 @@
     "holz",
     "seil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Verletzte Teile schonen"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z04-064",
@@ -7323,12 +7323,12 @@
    "materialien": [
     "erde"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Dorf"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-073",
@@ -7492,12 +7492,12 @@
     "religion"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Grabbeigaben"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-081",
@@ -7514,12 +7514,12 @@
    "materialien": [
     "nahrung"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rituale am Feuer"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-082",
@@ -7533,12 +7533,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Leitung durch Erfahrene"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-083",
@@ -7553,12 +7553,12 @@
     "konflikt"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Dorfrat"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-084",
@@ -7663,12 +7663,12 @@
    "materialien": [
     "feuerstein"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pflege von Kranken"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-089",
@@ -7685,12 +7685,12 @@
    "materialien": [
     "feuerstein"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bogenbohrer"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-090",
@@ -8242,12 +8242,12 @@
     "erde",
     "stein"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Dolmen"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z05-115",
@@ -9613,12 +9613,12 @@
    "materialien": [
     "nahrung"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stadt"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-061",
@@ -9632,12 +9632,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Dorfrat"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z06-062",
@@ -10633,12 +10633,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stadtmauer"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-028",
@@ -10675,12 +10675,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gemeinsame Abwehr"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-030",
@@ -11575,12 +11575,12 @@
     "keramik",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kanalisation"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-070",
@@ -12121,12 +12121,12 @@
     "siedlung"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Häuptlingstum"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-095",
@@ -12163,12 +12163,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Streitschlichtung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-097",
@@ -12185,12 +12185,12 @@
    "materialien": [
     "nahrung"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Tempelwirtschaft"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-098",
@@ -12339,12 +12339,12 @@
    "materialien": [
     "nahrung"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bienenhaltung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-105",
@@ -12362,12 +12362,12 @@
     "salz",
     "textil"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Ahnenverehrung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-106",
@@ -12622,12 +12622,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Staat"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z07-118",
@@ -13562,12 +13562,12 @@
    "materialien": [
     "tier"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pferd zähmen"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-029",
@@ -13809,13 +13809,13 @@
     "stein",
     "tier"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gepflasterte Straße",
     "Botenwesen"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-040",
@@ -14328,12 +14328,12 @@
    "materialien": [
     "tier"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Königsstraße mit Stationen"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-063",
@@ -14393,12 +14393,12 @@
     "siedlung"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Staat"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-066",
@@ -14412,12 +14412,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bürgerstadt"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-067",
@@ -14453,12 +14453,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Jahresfest"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-069",
@@ -14472,12 +14472,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Staat"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-070",
@@ -14662,12 +14662,12 @@
    "materialien": [
     "blatt"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Chirurgische Lehrschrift"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-079",
@@ -14704,12 +14704,12 @@
     "heilen"
    ],
    "materialien": [],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pflege von Kranken"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z08-081",
@@ -16028,12 +16028,12 @@
     "wasser",
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Fußbodenheizung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-043",
@@ -16482,12 +16482,12 @@
     "holz",
     "erde"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Höhensiedlung mit Wall"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-063",
@@ -16552,12 +16552,12 @@
     "holz",
     "leder"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Geschlossene Schlachtreihe"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-066",
@@ -16574,12 +16574,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Legionslager"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-067",
@@ -16616,12 +16616,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Beobachtende Medizin"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-069",
@@ -16636,12 +16636,12 @@
     "beobachten"
    ],
    "materialien": [],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Beobachtende Medizin"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-070",
@@ -16700,12 +16700,12 @@
    "materialien": [
     "seil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Chirurgisches Besteck"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-073",
@@ -17442,12 +17442,12 @@
    "materialien": [
     "tier"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Reichspost"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-107",
@@ -17504,12 +17504,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Volksversammlung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-110",
@@ -17545,12 +17545,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Republik"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-112",
@@ -17568,12 +17568,12 @@
     "wasser",
     "leder"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Großkanalisation"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-113",
@@ -17590,12 +17590,12 @@
    "materialien": [
     "nahrung"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Staatlicher Kornspeicher"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-114",
@@ -17653,12 +17653,12 @@
     "siedlung"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Handwerker"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z09-117",
@@ -18772,12 +18772,12 @@
     "stein",
     "holz"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Philosophenschule"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-021",
@@ -18837,12 +18837,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Militärlazarett"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-024",
@@ -19574,12 +19574,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P10",
+   "spielstand": "WA",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Grabkammer mit Felsgängen"
    ],
-   "alpha": "1.14"
+   "alpha": "1.8"
   },
   {
    "id": "Z10-057",
@@ -19638,12 +19638,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Krankenhaus für alle"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z10-060",
@@ -20520,12 +20520,12 @@
     "stein",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Thermenbad"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-036",
@@ -20736,12 +20736,12 @@
    "materialien": [
     "erde"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Häuptlingstum"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-046",
@@ -20759,12 +20759,12 @@
     "erde",
     "nahrung"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Lehenswesen"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-047",
@@ -20779,12 +20779,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Getreideversorgung der Stadt"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-048",
@@ -20821,12 +20821,12 @@
     "religion"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Klosterregel"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-050",
@@ -20840,12 +20840,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Volksversammlung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z11-051",
@@ -22362,12 +22362,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pestbekämpfung durch Absonderung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-046",
@@ -22382,12 +22382,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Krankenhaus für alle"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-047",
@@ -22402,12 +22402,12 @@
     "siedlung"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Handwerkervereinigung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-048",
@@ -22527,12 +22527,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Thing"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-054",
@@ -22547,12 +22547,12 @@
     "konflikt"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Klosterregel"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-055",
@@ -23528,12 +23528,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Grundherrschaft"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-099",
@@ -23551,12 +23551,12 @@
     "holz",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Badehaus mit Dampfraum"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z12-100",
@@ -24073,12 +24073,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stadtrecht"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-022",
@@ -24092,12 +24092,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Ständeversammlung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-023",
@@ -24294,12 +24294,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Pestbekämpfung durch Absonderung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-032",
@@ -24316,12 +24316,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Quarantäne"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-033",
@@ -24336,12 +24336,12 @@
     "arznei"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Apotheke"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-034",
@@ -24378,12 +24378,12 @@
     "heilen"
    ],
    "materialien": [],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Medizinschule"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-036",
@@ -25022,12 +25022,12 @@
    "materialien": [
     "tier"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Weidewirtschaft für Fleisch"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-065",
@@ -25217,12 +25217,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Zunft"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-074",
@@ -25237,12 +25237,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Lehrlingswesen"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-075",
@@ -25257,12 +25257,12 @@
     "handel"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Marktrecht"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-076",
@@ -25322,12 +25322,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Medizinschule"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-079",
@@ -25344,12 +25344,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Krankenhaus für alle"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-080",
@@ -25364,12 +25364,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Badestube"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-081",
@@ -25405,12 +25405,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Feuerwehr"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z13-083",
@@ -26485,12 +26485,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bank mit Filialen"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-034",
@@ -26567,12 +26567,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Botenwesen"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-038",
@@ -27357,12 +27357,12 @@
    "materialien": [
     "ziegel"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Brandschutzordnung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z14-074",
@@ -27970,12 +27970,12 @@
     "glas",
     "oel"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kerzengießerei"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-001",
@@ -28809,12 +28809,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Anatomie des Menschen in Büchern"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-039",
@@ -28830,12 +28830,12 @@
    "materialien": [
     "seil"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Abbinden von Blutgefäßen"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-040",
@@ -29099,12 +29099,12 @@
     "holz",
     "pflanze"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Klostergarten"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-052",
@@ -29435,12 +29435,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Humanistenschule"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-067",
@@ -29850,12 +29850,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Berufsheer"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-086",
@@ -29872,12 +29872,12 @@
    "materialien": [
     "textil"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Waffenrock mit Wappen"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-087",
@@ -30296,12 +30296,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Spital in der Stadt"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-106",
@@ -30315,12 +30315,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Waisenhaus"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z15-107",
@@ -31449,12 +31449,12 @@
    "materialien": [
     "stein"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bibliothekskatalog"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-051",
@@ -32191,12 +32191,12 @@
     "ziegel",
     "stein"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Bauordnung mit Brandmauern"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-084",
@@ -32481,12 +32481,12 @@
     "holz",
     "pflanze"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Forstordnung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-097",
@@ -32525,12 +32525,12 @@
    "materialien": [
     "pflanze"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kartoffelanbau in Europa"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-099",
@@ -33166,12 +33166,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Allgemeine Schulpflicht"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z16-128",
@@ -35541,7 +35541,7 @@
     "holz",
     "tier"
    ],
-   "spielstand": "L",
+   "spielstand": "P12",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Militärlazarett"
@@ -35562,12 +35562,12 @@
    "materialien": [
     "glas"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Blutkreislauf"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z17-101",
@@ -35604,12 +35604,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Spital in der Stadt"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z17-103",
@@ -35933,12 +35933,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Stadtrat"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z17-118",
@@ -35952,12 +35952,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Fabrik"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z17-119",
@@ -35973,12 +35973,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
+   "spielstand": "P7",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Allgemeine Schulpflicht"
    ],
-   "alpha": "1.14"
+   "alpha": "1.6"
   },
   {
    "id": "Z17-120",
@@ -35993,12 +35993,12 @@
     "siedlung"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Zunft"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z17-121",
@@ -36296,12 +36296,12 @@
     "ziegel",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Großkanalisation"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z17-135",
@@ -37385,13 +37385,13 @@
    "materialien": [
     "mikroben"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Lehre von der Ansteckung",
     "Mikroorganismen entdecken"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z18-027",
@@ -37408,12 +37408,12 @@
    "materialien": [
     "nahrung"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Keimtheorie der Krankheiten"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z18-028",
@@ -37690,12 +37690,12 @@
     "lehren"
    ],
    "materialien": [],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Krankenpflegeorden"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z18-041",
@@ -37710,12 +37710,12 @@
     "heilen"
    ],
    "materialien": [],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Krankenpflege als Beruf"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z18-042",
@@ -38097,12 +38097,12 @@
     "ziegel",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kanalisation mit Spülung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z18-059",
@@ -38119,12 +38119,12 @@
     "sand",
     "wasser"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Wasserleitung unter Druck"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z18-060",
@@ -39729,12 +39729,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Postkarte"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z18-131",
@@ -40698,12 +40698,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Gewerkschaft"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z18-175",
@@ -40739,12 +40739,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Geschriebene Verfassung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z18-177",
@@ -40826,12 +40826,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Sportwettkampf"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z18-181",
@@ -43212,7 +43212,7 @@
    "materialien": [
     "stromquelle"
    ],
-   "spielstand": "L",
+   "spielstand": "P12",
    "im_spiel_moeglich": false,
    "vorlaeufer": [
     "Röntgenstrahlen"
@@ -43854,12 +43854,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Allgemeine Wahl"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z19-124",
@@ -43894,12 +43894,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Arbeitsschutzgesetz für Kinder"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z19-126",
@@ -44586,12 +44586,12 @@
    "materialien": [
     "moertel"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Massivbaupflicht nach dem Stadtbrand"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z19-157",
@@ -44609,12 +44609,12 @@
     "wasser",
     "mikroben"
    ],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rieselfeld"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z20-001",
@@ -47141,12 +47141,12 @@
     "heilen"
    ],
    "materialien": [],
-   "spielstand": "L",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Vereinte Nationen"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z20-115",
@@ -49280,12 +49280,12 @@
     "pflanze",
     "erde"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Integrierter Pflanzenschutz"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z21-064",
@@ -50127,12 +50127,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Rote Liste gefährdeter Arten"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z21-102",
@@ -50898,12 +50898,12 @@
    "materialien": [
     "pflanze"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Nachhaltige Forstwirtschaft"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z21-138",
@@ -53435,12 +53435,12 @@
    "materialien": [
     "holz"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Nachhaltige Forstwirtschaft"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z22-114",
@@ -55771,12 +55771,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Wertstoffsammlung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z23-087",
@@ -55790,12 +55790,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kreislaufwirtschaft"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z23-088",
@@ -55894,12 +55894,12 @@
    "materialien": [
     "pflanze"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Fassadenbegrünung"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z23-093",
@@ -56095,12 +56095,12 @@
    "materialien": [
     "pflanze"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Waldumbau für das Klima"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z23-102",
@@ -58047,12 +58047,12 @@
    "materialien": [
     "pflanze"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Satellitengestützte Waldinventur"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z24-068",
@@ -58066,12 +58066,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Biodiversitätskonvention"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z24-069",
@@ -58086,12 +58086,12 @@
     "handel"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Kreislaufwirtschaft"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z24-070",
@@ -58105,12 +58105,12 @@
     "regeln"
    ],
    "materialien": [],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Vollautomatische Fabrik"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z24-071",
@@ -58913,12 +58913,12 @@
     "wasser",
     "mikroben"
    ],
-   "spielstand": "P10",
-   "im_spiel_moeglich": false,
+   "spielstand": "A",
+   "im_spiel_moeglich": true,
    "vorlaeufer": [
     "Schwammstadt"
    ],
-   "alpha": "1.14"
+   "alpha": "0.6.1"
   },
   {
    "id": "Z24-108",

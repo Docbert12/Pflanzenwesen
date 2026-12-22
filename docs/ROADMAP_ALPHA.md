@@ -1065,7 +1065,7 @@ Die Schleife ist eine **Option im einzigen Entscheider** (`DecisionSystem`), kei
 | 1.11 | geplant | – | – | – |
 | 1.12 | geplant | – | – | – |
 | 1.13 | geplant | – | – | – |
-| 1.14 | geplant | – | – | – |
+| 1.14 | in Arbeit (Bau fertig, `wip/alpha-1.14`; Lieferung nach 1.5.1 … 1.13) | Leitlinie A 851 (+148) | `test_society` 37/37 | Lichtung gleich |
 | 1.15 | geplant | – | – | – |
 | 1.16 | geplant | – | – | – |
 | 1.17–1.21 | Ausblick | – | – | – |

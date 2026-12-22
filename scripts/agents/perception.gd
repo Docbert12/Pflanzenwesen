@@ -172,3 +172,5 @@ static func broadcast(ctx: LifeContext, ev: Dictionary) -> void:
 		ProblemSolver.on_observation(cr, o, ctx)
 	if ctx.community != null and not seen_by.is_empty():
 		ctx.community.on_event(ev, seen_by)
+	if ctx.society != null and not seen_by.is_empty():
+		ctx.society.on_event(ev, seen_by)

@@ -188,6 +188,29 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 			_add(ctx, "Pfeilgift", actor, "vergiftete Spitze traf ein Tier (%s, Schaden %.2f)" % [str(cs.get("species", "")), float(cs.get("damage", 0.0))], "")
 		"salt_boiled":
 			_add(ctx, "Salzsieden", actor, "Meerwasser im Tongefäß am Feuer eingekocht: %.0f g Salz auskristallisiert" % (float(cs.get("kg", 0.0)) * 1000.0), "")
+		# ── Alpha 1.14: Gemeinschaften, Konflikte, Fürsorge ──
+		"creature_cared":
+			var tgt := int(ev.get("target", 0))
+			match str(cs.get("what", "")):
+				"reinigen":
+					_add(ctx, "Wunden auswaschen", actor, "Wunde (%s) mit sauberem Wasser ausgewaschen" % str(cs.get("part", "")), "")
+					if tgt != actor:
+						_add(ctx, "Gegenseitige Pflege", actor, "Wunde von #%d versorgt" % tgt, "")
+				"naht":
+					_add(ctx, "Wundnaht", actor, "Wunde von #%d mit Nadel und Faden genäht" % tgt, "")
+				"trepanation":
+					_add(ctx, "Trepanation", actor, "Schädel von #%d mit einer Bohrspitze geöffnet (Druckentlastung)" % tgt, "")
+				"zahn":
+					_add(ctx, "Zahnbohrung", actor, "Zahn von #%d mit einer Bohrspitze aufgebohrt" % tgt, "")
+		"leader_recognized":
+			if ctx.society != null and int(ctx.society.leadership.leader(int(cs.get("group", 0))).get("supporters", 0)) >= 2:
+				_add(ctx, "Rangordnung", int(ev.get("target", actor)) if ctx.creatures.has(int(ev.get("target", 0))) else actor,
+					"von %d Mitgliedern als Führung anerkannt" % int(ctx.society.leadership.leader(int(cs.get("group", 0)))["supporters"]), "")
+		"threat":
+			_add(ctx, "Drohgebärde", actor, "drohte #%d im Konflikt" % int(ev.get("target", 0)), "")
+		"ritual_performed":
+			if bool(cs.get("ok", false)) and ctx.fire != null and float(ctx.fire.power_near(ev.get("position", Vector3.ZERO), 3.0).get("power_w", 0.0)) >= 100.0:
+				_add(ctx, "Rituale am Feuer", actor, "Ritual #%d mit %d Teilnehmenden an einem Feuer" % [int(cs.get("ritual", 0)), int(cs.get("participants", 0))], "")
 		"bow_built":
 			_add(ctx, "Pfeil und Bogen", actor, "Bogen #%d bespannt" % int(cs.get("assembly", 0)), "bogen:")
 		"object_thrown":

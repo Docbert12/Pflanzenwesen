@@ -88,7 +88,16 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 		it2.carrier_id = cr.id
 		it2.reserved_by = 0
 		cr.carried_item_id = it2.id
+		# Alpha 1.14: Entnahme aus einem Gemeinschaftsvorrat ist wahrnehmbar (Regel „Vorrat schonen“; nur wenn es einen Vorrat gibt)
+		var from_store := 0
+		for sid in ctx.storages:
+			var stp: StoragePlace = ctx.storages[sid]
+			if stp.kind == FoodStoreSystem.KIND and it2.id in stp.contents:
+				from_store = int(sid)
 		FoodStoreSystem.forget_item(ctx, it2.id)   # Alpha 1.5.1: aus einem Vorrat entnommen
+		if from_store != 0:
+			ctx.publish({"type": "store_taken", "actor": cr.id, "target": from_store, "position": cr.position,
+				"consequences": {"item": it2.id, "kg": snappedf(it2.mass_kg, 0.0001), "hungry": cr.metabolism.hunger() >= float(ctx.c("behavior").get("hunger_seek_threshold", 0.6))}, "visibility_m": 6.0})
 		a.consumed = {"picked_item_kg": it2.mass_kg}
 		ctx.publish({"type": "food_taken", "actor": cr.id, "position": cr.position, "consequences": {"kg": it2.mass_kg, "item": it2.id, "vom_boden": true}})
 	return ActionResult.success("", {"done": true})

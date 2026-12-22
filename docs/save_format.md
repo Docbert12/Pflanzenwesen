@@ -188,6 +188,17 @@ Die Meldung nennt die geänderten Dateien.
 
 **Folge für dich:** Nach einem erneuten Excel-Import mit inhaltlichen Änderungen sind alte Spielstände nicht mehr ladbar. Das ist so gewollt.
 
+### Abschnitt `society` (Alpha 1.14, optional)
+Ohne sozialen Vorgang `{"society_on": false}`. Sonst `society_on: true` und je System ein Unterabschnitt: `groups` (Gemeinschaften,
+Mitglieder mit Eintritt/Art/Einladendem, Einladungen, Streitfälle, Protokoll), `norms` (Regeln mit Bekanntheit je Wesen: Quelle,
+Sicherheit, richtig verstanden, Kette; Verstöße), `reputation` (Sicht je Beobachter, Haltungen zu Merkmalsgruppen), `leadership`
+(Anerkennung je Mitglied, Vorschläge mit Antworten), `religion` (Deutungen mit Quellen, Vertretern, Zweiflern; persönliche
+Sicherheit), `rituals` (Definitionen, Ausführungen, Opfergaben), `conflicts` (Schritte, Ende), `confinement` (Tore mit Stück,
+Zustand, Riegel; Fälle mit Ursache und Verlauf), `coercion` (Forderungen mit Entscheidungen, behaupteter Besitz), `honesty`
+(Täuschungen als Weltfakt), `care` (Wunden mit Zustand, Vorgänge). Laden nach allen anderen Abschnitten (`after_load_order` 120):
+geschlossene Tore sperren ihre Spalte wieder, fehlende Torstücke/Projekte/Wesen werden gemeldet, nichts wird neu sanktioniert
+oder als Opfer gezählt. Ältere Spielstände ohne Abschnitt: leeres Modul (keine Migration nötig, Format 6 bleibt).
+
 ## Migrationen
 `SaveMigrations.MIGRATIONS = {1: "_migrate_1_to_2", 2: "_migrate_2_to_3", 3: "_migrate_3_to_4", 4: "_migrate_4_to_5"}`. Stufen werden nacheinander angewendet (1 → 2 → 3 → 4 → 5); nur die **letzte** Stufe vergleicht mit den aktuellen Definitionen, die Zwischenstufen setzen den Fingerabdruck der jeweils ausgelieferten Version; fehlt eine, wird abgewiesen. Vor jeder Migration entsteht eine unveränderte Kopie `spielstand.json.vN.vor_migration` (N = Ausgangsformat).
 
