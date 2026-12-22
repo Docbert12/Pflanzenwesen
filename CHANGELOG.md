@@ -3,6 +3,7 @@
 ## Alpha 1.14 – Gemeinschaften, Regeln, Religion, Konflikte; Fürsorge und einfache Eingriffe (in Arbeit)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.14`. Entscheidungen S1–S20 und Nachweise: `docs/plan_alpha_1_14.md`; Fachdoku:
 `docs/groups_and_norms.md`, `docs/religion_and_rituals.md`, `docs/power_and_conflict.md`, `docs/confinement_and_coercion.md`.
+- **Geänderte Prüfung:** `tests/test_modules.gd` – Modulliste, Abschnittsliste und Zeitmessung um das neue Modul `society` ergänzt (31 Module, 25 Abschnitte); Reihenfolge und Strenge unverändert.
 - **Neu:** Modul **`society`** (`scripts/modules/society_module.gd`, optionaler Speicherabschnitt, `ctx.society`) mit getrennten
   Systemen: **Gemeinschaften** (`GroupSystem`, `GroupMembership`: gründen, einladen mit eigener Bewertung, verlassen, Ausschluss
   nur über Streit und Abstimmung, Abspaltung ohne neue Ressourcen), **Regeln** (`NormSystem`: fünf Regeltypen als soziale
