@@ -50,6 +50,7 @@ tierische Werkstoffe.
 | T17 | **Bogen:** Bogenstab (Holzstab) + Sehne; Zugkraft aus Biegebalken (k = 48·E·I/L³), Energie ½·k·x², Pfeil v = √(2·η·E/m); Flug über das Wurfmodell | Muss 9 |
 | T18 | **Merkmale von Tieren** über das Wurzelbeet: nur Merkmale, deren Teiltyp der Tierteil trägt (z. B. Haut → Widerstandsfähigkeit), mit Herkunft „Tier“; Bein ≠ Laufen des Tiers | Muss 10, Prompt 8 §16 |
 | T19 | **Pilzwesen:** importiert, Körperform **offen** (Pilzkopf + Beinprothese beschreibt keinen Körper) – ausdrücklich gekennzeichnet, nicht spielbar | Muss 11, Prompt 8 §3 |
+| T21 | **Raubtiere und Pflanzenwesen am Spielbeginn** (Befund aus 1.13/1.14: ein Schattenwolf tötet auf „Seenland“ in 130 s 3 von 10 Wesen). Ursache: ein totes Pflanzenwesen wird kein Kadaver mit Fleisch – der Jäger bleibt hungrig und jagt sofort das nächste. Lösung: (a) der Jäger merkt nach `taste_bites` (2) Bissen, dass Wesen kein Fleisch geben, und jagt sie `taste_memory_days` (8) Spieltage nicht mehr (eigene Erfahrung, im Spielstand); (b) Tiere gehen als Beute vor; (c) Reviere von Jägern der Wesen liegen beim Start mindestens `predator_min_m` (50 m = Revier 30 + Sicht 14 + Umkreis der Wesen 6) vom Lebensbaum. Werte sind Annahmen. Raubtiere bleiben gefährlich: Bisse verletzen, wer ins Revier wandert, muss fliehen | D21: mit 3 Startwesen wäre der Befund das Ende der Bevölkerung |
 | T20 | Spielstand: keine Formatänderung; Prüflinge 1.8 laden ohne Migration | Format 6 |
 
 ## 3. Aufgabenliste mit Nachweis
