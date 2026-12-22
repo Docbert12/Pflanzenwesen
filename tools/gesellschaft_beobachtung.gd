@@ -34,7 +34,7 @@ func _run() -> void:
 		print("FEHLER ", r)
 		quit(1)
 		return
-	var soc := life.ctx.society as SocietyModule
+	var soc = life.ctx.society
 	var day_s := life.ctx.day_night.day_length_s
 	var states := {}
 	var next := 0.0
@@ -59,6 +59,15 @@ func _run() -> void:
 			print("Tag %.1f · lebend %d · Gemeinschaften %d (Mitglieder %d) · Regeln %d · Konflikte %d · Wunden %d · Pflege %d · Deutungen %d · Zustände %s · %.0f s" % [
 				life.ctx.now() / day_s, alive, soc.groups.groups.size(), mem, soc.norms.norms.size(), soc.conflicts.conflicts.size(), soc.care.wounds.size(),
 				soc.care.history.size(), soc.religion.interpretations.size(), str(states), float(Time.get_ticks_msec() - t0) / 1000.0])
+	print("Todesursachen:")
+	for k in life.ctx.creatures:
+		var cd: Creature = life.ctx.creatures[k]
+		if not cd.alive:
+			print("  #%d: %s" % [cd.id, str(cd.death)])
+	if soc == null:
+		print("ENDE (ohne Gesellschaftsmodul)")
+		quit(0)
+		return
 	print("Protokoll Gemeinschaften (letzte 20):")
 	for e in soc.groups.history.slice(maxi(0, soc.groups.history.size() - 20)):
 		print("  ", e)

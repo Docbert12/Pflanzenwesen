@@ -64,13 +64,23 @@ Nicht verifiziert und bei mir zu testen: Grafikkarte (GTX 1660 Ti / RTX 3080), W
 | `wip/alpha-1.10` | 0580702 | Feuer | `test_fire` 23/23 | Gesamtlauf; bekannte Meldung `fire_system.gd:102/105` in `test_modules` prüfen |
 | `wip/alpha-1.11` | 7409d88 | Zähmung, Anbau, Haltbarmachen; **D19:** Gären/Mikroben, Salz, Bienen, Öl, Wachs | Haltung 45/45, Vorrat D19 34/34, Nahrung 40/40 | Gesamtlauf; Modul-Testliste |
 | `wip/alpha-1.12` | 6da5d78 | Siedlungen, gemeinsames Bauen, Hebel, Spinnen und Weben | Siedlung 34/34 | Gesamtlauf |
-| `wip/alpha-1.13` | 7239cef | Ton, Keramik, eigener Ofen, Kupferguss, Kalk; **D19:** Glas, Auszüge, Salzsieden | Keramik 22/22, Glas 16/16, Feuer 23/23, Vorrat 34/34, Haltung 45/45; Module 65/71 (6 = Modulliste) | Gesamtlauf; Modulliste |
-| `wip/alpha-1.14` | 6ae8e9a | Gemeinschaften, Regeln, Ruf, Führung, Religion, Rituale, Konflikte, Gefangenschaft, Zwang; **Fürsorge** mit Wundheilung, Hygiene, **einfachen Eingriffen (D19)**; Gemeinschaftsfenster (U) | `test_society` 37/37, Prüfsummen „Lichtung“ gleich, Leitlinie A 851 | Regressionskette (Siedlung, Module, Tiere, Geist) lief beim Übergeben noch; Beobachtungslauf `tools/gesellschaft_beobachtung.gd` (Seenland, 10 Wesen, 3 Tage) lief noch; Gesamtlauf |
+| `wip/alpha-1.13` | e59decd | Ton, Keramik, eigener Ofen, Kupferguss, Kalk; **D19:** Glas, Auszüge, Salzsieden | Keramik 22/22, Glas 16/16, Feuer 23/23, Vorrat 34/34, Haltung 45/45; Module 65/71 (Modulliste, Abschnitte, Zeitmessung, SHIPPED_DEFINITIONS, VoxelData-Zugriff in `fire_system.gd:102/105`) | Gesamtlauf; Modulliste; `fire_system._covered` über WorldAccess statt `ctx.world.data` |
+| `wip/alpha-1.14` | 1c06788 | Gemeinschaften, Regeln, Ruf, Führung, Religion, Rituale, Konflikte, Gefangenschaft, Zwang; **Fürsorge** mit Wundheilung, Hygiene, **einfachen Eingriffen (D19)**; Gemeinschaftsfenster (U) | `test_society` 37/37, Siedlung 34/34, Tiere 53/53, Geist 40/40, Vorrat D19 34/34, Module 65/71 (dieselben bekannten Fehler), Prüfsummen „Lichtung“ gleich, Leitlinie A 851 | Beobachtungsläufe mit `tools/gesellschaft_beobachtung.gd` (siehe „Beobachtung 1.14“); Gesamtlauf |
 | `wip/alpha-1.15` … `1.20` | – | nicht begonnen | – | bauen |
 
 Leitlinie (Spielstand A): 1.13 → 703, 1.14 → 851.
 
+## Beobachtung 1.14 und Vergleich mit 1.13
+Seenland, 10 Wesen, Startwert 12345, ein halber Spieltag, auf 1.13 und 1.14 gleich gemessen (Werkzeug wie
+`tools/gesellschaft_beobachtung.gd`): **in beiden Versionen dieselben 3 Toten**, alle „getötet von Schattenwolf #1745“ in den
+ersten 130 Sekunden (t = 50, 75, 129 s); gleiche Fluchtzeiten. 1.14 ändert daran nichts – zusätzlich waschen Wesen Wunden aus
+(Zustand „pflegt“). **Befund für die Lieferung von 1.9 … 1.14:** Ein Raubtier tötet am Spielbeginn mehrere Wesen in zwei
+Minuten; mit dem Start mit 3 Wesen (D21) kann das die ganze Bevölkerung auslöschen. Vor der Lieferung von 1.9 prüfen und
+begründet lösen (z. B. Abstand der Raubtiere zum Start, Scheu/Sättigung der Raubtiere, Schutz in der Gruppe) – mit Messung.
+
 ## Bekannte offene Punkte
+- 1.11 → 1.13: Beim Merge war die Korrektur „Bienenflächen über WorldAccess“ verloren gegangen – auf 1.13 und 1.14 nachgetragen
+  (e59decd, 1c06788).
 - 1.11: Erkenner „Sauerteigbrot“ feuert nie (Ereignis `food_cooked` mit Akteur 0) – beim Liefern beheben oder kennzeichnen.
 - 1.11/1.13: Steinsalz und Solequellen brauchen Generator v3; Käse fehlt (keine Milch); Glasblasen erst mit Metallrohr (1.15).
 - 1.14: Fesseln, Ollama für Regeln/Deutungen/Verhandlungen, Schienen von Brüchen nicht implementiert; Regeln, Rituale, Deutungen,
