@@ -46,8 +46,8 @@ const SHIPPED_DEFINITIONS := {
 	"alpha-1.4": "cf43221d9025aaecad4bc26f4da97802115e0b919ed1795c9cdc36f00ffb7c92",
 	# Alpha 1.5 ausgeliefert 20.12.2026 (Commit 651918f): endgültiger Fingerabdruck.
 	"alpha-1.5": "b37381da7242dd758932c3b1345d4c189c928a58f7c6a5970823aa72580e815f",
-	# Alpha 1.5.1 (Arbeitsstand auf wip/alpha-1.5.1; wird bei der Lieferung endgültig gesetzt).
-	"alpha-1.5.1": "cb985ad7ac3b0f2cb13ff4a1cfd5009a665592335e806af68a082a1db352aa54",
+	# Alpha 1.5.1 ausgeliefert 22.12.2026: endgültiger Fingerabdruck.
+	"alpha-1.5.1": "0496893faa55b4187b60623511cc07dbf28927e06f8b2f2f845687a78c8e4964",
 }
 
 
