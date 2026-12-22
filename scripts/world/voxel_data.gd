@@ -48,6 +48,7 @@ var _prof_ids := Vector3i(0, 0, 0)         # Grundgestein, Stein, Erde
 var geo := PackedInt32Array()              # Alpha 1.4: Geologiewort je Spalte (leer = ohne Geologie)
 var geo_ids := PackedInt32Array()          # Blocktypen zu den Geologiewörtern (GeologyModel.GID_KEYS)
 var _unloaded_cols: int = 0
+var rev: int = 0                           # Alpha 1.5.1: zählt jede Änderung am Zellinhalt (für gemerkte Sichtstrahlen)
 
 ## Verträglichkeitszugang (dichte Kopie). Nicht für Zugriffe je Zelle.
 var cells: PackedByteArray:
@@ -112,6 +113,7 @@ func set_cell(x: int, y: int, z: int, t: int) -> void:
 	if _pool[p] != t:
 		_pool[p] = t
 		_modified[ci] = 1
+		rev += 1
 
 
 ## Setzt die Zellen y0 ≤ y < y1 einer Spalte auf t – Ergebnis wie set_cell je Zelle, aber ein Aufruf je
@@ -147,6 +149,7 @@ func fill_column_run(x: int, z: int, y0: int, y1: int, t: int) -> void:
 			p += chunk_dims.x
 		if changed:
 			_modified[ci] = 1
+			rev += 1
 		y = y_end
 
 
@@ -187,6 +190,7 @@ func to_dense() -> PackedByteArray:
 
 ## Ersetzt den ganzen Inhalt durch ein dichtes Feld derselben Größe (Reihenfolge wie to_dense).
 func from_dense(src: PackedByteArray) -> void:
+	rev += 1
 	if src.size() != size.x * size.y * size.z:
 		push_error("VoxelData.from_dense: falsche Größe %d (erwartet %d)" % [src.size(), size.x * size.y * size.z])
 		return
@@ -412,6 +416,7 @@ func pack_chunk(ci: int) -> Dictionary:
 func unpack_chunk(ci: int, packed: Dictionary) -> bool:
 	if ci < 0 or ci >= _uniform.size() or _uniform[ci] == UNLOADED:
 		return false
+	rev += 1
 	if packed.has("u"):
 		var t := int(packed["u"])
 		if t < 0 or t > 255:
@@ -542,6 +547,7 @@ func has_profile() -> bool:
 
 ## Profil einer Spalte: h = erste Luftzelle, top = Typ der Zelle h-1, soil = Bodentiefe (≥ 1, mit Oberfläche).
 func set_column_profile(x: int, z: int, h: int, top: int, soil: int) -> void:
+	rev += 1
 	var k := x + size.x * z
 	_prof_h[k] = h
 	_prof_top[k] = top
@@ -731,6 +737,7 @@ func unload_column(cx: int, cz: int) -> int:
 		_offset[ci] = -1
 		_modified[ci] = 0
 	_unloaded_cols += 1
+	rev += 1
 	return stashed
 
 
@@ -743,12 +750,14 @@ func begin_load_column(cx: int, cz: int) -> bool:
 		_uniform[ci] = 0
 		_offset[ci] = -1
 	_unloaded_cols -= 1
+	rev += 1
 	return true
 
 
 ## Schließt das Laden ab: zurückgelegte Chunks über die Generatorausgabe legen, Änderungsmarken setzen
 ## (nur die zurückgelegten bleiben „geändert“), homogene Chunks zusammenfassen. Rückgabe: zurückgelegte Chunks.
 func finish_load_column(cx: int, cz: int) -> int:
+	rev += 1
 	var restored := 0
 	for cy in chunk_count.y:
 		var ci := cx + chunk_count.x * (cy + chunk_count.y * cz)
