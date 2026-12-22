@@ -3,6 +3,8 @@
 ## Alpha 1.6 – Lebensbaum und Nachwuchs (in Arbeit)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.6`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_6.md`;
 Fachdokumente `docs/reproduction_and_trees.md`, `docs/lineage.md`.
+- **Behoben (Befund des ersten Beobachtungslaufs, Plan L11):** Über zwei Spieljahre wuchs die Bevölkerung nur von 3 auf 6 und stand ab Tag 23 still: „Stickstoff fehlt“. Der Stickstoff der geernteten Nahrung verließ den Kreislauf (1,53 kg in zwei Jahren bei höchstens 6 Wesen, Boden 7,6 kg), und der Baum nahm nur unter der Krone auf. Jetzt (a) kehrt der Stickstoff gegessener und verdorbener Nahrung in den Boden zurück (`NutrientReturn`, Bilanzposten `n_returned`, nie mehr als geerntet), (b) reicht der Wurzelraum bis zum 2-fachen Kronenradius (`life_tree.json → pool.root_radius_factor`, Annahme). Prüfungen `TestLifeTree._t10_nutrient_return` (5).
+- **Geänderte Prüfung:** `TestLifeTree._t07_save_load` (A7) nahm das sechste Wesen als Opfer und brach seit dem Start mit 3 Wesen (D21) mit einem Skriptfehler ab – die Prüfung fehlte dadurch still im Ergebnis. Jetzt das letzte Wesen; Aussage unverändert, sie besteht.
 - **Neu:** Lebensbaum als Datensatz (`LifeTree`, Modul `bio.tree`, `scripts/modules/life_tree_module.gd`) mit Vorrat in kg
   Trockenmasse und kg Stickstoff, Licht über die Krone, Erhaltung, Stickstoffaufnahme aus den Bodenzellen unter der Krone (als Abfuhr
   in der Stickstoffbilanz des Ökosystems); eigene Bilanz (Anfang + Zufluss − Abfluss = Bestand). Nur im Profil „kreislauf“; auf der

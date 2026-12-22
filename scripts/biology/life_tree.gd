@@ -19,6 +19,7 @@ var label: String = "Lebensbaum"
 var position := Vector3.ZERO
 var crown_m2: float = 20.0
 var crown_cells: PackedInt32Array = PackedInt32Array()   # Rasterzellen des Ökosystems unter der Krone
+var root_cells: PackedInt32Array = PackedInt32Array()    # Wurzelraum (LifeTreeModule.root_cells, nicht im Spielstand)
 var bio_dm: float = 0.0
 var n_kg: float = 0.0
 var slots: Array = []          # je Platz {} (frei) oder Keimling-Datensatz (DevelopmentSystem)
