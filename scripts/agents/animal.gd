@@ -15,6 +15,7 @@ var boldness: float = 0.5            # Verhaltenstendenz 0..1 (Flucht früh … 
 var size: float = 1.0                # Körpergröße relativ zur Stufe (Jungtier < 1, wächst mit Energie)
 var food_places: Array = []          # [{pos: [x,y,z], t, kind}] höchstens memory_places
 var known: Dictionary = {}           # id -> {threat 0..1, t} (relevante Individuen, höchstens memory_individuals)
+var taste: Dictionary = {}           # Plan T21: Erfahrung mit Pflanzenwesen als Beute {"bites", "until_t"} – kein Fleisch
 var repro := {"pregnant_until": -1.0, "father": 0, "ready_t": 0.0, "births": 0, "litter": 0}
 var parents: Array = []
 var generation: int = 0
@@ -86,7 +87,8 @@ func to_dict() -> Dictionary:
 		"behavior_state": behavior_state, "behavior_reason": behavior_reason, "goal": goal.duplicate(true),
 		"target_id": target_id, "chase_since_t": chase_since_t, "book": book.duplicate(), "stats": stats.duplicate(),
 		"rng": str(rng.state), "rng_seed": str(rng.seed), "next_decision_t": next_decision_t, "next_perception_t": next_perception_t}.merged(
-			{"herd": herd_id, "herd_offset": [herd_offset.x, herd_offset.y, herd_offset.z]} if herd_id != 0 else {})
+			{"herd": herd_id, "herd_offset": [herd_offset.x, herd_offset.y, herd_offset.z]} if herd_id != 0 else {}).merged(
+			{"taste": taste.duplicate()} if not taste.is_empty() else {})
 
 
 static func _int_keys_out(d: Dictionary) -> Dictionary:
@@ -140,6 +142,8 @@ static func from_dict(d: Dictionary, materials: MaterialRegistry) -> Dictionary:
 	a.behavior_reason = str(d.get("behavior_reason", ""))
 	a.goal = d.get("goal", {}).duplicate(true)
 	a.target_id = int(d.get("target_id", 0))
+	for k in d.get("taste", {}):
+		a.taste[k] = float(d["taste"][k])
 	a.chase_since_t = float(d.get("chase_since_t", -1.0))
 	for k in d.get("book", {}):
 		a.book[k] = float(d["book"][k])

@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	sc = MindScenarios.new(db)
 	for f in [_t01_actor_base, _t02_species, _t03_body, _t04_graze, _t05_feed_reserve, _t06_autonomous, _t07_flee, _t08_reproduction,
 			_t09_growth_stage, _t10_death_carcass, _t11_hunt, _t12_save, _t13_creature_flee, _t14_creature_hunt, _t15_butcher,
-			_t16_bone_tools, _t17_hide_garment, _t18_bow, _t19_animal_traits, _t20_herds, _t21_all_playable]:
+			_t16_bone_tools, _t17_hide_garment, _t18_bow, _t19_animal_traits, _t20_herds, _t21_all_playable, _t22_predators_and_creatures]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Tier-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -918,3 +918,54 @@ func _t21_all_playable() -> void:
 		acted == keys.size() and moved >= keys.size() - 2 and bad.is_empty() and sys.audit().is_empty())
 	_check("Z21 Nicht spielbare Familien sind ausdrücklich gekennzeichnet (Grund angegeben): %s" % str(sys.cfg["species"].keys().filter(func(k): return not sys.playable(str(k)))),
 		sys.cfg["species"].keys().filter(func(k): return not sys.playable(str(k)) and str(sys.cfg["species"][k].get("open", "")) == "").is_empty())
+
+
+# ── Z22 Raubtiere und Pflanzenwesen (Plan T21) ───
+
+func _t22_predators_and_creatures() -> void:
+	# a) Startbestand auf „Seenland“: kein Jäger von Pflanzenwesen hat sein Revier am Lebensbaum
+	var big := _env()
+	var r := big.new_game(12345, "seenland")
+	var bsys: AnimalSystem = big.ctx.animals_sys
+	var tc: Vector3i = big.world.generated["tree_cell"]
+	var cs: float = big.ctx.terrain.cell_size()
+	var tree := Vector3((float(tc.x) + 0.5) * cs, 0, (float(tc.z) + 0.5) * cs)
+	var keep := float(bsys.cfg["start"]["predator_min_m"])
+	var hunters := 0
+	var nearest := 1e9
+	for id in big.ctx.animals:
+		var an: Animal = big.ctx.animals[id]
+		if bsys.hunts_creatures(an.species_id):
+			hunters += 1
+			nearest = minf(nearest, big.ctx.distance_xz(an.home, tree))
+	_check("Z22 Start auf „Seenland“: %d Jäger von Pflanzenwesen, der nächste hat sein Revier %.0f m vom Lebensbaum (mindestens %.0f m = Revier + Sichtweite + Umkreis der Wesen)" % [hunters, nearest, keep],
+		r.get("ok", false) and hunters > 0 and nearest >= keep and keep >= float(bsys.bcfg()["territory_m"]) + float(bsys.bcfg()["sight_m"]))
+	# b) Pflanzenwesen geben kein Fleisch: nach taste_bites Bissen lässt der Jäger ab
+	var life := _game()
+	_clear_creatures(life)
+	var ctx := life.ctx
+	var sys: AnimalSystem = ctx.animals_sys
+	var p := _free_spot(life, Vector3(16, 0, 16), 3.0)
+	var ids := ctx.creatures.keys()
+	ids.sort()
+	var cr: Creature = ctx.creatures[int(ids[0])]
+	cr.position = p
+	var wolf := _animal(life, "schattenwolf", _free_spot(life, p + Vector3(3, 0, 0), 1.0), 0, 1.0, "m", 0.3)
+	_run(life, 60.0)
+	_check("Z22 Hungriger Jäger beißt ein Pflanzenwesen, findet kein Fleisch und lässt ab: Rumpfschaden %.2f, Wesen lebt %s, Jäger meidet Wesen %s, gefressen %.3f kg (%s)" % [cr.health.damage_of("torso"), str(cr.alive), str(AnimalBehavior.avoids_creatures(wolf, ctx)), float(wolf.book["eaten_meat_kg"]), wolf.behavior_reason],
+		cr.alive and cr.health.damage_of("torso") > 0.0 and AnimalBehavior.avoids_creatures(wolf, ctx) and float(wolf.book["eaten_meat_kg"]) == 0.0)
+	var back: Animal = Animal.from_dict(JSON.parse_string(JSON.stringify(wolf.to_dict())), ctx.sim.materials)["animal"]
+	_check("Z22 Die Erfahrung steht im Spielstand des Tiers (bis %.1f s)" % float(back.taste.get("until_t", 0.0)),
+		absf(float(back.taste.get("until_t", 0.0)) - float(wolf.taste["until_t"])) < 1e-3)
+	# c) Tiere bleiben Beute – und gehen vor, auch wenn ein Wesen näher ist
+	wolf.taste = {}
+	wolf.goal = {}
+	wolf.behavior_enabled = false
+	var prey := _animal(life, "grasfresser", _free_spot(life, wolf.position + Vector3(5, 0, 0), 1.0), 0, 0.6, "f", 0.9)
+	prey.behavior_enabled = false
+	cr.position = _free_spot(life, wolf.position + Vector3(-1.5, 0, 0), 0.6)
+	_run(life, 0.1)
+	AnimalBehavior._perceive(wolf, ctx, sys, sys.bcfg())
+	var started := AnimalBehavior._start_hunt(wolf, ctx, sys, sys.bcfg(), sys.species("schattenwolf")["eats"])
+	_check("Z22 Sieht der Jäger Tier (%.1f m) und Pflanzenwesen (%.1f m), jagt er das Tier" % [ctx.distance_xz(wolf.position, prey.position), ctx.distance_xz(wolf.position, cr.position)],
+		started and int(wolf.goal.get("id", 0)) == prey.id)
