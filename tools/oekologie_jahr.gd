@@ -4,13 +4,32 @@ extends SceneTree
 ## Mit wesen=0 laufen nur Welt, Klima und Pflanzen (schnell); dt > 1/60 nur für Beobachtungen ohne Wesen.
 ## Alpha 1.5.1: 7. Argument ernte=1 – Messung der nachwachsenden Nahrung ohne Wesen: alle 30 s Spielzeit wird jede
 ## verfügbare Menge vollständig „gegessen“ (in der Nahrungsbilanz als gegessen gebucht) und ihre Energie gezählt.
+## Alpha 1.5.1, Zwischenstand für lange Läufe (an beliebiger Stelle hinter „--“):
+##   stand=<Datei>    Spielstand über SaveManager alle `alle` Spieltage (Vorgabe 2); die vorige Datei bleibt als .bak
+##   alle=<Tage>      Abstand der Zwischenstände
+##   fortsetzen=1     vom Zwischenstand weiter: CSV-Zeilen nach dem Zwischenstand werden verworfen, danach wird angehängt.
+##                    Fehlt der Zwischenstand, beginnt der Lauf von vorn. Mit denselben übrigen Argumenten aufrufen.
+## Laden ist keine bitgleiche Fortsetzung: SaveManager bricht einzelne laufende Handlungen ab (Ladeverhalten seit v0.6.0).
+
+const CSV_HEAD := "tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher;arten;wesen_lebend;wesen_tot;hunger;gegessen_kg;nahrung_frei_kg;todesursachen;nahrung_kj;ernteteile_kg;fische_kg;gefangen_kg;vorrat_kj;verdorben_kg;gegessen_kj"
+
 
 func _initialize() -> void:
 	_run.call_deferred()
 
 
 func _run() -> void:
-	var a := OS.get_cmdline_user_args()
+	var a: Array = []
+	var opt := {}
+	for arg in OS.get_cmdline_user_args():
+		var eq := str(arg).find("=")
+		if eq > 0 and str(arg).substr(0, eq) in ["stand", "alle", "fortsetzen"]:
+			opt[str(arg).substr(0, eq)] = str(arg).substr(eq + 1)
+		else:
+			a.append(arg)
+	var stand := str(opt.get("stand", ""))
+	var stand_days := maxf(0.01, float(opt.get("alle", "2")))
+	var resume := str(opt.get("fortsetzen", "0")) == "1"
 	var map_id := str(a[0]) if a.size() > 0 else "lichtung_jahreslauf"
 	var days := float(a[1]) if a.size() > 1 else 32.0
 	var pop := int(a[2]) if a.size() > 2 else 0
@@ -18,12 +37,14 @@ func _run() -> void:
 	var csv_path := str(a[4]) if a.size() > 4 else ""
 	var dump_path := str(a[5]) if a.size() > 5 else ""
 	var harvest := a.size() > 6 and str(a[6]) == "1"
+	if resume and (stand == "" or harvest):
+		print("FEHLER fortsetzen=1 braucht stand=<Datei> und geht nicht mit ernte=1")
+		quit(2)
+		return
+	var load_path := _resume_path(stand) if resume else ""
 	var harvest_kj := 0.0
 	var harvest_next := 0.0
 	var harvest_day := {}
-	var csv: FileAccess = FileAccess.open(csv_path, FileAccess.WRITE) if csv_path != "" else null
-	if csv != null:
-		csv.store_line("tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher;arten;wesen_lebend;wesen_tot;hunger;gegessen_kg;nahrung_frei_kg;todesursachen;nahrung_kj;ernteteile_kg;fische_kg;gefangen_kg;vorrat_kj;verdorben_kg;gegessen_kj")
 	var db := DefinitionDB.new()
 	db.load_all()
 	var sim := Simulation.new()
@@ -38,7 +59,7 @@ func _run() -> void:
 	sim.settings["initial_population"] = pop
 	var life := LifeSimulation.new()
 	life.setup(sim, db, world, objs)
-	var r := life.new_game(int(db.config("world").get("seed", 12345)), map_id)
+	var r := SaveManager.load_into(life, load_path) if load_path != "" else life.new_game(int(db.config("world").get("seed", 12345)), map_id)
 	if not r.get("ok", false):
 		print("FEHLER ", r)
 		quit(1)
@@ -47,7 +68,22 @@ func _run() -> void:
 	var dn: DayNightSystem = life.ctx.day_night
 	var day_s := dn.day_length_s
 	print("Karte %s, Profil %s, Pflanzen %d, Raster %d, Biotage je Spieltag %.2f" % [map_id, pm.eco.profile, pm.eco.plants.size(), pm.eco.gw * pm.eco.gh, pm.eco.bio_per_day])
+	var report_step := day_s * (0.25 if csv_path != "" else 0.5)
 	var next_report := 0.0
+	var next_stand := stand_days * day_s
+	if load_path != "":
+		if life.map.id != map_id:
+			print("FEHLER Zwischenstand gehört zur Karte %s, nicht %s" % [life.map.id, map_id])
+			quit(2)
+			return
+		next_report = (floorf(life.ctx.now() / report_step + 1e-6) + 1.0) * report_step
+		next_stand = (floorf(life.ctx.now() / next_stand + 1e-6) + 1.0) * next_stand
+		print("Fortgesetzt bei Tag %.3f aus %s: %s; abgebrochene Handlungen: %d" % [life.ctx.now() / day_s, load_path, str(r["message"]), (r["cancelled_actions"] as Array).size()])
+	var csv := _open_csv(csv_path, life.ctx.now() / day_s if load_path != "" else -1.0)
+	if csv_path != "" and csv == null:
+		print("FEHLER CSV nicht schreibbar: ", csv_path)
+		quit(1)
+		return
 	var t0 := Time.get_ticks_msec()
 	while life.ctx.now() < days * day_s:
 		life.step(dt)
@@ -63,7 +99,7 @@ func _run() -> void:
 					var dk := int(floor(life.ctx.now() / day_s))
 					harvest_day[dk] = float(harvest_day.get(dk, 0.0)) + kg * hf.energy_j_per_kg / 1000.0
 		if life.ctx.now() >= next_report:
-			next_report += day_s * (0.25 if csv != null else 0.5)
+			next_report += report_step
 			var m := pm.metrics()
 			var leaf := 0.0
 			var res := 0.0
@@ -104,6 +140,10 @@ func _run() -> void:
 				life.ctx.now() / day_s, dn.season_name(life.ctx.now()), life.ctx.climate.base_air_c(), pm._moist(Vector3(10, 0, 10)), int(m.get("lebend", 0)), leaf, wood, res, food,
 				float(m.get("streu_tm_kg", 0.0)), float(m.get("boden_n_kg", 0.0)), float(m.get("gebunden_kg", 0.0)), float(m.get("veratmet_kg", 0.0)), float(m.get("zersetzt_kg", 0.0)),
 				str(snappedf(float(m.get("bilanzfehler_tm_kg", 0.0)), 1e-12)), str(snappedf(float(m.get("bilanzfehler_n_kg", 0.0)), 1e-14)), fungi, mycel, shrooms, float(pm.eco.totals(life.ctx.foods)["seeds_dm"]), int(pm.eco.book["germinated"]), int(pm.eco.book["died"]), dmg, str(phases), _food_kj(life), _harvest_by_species(life)])
+		if stand != "" and life.ctx.now() >= next_stand:
+			next_stand += stand_days * day_s
+			var sr := SaveManager.save(life, stand)
+			print("Zwischenstand Tag %.2f: %s" % [life.ctx.now() / day_s, str(sr["message"])])
 	if csv != null:
 		csv.close()
 	if dump_path != "":
@@ -128,6 +168,33 @@ func _run() -> void:
 	print("Laufzeit %.1f s, Nahrungsbilanz %s, Prüfung %s" % [(Time.get_ticks_msec() - t0) / 1000.0, str(life.ctx.ledger.balance_error(life.ctx)), str(life.modules.audit_all())])
 	life.dispose()
 	quit(0)
+
+
+## Zwischenstand zum Fortsetzen: die Datei, sonst ihre Sicherung (Abbruch mitten im Schreiben), sonst "" (von vorn).
+func _resume_path(stand: String) -> String:
+	for p in [stand, SaveManager.backup_path(stand)]:
+		var c := SaveManager.read_file(p)
+		if c["ok"]:
+			return p
+		print("Kein brauchbarer Zwischenstand: ", c["message"])
+	return ""
+
+
+## CSV öffnen: neu mit Kopfzeile (day < 0) oder die Zeilen bis zum Zwischenstand behalten und anhängen.
+func _open_csv(path: String, day: float) -> FileAccess:
+	if path == "":
+		return null
+	var keep: Array = [CSV_HEAD]
+	if day >= 0.0 and FileAccess.file_exists(path):
+		for line in FileAccess.get_file_as_string(path).split("\n", false):
+			if line != CSV_HEAD and line.contains(";") and float(line.get_slice(";", 0)) <= day + 0.01:
+				keep.append(line)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f != null:
+		for line in keep:
+			f.store_line(line)
+		f.flush()
+	return f
 
 
 ## Wesen (Ü1/Ü3, AP12): lebend, gestorben, mittlerer Hunger, gegessen [kg], freie Nahrung [kg], Todesursachen.
