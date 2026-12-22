@@ -299,15 +299,21 @@ static func _start_hunt(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dicti
 	var maxm := a.mass_kg * float(eats.get("hunt_max_mass_frac", 0.6))
 	var best := 0
 	var bd := 1e9
+	var best_animal := false
 	for v in a.visible:
 		var ok := false
+		var is_animal := str(v["kind"]) == "animal"
 		if v["kind"] == "animal":
 			ok = str(v.get("diet", "")) in hunts and str(v.get("species", "")) != a.species_id
 		else:
-			ok = "creature" in hunts
-		if ok and float(v["mass"]) <= maxm and float(v["d"]) < bd:
+			ok = "creature" in hunts and not avoids_creatures(a, ctx)
+		if not ok or float(v["mass"]) > maxm:
+			continue
+		# Plan T21: Tiere (Fleisch) vor Pflanzenwesen, darunter die nächste Beute
+		if (is_animal and not best_animal) or (is_animal == best_animal and float(v["d"]) < bd):
 			best = int(v["id"])
 			bd = float(v["d"])
+			best_animal = is_animal
 	if best == 0:
 		return false
 	a.goal = {"type": "hunt", "id": best, "since": ctx.now(), "fast": true}
@@ -316,11 +322,29 @@ static func _start_hunt(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dicti
 	return _hunt_step(a, ctx, sys, b)
 
 
+## Plan T21: Der Jäger hat in ein Pflanzenwesen gebissen – Pflanzengewebe, kein Fleisch. Nach taste_bites Bissen meidet er
+## Wesen als Beute für taste_memory_days Spieltage (eigene Erfahrung dieses Tiers, im Spielstand).
+static func taste_creature(a: Animal, ctx: LifeContext, sys: AnimalSystem) -> void:
+	var b := sys.bcfg()
+	a.taste["bites"] = float(a.taste.get("bites", 0.0)) + 1.0
+	if float(a.taste["bites"]) >= float(b.get("taste_bites", 2)):
+		a.taste["until_t"] = ctx.now() + float(b.get("taste_memory_days", 8.0)) * float(ctx.c("day_night").get("day_length_s", 600.0))
+		a.taste["bites"] = 0.0
+		ctx.log_event("animal_taste", [a.id], {"species": a.species_id, "until_t": snappedf(float(a.taste["until_t"]), 0.1)})
+
+
+static func avoids_creatures(a: Animal, ctx: LifeContext) -> bool:
+	return ctx.now() < float(a.taste.get("until_t", -1.0))
+
+
 static func _hunt_step(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dictionary) -> bool:
 	var tid := int(a.goal.get("id", 0))
 	var prey: Actor = ctx.actor(tid)
 	if prey == null or not prey.alive:
 		a.behavior_reason = "Beute #%d nicht mehr da" % tid
+		return false
+	if prey is Creature and avoids_creatures(a, ctx):
+		a.behavior_reason = "lässt von Pflanzenwesen #%d ab: kein Fleisch" % tid
 		return false
 	var d := ctx.distance_xz(a.position, prey.position)
 	var seen := false

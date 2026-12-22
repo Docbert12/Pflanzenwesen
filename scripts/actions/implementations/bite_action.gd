@@ -51,6 +51,7 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 		if not v.plan.is_present("torso"):
 			part = str(v.plan.present_ids()[0])
 		AnimalEncounter.note_attack(ctx, v as Creature, an)
+		AnimalBehavior.taste_creature(an, ctx, sys)
 	var hr: Dictionary = v.health.damage_part(v.plan, part, dmg, "Biss von %s #%d" % [str(sys.species(an.species_id).get("name", an.species_id)), an.id], ctx.now())
 	v.refresh_body(ctx)
 	ctx.publish({"type": "attacked", "actor": an.id, "target": v.id, "position": v.position,
