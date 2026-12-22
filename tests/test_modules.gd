@@ -96,7 +96,12 @@ static func _n(v):
 func _t01_order() -> void:
 	var life := _env()
 	var want := ["core", "sim.zones", "time.sky", "world.climate", "actors", "actions", "technology.tools", "life", "mind.perception", "technology.perception", "settlement",
-		"mind.decision", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "mind.sky", "world.water", "world.terrain", "ecology.plants", "ecology.fish", "bio.tree"]
+		"mind.decision", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "mind.sky", "world.water", "world.terrain", "ecology.plants", "ecology.fish", "bio.tree", "ecology.animals", "technology.fire", "ecology.farm", "settlement.community", "technology.ceramics"]
+	# Alpha 1.13: "technology.ceramics" (Ton, Keramik, Öfen) – zuletzt
+	# Alpha 1.12: "settlement.community" (Projekte, Ansprüche, Tausch) – zuletzt
+	# Alpha 1.11: "ecology.farm" (Landwirtschaft und Haltbarmachen) – zuletzt
+	# Alpha 1.10: "technology.fire" (Feuer, Glut, Garen) – zuletzt
+	# Alpha 1.9: "ecology.animals" (Tiere, Kadaver, Herden) – zuletzt
 	# Alpha 1.6: "bio.tree" (Lebensbaum und Nachwuchs) nach den Fischen – zuletzt
 	# Alpha 1.5.1 (AP2): "ecology.fish" (Fische je Gewässer) nach den Pflanzen
 	# Alpha 1.5 (AP1): "ecology.plants" (Pflanzen und Pilze, Profil je Karte) zuletzt – nach Nahrung, Klima und Gelände
@@ -345,7 +350,7 @@ func _t07_sections_roundtrip() -> void:
 		if int(body["modules"][mid].get("v", 0)) != 1:
 			versions_ok = false
 	_check("Format 6: Kopf + Abschnitt je Modul (jeder mit Version) + Region; Formatversion 6 in Kopfzeile und Datei", sv["ok"] and int(header["format_version"]) == 6 and int(body["format_version"]) == 6
-		and body.has("meta") and versions_ok and body["modules"].keys().size() == 19 and body["regions"].has("main") and str(body["meta"]["game_version"]).begins_with("alpha-1."),
+		and body.has("meta") and versions_ok and body["modules"].keys().size() == 24 and body["regions"].has("main") and str(body["meta"]["game_version"]).begins_with("alpha-1."),
 		"Abschnitte %s" % str(body["modules"].keys()))
 	# Alpha 1.2 (AP8): + "mind.exploration" (Erkundungswissen, optionaler Abschnitt); AP9: + "sim.zones" (Zonen, optionaler Abschnitt)
 	# Alpha 1.3 (AP1): + "time.sky" – das Modul Zeit hat jetzt Zustand: Klimaprofil und Kalender der Welt (optionaler Abschnitt).
@@ -355,7 +360,12 @@ func _t07_sections_roundtrip() -> void:
 	# Alpha 1.5 (AP1): + "ecology.plants" – Ökosystem (Profil; im Kreislauf Pflanzen, Bodenraster, Buchungen; optionaler Abschnitt).
 	# Alpha 1.5.1 (AP2): + "ecology.fish" – Fische je Gewässer (im Profil „statisch“ nur {"fish_on": false}; optionaler Abschnitt).
 	# Alpha 1.6: + "bio.tree" – Lebensbäume, Nachwuchs, Abstammung, Gründungsprojekte (im Profil „statisch“ nur {"tree_on": false}).
-	var want := ["core", "actors", "actions", "settlement", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "sim.zones", "time.sky", "world.climate", "mind.sky", "world.terrain", "ecology.plants", "ecology.fish", "bio.tree"]
+	# Alpha 1.9: + "ecology.animals" – Tiere, Kadaver, Herden (optionaler Abschnitt).
+	# Alpha 1.10: + "technology.fire" – Feuer, Glut, Garen (optionaler Abschnitt).
+	# Alpha 1.11: + "ecology.farm" – Landwirtschaft und Haltbarmachen (optionaler Abschnitt).
+	# Alpha 1.12: + "settlement.community" – Projekte, Ansprüche, Tausch (optionaler Abschnitt).
+	# Alpha 1.13: + "technology.ceramics" – Ton, Keramik, Öfen (optionaler Abschnitt).
+	var want := ["core", "actors", "actions", "settlement", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "sim.zones", "time.sky", "world.climate", "mind.sky", "world.terrain", "ecology.plants", "ecology.fish", "bio.tree", "ecology.animals", "technology.fire", "ecology.farm", "settlement.community", "technology.ceramics"]
 	want.sort()
 	var got: Array = body["modules"].keys()
 	got.sort()
@@ -669,7 +679,12 @@ func _t13_timing() -> void:
 	# 23 Module: + time.sky, world.climate, mind.sky (Alpha 1.3), world.terrain (Alpha 1.4), ecology.plants (Alpha 1.5)
 	# 24 Module: + ecology.fish (Alpha 1.5.1)
 	# 25 Module: + bio.tree (Alpha 1.6)
-	_check("Zeitmessung je Modul: jedes Modul 300 Takte gemessen, Anteile ergeben 100 %, Summe ≤ gemessene Taktzeit", mods.size() == 25 and all_called and absf(share - 1.0) < 1e-6 and mod_avg <= tick_avg + 0.05 and mod_avg > 0.0,
+	# 26 Module: + ecology.animals (Alpha 1.9)
+	# 27 Module: + technology.fire (Alpha 1.10)
+	# 28 Module: + ecology.farm (Alpha 1.11)
+	# 29 Module: + settlement.community (Alpha 1.12)
+	# 30 Module: + technology.ceramics (Alpha 1.13)
+	_check("Zeitmessung je Modul: jedes Modul 300 Takte gemessen, Anteile ergeben 100 %, Summe ≤ gemessene Taktzeit", mods.size() == 30 and all_called and absf(share - 1.0) < 1e-6 and mod_avg <= tick_avg + 0.05 and mod_avg > 0.0,
 		"Module %.3f ms, Takt %.3f ms" % [mod_avg, tick_avg])
 	var top: Array = mods.keys()
 	top.sort_custom(func(a, b): return float(mods[a]["avg_ms"]) > float(mods[b]["avg_ms"]))

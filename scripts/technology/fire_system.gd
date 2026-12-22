@@ -102,9 +102,8 @@ func _covered(pos: Vector3) -> bool:
 	if ctx.terrain == null or ctx.world == null or ctx.world.data == null:
 		return false
 	var c := ctx.terrain.world_to_cell(pos)
-	var d = ctx.world.data
 	for dy in range(1, int(cfg.get("cover_cells", 2)) + 1):
-		if d.in_bounds(c.x, c.y + dy, c.z) and d.get_cell(c.x, c.y + dy, c.z) != 0:
+		if ctx.terrain.type_at(c + Vector3i(0, dy, 0)) != 0:
 			return true
 	return false
 
