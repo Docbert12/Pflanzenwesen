@@ -39,7 +39,9 @@ Wahrnehmung in der Sichtweite (mit Sichtlinie über den Boden, ohne globales Wis
 12 Individuen (Gefahr, Halbwertszeit). Reihenfolge: **Flucht** (Jäger dieser Art in Fluchtweite, Wesen sehr nah je nach Mut,
 wer angegriffen hat) > **Fressen** (Aas, Nahrungsquellen, Weiden, erinnerter Futterplatz) > **Jagd** (Fleisch- und Allesfresser;
 Beute bis `hunt_max_mass_frac` der eigenen Masse; Verfolgung höchstens `chase_max_s`; Biss in Reichweite über `Health.damage_part`,
-Schaden aus Angriff und Verteidigung der Stufen) > **Paarung** > **Ruhen/Umherziehen** im Revier. Der Grund steht in
+Schaden aus Angriff und Verteidigung der Stufen) > **Paarung** > **Ruhen/Umherziehen** im Revier. Beute sind zuerst Tiere, Pflanzenwesen nur, wenn kein passendes Tier in Sicht ist; nach
+zwei Bissen in ein Pflanzenwesen (Pflanzengewebe, kein Fleisch) meidet der Jäger Wesen 8 Spieltage lang (`taste_*`). Reviere solcher
+Jäger liegen beim neuen Spiel mindestens 50 m vom Lebensbaum (`start.predator_min_m`; Plan T21, Prüfungen Z22). Der Grund steht in
 `behavior_reason` (Tierinspektor, Taste L).
 
 ## 5. Fortpflanzung und Grenzen

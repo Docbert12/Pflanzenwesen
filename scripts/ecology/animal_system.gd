@@ -42,6 +42,11 @@ func playable(key: String) -> bool:
 	return str(species(key).get("status", "")) == "spielbar"
 
 
+## Jagt die Art Pflanzenwesen (animals.json → eats.hunts)?
+func hunts_creatures(key: String) -> bool:
+	return "creature" in species(key).get("eats", {}).get("hunts", [])
+
+
 func bcfg() -> Dictionary:
 	return cfg.get("behavior", {})
 
@@ -120,6 +125,8 @@ func spawn_start(p_map_id: String, biome_at: Callable) -> int:
 	keys.sort()
 	var size: Vector3i = ctx.terrain.size_cells()
 	var cs: float = ctx.terrain.cell_size()
+	var tc: Vector3i = ctx.world.generated.get("tree_cell", Vector3i.ZERO)
+	var tree := Vector2((float(tc.x) + 0.5) * cs, (float(tc.z) + 0.5) * cs)
 	var placed := 0
 	for key in keys:
 		if str(key).begins_with("_") or not playable(str(key)):
@@ -127,6 +134,8 @@ func spawn_start(p_map_id: String, biome_at: Callable) -> int:
 		var dens: Dictionary = mm[key]
 		var want := 0.0
 		var cells: Array = []
+		# Plan T21: wer Pflanzenwesen jagt, hat sein Revier beim Start nicht am Lebensbaum
+		var keep_m := float(stc.get("predator_min_m", 0.0)) if hunts_creatures(str(key)) else 0.0
 		for gz in eco.gh:
 			for gx in eco.gw:
 				var i := gx + gz * eco.gw
@@ -137,8 +146,12 @@ func spawn_start(p_map_id: String, biome_at: Callable) -> int:
 				if area <= 0.0:
 					continue
 				want += float(dens[b]) * area / 10000.0
+				if keep_m > 0.0 and Vector2((float(gx) + 0.5) * eco.grid_m - tree.x, (float(gz) + 0.5) * eco.grid_m - tree.y).length() < keep_m + eco.grid_m:
+					continue
 				cells.append([gx, gz])
 		var n := mini(int(floor(want)) + (1 if rng.randf() < want - floor(want) else 0), int(stc.get("max_per_species", 40)))
+		if keep_m > 0.0 and n > 0 and cells.is_empty():
+			ctx.log_event("animals_start_skipped", [], {"species": str(key), "wanted": n, "predator_min_m": keep_m})
 		var st: Array = species(str(key)).get("stages", [])
 		var weights: Array = (stc.get("stage_weights", [1.0]) as Array).slice(0, st.size())
 		var wsum := 0.0
