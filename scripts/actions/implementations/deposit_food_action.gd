@@ -45,13 +45,18 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 	var it: FoodItem = ctx.items.get(cr.carried_item_id, null)
 	if it == null:
 		return ActionResult.fail("nothing_held", "Portion ist weg.")
+	# belegte Lagen, jede einmal (im vollen Vorrat liegen hunderte Portionen übereinander – Alpha 1.5.1, Leistung)
+	var taken := {}
+	for iid in s.contents:
+		var o: FoodItem = ctx.items.get(int(iid), null)
+		if o != null:
+			taken[o.position] = true
 	var k := 0
 	while true:
 		var p := FoodStoreSystem.slot_of(s, k)
 		var busy := false
-		for iid in s.contents:
-			var o: FoodItem = ctx.items.get(int(iid), null)
-			if o != null and o.position.distance_to(p) < 0.05:
+		for op in taken:
+			if (op as Vector3).distance_to(p) < 0.05:
 				busy = true
 				break
 		if not busy or k > 200:
