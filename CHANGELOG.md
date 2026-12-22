@@ -3,6 +3,7 @@
 ## Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe (in Arbeit)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.9`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_9.md`;
 Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/build_species_status.py`).
+- **Behoben (Raubtier am Spielbeginn, Plan T21):** Auf „Seenland“ tötete ein Schattenwolf in den ersten 130 Sekunden 3 von 10 Wesen, weil ein totes Pflanzenwesen kein Fleisch gibt und der Jäger hungrig blieb. Jetzt lernt der Jäger nach zwei Bissen, dass Wesen kein Fleisch geben (`Animal.taste`, `AnimalBehavior.taste_creature`), Tiere gehen als Beute vor, und Reviere von Jägern der Wesen liegen beim neuen Spiel mindestens 50 m vom Lebensbaum (`animals.json → start.predator_min_m`). Prüfungen Z22 (4 neue).
 - **Neu:** gemeinsame Akteursbasis `Actor` (`scripts/agents/actor.gd`: Körper, Stoffwechsel, Gesundheit, Bewegung,
   Handlungsfelder); `Creature` und das neue `Animal` erben davon. `LifeContext.actor(id)`, `animal(id)`; Fortbewegung, Prüfer und
   Ausführer der Handlungen arbeiten mit beiden. Handlungstypen erlauben Akteursarten (`ActionDefinition.allows`).
