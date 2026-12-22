@@ -45,9 +45,8 @@ func on_world_built() -> void:
 func on_new_game() -> void:
 	if not _on() or ctx.world == null:
 		return
-	var cs := ctx.terrain.cell_size()
-	var area := float(ctx.world.data.size.x * ctx.world.data.size.z) * cs * cs
-	var n := bees.populate(int(ctx.world.world_seed), ctx.world.generated.get("plant_spots", []), area)
+	var sz: Vector3 = ctx.terrain.size_m()
+	var n := bees.populate(int(ctx.terrain.world_seed()), ctx.world.generated.get("plant_spots", []), sz.x * sz.z)
 	if n > 0:
 		ctx.log_event("bees_placed", [], {"colonies": n, "free_cavities": bees.free_cavities.size()})
 
