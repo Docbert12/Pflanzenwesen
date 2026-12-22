@@ -48,10 +48,10 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 ### 3.1 Bausteine (Roadmap Alpha 1.5.1)
 | Nr | Punkt | Status | Nachweis | Paket |
 |---|---|---|---|---|
-| B1 | Mehr essbare Wildpflanzen, besonders fürs Frühjahr: Wildgetreide (Gras mit essbaren Samen), Wildkohl (Blätter fast das ganze Jahr), frühe Kräuter – über „Ernteteil = Nahrungsquelle“, Werte als Annahme, Platz über `spot_species` und Wildbestand | offen | – | AP1 |
-| B2 | Fischen: Fische als gebuchter Bestand je Gewässer (Biomasse, Vermehrung, Tod, keine heimliche Wiederherstellung), Fang am Ufer über DecisionSystem und ActionExecutor | offen | – | AP2 |
-| B3 | Nahrung sammeln und lagern: Vorrat im Sommer und Herbst in Lager tragen, im Winter und Frühling daraus essen; Verderb einfach und gebucht | offen | – | AP3 |
-| B4 | Spielwerte (Erträge, Energiebedarf) nur begründet anpassen; Startbevölkerung kleiner Karten an die Tragfähigkeit koppeln | offen | – | AP4 |
+| B1 | Mehr essbare Wildpflanzen, besonders fürs Frühjahr: Wildgetreide (Gras mit essbaren Samen), Wildkohl (Blätter fast das ganze Jahr), frühe Kräuter – über „Ernteteil = Nahrungsquelle“, Werte als Annahme, Platz über `spot_species` und Wildbestand | **erledigt** | `tests/test_food_supply.gd` B1 (6 Prüfungen: eigene Arten gültig, Fehler erkannt, Wildbestand fest aus dem Startwert, Frühkraut treibt im Frühling, Wildkohl winterhart, „Lichtung“ ohne Wildbestand), Lauf 21.12.2026 39/39 | AP1 |
+| B2 | Fischen: Fische als gebuchter Bestand je Gewässer (Biomasse, Vermehrung, Tod, keine heimliche Wiederherstellung), Fang am Ufer über DecisionSystem und ActionExecutor | **erledigt** | `tests/test_food_supply.gd` B2 (6 Prüfungen: Gewässer mit Bestand, logistisches Wachstum mit gebuchtem Tod, Fang aus dem Bestand, Abweisung, Option im DecisionSystem, Speichern/Laden) | AP2 |
+| B3 | Nahrung sammeln und lagern: Vorrat im Sommer und Herbst in Lager tragen, im Winter und Frühling daraus essen; Verderb einfach und gebucht | **erledigt** | `tests/test_food_supply.gd` B3 (7 Prüfungen: Vorratsplatz, Option „Vorrat anlegen“, Einlagern, Verderb je Biotag, „fetch_store“ im Winter/Frühling, Speichern/Laden) | AP3 |
+| B4 | Spielwerte (Erträge, Energiebedarf) nur begründet anpassen; Startbevölkerung kleiner Karten an die Tragfähigkeit koppeln | **erledigt** | Spielwerte mit Grund in `docs/ecology.md` 4b (vier Jahresläufe); `tests/test_food_supply.gd` B4 (Kräfte sparen, Tragfähigkeit 20,5 → 20 Wesen, „Lichtung im Jahreslauf“ 20.680 kJ trägt 93 → Start 50) | AP4 |
 
 ### 3.2 Abnahme
 | Nr | Punkt | Status | Nachweis | Paket |
@@ -62,7 +62,7 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | A4 | Keine Nahrung ohne Quelle | offen | – | AP1–AP4 |
 | A5 | Karte „Lichtung“ bitgleich (Prüfsummen nach jedem Arbeitspaket) | offen (AP0 gleich) | `/home/claude/skripte/lichtung_pruefsummen.sh` | laufend |
 | A6 | Alle Tests auf Godot 4.7.2 und 4.5 | offen | – | AP5 |
-| A7 | Plan 1.5, O8 behoben (Konsolenmeldung beim Speichern in der ersten Spielminute) | offen | – | AP4 |
+| A7 | Plan 1.5, O8 behoben (Konsolenmeldung beim Speichern in der ersten Spielminute) | **erledigt** | `tests/test_food_supply.gd` A7 (leerer Nahbereich als "", keine Meldung) | AP4 |
 
 ### 3.3 Übernommen aus Alpha 1.5 und früher
 | Nr | Punkt | Status | Nachweis | Paket |
@@ -91,10 +91,10 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | AP | Inhalt | braucht | Status | Bemerkung |
 |---|---|---|---|---|
 | AP0 | Bestandsprüfung, D20 (zuerst D18) in die Roadmap, Prüflinge aus 1.5, Prüfdatei `tests/test_food_supply.gd`, Plan | – | **erledigt** (20.12.2026) | Chat |
-| AP1 | **Essbare Wildpflanzen** (B1): eigene Arten und Nahrung, Wildbestand, `spot_species`, Austrieb aus der Reserve in den Ernteteil (frühe Kräuter) | AP0 | offen | – |
-| AP2 | **Fischen** (B2): Modul `ecology.fish`, Handlung `fish`, Option, Nahrungsbilanz „gefangen“ | AP0 | offen | – |
-| AP3 | **Sammeln und Lagern** (B3): Vorratsoption, Lager für Nahrung, Verderb, Essen aus dem Vorrat | AP2 | offen | – |
-| AP4 | **Abnahme** (A1–A4, A7, B4): Beobachtungsläufe auf beiden Karten, Spielwerte nur falls nötig, O8 | AP1–AP3 | offen | – |
+| AP1 | **Essbare Wildpflanzen** (B1): eigene Arten und Nahrung, Wildbestand, `spot_species`, Austrieb aus der Reserve in den Ernteteil (frühe Kräuter) | AP0 | **erledigt** (21.12.2026) | B1-Prüfungen grün |
+| AP2 | **Fischen** (B2): Modul `ecology.fish`, Handlung `fish`, Option, Nahrungsbilanz „gefangen“ | AP0 | **erledigt** (21.12.2026) | B2-Prüfungen grün |
+| AP3 | **Sammeln und Lagern** (B3): Vorratsoption, Lager für Nahrung, Verderb, Essen aus dem Vorrat | AP2 | **erledigt** (21.12.2026) | B3-Prüfungen grün |
+| AP4 | **Abnahme** (A1–A4, A7, B4): Beobachtungsläufe auf beiden Karten, Spielwerte nur falls nötig, O8 | AP1–AP3 | **in Arbeit** – fünfter Jahreslauf auf beiden Karten läuft (21.12.2026, 04:50: Lichtung im Jahreslauf Tag 14,5, Seenland Tag 10,5, alle 50 leben) | Spielwerte nach vier Läufen in `docs/ecology.md` 4b |
 | AP5 | **Lieferung** (Q3–Q9) | alle | offen | – |
 
 ## 5. Vergleichsläufe „Lichtung“ (F1)

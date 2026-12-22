@@ -77,6 +77,8 @@
   ],
   "juvenile_frac": 0.25,
   "min_spacing_m": 3.0,
+  "predator_min_m": 50.0,
+  "_predator_note": "Plan T21: Mindestabstand der Reviermitte von Arten, die Pflanzenwesen jagen, zum Lebensbaum beim neuen Spiel = Revier (territory_m 30) + Sichtweite (14) + Umkreis der Wesen am Start (rund 6). Annahme (Spielwert). Gibt es keinen solchen Platz, kommt die Art beim Start nicht vor (protokolliert).",
   "max_per_species": 40,
   "_note": "Startbestand: Stufen der Excel-Familie nach Gewicht (nur vorhandene), Anteil Jungtiere; fest aus dem Startwert der Karte."
  },
@@ -152,6 +154,9 @@
   "memory_individuals": 12,
   "damage_per_attack": 0.06,
   "threat_decay_s": 600.0,
+  "taste_bites": 2,
+  "taste_memory_days": 8.0,
+  "_taste_note": "Plan T21: Pflanzenwesen bestehen aus Pflanzengewebe und geben kein Fleisch. Ein Jäger, der taste_bites-mal in ein Wesen gebissen hat, ohne etwas zu fressen, jagt Wesen taste_memory_days Spieltage lang nicht mehr. Annahme (Spielwert).",
   "_note": "Spielwerte. damage_per_attack × Angriff/10 ÷ Verteidigung/10 des Opfers je Biss."
  },
  "reproduction": {

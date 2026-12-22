@@ -106,6 +106,7 @@ Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.10`. Entscheidungen B1–B1
 ## Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe (in Arbeit)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.9`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_9.md`;
 Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/build_species_status.py`).
+- **Behoben (Raubtier am Spielbeginn, Plan T21):** Auf „Seenland“ tötete ein Schattenwolf in den ersten 130 Sekunden 3 von 10 Wesen, weil ein totes Pflanzenwesen kein Fleisch gibt und der Jäger hungrig blieb. Jetzt lernt der Jäger nach zwei Bissen, dass Wesen kein Fleisch geben (`Animal.taste`, `AnimalBehavior.taste_creature`), Tiere gehen als Beute vor, und Reviere von Jägern der Wesen liegen beim neuen Spiel mindestens 50 m vom Lebensbaum (`animals.json → start.predator_min_m`). Prüfungen Z22 (4 neue).
 - **Neu:** gemeinsame Akteursbasis `Actor` (`scripts/agents/actor.gd`: Körper, Stoffwechsel, Gesundheit, Bewegung,
   Handlungsfelder); `Creature` und das neue `Animal` erben davon. `LifeContext.actor(id)`, `animal(id)`; Fortbewegung, Prüfer und
   Ausführer der Handlungen arbeiten mit beiden. Handlungstypen erlauben Akteursarten (`ActionDefinition.allows`).
@@ -200,6 +201,7 @@ Fachdokument `docs/inheritance_and_mutations.md`.
   `start_population` (3) Wesen auf der „Lichtung im Jahreslauf“; zusätzlich prüft eine neue Prüfung die 50 Wesen der „Lichtung“
   (statisch) ohne neue Gene – Aussage (keine neuen Gene in der Startbevölkerung) und Strenge unverändert. Die Merkmalsaufnahme
   (`_t04_part_uptake`) braucht fünf Wesen und startet ausdrücklich mit fester Bevölkerung (`fixed_population`).
+- **Geänderte Prüfung:** `tests/test_life_tree.gd` „A2 Masse und Ressourcen passen zusammen“ zählt alle in derselben Stunde freigegebenen Jungwesen (mit der Startbevölkerung 3 und der Vererbung reifen zwei Keime gleichzeitig; vorher wurde nur das erste mit der ganzen Freigabe verglichen). Strenge unverändert (Abweichung < 1e-9 kg TM).
 
 ## Alpha 1.6 – Lebensbaum und Nachwuchs (in Arbeit)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.6`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_6.md`;
@@ -270,7 +272,9 @@ Nachbesserung nach Entscheidung D17 des Nutzers; gebaut im Chat (D11, D20 – zu
   die Entscheidung mit einem Laufzeitfehler ab (`BasicBehavior.choose_food` gab sie noch als Ziel zurück, `ctx.position_of` lieferte
   null). Jetzt übersprungen – nach derselben Regel, nach der die Wahrnehmung solche Erinnerungen beim nächsten Blick löscht. Der
   Fehler kam mit den neuen Abgängen von 1.5.1 (Verderb, Vorrat); im Lauf von Alpha 1.5 trat er nicht auf. „Lichtung“ bitgleich.
+- **Behoben (vor der Lieferung gefunden):** Der Fingerabdruck „alpha-1.5.1“ in `SaveSchema.SHIPPED_DEFINITIONS` stammte von einem früheren Arbeitsstand; Alpha 1.6 hätte Spielstände aus 1.5.1 abgewiesen. Jetzt der Wert der ausgelieferten Definitionen.
 - **Plan 1.5, O8 behoben:** ein leerer Nahbereich des Ökosystems wird als `""` gespeichert und so gelesen (keine Konsolenmeldung „Condition ret.is_empty()“ beim Speichern in der ersten Spielminute).
+- **Neu (Werkzeug):** `tools/oekologie_jahr.gd` legt für lange Läufe Zwischenstände an (`stand=<Datei>`, `alle=<Tage>`, Vorgabe 2) und setzt mit `fortsetzen=1` dort fort; die CSV wird bis zum Zwischenstand gekürzt und danach angehängt. Bisherige Argumente unverändert.
 - **Geändert (Testlauf):** Wächter von `tests/run_tests.gd` 2.400 → 14.400 s. Grund: der Logikteil läuft in einem Bild; auf einem ausgelasteten Rechner (zwei Kerne, Beobachtungsläufe nebenher) dauerte er 6.300 s, und der Wächter brach danach die Szenentests ab, ohne Bericht. Die Prüfungen selbst sind unverändert.
 - **Geänderte Prüfung:** `tests/test_ecology.gd` `_diff_close` (Ladevergleich): Felder auf `_b64`, deren Länge kein Vielfaches von 8 Byte ist (Bitfeld `eco_near_b64`), werden **genau** verglichen statt als Float64 gelesen (vorher Konsolenfehler „PackedByteArray size must be a multiple of 8“ und ein Vergleich von Bruchstücken). Strenger als vorher.
 
