@@ -61,7 +61,8 @@ Ausgangsstand ist **Alpha 1.7** (Vererbung, Mutationen) auf 1.6 und 1.5.1.
 | P1–P6 | Bedarf, Hindernis, Versuch, Nutzen, Weitergabe, eine Option im DecisionSystem | P1–P6 | erledigt (Entwurf) |
 | C1–C7 | Chronik an Ergebnissen, Name allein nichts, Faustkeil, Herkunft, eigene Erfindung, Speichern, Ideenkatalog (SIMULIERT mit Mock-Modell) | C1–C7 | erledigt (Entwurf) |
 | L1–L4 | Leiter binden (Geometrie), senkrechter Weg, Klettern, Abbau, Bindung reißt, Speichern/Laden | L1–L4 | erledigt (Entwurf) |
-| B1 | Beobachtungslauf: eigenständige Entdeckungen als Messwert | `tools/oekologie_jahr.gd` Spalten | offen (nach 1.5.1) |
+| D22 | Zusatz aus D22 (1.7): Feuerstein als Einbaumaterial; Körperbemalung sichtbar, gespeichert, fällt anderen auf; Wurftreffer sind mechanischer Schaden (Einlage fängt ab) | `test_stone_tools` E2 „Bemalung“ | erledigt |
+| B1 | Beobachtungslauf: eigenständige Entdeckungen als Messwert | `tools/oekologie_jahr.gd`, Spalten `erfindungen`, `eigene_erfindungen`, `verfahren`; Liste der Chronik am Ende | Werkzeug fertig, Lauf bei der Lieferung |
 | Q1 | Prüflinge 1.7 laden ohne Migration | `test_stone_tools` / Ladeprüfung | offen (nach Lieferung 1.7) |
 
 ## 4. Arbeitspakete

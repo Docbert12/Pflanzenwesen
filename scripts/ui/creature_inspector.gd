@@ -54,6 +54,8 @@ static func describe(life: LifeSimulation, id: int) -> String:
 		L.append(head + "  [color=#f88]tot[/color] – %s (t = %.0f s)" % [str(cr.death.get("cause", "?")), float(cr.death.get("t", 0.0))])
 	var g: Dictionary = cr.base_genes
 	L.append("[b]Körpervariante[/b] %s · Größe %.2f m · Blattform %s · Haut %s · Startwert %d" % [cr.plan.species_id, float(g.get("height_m", 0)), str(g.get("leaf_shape", "?")), str(g.get("skin_palette_id", "?")), cr.plan_seed])
+	if cr.foreign_kg > 0.0:
+		L.append("[color=#fc6]Fremdteile %.2f kg[/color] (nicht lebend: kein Grundumsatz, kein Speicher; Tempo × %.2f)" % [cr.foreign_kg, cr.living_kg() / cr.mass_kg])
 	L.append("Masse %.2f kg (inkl. Prothesen) · Blätter %d (angelegt %d)" % [cr.mass_kg, int(cr.caps.get("leaf_count", 0)), int(g.get("leaf_count", 0))])
 	var present: Array = []
 	var missing: Array = []
@@ -62,7 +64,7 @@ static func describe(life: LifeSimulation, id: int) -> String:
 		var dmg := cr.health.damage_of(pid)
 		match str(p["status"]):
 			"present":
-				if p["type"] == "prosthesis":
+				if p["type"] in BodyPlan.FOREIGN_TYPES:
 					present.append("[color=#fc6]%s (%s)[/color]" % [pid, p["material_id"]])
 				elif dmg > 0.0:
 					present.append("[color=#f96]%s %.0f %% verletzt[/color]" % [pid, dmg * 100])
@@ -234,6 +236,16 @@ static func mind_lines(ctx: LifeContext, cr: Creature, n: int) -> Array:
 			float(r["similarity"]), str(r["origin"]), " · gesehen: regungslos" if r.get("seen_dead", false) else ""])
 	if rs.is_empty():
 		L.append("  keine")
+	# Alpha 1.7 (D22): wer ihm auffällt und was daraus wurde; eigenes Anderssein
+	var rg: Array = cr.relations.rel.keys().filter(func(k): return cr.relations.rel[k].has("regard"))
+	rg.sort_custom(func(a, b): return absf(cr.relations.regard(a)) > absf(cr.relations.regard(b)))
+	if not rg.is_empty():
+		L.append("[b]Fällt ihm auf[/b] (keine eingebaute Bewertung: Charakter, Gewöhnung, Erfahrung)")
+		for oid in rg.slice(0, n):
+			L.append("  → #%d %s" % [oid, AppearanceSystem.text(cr.relations.rel[oid]["regard"], ctx.m("appearance"))])
+	var st := AppearanceSystem.self_text(cr)
+	if st != "":
+		L.append("[b]Selbstbild[/b] " + st)
 	if not cr.interventions_seen.is_empty():
 		L.append("[b]Wahrgenommene Eingriffe[/b] (eigene Deutung)")
 		for rec in cr.interventions_seen.slice(maxi(0, cr.interventions_seen.size() - 3)):

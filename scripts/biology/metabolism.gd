@@ -61,7 +61,9 @@ var basal_factor: float = 1.0
 var upkeep_factor: float = 1.0
 
 
-func step(dt: float, mass_kg: float, leaf_count: int, moved_m: float, action_w: float, light_w: float, cfg: Dictionary) -> Dictionary:
+## Alpha 1.7 (D22): mass_kg = lebendes Gewebe; load_kg = eingebaute Fremdteile (Stein, Metall, Holz): sie kosten nur Bewegung,
+## haben keinen Grundumsatz und speichern nichts.
+func step(dt: float, mass_kg: float, leaf_count: int, moved_m: float, action_w: float, light_w: float, cfg: Dictionary, load_kg: float = 0.0) -> Dictionary:
 	var m: Dictionary = cfg.get("metabolism", {})
 	var basal := float(m.get("basal_w_per_kg", 1.0)) * mass_kg
 	var upkeep := float(m.get("leaf_upkeep_w", 0.25)) * leaf_count
@@ -72,7 +74,7 @@ func step(dt: float, mass_kg: float, leaf_count: int, moved_m: float, action_w: 
 	if rate_factor != 1.0:
 		basal *= rate_factor
 		upkeep *= rate_factor
-	var move_j := float(m.get("move_cost_j_per_kg_m", 2.0)) * mass_kg * moved_m
+	var move_j := float(m.get("move_cost_j_per_kg_m", 2.0)) * (mass_kg + load_kg) * moved_m
 	var e_in := light_w * dt
 	var e_out := (basal + upkeep + action_w) * dt + move_j
 	totals["light_energy_j"] += e_in

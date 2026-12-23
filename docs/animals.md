@@ -96,7 +96,13 @@ Spitze): `v = √(2 · 0,7 · E / (m_Pfeil + 0,1 · m_Bogen))`, Flug, Treffer un
 ## 11. Merkmale von Tieren
 Ein Tierteil (Werkstoff-Stück aus dem Zerlegen) im Wurzelbeet wird Biomasse (verschwindet, nicht verdoppelt). Merkmal nur nach
 `animals.json → uptake`: Haut → Widerstandsfähigkeit (Wert nach der Stufe des Tieres im Bereich des Merkmals), Herkunft „Tier“.
-Knochen, Sehne, Horn: kein passendes Merkmal der Pflanzenwesen – gemeldet, nie aktiviert.
+**Horn oder Geweih → Hörner** (seit der Entscheidung D22 c): neues Merkmal `hoerner`, Länge nach dem Angriff der Tierstufe; es
+entsteht nie von selbst. Gewachsene Hörner sind lebendes Gewebe am Kopf, sichtbar, fangen 30 % der Stöße und Bisse dort ab und
+fallen anderen auf. Knochen, Sehne: kein passendes Merkmal der Pflanzenwesen – gemeldet, nie aktiviert.
+Tiermerkmale **verblassen** in 16 Spieltagen, wenn kein lebendes Wesen sie mehr trägt (D23 a, `docs/reproduction_and_trees.md`).
+
+Hörner tragen Wiesenläufer und Waldkuh (`animals.json → species → proportions.horn_len`, Annahme; die Excel nennt keine). Knochen,
+Geweih und Haut lassen sich auch in ein Wesen einbauen (Göttermenü, `docs/appearance_and_regard.md`).
 
 ## 12. Grenzen und offene Punkte
 - Kein Trinken (Wasser kommt mit der Nahrung, wie bei den Wesen).

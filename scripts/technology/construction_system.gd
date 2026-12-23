@@ -348,7 +348,7 @@ static func audit(ctx: LifeContext) -> Array:
 				p.append("Verbund #%d: verschlissene Verbindung besteht noch" % aid)
 		if a.carrier_id != 0:
 			var cr := ctx.creature(a.carrier_id)
-			if cr == null or cr.held_object_id != aid:
+			if cr == null or (cr.held_object_id != aid and int(cr.tech.get("worn", 0)) != aid):      # Alpha 1.9: gehalten oder angezogen
 				p.append("Verbund #%d: Träger #%d hält ihn nicht" % [aid, a.carrier_id])
 	for mid in ctx.material_pieces:
 		var mp2: MaterialPiece = ctx.material_pieces[mid]

@@ -119,9 +119,10 @@ static func launch(ctx: LifeContext, cr: Creature, top: int, v: float, m: float,
 		if victim.alive:
 			var dmg := e_imp * float(c.get("damage_per_j", 0.01)) * (float(c.get("spear_factor", 3.0)) if pointed else 1.0)
 			var part := "torso" if victim.plan.is_present("torso") else str(victim.plan.parts.keys()[0])
-			victim.health.damage_part(victim.plan, part, dmg, "%s von #%d" % [how, cr.id], ctx.now())
+			var dr: Dictionary = victim.health.damage_part(victim.plan, part, dmg, "%s von #%d" % [how, cr.id], ctx.now(), true)      # D22: eine Einlage fängt ab
+			BodyInlay.drop_broken(ctx, victim, dr.get("broken", []))
 			victim.refresh_body(ctx)
-			res["damage"] = dmg
+			res["damage"] = dmg - float(dr.get("absorbed", 0.0))
 	elif hit != 0 and not ctx.animals.is_empty() and ctx.animals.has(hit):
 		# Alpha 1.9: Wurf auf ein Tier – dasselbe Schadensmodell, Verteidigung der Stufe dämpft (AnimalEncounter.hurt)
 		var dmg2 := e_imp * float(c.get("damage_per_j", 0.01)) * (float(c.get("spear_factor", 3.0)) if pointed else 1.0)
