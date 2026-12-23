@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "id": "slag",
+  "display_name": "Schlacke",
+  "description": "Alpha 1.15: Rest der Verhüttung: geschmolzenes taubes Gestein mit eingeschlossenen Metallkörnchen. Glasig und spröde.",
+  "model_material": "Silikatschlacke; eingeschlossenes Metall je Stück.",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 3300.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "3–3,8 g/cm³ (nicht nachgeschlagen)."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 1000.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 1.5,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung."
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable",
+      "note": "Schmelzen ist nicht modelliert."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 1900.0,
+      "unit": "K",
+      "kind": "game",
+      "note": "Als glasig-fest gerechnet; Schmelzen steckt in der Trennung (MetallurgySystem)."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "brittle",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 6.0,
+      "unit": "J/kg",
+      "kind": "game",
+      "note": "Spielparameter."
+    },
+    "max_fragments": {
+      "value": 3,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Bearbeitungsparameter (Spielwerte, Alpha 1.15).",
+    "hardness": {
+      "value": 5.0,
+      "kind": "game"
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#3A3533",
+    "liquid_color": "#3A3533",
+    "kind": "game"
+  },
+  "sources": []
+}

@@ -335,7 +335,7 @@ static func swing(ctx: LifeContext, cr: Creature, top_id: int) -> Dictionary:
 				inertia += mp.mass_kg * r * r
 				head_d = r
 		contact_mat = head_piece.material_id
-		contact_h = head_piece.material().w("hardness", 1.0)
+		contact_h = head_piece.work_hardness()   # Alpha 1.15: mit Kaltverfestigung (Metalle)
 		shape = {"block": "flache Fläche", "ingot": "flache Fläche", "lump": "gerundet", "rod": "schmales Stabende", "bundle": "weich, faserig", "cup": "Gefäßwand", "mold": "Formwand"}.get(head_piece.shape, head_piece.shape)
 		head_m = head_piece.mass_kg
 		head_i = head_m * head_d * head_d
@@ -383,7 +383,7 @@ static func predict_work(ctx: LifeContext, sw: Dictionary, target: MaterialPiece
 ## schwerem Kopf. Dieselbe Formel nutzen Schlag und Bewertung.
 static func head_wear_per_strike(ctx: LifeContext, sw: Dictionary, head: MaterialPiece, target_hardness: float) -> float:
 	var sc: Dictionary = cfg(ctx, "strike")
-	var hh := maxf(0.05, head.material().w("hardness", 1.0))
+	var hh := maxf(0.05, head.work_hardness())
 	return float(sc.get("tool_wear_per_j", 0.001)) * float(sw["energy_j"]) * pow(target_hardness / hh, 2.0) / maxf(0.05, head.mass_kg * 5.0)
 
 

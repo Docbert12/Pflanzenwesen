@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "id": "bronze",
+  "display_name": "Bronze",
+  "description": "Alpha 1.15: Zinnbronze (Kupfer mit Zinn). Härter als Kupfer und besser gießbar. Jedes Stück trägt seine Anteile; Schmelzbereich, Härte und Sprödigkeit folgen daraus (AlloySystem).",
+  "model_material": "Cu 90 %, Sn 10 % (Masse) als Grunddatei; Mischungsregeln in data/config/metallurgy.json.",
+  "phase_model": "solid_liquid",
+  "properties": {
+    "density_kg_m3": {
+      "value": 8759.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Aus den Volumen von 90 % Cu und 10 % Sn (Mischungsregel, Schwindung vernachlässigt)."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 369.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Massenmittel aus Kupfer und Zinn."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": 369.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Gleich dem Festkörper gesetzt."
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 50.0,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung für Zinnbronze (nicht nachgeschlagen)."
+    },
+    "melting_point_k": {
+      "value": 1103.15,
+      "unit": "K",
+      "kind": "reference",
+      "source": "S1",
+      "note": "Beginn des Schmelzens (Solidus) bei 10 % Sn; vollständig flüssig bei rund 1.000 °C."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": 193700.0,
+      "unit": "J/kg",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Massenmittel aus Kupfer und Zinn."
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 2800.0,
+      "unit": "K",
+      "kind": "game",
+      "note": "Spielgrenze (Größenordnung Siedepunkt Kupfer)."
+    },
+    "melting_range_k": {
+      "value": 170.0,
+      "unit": "K",
+      "kind": "derived",
+      "source": "S1",
+      "note": "Liquidus rund 1.000 °C (Getty) minus Solidus rund 830 °C."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "ductile",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 400.0,
+      "unit": "J/kg",
+      "kind": "game",
+      "note": "Spielparameter."
+    },
+    "max_fragments": {
+      "value": 1,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Bearbeitungsparameter (Spielwerte, Alpha 1.15).",
+    "hardness": {
+      "value": 3.86,
+      "kind": "derived",
+      "source": "S2",
+      "note": "Aus 106,5 HV (Gusszustand, 10 % Sn) mit H = 3 · (HV/50)^(1/3)."
+    },
+    "flow_stress_mpa": {
+      "value": 150.0,
+      "kind": "game"
+    },
+    "hardening_mpa_per_strain": {
+      "value": 500.0,
+      "kind": "game"
+    },
+    "max_cold_strain": {
+      "value": 0.7,
+      "kind": "game"
+    },
+    "hot_softening_min": {
+      "value": 0.15,
+      "kind": "game"
+    },
+    "plastic": {
+      "value": 1.0,
+      "kind": "game"
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#B5803A",
+    "liquid_color": "#FFB45E",
+    "kind": "game"
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Guidelines for the Technical Examination of Bronze Sculpture, Figure 132 (Getty)",
+      "url": "https://www.getty.edu/publications/bronze-guidelines/visual-atlas/132/",
+      "retrieved": "2026-12-23"
+    },
+    {
+      "id": "S2",
+      "title": "Tanaka 2014, Property of Bronze Knives, ISIJ International 54(5) 1167–1171",
+      "url": "https://www.jstage.jst.go.jp/article/isijinternational/54/5/54_1167/_html/-char/en",
+      "retrieved": "2026-12-23"
+    },
+    {
+      "id": "S3",
+      "title": "Cu-Sn System (Calculated Phase Diagram, NIST Metallurgy Division)",
+      "url": "https://www.metallurgy.nist.gov/phase/solder/cusn.html",
+      "retrieved": "2026-12-23"
+    }
+  ]
+}

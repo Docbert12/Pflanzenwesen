@@ -27,6 +27,8 @@ static func hardness(mp: MaterialPiece, as_abrasive: bool = false) -> float:
 	if as_abrasive and m.working.has("abrasive_hardness"):
 		var ah = m.working["abrasive_hardness"]
 		return float(ah.get("value", 0.0)) if ah is Dictionary else float(ah)
+	if m.w("hv_gain", 0.0) > 0.0:
+		return mp.work_hardness()   # Alpha 1.15: kalt verfestigtes Metall
 	var h = m.working.get("hardness", 0.0)
 	return float(h.get("value", 0.0)) if h is Dictionary else float(h)
 

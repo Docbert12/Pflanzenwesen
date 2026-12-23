@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "_note": "Alpha 1.15 (Plan docs/plan_alpha_1_15.md): Erze, Aufbereitung, Verhüttung, Legierungen, Gießen, Werkzeuge, Löten. Alle Werte ohne Quelle sind Annahmen (Spielwerte), Größenordnung der Praxis.",
+  "unverified": true,
+  "elements": {
+    "_note": "Metalle als Bestandteile von Legierungen. density, cp, latent: Reinmetall (Zink als eigenes Metall erst ab 1.25: Destillation).",
+    "cu": {"name": "Kupfer", "material": "copper", "density": 8960.0, "cp": 385.0, "latent": 208670.0},
+    "sn": {"name": "Zinn", "material": "tin", "density": 7287.0, "cp": 227.0, "latent": 59000.0},
+    "zn": {"name": "Zink", "material": "", "density": 7140.0, "cp": 388.0, "latent": 112000.0},
+    "pb": {"name": "Blei", "material": "lead", "density": 11340.0, "cp": 129.0, "latent": 24500.0},
+    "au": {"name": "Gold", "material": "gold", "density": 19300.0, "cp": 129.0, "latent": 64500.0},
+    "ag": {"name": "Silber", "material": "silver", "density": 10490.0, "cp": 235.0, "latent": 105000.0}
+  },
+  "alloys": {
+    "_note": "Legierungen: Hauptmetall base mit with (Massenanteil min … max). Kurven [Anteil, Wert], dazwischen linear. liquidus/solidus [K]: Bronze 10 % Sn rund 1.000 °C / 830 °C (Getty, Guidelines Fig. 132), 26,75 % Sn 796 °C (NIST Cu-Sn), Messing 30 % Zn 965/910 °C (Austral Wright C26000), Weichlot Eutektikum 62,13 % Sn 182,2 °C (NIST Pb-Sn). hv: Vickershärte im Gusszustand bzw. weichgeglüht: Bronze 10 % Sn 106,5 HV (Tanaka 2014), Kupfer 50 HV (Annahme), übrige Annahmen. hv_gain: größter Zuwachs durch Kaltverformung (Bronze 10 %: 169 HV geschmiedet, Tanaka 2014). Relative Härte des Spiels H = 3 · (HV/50)^(1/3) (Annahme: Mohs-Härte wächst etwa mit der dritten Wurzel der Vickershärte). cold: wahre Stauchung, ab der kalt Risse entstehen. brittle_from: ab diesem Anteil spröde (δ-Phase). Unter 0,5 % Beimengung gilt das Stück als Reinmetall (Anteile bleiben gebucht).",
+    "bronze": {
+      "name": "Bronze",
+      "base": "cu",
+      "with": "sn",
+      "min": 0.005,
+      "max": 0.3,
+      "liquidus": [[0.0, 1357.77], [0.1, 1273.15], [0.2675, 1069.15], [0.3, 1040.0]],
+      "solidus": [[0.0, 1357.77], [0.1, 1103.15], [0.143, 1069.15], [0.3, 1030.0]],
+      "hv": [[0.0, 50.0], [0.1, 106.5], [0.15, 150.0], [0.25, 300.0], [0.3, 350.0]],
+      "hv_gain": [[0.0, 1.2], [0.1, 0.6], [0.2, 0.1], [0.3, 0.0]],
+      "cold": [[0.0, 1.6], [0.05, 1.1], [0.1, 0.7], [0.15, 0.25], [0.2, 0.05]],
+      "brittle_from": 0.2,
+      "cast_defect": [[0.0, 0.3], [0.03, 0.15], [0.08, 0.04], [0.14, 0.04], [0.3, 0.12]],
+      "color": [[0.0, "#B87333"], [0.05, "#BC7B36"], [0.12, "#C99A48"], [0.2, "#CDB27A"], [0.3, "#C9C6BC"]]
+    },
+    "brass": {
+      "name": "Messing",
+      "base": "cu",
+      "with": "zn",
+      "min": 0.005,
+      "max": 0.32,
+      "liquidus": [[0.0, 1357.77], [0.3, 1238.15], [0.32, 1230.0]],
+      "solidus": [[0.0, 1357.77], [0.3, 1183.15], [0.32, 1175.0]],
+      "hv": [[0.0, 50.0], [0.3, 85.0]],
+      "hv_gain": [[0.0, 1.2], [0.3, 1.2]],
+      "cold": [[0.0, 1.6], [0.3, 1.4]],
+      "brittle_from": 1.0,
+      "cast_defect": [[0.0, 0.3], [0.05, 0.12], [0.3, 0.06]],
+      "color": [[0.0, "#B87333"], [0.1, "#C48A3A"], [0.3, "#D9BC55"]]
+    },
+    "solder": {
+      "name": "Weichlot",
+      "base": "pb",
+      "with": "sn",
+      "min": 0.005,
+      "max": 0.995,
+      "liquidus": [[0.0, 600.5], [0.6213, 455.35], [1.0, 505.07]],
+      "solidus": [[0.0, 600.5], [0.1891, 455.35], [0.9659, 455.35], [1.0, 505.07]],
+      "hv": [[0.0, 5.0], [0.62, 15.0], [1.0, 8.0]],
+      "hv_gain": [[0.0, 0.0], [1.0, 0.0]],
+      "cold": [[0.0, 4.0], [1.0, 3.0]],
+      "brittle_from": 2.0,
+      "cast_defect": [[0.0, 0.02], [1.0, 0.02]],
+      "color": [[0.0, "#6E7480"], [1.0, "#C9CDD1"]]
+    }
+  },
+  "work_hardening": {"_note": "HV = HV0 · (1 + hv_gain · (1 − e^(−ε/hv_strain))), ε = wahre Stauchung aus den Schlägen.", "hv_strain": 0.5, "hv_ref": 50.0, "h_ref": 3.0},
+  "ores": {
+    "_note": "Erze: ein Stück trägt lithic.ore {m, min, ox, met, gan} (Massenanteile: Mineral, Oxid, schon reduziertes Metall, taubes Gestein) und lithic.grain_mm. calc = Glühen/Rösten im Feuer (Mineral → Oxid; Massenverhältnisse aus den Molmassen: Malachit 221,11, CuO 79,55, PbS 239,3, PbO 223,2, ZnCO₃ 125,4, ZnO 81,4, SnO₂ 150,7 g/mol), dh = Reaktionswärme je kg Mineral (positiv = braucht Wärme). red = Reduktion mit Holzkohle (Netto MOₓ + x/2 C → M + x/2 CO₂), dh je kg Oxid. Reaktionswärmen aus Bildungsenthalpien: CuO −157,3, SnO₂ −577,6, PbO −217,3, PbS −100,4, ZnO −350,5, CO₂ −393,5, SO₂ −296,8 kJ/mol (Tabellen, siehe docs/metallurgy.md); Malachit −1.051,4, ZnCO₃ −812,8, H₂O(g) −241,8, Zn(g) +130,4 kJ/mol nicht nachgeschlagen. Temperaturen und Geschwindigkeiten sind Annahmen (Größenordnung der Praxis; Zink: unter 900 °C kaum Reduktion, HMS Journal). grade = Mineralanteil eines Fundes, density = Dichte des Minerals fürs Waschen.",
+    "malachite": {
+      "name": "Malachit",
+      "material": "malachite",
+      "oxide_material": "copper_oxide",
+      "metal": "cu",
+      "density": 3900.0,
+      "grade": [0.35, 0.75],
+      "grain_mm": 60.0,
+      "calc": {"t_k": 620.0, "per_h": 0.35, "dh": 459000.0, "ox": 0.71949, "co2": 0.19904, "h2o": 0.08147, "so2": 0.0, "o2": 0.0},
+      "red": {"t_k": 950.0, "per_h": 0.25, "dh": -496000.0, "met": 0.79887, "c": 0.0755, "co2": 0.27663}
+    },
+    "tin_ore": {
+      "name": "Zinnstein",
+      "material": "tin_ore",
+      "oxide_material": "tin_ore",
+      "metal": "sn",
+      "density": 6900.0,
+      "grade": [0.45, 0.85],
+      "grain_mm": 6.0,
+      "red": {"t_k": 1173.0, "per_h": 0.3, "dh": 1221600.0, "met": 0.78768, "c": 0.0797, "co2": 0.29202}
+    },
+    "galena": {
+      "name": "Bleiglanz",
+      "material": "galena",
+      "oxide_material": "lead_oxide",
+      "metal": "pb",
+      "density": 7400.0,
+      "grade": [0.5, 0.85],
+      "grain_mm": 40.0,
+      "calc": {"t_k": 870.0, "per_h": 0.3, "dh": -1729000.0, "ox": 0.93288, "co2": 0.0, "h2o": 0.0, "so2": 0.26776, "o2": 0.20064},
+      "red": {"t_k": 800.0, "per_h": 0.35, "dh": 92000.0, "met": 0.92832, "c": 0.02691, "co2": 0.09859}
+    },
+    "calamine": {
+      "name": "Galmei",
+      "material": "calamine",
+      "oxide_material": "zinc_oxide",
+      "metal": "zn",
+      "density": 4300.0,
+      "grade": [0.4, 0.7],
+      "grain_mm": 50.0,
+      "calc": {"t_k": 600.0, "per_h": 0.35, "dh": 549000.0, "ox": 0.64902, "co2": 0.35098, "h2o": 0.0, "so2": 0.0, "o2": 0.0},
+      "red": {"t_k": 1173.0, "per_h": 0.25, "dh": 3492000.0, "met": 0.8034, "c": 0.0738, "co2": 0.2704}
+    }
+  },
+  "dressing": {
+    "_note": "Aufbereitung. Zerkleinern: Arbeit = m · crush_j · (1/√K₂ − 1/√K₁) mit Korngröße K in mm (Form nach dem Bondschen Gesetz, Betrag ist ein Spielwert). Aufgeschlossen (Mineral frei vom tauben Gestein): λ = 1/(1 + K/lib_mm). Waschen: Trennkriterium CC = (ρ_Mineral − ρ_Wasser)/(ρ_Gestein − ρ_Wasser); je Waschgang geht taubes Gestein λ · wash_gangue · min(1, (CC − 1)/wash_cc_span) und Mineral λ · wash_loss / CC mit dem Wasser fort (gebucht als Trübe).",
+    "crush_j": 600.0,
+    "crush_to_mm": 3.0,
+    "min_grain_mm": 0.3,
+    "lib_mm": 2.0,
+    "gangue_density": 2650.0,
+    "wash_gangue": 0.75,
+    "wash_cc_span": 1.5,
+    "wash_loss": 0.12,
+    "wash_s": 30.0,
+    "min_wash_grain_mm": 0.0,
+    "prill_yield": 0.9
+  },
+  "smelting": {
+    "_note": "Verhüttung in einem gebrannten Tiegel (Erz und Holzkohle zusammen, Luft kommt kaum dazu) oder offen in der Glut einer Brennstelle (Rennfeuer: open_rate langsamer, open_loss des Metalls verbrennt wieder zu Oxid). Fortschritt je Spielstunde per_h · (T − t_k)/100, höchstens rate_cap; feines Korn schneller: Faktor 1/(1 + K/grain_mm). Trennen: wenn höchstens done_frac Oxid übrig ist und die Schmelze des Metalls überschritten ist, sammelt sich Metall unter der Schlacke; ein Teil bleibt als Körnchen eingeschlossen: Ausbeute sep_base + sep_flux (mit Zuschlag: Sand oder Kalkstein ≥ flux_min der Menge des tauben Gesteins) + sep_per_100k je 100 K Überhitzung, höchstens sep_max.",
+    "step_s": 1.0,
+    "rate_cap": 1.5,
+    "grain_mm": 10.0,
+    "done_frac": 0.02,
+    "sep_base": 0.6,
+    "sep_flux": 0.2,
+    "sep_per_100k": 0.1,
+    "sep_max": 0.95,
+    "flux_min": 0.2,
+    "open_rate": 0.5,
+    "open_loss": 0.25,
+    "open_charcoal_kg": 0.15,
+    "open_radius_m": 0.6
+  },
+  "cementation": {
+    "_note": "Messing durch Zementation: Zinkoxid und Holzkohle geben Zinkdampf, Kupfer nimmt ihn auf. Verschlossener Tiegel (Deckel) höchstens max_closed Zink (32 %, Haedecke 1973), offener höchstens max_open (28 %, Doridot); aufgenommener Anteil des Dampfes take_* · (1 − w/max). Der Rest entweicht (gebucht).",
+    "max_closed": 0.32,
+    "max_open": 0.28,
+    "take_closed": 0.85,
+    "take_open": 0.35
+  },
+  "annealing": {
+    "_note": "Weichglühen: über start_frac · Schmelzbeginn (K) baut sich die Kaltverformung ab: Rate je Spielstunde per_h · (T − T_start)/100. Risse bleiben.",
+    "start_frac": 0.45,
+    "per_h": 3.0
+  },
+  "casting": {
+    "_note": "Zweiteilige Gussform: zwei gebrannte Hälften mit derselben Hohlform, aufeinandergelegt und verschnürt. cavity_m3 = Hohlraum, dims = Maße des Gussstücks (Länge, Dicke, Breite). Füllgrad unter min_fill: unvollständiger Guss. Gussfehler (Lunker, Gasblasen) aus der Zusammensetzung (alloys.*.cast_defect). Eine Form hält mold_life Güsse. Größen sind für kleine Wesen gewählt (Spielwerte).",
+    "mold_life": 6,
+    "min_fill": 0.9,
+    "open_s": 4.0,
+    "join_s": 20.0,
+    "kinds": {
+      "beil": {"name": "Beil", "cavity_m3": 3.2e-05, "dims": [0.1, 0.016, 0.05], "edges": [{"len_m": 0.05, "angle_deg": 45.0}], "tip_deg": 0.0, "socket": true},
+      "meissel": {
+        "name": "Meißel",
+        "cavity_m3": 1.2e-05,
+        "dims": [0.12, 0.009, 0.013],
+        "edges": [{"len_m": 0.013, "angle_deg": 35.0}],
+        "tip_deg": 35.0,
+        "socket": false
+      },
+      "messer": {"name": "Messer", "cavity_m3": 8e-06, "dims": [0.14, 0.003, 0.022], "edges": [{"len_m": 0.11, "angle_deg": 30.0}], "tip_deg": 40.0, "socket": false},
+      "pickel": {"name": "Pickel", "cavity_m3": 4.2e-05, "dims": [0.2, 0.018, 0.018], "edges": [], "tip_deg": 30.0, "socket": true},
+      "stab": {"name": "Rohling", "cavity_m3": 2e-05, "dims": [0.16, 0.011, 0.0115], "edges": [], "tip_deg": 0.0, "socket": false}
+    }
+  },
+  "hafting": {
+    "_note": "Schaftloch: Holzstiel im gegossenen Loch des Kopfes verkeilt; Belastbarkeit je Schlag (Annahme, höher als eine Faserwicklung). Wärmeleitung wie die Tülle.",
+    "capacity_j": 120.0,
+    "fatigue": 0.0003,
+    "min_rod_m": 0.25,
+    "max_rod_d_m": 0.04,
+    "haft_s": 8.0
+  },
+  "edge": {
+    "_note": "Schneide dengeln: Schläge auf die Schneidenzone (zone_frac des Volumens) – wahre Stauchung wie MaterialProcessSystem.work_piece, dadurch dünner (Winkel − deg_per_strain je Stauchung, höchstens bis min_deg) und härter (Kaltverfestigung). Über der Kaltverformbarkeit reißt sie: weichglühen. Schleifen über die Handlung abrade (Härte des Schleifsteins).",
+    "zone_frac": 0.2,
+    "max_strain_per_strike": 0.05,
+    "deg_per_strain": 12.0,
+    "min_deg": 20.0
+  },
+  "pick": {
+    "_note": "Spitze eines Kopfes (Funktion picken) bündelt den Schlag: Wirkungsgrad beim Lösen von festem Gestein × rock_bonus (höchstens 1). Annahme.",
+    "rock_bonus": 1.4
+  },
+  "joining": {
+    "_note": "Löten: das Lot wird an einem Feuer (fire_w Leistung im Umkreis fire_m) bzw. für Hartlot in einer heißen Brennstelle flüssig und verbindet zwei Metallteile stoffschlüssig. Wärme für Lot und Fugenzone (zone_frac der Teile) kommt aus der Wärme des Feuers (gebucht). Belastbarkeit je Schlag = Scherfestigkeit · Fläche · Weg (Weichlot rund 30 MPa, Hartlot 200 MPa, Annahmen). Über dem Schmelzbeginn des Lots löst sich die Verbindung.",
+    "solder_min_kg": 0.004,
+    "solder_use_kg": 0.01,
+    "fire_w": 300.0,
+    "fire_m": 0.9,
+    "zone_frac": 0.1,
+    "shear_soft_pa": 30000000.0,
+    "shear_hard_pa": 200000000.0,
+    "area_max_m2": 0.0004,
+    "yield_m": 0.002,
+    "solder_s": 20.0
+  },
+  "pipe": {
+    "_note": "Metallrohr: dünnes Blech (höchstens sheet_max_m dick, mindestens min_kg) um einen Stab gebogen. Wand = Blechdicke, Länge aus der Masse.",
+    "sheet_max_m": 0.0025,
+    "min_kg": 0.08,
+    "bore_m": 0.012,
+    "min_len_m": 0.25,
+    "roll_s": 40.0
+  }
+}

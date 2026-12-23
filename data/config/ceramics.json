@@ -63,6 +63,18 @@
       "max_kg": 0.4,
       "holes": 1,
       "_note": "Blasdüse/Blasrohr aus Ton (gebrannt) – dient als Blasrohr oder als Düse eines Blasebalgs."
+    },
+    "deckel": {
+      "shape": "block",
+      "min_kg": 0.08,
+      "max_kg": 0.6,
+      "_note": "Alpha 1.15: Deckel für einen Tiegel (Messing durch Zementation)."
+    },
+    "formhaelfte": {
+      "shape": "block",
+      "min_kg": 0.2,
+      "max_kg": 1.5,
+      "_note": "Alpha 1.15: Hälfte einer zweiteiligen Gussform (params cast: beil, meissel, messer, pickel, stab)."
     }
   },
   "drying": {

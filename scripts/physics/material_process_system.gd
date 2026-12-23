@@ -88,7 +88,7 @@ static func melt_support(m: MaterialDefinition, container: MaterialDefinition = 
 		if m.combustible:
 			return {"ok": false, "code": "combustible", "message": "%s ist brennbar; Verbrennung ist noch nicht simuliert – Schmelzen abgewiesen." % m.display_name}
 		return {"ok": false, "code": "not_meltable", "message": "%s schmilzt im unterstützten Modell nicht (nur fester Zustand modelliert) – abgewiesen." % m.display_name}
-	if container != null and container.valid_max_k < m.melting_point + 50.0:
+	if container != null and container.valid_max_k < m.liquidus_k() + 50.0:
 		return {"ok": false, "code": "container_incompatible", "message": "Behälter aus %s hält die Schmelztemperatur von %s (%.0f K) nicht." % [container.display_name, m.display_name, m.melting_point]}
 	return {"ok": true, "code": "ok", "message": "schmelzbar (Schmelzpunkt %.0f K)" % m.melting_point}
 
@@ -115,6 +115,7 @@ static func take_portion(ctx: LifeContext, src: MaterialPiece, mass_kg: float, a
 	p.label = src.label
 	p.parent_ids = [src.id]
 	p.test_equipment = src.test_equipment
+	p.copy_substance(src)   # Alpha 1.15: Anteile von Legierung bzw. Erz bleiben gleich
 	src.mass_kg -= mass_kg
 	src.thermal_energy_j -= e
 	p.rescale_to_mass()
@@ -152,6 +153,16 @@ static func work_piece(ctx: LifeContext, mp: MaterialPiece, work_j: float) -> Di
 	if mp.liquid_fraction() > 0.0:
 		return {"ok": false, "code": "liquid", "message": "Flüssiges Material kann nicht geschlagen werden."}
 	var m := mp.material()
+	# Alpha 1.15: Schläge auf Erz oder Schlacke zerkleinern (Korngröße), Schläge auf eine Metallschneide dengeln sie
+	if OreSystem.is_ore(mp) or OreSystem.is_slag(mp):
+		var cr := OreSystem.crush(ctx, mp, work_j)
+		return {"ok": bool(cr["ok"]), "kind": "crushed", "d_strain": 0.0, "damage": mp.damage, "grain_mm": float(cr.get("grain_mm", 0.0)), "message": str(cr["message"])}
+	if str(mp.lithic.get("kind", "")) == "metallkopf" and m.is_plastic() and (not (mp.lithic.get("edges", []) as Array).is_empty() or float(mp.lithic.get("tip_deg", 0.0)) > 0.0):
+		var s0 := mp.strain
+		var he := MetalCraft.hammer_edge(mp, work_j)
+		if mp.damage >= 1.0:
+			return fracture_piece(ctx, mp)
+		return {"ok": true, "kind": "deformed", "d_strain": mp.strain - s0, "damage": mp.damage, "message": str(he["message"])}
 	if m.fracture_behavior == "not_applicable":
 		return {"ok": false, "code": "not_modelled", "message": "Bearbeitung von %s ist nicht modelliert." % m.display_name}
 	if m.is_plastic():
@@ -203,6 +214,7 @@ static func fracture_piece(ctx: LifeContext, mp: MaterialPiece) -> Dictionary:
 		# Prompt 6B: relevante Zustände übertragen – Temperatur über die anteilige Wärmeenergie (oben),
 		# Testausrüstungs-Kennzeichen, Behälter (Bruchstücke bleiben im Tiegel/in der Form), Herkunft.
 		f.test_equipment = mp.test_equipment
+		f.copy_substance(mp)   # Alpha 1.15
 		if mp.container_id != 0 and ctx.material_pieces.has(mp.container_id):
 			f.container_id = mp.container_id
 		f.add_history(ctx.now(), "Bruchstück von #%d (%.3f von %.3f kg, %.1f K übernommen)" % [mp.id, f.mass_kg, mass_before, f.temperature_k()])
@@ -241,8 +253,8 @@ static func merge_melts(ctx: LifeContext, container_id: int) -> Dictionary:
 	var into := {}
 	for mat in groups:
 		var arr: Array = groups[mat]
-		if arr.size() < 2:
-			continue
+		if arr.size() < 2 or arr.any(func(x): return (x as MaterialPiece).lithic.has("alloy") or (x as MaterialPiece).lithic.has("ore")):
+			continue   # Alpha 1.15: Legierungen mischt AlloySystem (Anteile), Erze schmelzen hier nicht
 		arr.sort_custom(func(a, b): return a.id < b.id)
 		var keep: MaterialPiece = arr[0]
 		var m0 := keep.mass_kg

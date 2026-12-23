@@ -1,0 +1,184 @@
+class_name MetalAction
+extends ActionImpl
+## Alpha 1.15 (Plan V5–V19): Erz und Metall. Typ = Vorgang:
+##   wash_ore         – Erz (target, gehalten oder am Boden) am Wasser waschen; params.passes
+##   pick_prills      – Metallkörner aus zerkleinerter Schlacke (target) lesen
+##   cover_crucible   – Deckel (params.lid) auf den Tiegel (target); uncover_crucible nimmt ihn ab
+##   skim_slag        – Schlacke mit einem gehaltenen Stab aus dem Tiegel (target) ziehen
+##   join_mold        – zwei gebrannte Formhälften (target, params.other) zusammensetzen
+##   open_mold        – zweiteilige Form (target) öffnen, Gussstück heraus
+##   haft_tool        – Stiel (params.rod) im Schaftloch des Metallkopfs (target) verkeilen
+##   solder_parts     – Metallteile (target, params.other) mit Lot (params.lot) an Feuer oder Brennstelle verbinden
+##   roll_pipe        – Blech (target) um einen Stab (params.rod) zum Rohr biegen
+## Zerkleinern und Dengeln sind Schläge (strike_target, deform_material) und brauchen keine eigene Handlung.
+
+const PARTNER := {"cover_crucible": "lid", "join_mold": "other", "haft_tool": "rod", "roll_pipe": "rod"}
+
+
+func estimate_s(a: GameAction, ctx: LifeContext) -> float:
+	var f := Practice.factor(ctx, ctx.creature(a.actor_id), Practice.kind_of(a.type))
+	match a.type:
+		"wash_ore":
+			return float(OreSystem.dcfg().get("wash_s", 30.0)) * clampi(int(a.params.get("passes", 1)), 1, 5) * f
+		"pick_prills":
+			return 20.0 * f
+		"cover_crucible", "uncover_crucible":
+			return 6.0
+		"skim_slag":
+			return 5.0
+		"join_mold":
+			return float(MetalCraft.c("casting").get("join_s", 20.0)) * f
+		"open_mold":
+			return float(MetalCraft.c("casting").get("open_s", 4.0))
+		"haft_tool":
+			return float(MetalCraft.c("hafting").get("haft_s", 8.0)) * f
+		"solder_parts":
+			return float(MetalCraft.c("joining").get("solder_s", 20.0)) * f
+		"roll_pipe":
+			return float(MetalCraft.c("pipe").get("roll_s", 40.0)) * f
+	return 5.0
+
+
+static func cup_of(ctx: LifeContext, id: int) -> MaterialPiece:
+	return PutIntoContainerAction.cup_of(ctx, id)
+
+
+## Erreichbare Temperatur am Arbeitsplatz: heiße Brennstelle in Reichweite, sonst Flamme eines Feuers.
+static func heat_at(ctx: LifeContext, pos: Vector3) -> float:
+	var t := 0.0
+	if ctx.kilns != null:
+		var kid: int = ctx.kilns.kiln_at(pos, 1.6)
+		if kid != 0:
+			t = ctx.kilns.chamber_k(kid)
+	var jc := MetalCraft.c("joining")
+	if ctx.fire != null and ctx.fire.active():
+		var pn: Dictionary = ctx.fire.power_near(pos, float(jc.get("fire_m", 0.9)))
+		if float(pn["power_w"]) >= float(jc.get("fire_w", 300.0)):
+			t = maxf(t, float(ctx.fire.cfg.get("flame_k", 1000.0)))
+	return t
+
+
+func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
+	if ctx.metallurgy == null:
+		return ActionResult.fail("no_module", "Metallverarbeitung ist hier nicht verfügbar.")
+	var cr := ctx.creature(a.actor_id)
+	var r := TechActionUtil.check_reach(ctx, cr, a.target_id)
+	if not r.ok:
+		return r
+	if PARTNER.has(a.type):
+		var pid := int(a.params.get(str(PARTNER[a.type]), 0))
+		if not ctx.material_pieces.has(pid):
+			return ActionResult.fail("no_partner", "Das zweite Stück fehlt.")
+		r = TechActionUtil.check_reach(ctx, cr, pid)
+		if not r.ok:
+			return r
+	match a.type:
+		"wash_ore":
+			var ore: MaterialPiece = ctx.material_pieces.get(a.target_id, null)
+			if not OreSystem.is_ore(ore):
+				return ActionResult.fail("no_ore", "Kein Erz.")
+			if ore.temperature_k() > ToolUseSystem.safe_k(ctx):
+				return ActionResult.fail("too_hot", "Das Erz ist noch heiß.")
+			if not AbrasionSystem.water_near(ctx, cr.position, 2.0) and (ctx.farm == null or float(ctx.farm.water_in.get(cr.held_object_id, 0.0)) < 0.3):
+				return ActionResult.fail("no_water", "Kein Wasser in der Nähe.")
+		"skim_slag":
+			var held: MaterialPiece = ctx.material_pieces.get(cr.held_object_id, null)
+			if held == null or held.shape != "rod" or held.dims_m.x < 0.25:
+				return ActionResult.fail("no_rod", "Kein Stab in der Hand.")
+			if cup_of(ctx, a.target_id) == null:
+				return ActionResult.fail("no_crucible", "Kein Tiegel.")
+		"cover_crucible", "uncover_crucible":
+			if cup_of(ctx, a.target_id) == null:
+				return ActionResult.fail("no_crucible", "Kein Tiegel.")
+			if cup_of(ctx, a.target_id).temperature_k() > 600.0 and a.type == "uncover_crucible" and cr.held_object_id == 0:
+				return ActionResult.fail("too_hot", "Der Tiegel glüht – ohne Stab in der Hand nicht zu öffnen.")
+		"solder_parts":
+			for k in ["other", "lot"]:
+				var id2 := int(a.params.get(k, 0))
+				if not ctx.material_pieces.has(id2):
+					return ActionResult.fail("no_partner", "Zweites Teil oder Lot fehlt.")
+				r = TechActionUtil.check_reach(ctx, cr, id2)
+				if not r.ok:
+					return r
+	return ActionResult.success()
+
+
+func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
+	var d := estimate_s(a, ctx)
+	a.progress = clampf(a.elapsed_s / d, 0.0, 1.0)
+	var cr := ctx.creature(a.actor_id)
+	var tp = ctx.position_of(ConstructionSystem.top_id(ctx, a.target_id))
+	if tp != null:
+		WorkMotion.set_anim(a, "place", "work", a.progress, tp, {})
+	if a.elapsed_s < d:
+		return ActionResult.success()
+	var r: Dictionary = {}
+	match a.type:
+		"wash_ore":
+			var ore: MaterialPiece = ctx.material_pieces.get(a.target_id, null)
+			var lost := 0.0
+			for i in clampi(int(a.params.get("passes", 1)), 1, 5):
+				r = OreSystem.wash(ctx, ore)
+				if not r.get("ok", false):
+					break
+				lost += float(r["lost_kg"])
+			if r.get("ok", false):
+				ctx.publish({"type": "ore_washed", "actor": cr.id, "target": ore.id, "position": ore.position,
+					"consequences": {"ore": OreSystem.kind_of(ore), "lost_kg": snappedf(lost, 0.0001), "grade": snappedf(float(r["grade"]), 0.001)}, "visibility_m": 6.0})
+		"pick_prills":
+			r = OreSystem.pick_prills(ctx, cr, ctx.material_pieces.get(a.target_id, null))
+			if r.get("ok", false):
+				ctx.publish({"type": "prills_picked", "actor": cr.id, "target": int(r["id"]), "position": cr.position, "consequences": {"kg": snappedf(float(r["kg"]), 0.00001)}, "visibility_m": 4.0})
+		"cover_crucible":
+			r = SmeltSystem.cover(ctx, cr, cup_of(ctx, a.target_id), ctx.material_pieces.get(int(a.params["lid"]), null))
+		"uncover_crucible":
+			r = SmeltSystem.uncover(ctx, cr, cup_of(ctx, a.target_id))
+		"skim_slag":
+			r = _skim(ctx, cr, cup_of(ctx, a.target_id))
+		"join_mold":
+			r = MetalCraft.join_mold(ctx, cr, a.target_id, int(a.params["other"]))
+		"open_mold":
+			r = MetalCraft.open_mold(ctx, cr, a.target_id)
+		"haft_tool":
+			r = MetalCraft.haft(ctx, cr, a.target_id, int(a.params["rod"]))
+		"solder_parts":
+			r = MetalCraft.solder(ctx, cr, a.target_id, int(a.params["other"]), int(a.params["lot"]), heat_at(ctx, cr.position))
+		"roll_pipe":
+			r = MetalCraft.roll_pipe(ctx, cr, a.target_id, int(a.params["rod"]))
+	if not r.get("ok", false):
+		return ActionResult.fail(str(r.get("code", "failed")), str(r.get("message", "")))
+	a.consumed = {"op": a.type, "result": r.duplicate(true)}
+	Practice.note(cr, Practice.kind_of(a.type))
+	return ActionResult.success(str(r.get("message", "")), {"done": true})
+
+
+## Schlacke abziehen: alle Schlackenstücke aus dem Tiegel neben ihn legen.
+static func _skim(ctx: LifeContext, cr: Creature, cup: MaterialPiece) -> Dictionary:
+	if cup.lithic.has("lid"):
+		return {"ok": false, "message": "der Tiegel ist verschlossen"}
+	var n := 0
+	var kg := 0.0
+	var last := 0
+	for p in ConstructionSystem.contents_of(ctx, cup.id):
+		var mp := p as MaterialPiece
+		if mp.material_id != "slag":
+			continue
+		mp.container_id = 0
+		mp.position = cr.position + Vector3(0.25, 0.0, 0.25 + 0.1 * n)
+		if ctx.terrain != null:
+			mp.position.y = cr.position.y
+		for k in ctx.sim.thermal.contacts.keys():
+			var c2: Dictionary = ctx.sim.thermal.contacts[k]
+			if int(c2["a"]) == mp.id or int(c2["b"]) == mp.id:
+				ctx.sim.thermal.remove_contact(k)
+		n += 1
+		kg += mp.mass_kg
+		last = mp.id
+	if n == 0:
+		return {"ok": false, "message": "keine Schlacke im Tiegel"}
+	ctx.publish({"type": "slag_skimmed", "actor": cr.id, "target": last, "position": cr.position, "consequences": {"kg": snappedf(kg, 0.0001)}, "visibility_m": 6.0})
+	return {"ok": true, "id": last, "kg": kg, "message": "%.3f kg Schlacke abgezogen" % kg}
+
+
+func power_w(a: GameAction, _ctx: LifeContext) -> float:
+	return {"wash_ore": 15.0, "roll_pipe": 20.0, "haft_tool": 12.0, "join_mold": 8.0}.get(a.type, 5.0)

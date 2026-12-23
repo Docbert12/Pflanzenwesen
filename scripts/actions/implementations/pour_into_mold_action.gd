@@ -11,8 +11,16 @@ func estimate_s(_a: GameAction, ctx: LifeContext) -> float:
 func _melt(ctx: LifeContext, top: int) -> MaterialPiece:
 	for p in ConstructionSystem.parts_of(ctx, top):
 		if (p as MaterialPiece).shape == "cup":
+			var first: MaterialPiece = null
+			var liquid: MaterialPiece = null
 			for c in ConstructionSystem.contents_of(ctx, p.id):
-				return c
+				if first == null:
+					first = c
+				# Alpha 1.15: neben Schlacke und Kohle liegt das flüssige Metall – gegossen wird die größte Schmelze
+				if AlloySystem.is_metal((c as MaterialPiece).material_id) and (c as MaterialPiece).liquid_fraction() > 0.0 and (liquid == null or c.mass_kg > liquid.mass_kg):
+					liquid = c
+			if first != null:
+				return liquid if liquid != null else first
 	return null
 
 
@@ -28,6 +36,11 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 	var melt := _melt(ctx, top)
 	if melt == null:
 		return ActionResult.fail("empty", "Tiegel #%d ist leer." % top)
+	for pc in ConstructionSystem.parts_of(ctx, top):   # Alpha 1.15
+		if (pc as MaterialPiece).shape == "cup" and (pc as MaterialPiece).lithic.has("lid"):
+			return ActionResult.fail("covered", "Der Tiegel ist mit einem Deckel verschlossen.")
+	if MetalCraft.is_mold2(mold) and bool(mold.lithic.get("cracked", false)):
+		return ActionResult.fail("no_mold", "Die Gussform ist gerissen.")
 	var r := TechActionUtil.check_reach(ctx, cr, top)
 	if not r.ok:
 		return r
@@ -81,6 +94,8 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 			var mg := MaterialProcessSystem.merge_melts(ctx, p.id)
 			if not mg["merged"].is_empty():
 				a.state["merged"] = mg["merged"]
+			if ctx.metallurgy != null:
+				ctx.metallurgy._mix_step(p.id)   # Alpha 1.15: verschiedene flüssige Metalle zu einer Legierung
 	var melt := _melt(ctx, a.target_id)
 	var mold: MaterialPiece = ctx.material_pieces[int(a.params["mold"])]
 	var hid := ToolUseSystem.heater_of(ctx, a.target_id)
@@ -95,6 +110,8 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 	if not r["ok"]:
 		return ActionResult.fail(str(r["code"]), str(r["message"]))
 	var cast: MaterialPiece = r["cast"]
+	if MetalCraft.is_mold2(mold):
+		MetalCraft.on_cast(ctx, cast, mold, cr.id)   # Alpha 1.15: Gestalt des Hohlraums, Schneide, Gussfehler
 	var key := ProceduralKnowledge.cast_key(cast.material_id)
 	a.consumed = {"cast": cast.id, "poured_kg": r["poured_kg"], "rest_kg": r["rest_kg"], "energy_before_j": r["energy_before_j"],
 		"energy_after_j": r["energy_after_j"], "key": key, "merged": a.state.get("merged", [])}

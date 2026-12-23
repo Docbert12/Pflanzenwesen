@@ -60,6 +60,9 @@ func _init(p_ctx: LifeContext) -> void:
 		"mix_glass_batch": GlassExtractAction.new(), "apply_glaze": GlassExtractAction.new(), "shape_glass": GlassExtractAction.new(),
 		"extract_add": GlassExtractAction.new(), "extract_take": GlassExtractAction.new(), "dye": GlassExtractAction.new(), "tan_bark": GlassExtractAction.new(),
 		"coat_poison": GlassExtractAction.new(), "scrape_potash": GlassExtractAction.new(),
+		"wash_ore": MetalAction.new(), "pick_prills": MetalAction.new(), "cover_crucible": MetalAction.new(), "uncover_crucible": MetalAction.new(),
+		"skim_slag": MetalAction.new(), "join_mold": MetalAction.new(), "open_mold": MetalAction.new(), "haft_tool": MetalAction.new(),
+		"solder_parts": MetalAction.new(), "roll_pipe": MetalAction.new(),
 		"found_group": SocietyAction.new(), "invite_group": SocietyAction.new(), "answer_invite": SocietyAction.new(), "leave_group": SocietyAction.new(), "propose_norm": SocietyAction.new(), "tell_norm": SocietyAction.new(), "tell_interpretation": SocietyAction.new(), "perform_ritual": SocietyAction.new(), "conflict_step": SocietyAction.new(), "open_gate": SocietyAction.new(), "close_gate": SocietyAction.new(), "push_gate": SocietyAction.new(), "latch_gate": SocietyAction.new(), "release_captive": SocietyAction.new(), "demand_work": SocietyAction.new(), "claim_creature": SocietyAction.new(), "propose_line": SocietyAction.new(), "demand_sacrifice": SocietyAction.new(), "clean_wound": SocietyAction.new(), "cover_wound": SocietyAction.new(), "care_procedure": SocietyAction.new()}
 
 

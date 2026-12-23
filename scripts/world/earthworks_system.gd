@@ -178,6 +178,9 @@ func tool_efficiency(sw: Dictionary, t: int) -> Dictionary:
 	var hid := int(sw.get("head_piece", 0))
 	if hid != 0 and ctx.material_pieces.has(hid):
 		eff *= 1.0 - clampf((ctx.material_pieces[hid] as MaterialPiece).wear, 0.0, 1.0) * float(ctx.tc("strike").get("wear_efficiency_loss", 0.5))
+		# Alpha 1.15 (Plan V17): eine Spitze (Funktion picken: Geweih, Knochen, Metall) bündelt den Schlag im Gestein
+		if rock and LithicForm.can(ctx.material_pieces[hid], "picken", ctx):
+			eff = minf(1.0, eff * float(AlloySystem.section("pick").get("rock_bonus", 1.4)))
 	if eff < float(dc.get("min_efficiency", 0.2)):
 		return {"eff": 0.0, "code": "too_hard", "message": "%s ist dafür zu hart (%s, Härte %.1f gegen %.1f)." % [mat.display_name, str(sw.get("contact_material", "Hand")), float(sw.get("contact_hardness", 0.0)), mat_h]}
 	return {"eff": eff, "code": "ok", "message": ""}
@@ -310,6 +313,8 @@ func _make_find(kind: String, cell: Vector3i, pos: Vector3, cell_kg: float, temp
 	p.position.y = _ground_y(p.position, pos.y)
 	p.label = str(info.get("name", kind))
 	p.origin = "find:%s" % kind
+	if info.has("ore"):   # Alpha 1.15: Erz mit Mineralanteil (reine Funktion der Zelle)
+		OreSystem.set_ore(p, str(info["ore"]), OreSystem.grade_at(str(info["ore"]), ctx.world.world_seed, cell))
 	if ConstructionSystem.add_piece(ctx, p) <= 0:
 		return null
 	p.add_history(ctx.now(), "gefunden in Zelle %d, %d, %d" % [cell.x, cell.y, cell.z])

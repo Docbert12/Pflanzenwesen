@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "id": "gold",
+  "display_name": "Gold",
+  "description": "Alpha 1.15: gediegenes Gold (Au) aus dem Bachbett. Weich, sehr schwer, läuft nicht an.",
+  "model_material": "Reinmetall Au, konstante Wärmekapazität je Phase.",
+  "phase_model": "solid_liquid",
+  "properties": {
+    "density_kg_m3": {
+      "value": 19300.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Lehrbuchwert (nicht nachgeschlagen)."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 129.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Lehrbuchwert (nicht nachgeschlagen)."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": 129.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Gleich dem Festkörper gesetzt."
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 318.0,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Lehrbuchwert (nicht nachgeschlagen)."
+    },
+    "melting_point_k": {
+      "value": 1337.58,
+      "unit": "K",
+      "kind": "reference",
+      "source": "S1",
+      "note": "Fixpunkt."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": 64500.0,
+      "unit": "J/kg",
+      "kind": "reference",
+      "source": "S1"
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 3100.0,
+      "unit": "K",
+      "kind": "game",
+      "note": "Siedepunkt (Lehrbuchwert); Verdampfung nicht modelliert."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "ductile",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 400.0,
+      "unit": "J/kg",
+      "kind": "game",
+      "note": "Spielparameter."
+    },
+    "max_fragments": {
+      "value": 1,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Bearbeitungsparameter (Spielwerte, Alpha 1.15).",
+    "hardness": {
+      "value": 2.5,
+      "kind": "game"
+    },
+    "flow_stress_mpa": {
+      "value": 40.0,
+      "kind": "game"
+    },
+    "hardening_mpa_per_strain": {
+      "value": 120.0,
+      "kind": "game"
+    },
+    "max_cold_strain": {
+      "value": 4.0,
+      "kind": "game"
+    },
+    "hot_softening_min": {
+      "value": 0.15,
+      "kind": "game"
+    },
+    "plastic": {
+      "value": 1.0,
+      "kind": "game"
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#D9A928",
+    "liquid_color": "#FFD86B",
+    "kind": "game"
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Melting Points and Heat of Fusion (HyperPhysics, nach Young, University Physics)",
+      "url": "https://hyperphysics.gsu.edu/hbase/tables/phase.html",
+      "retrieved": "2026-12-23"
+    }
+  ]
+}

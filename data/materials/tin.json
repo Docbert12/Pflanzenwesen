@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "id": "tin",
+  "display_name": "Zinn",
+  "description": "Alpha 1.15: Zinn (Sn), aus Zinnstein mit Holzkohle gewonnen. Weich, schmilzt schon in einem kleinen Feuer.",
+  "model_material": "Reinmetall Sn (β-Zinn), konstante Wärmekapazität je Phase.",
+  "phase_model": "solid_liquid",
+  "properties": {
+    "density_kg_m3": {
+      "value": 7287.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "β-Zinn, Lehrbuchwert (nicht nachgeschlagen)."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 227.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Lehrbuchwert (nicht nachgeschlagen)."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": 227.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Gleich dem Festkörper gesetzt."
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 66.8,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Lehrbuchwert (nicht nachgeschlagen)."
+    },
+    "melting_point_k": {
+      "value": 505.07,
+      "unit": "K",
+      "kind": "reference",
+      "source": "S1",
+      "note": "Fixpunkt 505,074 K."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": 59000.0,
+      "unit": "J/kg",
+      "kind": "reference",
+      "source": "S2",
+      "note": "7 kJ/mol ÷ 119 g/mol."
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 2875.0,
+      "unit": "K",
+      "kind": "game",
+      "note": "Siedepunkt (Lehrbuchwert); Verdampfung nicht modelliert."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "ductile",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 400.0,
+      "unit": "J/kg",
+      "kind": "game",
+      "note": "Spielparameter."
+    },
+    "max_fragments": {
+      "value": 1,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Bearbeitungsparameter (Spielwerte, Alpha 1.15).",
+    "hardness": {
+      "value": 1.6,
+      "kind": "game"
+    },
+    "flow_stress_mpa": {
+      "value": 15.0,
+      "kind": "game"
+    },
+    "hardening_mpa_per_strain": {
+      "value": 10.0,
+      "kind": "game"
+    },
+    "max_cold_strain": {
+      "value": 3.0,
+      "kind": "game"
+    },
+    "hot_softening_min": {
+      "value": 0.2,
+      "kind": "game"
+    },
+    "plastic": {
+      "value": 1.0,
+      "kind": "game"
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#C9CDD1",
+    "liquid_color": "#E4E7EA",
+    "kind": "game"
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Melting Points and Heat of Fusion (HyperPhysics, nach Young, University Physics)",
+      "url": "https://hyperphysics.gsu.edu/hbase/tables/phase.html",
+      "retrieved": "2026-12-23"
+    },
+    {
+      "id": "S2",
+      "title": "Metals - Latent Heat of Melting (Engineering ToolBox)",
+      "url": "https://www.engineeringtoolbox.com/fusion-heat-metals-d_1266.html",
+      "retrieved": "2026-12-23"
+    }
+  ]
+}

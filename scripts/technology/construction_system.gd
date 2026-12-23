@@ -24,6 +24,7 @@ static func new_piece(ctx: LifeContext, material_id: String, shape: String, dims
 	mp.station = "world"
 	mp.test_equipment = test_equipment
 	mp.created_t = ctx.now()
+	OreSystem.default_substance(ctx, mp)   # Alpha 1.15: Erz mit mittlerem Mineralanteil, Legierung mit ihren Anteilen
 	if ctx.sim.add_object(mp) < 0:
 		return {"ok": false, "message": "Registrierung fehlgeschlagen."}
 	ctx.material_pieces[mp.id] = mp

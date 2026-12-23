@@ -27,7 +27,9 @@
     "hardening_mpa_per_strain": {"value": 400.0, "unit": "MPa", "kind": "game", "note": "Kaltverfestigung: σ(ε) = σ0 + k·ε (lineare Vereinfachung)."},
     "max_cold_strain": {"value": 1.6, "kind": "game", "note": "Oberhalb dieser wahren Stauchung entstehen im Spielmodell Risse (Schaden)."},
     "hot_softening_min": {"value": 0.12, "kind": "game", "note": "Fließspannung warm: σ · max(min, 1 − (T − 293 K)/(Tm − 293 K))."},
-    "plastic": {"value": 1.0, "kind": "game", "note": "1 = plastisch verformbar (kalt und warm) im unterstützten Modell."}
+    "plastic": {"value": 1.0, "kind": "game", "note": "1 = plastisch verformbar (kalt und warm) im unterstützten Modell."},
+    "hv_gain": {"value": 1.2, "kind": "game", "note": "Alpha 1.15: größter Härtezuwachs durch Kaltverformung (HV 50 → 110, Annahme) – zählt nur für ein Kupferstück als Werkzeugkopf (MaterialPiece.work_hardness)."},
+    "hv_strain": {"value": 0.5, "kind": "game", "note": "Alpha 1.15: Stauchung, bei der 63 % des Zuwachses erreicht sind."}
   },
   "combustion": {
     "combustible": {"value": false, "kind": "assumed", "note": "Massives Kupfer brennt nicht. Oxidation ist nicht modelliert."},

@@ -47,6 +47,8 @@ static func functions(mp: MaterialPiece, ctx: LifeContext = null) -> Array:
 	var chop_len := float(fc.get("chop_min_len_m", 0.08))
 	var chop_deg: Array = fc.get("chop_deg", [35.0, 75.0])
 	var chop_kg: Array = fc.get("chop_kg", [0.15, 2.0])
+	if str(mp.lithic.get("kind", "")) == "metallkopf":
+		chop_len = float(fc.get("chop_min_len_metal_m", 0.04))   # Alpha 1.15: eine Metallschneide bricht nicht aus, sie darf kürzer sein
 	for i in edges.size():
 		var e: Dictionary = edges[i]
 		var L := float(e["len_m"])
@@ -65,8 +67,8 @@ static func functions(mp: MaterialPiece, ctx: LifeContext = null) -> Array:
 		var dmin := minf(mp.dims_m.y, mp.dims_m.z) if mp.shape == "rod" else mp.size_m
 		if int(mp.lithic.get("holes", 0)) >= 1 and dmin <= float(fc.get("needle_max_d_m", 0.006)) and tip <= float(fc.get("needle_max_tip_deg", 35.0)):
 			out.append({"function": "nähen", "quality": snappedf((1.0 - tip / 90.0) * (0.006 / maxf(0.001, dmin)), 0.001), "edge": -1, "why": "Nadel: Spitze %.0f°, %.1f mm dünn, mit Öhr" % [tip, dmin * 1000.0]})
-		if mp.material_id in ["antler", "bone"] and mp.mass_kg >= float(fc.get("pick_min_kg", 0.1)) and mp.size_m >= float(fc.get("pick_min_len_m", 0.15)):
-			out.append({"function": "picken", "quality": snappedf((1.0 - tip / 90.0) * mp.mass_kg * 2.0, 0.001), "edge": -1, "why": "Picke: Spitze %.0f° an %.2f kg %s" % [tip, mp.mass_kg, "Geweih" if mp.material_id == "antler" else "Knochen"]})
+		if (mp.material_id in ["antler", "bone"] or AlloySystem.is_metal(mp.material_id)) and mp.mass_kg >= float(fc.get("pick_min_kg", 0.1)) and mp.size_m >= float(fc.get("pick_min_len_m", 0.15)):
+			out.append({"function": "picken", "quality": snappedf((1.0 - tip / 90.0) * mp.mass_kg * 2.0, 0.001), "edge": -1, "why": "Picke: Spitze %.0f° an %.2f kg %s" % [tip, mp.mass_kg, mp.material().display_name if AlloySystem.is_metal(mp.material_id) else "Geweih" if mp.material_id == "antler" else "Knochen"]})
 	# Alpha 1.9: geschabte Haut und genähte Körperhülle
 	if str(mp.lithic.get("part", "")) == "hide" and bool(mp.lithic.get("clean", false)):
 		out.append({"function": "haut", "quality": snappedf(mp.mass_kg, 0.001), "edge": -1, "why": "geschabte Haut %.2f m²" % (mp.dims_m.x * mp.dims_m.z)})
@@ -116,5 +118,7 @@ static func summary(mp: MaterialPiece, ctx: LifeContext = null) -> String:
 			fs.append(str(f["function"]))
 	var le := longest_edge(mp)
 	var kind := "Kernstein" if str(mp.lithic.get("kind", "")) == KnappingSystem.KIND_CORE else "Abschlag"
+	if kind0 == "metallkopf":
+		kind = mp.label   # Alpha 1.15: gegossener Metallkopf
 	return "%s %.3f kg, längste Kante %.1f cm bei %.0f°, %s%s" % [kind, mp.mass_kg, float(le["len_m"]) * 100.0, float(le["angle_deg"]),
 		("Funktionen: " + ", ".join(fs)) if not fs.is_empty() else "keine Werkzeugfunktion", (", beidseitig retuschiert (%d Kanten)" % bifacial_edges(mp)) if bifacial_edges(mp) > 0 else ""]

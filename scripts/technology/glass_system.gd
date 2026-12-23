@@ -202,6 +202,11 @@ static func shape(ctx: LifeContext, cr: Creature, glass_id: int, product: String
 		"form":
 			if helper == null or helper.shape != "mold" or helper.material_id != "earthenware":
 				return {"ok": false, "message": "keine gebrannte Gussform"}
+		"blasen":
+			# Alpha 1.15 (D19): Glasblasen – eine Blase am Metallrohr, dünne Wand, viel Hohlraum
+			if not MetalCraft.is_pipe(ctx.material_pieces.get(cr.held_object_id, null)):
+				return {"ok": false, "message": "kein Metallrohr in der Hand (Glasbläserpfeife)"}
+			kg = float(gc.get("blow_kg", 0.06))
 		_:
 			return {"ok": false, "message": "unbekannte Form"}
 	if g.mass_kg < kg + 1e-6:
@@ -218,6 +223,10 @@ static func shape(ctx: LifeContext, cr: Creature, glass_id: int, product: String
 		var wall := kg / mat.density
 		cav = maxf(1e-5, dims.x * dims.y * dims.z - wall)
 		label = "Glasgefäß (über Tonkern geformt)" if product == "kern" else "Glasgefäß (aus der Form)"
+	if product == "blasen":
+		dims = Vector3(0.09, 0.12, 0.09)
+		cav = maxf(1e-5, dims.x * dims.y * dims.z * 0.52 - kg / mat.density)   # Blase statt Kasten
+		label = "Glasgefäß (geblasen)"
 	var r := ConstructionSystem.new_piece(ctx, "glass", shp, dims, 293.15, (helper.position if helper != null else cr.position), "glas:%s:#%d" % [product, cr.id], label, false, cav, kg / mat.density)
 	if not r.get("ok", false):
 		return r

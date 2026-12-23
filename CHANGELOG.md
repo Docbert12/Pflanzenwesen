@@ -1,5 +1,14 @@
 # Changelog
 
+## Alpha 1.15 – Erz, Verhüttung, Bronze, Metallwerkzeuge, Bergbau (in Arbeit)
+- **Erze:** Malachit, Zinnstein, Bleiglanz, Galmei mit eigenem Material und Mineralanteil, gediegenes Gold und Silber; neue Funde im Kalkstein (Bleiglanz, Galmei) und im Erzgestein (Silber). Funde aus älteren Spielständen werden beim Laden angehoben.
+- **Aufbereitung:** Schläge zerkleinern Erz (Korngröße), Waschen am Wasser trennt nach der Dichte, Rösten im Feuer – mit Stoff- und Wärmebilanz.
+- **Verhütten** im Tiegel mit Holzkohle oder offen in der Glut; Schlacke mit eingeschlossenen Metallkörnern, Zuschlag aus Sand oder Kalkstein.
+- **Legierungen:** Kupfer + Zinn → Bronze, Kupfer + Zink → Messing (Zementation, Deckel), Zinn + Blei → Weichlot. Härte, Schmelzbereich, Sprödigkeit und Farbe folgen den Anteilen.
+- **Gießen** in zweiteiligen Formen (Beil, Meißel, Messer, Pickel, Rohling), Schaftloch, Dengeln, Weichglühen.
+- **Picken:** Eine Spitze löst Gestein besser; der Bronzepickel ist schneller als die Geweihpicke.
+- **Geänderte Prüfung:** noch keine.
+
 ## Alpha 1.14 – Gemeinschaften, Regeln, Religion, Konflikte; Fürsorge und einfache Eingriffe (in Arbeit)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.14`. Entscheidungen S1–S20 und Nachweise: `docs/plan_alpha_1_14.md`; Fachdoku:
 `docs/groups_and_norms.md`, `docs/religion_and_rituals.md`, `docs/power_and_conflict.md`, `docs/confinement_and_coercion.md`.

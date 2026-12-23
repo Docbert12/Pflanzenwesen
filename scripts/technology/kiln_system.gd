@@ -359,6 +359,8 @@ func _sync_store() -> void:
 	var s := float(book["reaction_j"])
 	for kid in kilns:
 		s += float(kilns[kid]["energy_j"])
+	if ctx.metallurgy != null:
+		s += float(ctx.metallurgy.book["reaction_j"])   # Alpha 1.15: gespeicherte Reaktionswärme der Erze
 	ctx.sim.thermal.stored_energy_j = s
 
 

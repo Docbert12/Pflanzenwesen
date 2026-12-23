@@ -37,6 +37,7 @@ var farm = null                     # Alpha 1.11: FarmSystem (ctx.farm), null oh
 var community = null                # Alpha 1.12: CommunityModule (Projekte, Ansprüche, Tausch), null ohne Modul
 var projects = null                 # Alpha 1.12: ProjectSystem
 var kilns = null                    # Alpha 1.13: KilnSystem (Brennstellen, Ton- und Kalkbuch), null ohne Modul
+var metallurgy = null               # Alpha 1.15: SmeltSystem (Verhüttung, Mischen, Weichglühen, Buch), null ohne Modul
 var claims = null                   # Alpha 1.12: OwnershipClaims
 var trades = null                   # Alpha 1.12: TradeSystem
 var society = null                  # Alpha 1.14: SocietyModule (Gemeinschaften, Regeln, Konflikte, Fürsorge), null ohne Modul

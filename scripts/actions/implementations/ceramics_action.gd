@@ -13,7 +13,7 @@ extends ActionImpl
 ##   slake_lime     – Branntkalk (target) mit Wasser aus dem gehaltenen Gefäß löschen
 ##   mix_mortar     – Löschkalk (target), Sand (params.sand) und Wasser aus dem gehaltenen Gefäß zu Kalkmörtel mischen
 
-const DEFAULT_KG := {"gefaess": 1.5, "tiegel": 0.6, "gussform": 1.0, "ziegel": 2.5, "wirtel": 0.05, "ofenwand": 2.0, "duese": 0.15}
+const DEFAULT_KG := {"gefaess": 1.5, "tiegel": 0.6, "gussform": 1.0, "ziegel": 2.5, "wirtel": 0.05, "ofenwand": 2.0, "duese": 0.15, "deckel": 0.2, "formhaelfte": 0.5}
 
 
 func _k(ctx: LifeContext) -> KilnSystem:
@@ -160,7 +160,7 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 				piece = tl["piece"]
 				piece.carrier_id = 0
 				piece.position = Vector3(cr.position.x + 0.3, mp.position.y if mp.carrier_id == 0 else cr.position.y, cr.position.z)
-			r = ClaySystem.form(ctx, cr, piece.id, prod, str(a.params["technique"]), int(a.params.get("wheel", 0)))
+			r = ClaySystem.form(ctx, cr, piece.id, prod, str(a.params["technique"]), int(a.params.get("wheel", 0)), str(a.params.get("cast", "")))
 			if r.get("ok", false):
 				r["piece"] = piece.id
 				Practice.note(cr, "toepfern")

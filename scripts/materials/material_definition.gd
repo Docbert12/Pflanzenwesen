@@ -22,6 +22,9 @@ var cp_liquid: float = 0.0           # J/(kg·K), 0 wenn nicht anwendbar
 var conductivity: float = 0.0        # W/(m·K)
 var melting_point: float = -1.0      # K, -1 wenn nicht anwendbar
 var latent_heat_fusion: float = 0.0  # J/kg
+## Alpha 1.15: Schmelzbereich einer Legierung in K (Liquidus − Solidus). 0 = Reinmetall mit festem Schmelzpunkt (Formeln wie oben).
+## Im Bereich wächst der Flüssiganteil linear: h = cp_s·T + L·(T − Ts)/(Tl − Ts).
+var melting_range_k: float = 0.0
 var valid_min_k: float = 1.0
 var valid_max_k: float = 1.0e9
 var fracture_behavior: String = "not_applicable"
@@ -57,7 +60,12 @@ func melt_start_h() -> float:
 
 
 func melt_end_h() -> float:
-	return melt_start_h() + latent_heat_fusion
+	return melt_start_h() + latent_heat_fusion + (cp_solid * melting_range_k if melting_range_k > 0.0 else 0.0)
+
+
+## Temperatur, ab der das Material vollständig flüssig ist.
+func liquidus_k() -> float:
+	return melting_point + melting_range_k
 
 
 ## Spezifische Enthalpie für Temperatur T. liquid_fraction wird nur genau am
@@ -67,6 +75,10 @@ func enthalpy_from_temperature(temperature_k: float, liquid_fraction: float = 0.
 		return cp_solid * temperature_k
 	if temperature_k < melting_point:
 		return cp_solid * temperature_k
+	if melting_range_k > 0.0:
+		if temperature_k <= liquidus_k():
+			return cp_solid * temperature_k + latent_heat_fusion * (temperature_k - melting_point) / melting_range_k
+		return melt_end_h() + cp_liquid * (temperature_k - liquidus_k())
 	if is_equal_approx(temperature_k, melting_point):
 		return melt_start_h() + clampf(liquid_fraction, 0.0, 1.0) * latent_heat_fusion
 	return melt_end_h() + cp_liquid * (temperature_k - melting_point)
@@ -80,8 +92,10 @@ func temperature_from_enthalpy(h: float) -> float:
 	if h < hs:
 		return h / cp_solid
 	if h <= he:
+		if melting_range_k > 0.0:
+			return melting_point + (h - hs) / (cp_solid + latent_heat_fusion / melting_range_k)
 		return melting_point
-	return melting_point + (h - he) / cp_liquid
+	return melting_point + melting_range_k + (h - he) / cp_liquid
 
 
 func liquid_fraction_from_enthalpy(h: float) -> float:
@@ -92,7 +106,7 @@ func liquid_fraction_from_enthalpy(h: float) -> float:
 		return 0.0
 	if h >= melt_end_h():
 		return 1.0
-	return (h - hs) / latent_heat_fusion
+	return (h - hs) / (melt_end_h() - hs) if melting_range_k > 0.0 else (h - hs) / latent_heat_fusion
 
 
 ## Effektive Wärmekapazität [J/(kg·K)] im aktuellen Zustand (für Stabilitätsabschätzung).

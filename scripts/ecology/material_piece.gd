@@ -232,4 +232,27 @@ static func from_dict(d: Dictionary, materials: MaterialRegistry = null) -> Mate
 	if m.lithic.has("faces"):
 		for k in m.lithic["faces"]:
 			m.lithic["faces"][k] = int(m.lithic["faces"][k])
+	if m.lithic.has("alloy"):
+		AlloySystem.bind(m, materials)   # Alpha 1.15: Eigenschaften aus der Zusammensetzung
 	return m
+
+
+## Alpha 1.15: Stoffangaben, die beim Teilen eines Stücks gleich bleiben (Anteile einer Legierung, eines Erzes, einer Schlacke),
+## vom Ursprungsstück übernehmen und die berechnete Definition binden.
+func copy_substance(src: MaterialPiece) -> void:
+	for k in ["alloy", "ore"]:
+		if src.lithic.has(k):
+			lithic[k] = (src.lithic[k] as Dictionary).duplicate(true)
+	if lithic.has("alloy"):
+		bind_material(src.material())
+
+
+## Alpha 1.15: wirksame Härte (relative Skala wie working.hardness). Kaltverfestigung: HV · (1 + hv_gain · (1 − e^(−ε/hv_strain)));
+## Stoffe ohne hv_gain (alles außer Metallen) haben ihre feste Härte.
+func work_hardness() -> float:
+	var m := material()
+	var h := m.w("hardness", 1.0)
+	var g := m.w("hv_gain", 0.0)
+	if g > 0.0 and strain > 0.0:
+		h *= pow(1.0 + g * (1.0 - exp(-strain / maxf(1e-6, m.w("hv_strain", 0.5)))), 1.0 / 3.0)
+	return h

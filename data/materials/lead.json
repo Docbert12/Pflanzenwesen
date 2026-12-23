@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "id": "lead",
+  "display_name": "Blei",
+  "description": "Alpha 1.15: Blei (Pb), aus Bleiglanz: rösten, dann mit Holzkohle. Sehr schwer und weich.",
+  "model_material": "Reinmetall Pb, konstante Wärmekapazität je Phase.",
+  "phase_model": "solid_liquid",
+  "properties": {
+    "density_kg_m3": {
+      "value": 11340.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Lehrbuchwert (nicht nachgeschlagen)."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 129.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Lehrbuchwert (nicht nachgeschlagen)."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": 129.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Gleich dem Festkörper gesetzt."
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 35.3,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Lehrbuchwert (nicht nachgeschlagen)."
+    },
+    "melting_point_k": {
+      "value": 600.5,
+      "unit": "K",
+      "kind": "reference",
+      "source": "S1"
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": 24500.0,
+      "unit": "J/kg",
+      "kind": "reference",
+      "source": "S1"
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 2020.0,
+      "unit": "K",
+      "kind": "game",
+      "note": "Siedepunkt (Lehrbuchwert); Verdampfung nicht modelliert."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "ductile",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 400.0,
+      "unit": "J/kg",
+      "kind": "game",
+      "note": "Spielparameter."
+    },
+    "max_fragments": {
+      "value": 1,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Bearbeitungsparameter (Spielwerte, Alpha 1.15).",
+    "hardness": {
+      "value": 1.4,
+      "kind": "game"
+    },
+    "flow_stress_mpa": {
+      "value": 8.0,
+      "kind": "game"
+    },
+    "hardening_mpa_per_strain": {
+      "value": 3.0,
+      "kind": "game"
+    },
+    "max_cold_strain": {
+      "value": 4.0,
+      "kind": "game"
+    },
+    "hot_softening_min": {
+      "value": 0.2,
+      "kind": "game"
+    },
+    "plastic": {
+      "value": 1.0,
+      "kind": "game"
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#6E7480",
+    "liquid_color": "#A9B0BC",
+    "kind": "game"
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Melting Points and Heat of Fusion (HyperPhysics, nach Young, University Physics)",
+      "url": "https://hyperphysics.gsu.edu/hbase/tables/phase.html",
+      "retrieved": "2026-12-23"
+    }
+  ]
+}

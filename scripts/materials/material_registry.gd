@@ -194,6 +194,10 @@ static func validate(data, expected_id: String = "") -> Dictionary:
 		def.cp_liquid = float(values["specific_heat_liquid_j_kgk"])
 		def.melting_point = float(values["melting_point_k"])
 		def.latent_heat_fusion = float(values["latent_heat_fusion_j_kg"])
+		# Alpha 1.15: optionaler Schmelzbereich (Legierungen); melting_point_k ist dann der Solidus
+		var mr = props.get("melting_range_k", null)
+		if typeof(mr) == TYPE_DICTIONARY and JsonUtil.is_number(mr.get("value", null)):
+			def.melting_range_k = maxf(0.0, float(mr["value"]))
 	def.fracture_behavior = fracture
 	def.toughness_j_kg = toughness
 	def.max_fragments = max_frag

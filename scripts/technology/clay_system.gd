@@ -124,7 +124,7 @@ static func is_wheel(ctx: LifeContext, id: int) -> bool:
 
 
 ## Formen: Technik wulst | platte | drehen (Töpferscheibe in Reichweite) | ziegel | kugel; Produkt aus ceramics.json → products.
-static func form(ctx: LifeContext, cr: Creature, clay_id: int, product: String, technique: String, wheel_id: int = 0) -> Dictionary:
+static func form(ctx: LifeContext, cr: Creature, clay_id: int, product: String, technique: String, wheel_id: int = 0, cast: String = "") -> Dictionary:
 	var mp: MaterialPiece = ctx.material_pieces.get(clay_id, null)
 	var r := ensure_body(ctx, mp)
 	if not r.get("ok", false):
@@ -138,6 +138,8 @@ static func form(ctx: LifeContext, cr: Creature, clay_id: int, product: String, 
 	var dry := float(mp.lithic["dry_kg"])
 	if dry < float(pd.get("min_kg", 0.0)) or dry > float(pd.get("max_kg", 99.0)):
 		return {"ok": false, "message": "%.2f kg Ton passen nicht für %s (%.2f–%.2f kg)" % [dry, product, float(pd.get("min_kg", 0.0)), float(pd.get("max_kg", 99.0))]}
+	if product == "formhaelfte" and MetalCraft.kind_cfg(cast).is_empty():
+		return {"ok": false, "message": "für die Formhälfte fehlt die Hohlform (Beil, Meißel, Messer, Pickel, Rohling)"}
 	var w := float(mp.lithic["water"])
 	var pl := plasticity(ctx, w)
 	if pl <= 0.0:
@@ -169,11 +171,20 @@ static func form(ctx: LifeContext, cr: Creature, clay_id: int, product: String, 
 			var dd := 0.03
 			mp.dims_m = Vector3(clampf(vol / (PI * 0.25 * dd * dd), 0.05, 0.6), dd, dd)
 			mp.lithic["holes"] = 1
+		"deckel":   # Alpha 1.15: flacher Deckel für einen Tiegel
+			var ds := pow(vol / 0.2, 1.0 / 3.0)
+			mp.dims_m = Vector3(ds, ds * 0.2, ds)
+		"formhaelfte":   # Alpha 1.15: Hälfte einer zweiteiligen Gussform mit eingedrückter Hohlform
+			mp.lithic["cast"] = cast
+			var kd: Array = MetalCraft.kind_cfg(cast)["dims"]
+			var fx := maxf(float(kd[0]) * 1.35, 0.06)
+			var fz := maxf(float(kd[2]) * 1.8, 0.04)
+			mp.dims_m = Vector3(fx, vol / (fx * fz), fz)
 		_:
 			var k := pow(vol, 1.0 / 3.0)
 			mp.dims_m = Vector3(k, k, k)
 	mp.size_m = maxf(mp.dims_m.x, maxf(mp.dims_m.y, mp.dims_m.z))
-	mp.label = {"gefaess": "Tongefäß (roh)", "tiegel": "Tiegel (roh)", "gussform": "Gussform (roh)", "ziegel": "Lehmziegel (roh)", "wirtel": "Wirtel (roh)", "ofenwand": "Ofenwand (roh)", "duese": "Blasdüse (roh)"}.get(product, "Tonkörper")
+	mp.label = {"gefaess": "Tongefäß (roh)", "tiegel": "Tiegel (roh)", "gussform": "Gussform (roh)", "ziegel": "Lehmziegel (roh)", "wirtel": "Wirtel (roh)", "ofenwand": "Ofenwand (roh)", "duese": "Blasdüse (roh)", "deckel": "Tiegeldeckel (roh)", "formhaelfte": "Formhälfte (roh)"}.get(product, "Tonkörper")
 	mp.visual_version += 1
 	ctx.publish({"type": "clay_formed", "actor": cr.id, "target": mp.id, "position": mp.position,
 		"consequences": {"product": product, "technique": technique, "dry_kg": snappedf(dry, 0.001), "wall_mm": snappedf(wall * 1000.0, 0.1)}, "visibility_m": 6.0})

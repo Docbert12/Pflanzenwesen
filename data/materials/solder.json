@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "id": "solder",
+  "display_name": "Weichlot (Zinn-Blei)",
+  "description": "Alpha 1.15: Zinn mit Blei. Schmilzt schon unter 200 °C und verbindet Metallteile, ohne sie zu schmelzen.",
+  "model_material": "Sn 62 %, Pb 38 % (Masse, nahe dem Eutektikum) als Grunddatei.",
+  "phase_model": "solid_liquid",
+  "properties": {
+    "density_kg_m3": {
+      "value": 8432.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Mischungsregel über die Volumen."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 190.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Massenmittel."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": 190.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Gleich dem Festkörper gesetzt."
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 50.0,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung (nicht nachgeschlagen)."
+    },
+    "melting_point_k": {
+      "value": 455.35,
+      "unit": "K",
+      "kind": "reference",
+      "source": "S1",
+      "note": "Eutektikum 182,2 °C bei 62,13 % Sn."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": 46000.0,
+      "unit": "J/kg",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Massenmittel."
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 1500.0,
+      "unit": "K",
+      "kind": "game",
+      "note": "Spielgrenze."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "ductile",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 400.0,
+      "unit": "J/kg",
+      "kind": "game",
+      "note": "Spielparameter."
+    },
+    "max_fragments": {
+      "value": 1,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Bearbeitungsparameter (Spielwerte, Alpha 1.15).",
+    "hardness": {
+      "value": 1.7,
+      "kind": "game"
+    },
+    "flow_stress_mpa": {
+      "value": 30.0,
+      "kind": "game"
+    },
+    "hardening_mpa_per_strain": {
+      "value": 20.0,
+      "kind": "game"
+    },
+    "max_cold_strain": {
+      "value": 3.0,
+      "kind": "game"
+    },
+    "hot_softening_min": {
+      "value": 0.2,
+      "kind": "game"
+    },
+    "plastic": {
+      "value": 1.0,
+      "kind": "game"
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#A7ADB5",
+    "liquid_color": "#DDE1E6",
+    "kind": "game"
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Pb-Sn System (Calculated Phase Diagram, NIST Metallurgy Division)",
+      "url": "https://www.msed.nist.gov/phase/solder/pbsn.html",
+      "retrieved": "2026-12-23"
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "id": "galena",
+  "display_name": "Bleiglanz (Bleierz)",
+  "description": "Alpha 1.15: Bleisulfid PbS, schwer, grau und glänzend. Beim Rösten entweicht Schwefeldioxid.",
+  "model_material": "Bleiglanz; Anteile je Stück.",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 7400.0,
+      "unit": "kg/m³",
+      "kind": "reference",
+      "source": "S1",
+      "note": "7,4 g/cm³."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 210.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung PbS (nicht nachgeschlagen)."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 2.3,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung."
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable",
+      "note": "Schmelzen ist nicht modelliert."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 1380.0,
+      "unit": "K",
+      "kind": "game",
+      "note": "Spielgrenze."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "brittle",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 6.0,
+      "unit": "J/kg",
+      "kind": "game",
+      "note": "Spielparameter."
+    },
+    "max_fragments": {
+      "value": 3,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Bearbeitungsparameter (Spielwerte, Alpha 1.15).",
+    "hardness": {
+      "value": 2.5,
+      "kind": "game"
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#7C828C",
+    "liquid_color": "#7C828C",
+    "kind": "game"
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Physical properties of minerals (EBSCO Research Starters)",
+      "url": "https://ebsco.com/research-starters/chemistry/physical-properties-minerals",
+      "retrieved": "2026-12-23"
+    }
+  ]
+}
