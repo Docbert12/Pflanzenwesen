@@ -20,6 +20,11 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var t0 := Time.get_ticks_msec()
+	if "--liste" in OS.get_cmdline_user_args():   # nur die Abschnitte nennen
+		for i in _sections().size():
+			print("%d %s" % [i + 1, _sections()[i][0]])
+		quit(0)
+		return
 	if "--nur-grosse-welt-szene" in OS.get_cmdline_user_args():
 		await _scene_tests_large_world()
 		for r in results:
@@ -168,7 +173,7 @@ func _suite(t, args: Array = []) -> void:
 
 
 ## Schalter für Teilläufe: --abschnitte=von-bis · --stand=datei.json#kennung[,datei2.json#kennung2] (Zwischenstände: fertige Abschnitte werden
-## übernommen, aber nur, wenn die Kennung passt – sie steht für den geprüften Code; die erste Datei wird fortgeschrieben) · --nur-bericht · --liste
+## übernommen, aber nur, wenn die Kennung passt – sie steht für den geprüften Code; die erste Datei wird fortgeschrieben) · --nur-bericht · --liste (nennt nur die Abschnitte)
 func _options() -> Dictionary:
 	var o := {"von": 1, "bis": 9999, "stand": [], "nur_bericht": false}
 	for a in OS.get_cmdline_user_args():
@@ -182,9 +187,6 @@ func _options() -> Dictionary:
 				(o["stand"] as Array).append([q[0], q[1] if q.size() > 1 else ""])
 		elif a == "--nur-bericht":
 			o["nur_bericht"] = true
-		elif a == "--liste":
-			for i in _sections().size():
-				print("%d %s" % [i + 1, _sections()[i][0]])
 	return o
 
 
