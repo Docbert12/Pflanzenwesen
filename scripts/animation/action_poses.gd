@@ -29,6 +29,12 @@ const TABLE := {
 	"collect_for_project": ["place", 1.4], "connect_building_parts": ["assemble", 1.0], "repair_connection": ["assemble", 1.0],
 	"put_on_shelf": ["place", 1.4], "withdraw_from_storage": ["place", 1.4], "spin": ["assemble", 0.8], "weave": ["assemble", 1.0],
 	"lever_lift": ["dig", 1.4], "exchange_items": ["place", 1.4],
+	# Alpha 1.13
+	"apply_glaze": ["assemble_one", 1.0], "blow_air": ["compact", 1.2], "coat_poison": ["assemble_one", 1.0], "dye": ["assemble", 1.2],
+	"extract_add": ["place", 1.4], "extract_take": ["place", 1.4], "form_clay": ["assemble", 0.8], "insert_handle": ["place", 1.6],
+	"load_kiln": ["place", 1.6], "make_bellows": ["assemble", 1.0], "make_pit_kiln": ["dig", 1.2], "mix_glass_batch": ["assemble", 0.9],
+	"mix_mortar": ["assemble", 0.9], "scrape_potash": ["assemble_one", 0.9], "shape_glass": ["assemble", 1.0], "slake_lime": ["pour", 2.0],
+	"tan_bark": ["assemble", 1.0], "wet_clay": ["assemble", 1.0],
 }
 const NEAR_M := 1.6            # weiter entfernte Ziele: Bewegung vor dem Körper
 
