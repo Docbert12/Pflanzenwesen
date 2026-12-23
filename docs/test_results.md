@@ -1,4 +1,4 @@
-# Testergebnisse (Alpha 1.6; darunter Alpha 1.5.1, darunter Alpha 1.5, Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 6B und älter)
+# Testergebnisse (Alpha 1.7; darunter Alpha 1.6, darunter Alpha 1.5.1, darunter Alpha 1.5, Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 6B und älter)
 
 Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.2026; Prompt 6: 22.11.2026; die Abschnitte zu Prompt 5 und Prompt 4 weiter unten sind vom 21.11. bzw. 19.11.2026. Protokolle liegen in `docs/test_reports/`.
 
@@ -19,6 +19,19 @@ Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.20
 - echte Grafikkarte;
 - Bedienung mit Maus und Tastatur von Hand. Die Szenentests rufen dieselben Funktionen auf, die auch die Knöpfe auslösen.
 - **echtes Ollama** (nicht erreichbar, kein Modell, keine GPU).
+
+## Gesamtergebnis (Alpha 1.7 – Vererbung und Mutationen, 23.12.2026)
+
+| Lauf | Godot 4.7.2 | Godot 4.5 |
+|---|---|---|
+| `tests/run_tests.gd` vollständig auf einer Kopie des Lieferstands | **1.331/1.331 (3.437,3 s)** | **1.331/1.331 (2.941,9 s)** |
+| Start aller Szenen (`tools/scene_smoke.gd`) | **10/10** | – |
+| Python-Tests (`tools/tests`) | **40/40** | – |
+| Prüfsummen „Lichtung“ | alle drei gleich den Sollwerten | – |
+
+**Beobachtungslauf über zwei Spieljahre** (`tools/oekologie_jahr.gd -- lichtung_jahreslauf 64 3 1/60`, Startwert 12345; `docs/test_reports/alpha17_zwei_jahre.csv`): Start 3 Wesen, 9 nach dem ersten Spieljahr, 17 nach dem zweiten (14 Geburten, keine Toten), mittlerer Hunger am Ende 0,47, Vorrat am Ende 2.279 kJ. Haltungen gleichzeitig höchstens: Bewunderung 15, Abscheu 3, bemerkte Besonderheiten 46.
+**Neigungen** (400 zufällige Betrachter, dasselbe ungewohnte Aussehen): 128 bewundern, 144 schaudern, 128 nehmen es nur wahr, Mittel −0,010 – keine eingebaute Schlagseite. **Lichtung** mit 50 Wesen und einem kupferbeschlagenen: nach einem halben Tag bewundern es 8, 3 meiden es (ein Lauf).
+**Erster Gesamtlauf** (4.7.2): 1.329 von 1.331. Zwei Fehlschläge: Der Szenentest verglich die Zahl der Eingriffe mit festen Werten, obwohl zwei dazugekommen waren (Prüfung angepasst, CHANGELOG); die Zeitprüfung A15/Ü4 überschritt 16,7 ms (17,78 ms), während auf dem zweiten Kern andere Läufe rechneten. Die Tabelle oben zeigt die Läufe danach auf dem Lieferstand.
 
 ## Gesamtergebnis (Alpha 1.6 – Lebensbaum und Nachwuchs, 23.12.2026)
 
