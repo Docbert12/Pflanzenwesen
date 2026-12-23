@@ -29,11 +29,27 @@ static func pursue_food(cr: Creature, ctx: LifeContext, purpose: String = "eat",
 				"reason": "Nahrung #%d in Reichweite (%.2f m); %s." % [target, dist, ("nimmt eine Portion zum Tragen/Teilen" if purpose == "share" else ("nimmt einen Bissen auf" if use_hand else "isst direkt mit dem Mund (keine nutzbare Hand)"))]}
 		mark_unusable(cr, ctx, target, r2["result"])
 		return {"ok": false, "state": "ziel_verworfen", "reason": r2["result"].message}
+	if walk_in_vain(cr, ctx, target, dist):
+		return {"ok": false, "state": "ziel_verworfen", "reason": "Nahrung #%d: von hier nicht erreichbar (%.2f m, Reichweite %.2f m)" % [target, dist, reach]}
 	var r3 := ctx.executor.request(cr.id, "move_to", 0, Vector3(pos.x, pos.y, pos.z), {"arrive_radius_m": reach * 0.8})
 	if r3["result"].ok:
 		return {"ok": true, "state": "geht_zu_nahrung", "reason": "Nahrung #%d, %.1f m entfernt, gesehen vor %.0f s%s." % [target, dist, ctx.now() - float(mem.get("seen_t", ctx.now())), " (zum Teilen)" if purpose == "share" else ""]}
 	mark_unusable(cr, ctx, target, r3["result"])
 	return {"ok": false, "state": "ziel_verworfen", "reason": r3["result"].message}
+
+
+## Alpha 1.6: Der letzte Gang zu dieser Nahrung „gelang“, aber das Wesen steht noch an derselben Stelle und außer Reichweite
+## (Wegende vor einer nicht betretbaren Spalte). Dann verwirft es das Ziel für eine Weile, statt endlos neu zu beginnen.
+static func walk_in_vain(cr: Creature, ctx: LifeContext, target: int, dist: float) -> bool:
+	var w := cr.food_walk
+	var again: bool = int(w.get("id", 0)) == target and (w["pos"] as Vector3).distance_to(cr.position) < 0.02 and ctx.now() - float(w["t"]) < 10.0 \
+		and str(cr.last_result.get("type", "")) == "move_to" and str(cr.last_result.get("code", "")) == "ok" and float(cr.last_result.get("t", -1.0)) >= float(w["t"])
+	if again:
+		cr.food_walk = {}
+		mark_unusable(cr, ctx, target, ActionResult.fail("out_of_reach", "Weg endet %.2f m vor der Nahrung." % dist))
+		return true
+	cr.food_walk = {"id": target, "pos": cr.position, "t": ctx.now()}
+	return false
 
 
 static func choose_food(cr: Creature, ctx: LifeContext, max_dist: float = INF) -> int:

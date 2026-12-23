@@ -67,6 +67,7 @@ func _env() -> LifeSimulation:
 	sc.nodes.append_array([sim, world, objs])
 	var life := LifeSimulation.new()
 	life.setup(sim, db, world, objs, AIService.disabled())
+	life.sim.settings["fixed_population"] = true      # Alpha 1.6 (D21): diese Prüfungen gelten ausdrücklich für 50 Wesen
 	sc.lives.append(life)
 	return life
 
@@ -1521,9 +1522,12 @@ func _t15_water_module() -> void:
 	var t0 := lw.water.total()
 	_run(lich, 1.0)
 	# Alpha 1.4 (AP3): nach dem Wasser läuft das Modul der Erdarbeiten (world.terrain);
-	# Alpha 1.5 (AP1): danach das Ökosystem (ecology.plants)
+	# Alpha 1.5 (AP1): danach das Ökosystem (ecology.plants); Alpha 1.5.1: weitere Module dahinter (ecology.fish …) –
+	# geprüft wird deshalb die genaue Nachbarschaft statt des Platzes vom Ende her
+	var mids: Array = lich.modules.ids()
+	var wi := mids.find("world.water")
 	_check("Ü2 Wasser ist ein Modul im Simulationspfad (world.water nach ecology.food); VoxelWorld rechnet es nicht mehr selbst",
-		wm != null and lich.modules.ids()[-3] == "world.water" and lich.modules.ids()[-2] == "world.terrain" and lich.modules.ids()[-1] == "ecology.plants" and lw.water_sim_driven and lw.water.steps == 10 and int(wm.stats["steps"]) == 10,
+		wm != null and wi > mids.find("ecology.food") and mids.slice(wi, wi + 3) == ["world.water", "world.terrain", "ecology.plants"] and lw.water_sim_driven and lw.water.steps == 10 and int(wm.stats["steps"]) == 10,
 		"Schritte %d nach 1 s" % lw.water.steps)
 	_check("E3 Lichtung: See bleibt in Ruhe (keine aktive Spalte, Gesamtmenge exakt gleich)", lw.water.active.is_empty() and lw.water.total() == t0 and lw.water.last_pairs == 0,
 		"%.4f m³, aktiv %d" % [lw.water.total(), lw.water.active.size()])
@@ -2363,6 +2367,12 @@ func _t20_long_run_large() -> void:
 		start_pos[id] = (ctx.creatures[id] as Creature).position
 		last[id] = start_pos[id]
 		path_m[id] = 0.0
+	# Alpha 1.5.1: „Kräfte sparen“ (Plan F7) lässt hungrige Wesen absichtlich weniger laufen. Diese Prüfung gilt Fortbewegung,
+	# Wegsuche und Takt auf der großen Karte unter der vollen Last von bisher – darum hier aus (danach wiederhergestellt).
+	var bh := ctx.ecology_cfg("behavior")
+	var bh0 := bh.duplicate()
+	bh["save_from_hunger"] = 2.0
+	bh["save_full_hunger"] = 3.0
 	var ex0: Dictionary = ctx.exploration.metrics() if ctx.exploration != null else {}
 	var ticks := int(round(long_run_s / DT))
 	var problems: Array = []
@@ -2410,6 +2420,7 @@ func _t20_long_run_large() -> void:
 			var ss: Dictionary = life.world.streamer.summary() if life.world.streamer != null else {}
 			samples.append("t=%.0f lebend %d, tot %d, Hunger Ø %.2f, Nahrung %.1f kg, Handlungen %d, geladene Spalten %s, Takt im Fenster Ø %.2f ms" % [s["time_s"], s["alive"], s["dead"], s["avg_hunger"], s["food_kg"], s["running_actions"], str(ss.get("loaded", ss.get("loaded_columns", "?"))), _avg_us(tick_us, maxi(0, i - minute_mark + 1), i + 1) / 1000.0])
 	var total_ms := (Time.get_ticks_usec() - t0) / 1000.0
+	bh.merge(bh0, true)
 	var fails := {}
 	for h in ctx.executor.history:
 		if h["status"] == "failed":

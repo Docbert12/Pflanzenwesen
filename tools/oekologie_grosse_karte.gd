@@ -30,6 +30,7 @@ func _run() -> void:
 	var life := LifeSimulation.new()
 	life.setup(sim, db, world, objs)
 	var t_new := Time.get_ticks_msec()
+	life.sim.settings["fixed_population"] = true      # Alpha 1.6 (D21): Messung mit 50 Wesen wie bisher
 	var r := life.new_game(int(db.config("world").get("seed", 12345)), map_id)
 	if not r.get("ok", false):
 		print("FEHLER ", r)

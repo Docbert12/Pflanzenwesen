@@ -42,7 +42,7 @@ const PARTS := ["leaf", "wood", "root", "reserve"]
 const PART_LABEL := {"leaf": "Blätter", "wood": "Holz", "root": "Wurzel", "reserve": "Reserve", "fruit": "Frucht"}
 const BOOK_KEYS := ["fixed", "respired", "decomposed", "harvested_dm", "added_dm", "to_litter_dm", "fruit_grown_dm",
 	"n_dep", "n_leach", "n_harvested", "n_added", "n_uptake", "n_mineral", "respired_fungi", "fungal_uptake",
-	"seed_dm", "seed_lost_dm", "exported_dm", "n_exported", "germinated", "runners", "died", "n_fix", "n_to_tree", "n_from_tree", "fiber_dm",
+	"seed_dm", "seed_lost_dm", "exported_dm", "n_exported", "germinated", "runners", "died", "n_fix", "n_to_tree", "n_from_tree", "n_returned", "fiber_dm",
 	"grazed_dm", "dung_dm", "carcass_dm"]
 const PHASES := {"austrieb": "Austrieb", "bluete": "Blüte", "frucht": "Frucht", "laubfall": "Laubfall", "ruhe": "Winterruhe", "wachstum": "Wachstum",
 	"myzel": "nur Myzel", "fruchtkoerper": "Fruchtkörper"}
@@ -453,7 +453,7 @@ func balance(foods: Dictionary) -> Dictionary:
 	var t := totals(foods)
 	var pend := _pending_harvest(foods)
 	var exp_dm := start_dm + float(book["fixed"]) - float(book["respired"]) - float(book["decomposed"]) - float(book["respired_fungi"]) - float(book["harvested_dm"]) + float(book["added_dm"]) - float(book["exported_dm"]) + float(pend["dm"])
-	var exp_n := start_n + float(book["n_dep"]) + float(book["n_fix"]) - float(book["n_leach"]) - float(book["n_harvested"]) + float(book["n_added"]) - float(book["n_exported"]) + float(pend["n"]) - float(book["n_to_tree"]) + float(book["n_from_tree"])
+	var exp_n := start_n + float(book["n_dep"]) + float(book["n_fix"]) - float(book["n_leach"]) - float(book["n_harvested"]) + float(book["n_added"]) - float(book["n_exported"]) + float(pend["n"]) - float(book["n_to_tree"]) + float(book["n_from_tree"]) + float(book["n_returned"])
 	return {"dm_err": float(t["dm"]) - exp_dm, "n_err": float(t["n"]) - exp_n, "dm": t["dm"], "n": t["n"], "totals": t}
 
 

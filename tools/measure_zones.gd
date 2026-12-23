@@ -49,6 +49,7 @@ func _run() -> void:
 	world.set_physics_process(false)
 	var life := LifeSimulation.new()
 	life.setup(sim, db, world, objs, AIService.disabled())
+	life.sim.settings["fixed_population"] = true      # Alpha 1.6 (D21): Messung mit 50 Wesen wie bisher
 	var r := life.new_game(12345, map_id)
 	if not r.get("ok", false):
 		print("FEHLER: ", r.get("message", ""))
