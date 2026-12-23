@@ -166,7 +166,9 @@ func _ready() -> void:
 			return
 		save_path = ""
 		var tm0 := Time.get_ticks_usec()
+		life.sim.settings["fixed_population"] = true      # Alpha 1.6 (D21): die Leistungsprobe misst weiter mit 50 Wesen
 		var rm := life.new_game(mt.default_seed, "", mt)
+		life.sim.settings.erase("fixed_population")
 		var ng_ms := (Time.get_ticks_usec() - tm0) / 1000.0
 		if not rm.get("ok", false):
 			_fail("Messszene: neues Spiel nicht möglich:\n" + str(rm.get("message", "")))

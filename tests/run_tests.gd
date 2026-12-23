@@ -572,7 +572,7 @@ func _scene_tests_living() -> void:
 ## Alpha 1.2 (AP10): Spielszene auf der Standardkarte „Weite Landschaft“ – Fernsicht, Übersichtskarte, Weltanzeige.
 func _scene_tests_large_world() -> void:
 	LivingWorld.ai_service_override = AIService.disabled()
-	LivingWorld.pending = {"mode": "new", "map": "weite_landschaft", "seed": 12345}
+	LivingWorld.pending = {"mode": "new", "map": "weite_landschaft", "seed": 12345, "start_population": 50}      # D21: hier ausdrücklich 50 Wesen
 	var t0 := Time.get_ticks_msec()
 	var lw: LivingWorld = load(Nav.LIVING).instantiate()
 	lw.save_path = "user://saves/_test_szene_gross.json"

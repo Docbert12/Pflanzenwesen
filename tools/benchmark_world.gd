@@ -51,6 +51,7 @@ func _run() -> void:
 		seed_v = tmpl.default_seed
 	var mem0 := Performance.get_monitor(Performance.MEMORY_STATIC)
 	var t0 := Time.get_ticks_usec()
+	life.sim.settings["fixed_population"] = true      # Alpha 1.6 (D21): Messung mit 50 Wesen wie bisher
 	var r := life.new_game(seed_v, map_id)
 	var t_new := (Time.get_ticks_usec() - t0) / 1000.0
 	if not r.get("ok", false):

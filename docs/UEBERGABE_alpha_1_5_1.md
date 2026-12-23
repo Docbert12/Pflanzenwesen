@@ -1,0 +1,56 @@
+# Übergabe nach Alpha 1.5.1 – Prompt für den nächsten Chat
+
+Stand: 23.12.2026. **Alpha 1.5.1 – Nahrung reicht** ist geliefert (`main` = `version/alpha-1.5.1`). Alpha 1.6 bis 1.14 sind auf ihren
+Arbeitszweigen gebaut, aber nicht geliefert. Stand je Zweig: `docs/UEBERGABE_alpha_1_14_bau.md`, ergänzt durch die Liste unten.
+
+So geht es weiter: einen neuen Chat öffnen und den Block **ganz** hineinkopieren.
+
+```
+Pflanzenwesen, Repository Docbert12/Pflanzenwesen – weiter nach Alpha 1.5.1 (Auftrag D20: alle Updates bis 1.20).
+
+Hänge das Repository an (add_repo, owner Docbert12, repo Pflanzenwesen, Zugriff push), klone es und lies:
+1. docs/UEBERGABE_alpha_1_5_1.md und docs/UEBERGABE_alpha_1_14_bau.md (Stand je Zweig, Hilfsskripte, Stolperfallen),
+2. docs/HANDOVER.md (Abschnitt 0, 3, 5, 9, 10),
+3. docs/ROADMAP_ALPHA.md (Abschnitt 1 mit D1–D21, Abschnitt 6 je Version, Status, Änderungsprotokoll),
+4. je Version den Plan docs/plan_alpha_1_N.md auf ihrem Arbeitszweig.
+
+Stand: main = version/alpha-1.5.1. Richte KEINE geplante Aufgabe ein, AUTOLAUF_STOPP bleibt auf main. Prüfe vor jedem Push die Sperre (bash tools/autolauf_sperre.sh pruefen).
+
+Auftrag 1 – Alpha 1.6 liefern (wip/alpha-1.6): version/alpha-1.5.1 einmischen, Beobachtungslauf über 2 Spieljahre mit 3 Startwesen abschließen und auswerten, Plan prüfen, vollständige Tests auf 4.7.2 und 4.5, liefern.
+Auftrag 2 – Alpha 1.7 bis 1.14 der Reihe nach liefern (je Version: Vorversion einmischen, Programmversion und SHIPPED_DEFINITIONS eintragen, Prüflinge aus dem unveränderten Code der Vorversion erzeugen und in tests/test_save_fixtures.gd ergänzen, fehlende Nachweise, Beobachtungslauf mit 3 Wesen über 2 Spieljahre).
+Auftrag 3 – Alpha 1.15 bis 1.20 bauen und liefern (Roadmap Abschnitt 6; D19-Zusätze: 1.15 Messing und Löten, Glasblasen mit Metallrohr; 1.16 Papier; 1.17 Segel; 1.18 Fahrstühle (D16); 1.19 Draht ziehen).
+Arbeite, bis ich „stop“ sage. Nach jeder gelieferten Version bekomme ich eine Übergabedatei.
+
+Feste Regeln (HANDOVER Abschnitt 3 gilt vollständig):
+- Antworten an mich auf Deutsch. Am Ende jedes Abschnitts (Arbeitspakets) bekomme ich ein Bild, und alles kommt auf GitHub (Arbeitszweig pushen).
+- Nichts unbemerkt entfernen. Tests nie löschen oder abschwächen (geänderte Prüfungen im CHANGELOG unter „Geänderte Prüfung“ begründen). Eine Quelle der Wahrheit, keine Parallelsysteme.
+- Die Original-Excel nie ändern. Keine erfundenen Testergebnisse: Ungeprüftes heißt „nicht verifiziert“. Quellen nie erfinden – Werte ohne Quelle als Annahme kennzeichnen (unverified: true).
+- Ollama nur abfragen, nie verwalten; Zugangsschlüssel nie speichern oder protokollieren.
+- Kein Technologiebaum; gezielt ausgelöst ist nicht entdeckt.
+- Spielstandformat: jede Änderung mit Migration, getestet an echten Prüflingen der Vorversion.
+- Kein Force-Push, keine Zweige oder Tags löschen, gelieferte Versionszweige nie verändern; main ändert sich nur bei der Lieferung (dazu reine Doku-Nachträge).
+- Die Karte „Lichtung“ ist der Gleichheitsnachweis: Prüfsummen nach jedem Arbeitspaket gleich (Sollwerte Plan 1.3 Abschnitt 5: 8a47aa1594d43d4b77048e00, dfcaaad48d16ffd95d1ff9b5, 590346b6a35bfeae34110cce; tools/state_hash.gd -- 120 spiel|werkstatt|kette).
+- Meine Entscheidungen gelten weiter: D11 im Chat bauen, Bild je Abschnitt, alles auf GitHub; D12 Blockgröße 0,5 m; D13 Spielwelt ist eine Insel, Inselwelt in 1.17; D14 Alpha 1.22 = NSES 1.0 nach Prompt 14 (dort fragst du mich, welche Standards 01–19 ich will, 01 und 02 Pflicht), 1.23 = Grafik und Animation; D15 Schwarzstein → Tiefstein → unzerstörbares Grundgestein; D16 Wesen graben höchstens 3 Blöcke unter sich, tiefer über Treppen (1.4), Leitern (1.8) und Fahrstühle (1.18); D19 Plan bis 1.33 mit vorgezogenen Grundlagen; D20 alle Updates bis 1.20; D21 neue Spiele starten mit 3 Wesen und wachsen über Nachwuchs bis 50 (ab 1.6; „Lichtung“ und Prüflinge behalten 50, 1.5.1 bleibt bei 50).
+
+Ablauf je Arbeitspaket: Prüfdatei der Version ergänzen, Modultests, Prüfsummen „Lichtung“, vollständiger Lauf auf einer Kopie (im Hintergrund, in derselben Antwort abwarten), Plan/CHANGELOG/Protokoll (Uhrzeit mit date lesen), Fingerabdruck der Definitionen nachführen, Commit und Push auf den Arbeitszweig, Bild an mich.
+Lieferung jeder Version: vollständige Tests auf Godot 4.7.2 UND 4.5, Szenenstarts (tools/scene_smoke.gd), Python-Tests (python3 -m unittest discover -s tools/tests), Versionsvergleich gegen die letzte Version (tools/compare_versions.py), Leitlinie nachziehen (HANDOVER Schritt 4a: tools/leitlinie/vokabular.py → A, python3 tools/build_leitlinie.py und --json), Doku (README, CHANGELOG, HANDOVER, Roadmap, test_results, architecture, save_format, implementation_status), ZIP und Windows-Build, Push nach main und version/alpha-1.N.
+
+Nicht verifiziert und bei mir zu testen: Grafikkarte (GTX 1660 Ti / RTX 3080), Windows-Build, Bedienung von Hand, echtes Ollama.
+```
+
+## Was sich auf den Arbeitszweigen seit der letzten Übergabe geändert hat
+- **1.6:** echte Prüflinge aus 1.5.1 mit gemeinsamer Prüfdatei `tests/test_save_fixtures.gd`; Stickstoffkreislauf geschlossen und Wurzelraum (Plan L11), weil die Bevölkerung sonst bei 6 Wesen stehen blieb; Prüfung A7 brach seit dem Start mit 3 Wesen still ab und läuft wieder.
+- **1.9:** Raubtier am Spielbeginn gelöst (Plan T21, Prüfungen Z22 4/4): Der Jäger lernt nach zwei Bissen, dass Wesen kein Fleisch geben; Tiere gehen als Beute vor; Reviere mindestens 50 m vom Lebensbaum. Die Wirkung auf die ganze Bevölkerung ist noch im Beobachtungslauf zu messen.
+- **1.9 bis 1.14:** Modul-, Abschnitts- und Zeitmessungsliste in `tests/test_modules.gd` um das jeweils neue Modul ergänzt; `FireSystem` fragt das Gelände über `WorldAccess` (1.10). Noch nicht in einem Gesamtlauf geprüft.
+- **Alle Zweige:** Speicherleck und schnellere Wahrnehmung aus 1.5.1 sind eingemischt. Der Stand von 1.6 mit L11 ist noch nicht in 1.7 bis 1.14 eingemischt.
+
+## Hinweise für lange Läufe
+- `godot --headless --path . -s res://tools/oekologie_jahr.gd -- <karte> <tage> <wesen> 0.0166666667 <csv> stand=<datei.json> alle=2 fortsetzen=1` – nach einem Neustart denselben Befehl noch einmal aufrufen.
+- Jeden Lauf mit `taskset -c 0` bzw. `taskset -c 1` binden. Zeitprüfungen (16,7 ms) bestehen nur auf einem freien Kern.
+- Nach Testläufen immer auf `SCRIPT ERROR` prüfen: Eine Prüfung, die mit einem Skriptfehler abbricht, fehlt still im Ergebnis.
+
+## Kurzüberblick für dich
+- **Fertig in 1.5.1:** Wildgetreide, Wildkohl und Frühkraut, Fischen, Vorräte mit Verderb. 50 von 50 Wesen überleben ein Spieljahr auf „Lichtung im Jahreslauf“ und auf „Seenland“.
+- **Knapp:** Am Ende des Winters ist die Nahrung fast aufgebraucht (Lichtung: Vorrat leer). Ob 50 Wesen auch ein zweites Jahr überleben, ist nicht gemessen. Ab 1.6 startet das Spiel mit 3 Wesen.
+- **Tests:** 1.205/1.205 auf Godot 4.7.2, 1.205/1.205 auf 4.5, Szenen 10/10, Python 40/40.
+- **Bitte bei dir testen:** Grafikkarte, Windows-Build `Pflanzenwesen_alpha-1.5.1_windows.zip`, Bedienung von Hand, echtes Ollama.
