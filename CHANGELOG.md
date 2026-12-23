@@ -19,6 +19,7 @@ Fachdokument `docs/inheritance_and_mutations.md`.
   706 statt 360 J Licht in 120 s bei 1,96-facher Blattpflege. Neue Gene nur bei Nachkommen (Startbevölkerung wie 1.6).
 - **Neu:** Vergleichsansicht und Abstammung mit Merkmalen und Mutationen im Baumfenster (B). Importer bildet jede Excel-Zeile
   `genetics` auf ein Spielmerkmal ab oder warnt (`tools/import_definitions.py`, `reports/import_report.md`).
+- **Neu (Plan V11):** `TestInheritance._t10_view_and_animation` misst die sichtbaren Merkmale an den gebauten Netzen (Größe, Beinlänge, Blattgröße, Blattzahl, Blattform, Farben) und prüft 8 Bewegungen je Variante; Bildwerkzeug `tools/capture_inheritance.gd`, Bild `docs/bilder/alpha17_merkmale.png`.
 - **Spielstand:** Format 6 bleibt; Baum-Datensatz mit `base_genes` und `traits`, Keim-Plätze mit Genen, Quellen und Mutationen;
   Migration 1.6 → 1.7 ergänzt Bäumen ohne Grundbauplan den eines neuen Spiels. `genetics.json` gehört zum Definitionsfingerabdruck.
 - **Geänderte Prüfung:** `tests/test_inheritance.gd` „V8 Startbevölkerung: genau 50 Wesen …“ prüft nach Entscheidung D21 genau
