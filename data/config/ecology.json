@@ -1251,6 +1251,8 @@
     ],
     "deposit_s": 1.0,
     "min_item_kg": 0.002,
+    "rest_frac": 0.5,
+    "_note_rest": "Alpha 1.9: Portionen unter rest_frac eines Bissens (food.bite_kg) werden beim Einlagern zu vollen Bissen zusammengelegt; wer etwas aus dem Vorrat nimmt, nimmt eine Handvoll (bis zu einem Bissen). Masse, Energie und Nährstoffe bleiben erhalten. 0 = aus",
     "spoil_per_bioday": {
       "default": 0.03,
       "N001": 0.03,

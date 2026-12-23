@@ -69,6 +69,7 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 	s.contents.append(it.id)
 	s.add_history(ctx.now(), "Portion #%d (%.2f kg %s) eingelagert von #%d" % [it.id, it.mass_kg, it.food_id, cr.id])
 	ctx.log_event("food_stored", [cr.id, s.id], {"item": it.id, "kg": it.mass_kg, "food": it.food_id})
+	FoodStoreSystem.join_small(ctx, s)      # Alpha 1.9: kleine Portionen zu vollen Bissen zusammenlegen
 	# Alpha 1.8: Anlass für die Problemlöse-Schleife – viele einzelne Gänge mit je einer Portion
 	var season: int = ctx.day_night.calendar.season_index(ctx.now()) if ctx.day_night.seasons else 0
 	var trips: Dictionary = cr.tech.get("store_trips", {})
