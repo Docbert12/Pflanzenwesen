@@ -1,6 +1,23 @@
 # Pflanzenwesen – 3D-Voxel-Zivilisationssimulation
 
-**Stand: Alpha 1.5 – Ökosystem I: Pflanzen und Pilze** (20.12.2026). Enthält alles aus Alpha 1.4, 1.3, 1.2, 1.1 und v0.6.1 (Prompts 1–6B); neu ist ein Ökosystem, in dem Pflanzen und Pilze aus Licht, Wasser, Wärme und Bodenstickstoff wachsen, sich vermehren, konkurrieren, sterben und zu Streu zerfallen – die Nahrung der Wesen stammt daraus. Plan aller Versionen bis Alpha 1.33 (Steinzeit bis Zukunft): `docs/ROADMAP_ALPHA.md`, Bauvorlage für 1.24–1.33: `docs/planung_alpha_1_24_bis_1_33.md`. Gebaut im Chat (Entscheidung D11), ohne automatischen Dauerlauf.
+**Stand: Alpha 1.6 – Lebensbaum und Nachwuchs** (23.12.2026). Enthält alles aus Alpha 1.5.1 und älter; neu: Neue Spiele beginnen mit 3 Wesen, der Lebensbaum bringt Nachwuchs hervor. Plan aller Versionen bis Alpha 1.33 (Steinzeit bis Zukunft): `docs/ROADMAP_ALPHA.md`, Bauvorlage für 1.24–1.33: `docs/planung_alpha_1_24_bis_1_33.md`. Gebaut im Chat (Entscheidung D11), ohne automatischen Dauerlauf.
+
+**Neu in Alpha 1.6** (Modelle und Grenzen: `docs/reproduction_and_trees.md`, Nachweise: `docs/plan_alpha_1_6.md`, Bild: `docs/bilder/alpha16_bevoelkerung.png`):
+- **Start mit 3 Wesen (dein D21):** Auf allen Karten mit Jahreslauf beginnt ein neues Spiel mit 3 Wesen (im Dialog 1 bis 50 wählbar). Mehr werden es nur durch Nachwuchs, höchstens 50. Die „Lichtung“ behält 50.
+- **Der Lebensbaum lebt:** Er sammelt Biomasse aus Licht und Stickstoff aus dem Boden. Daraus wachsen Keimlinge sichtbar heran, bis ein Jungwesen entsteht – ohne geerbtes Wissen.
+- **Wurzelbeet:** Satte Wesen bringen Nahrung zum Baum, wenn ein Keimling wartet.
+- **Baumfenster (Taste B)** mit Vorrat, Keimlingen, Abstammung und dem Grund, wenn gerade kein Nachwuchs entsteht.
+- **Gemessen:** auf „Lichtung im Jahreslauf“ werden aus 3 Wesen in zwei Spieljahren 16, niemand stirbt (ein Lauf).
+- **Stickstoffkreislauf:** Was gegessen wird oder verdirbt, düngt den Boden wieder.
+- **Bekannt und offen:** Ein weiterer Lebensbaum braucht nach Prompt 7 genau 50 Opfer – bei höchstens 50 Wesen wäre das die ganze Bevölkerung (Frage an dich). Grafikkarte, Windows und Bedienung von Hand sind nicht verifiziert.
+
+**Neu in Alpha 1.5.1** (Nachweise: `docs/plan_alpha_1_5_1.md`, Modelle: `docs/ecology.md` Abschnitte 4b und 12–14, Bilder: `docs/bilder/alpha151_*.png`):
+- **Die Nahrung reicht:** Im Beobachtungslauf über ein ganzes Spieljahr leben von 50 Wesen am Ende 50 auf „Lichtung im Jahreslauf“ und 50 auf „Seenland“ (in Alpha 1.5 waren auf der Lichtung am Tag 6 alle verhungert).
+- **Essbare Wildpflanzen:** Wildgetreide (Körner), Wildkohl (fast das ganze Jahr) und Frühkraut (junge Blätter im Frühling); dazu ein Wildbestand auf allen Karten mit Jahreslauf.
+- **Fischen:** Wesen fangen Fische vom Ufer. Jeder Fisch stammt aus dem Bestand seines Gewässers; ein leergefischtes Gewässer bleibt leer.
+- **Sammeln und Lagern:** Im Sommer und Herbst legen die Wesen am Lebensbaum einen Vorrat an, im Winter und Frühling essen sie daraus. Vorräte verderben mit der Zeit.
+- **Kräfte sparen:** Hungrige Wesen wandern weniger umher.
+- **Unverändert:** Die Karte „Lichtung“ (Prüfsummen gleich). Neue Spiele beginnen noch mit 50 Wesen; ab Alpha 1.6 sind es 3, die sich vermehren (D21).
 
 **Neu in Alpha 1.5** (Modelle und Grenzen: `docs/ecology.md`, Nachweise: `docs/plan_alpha_1_5.md`, Bilder: `docs/bilder/alpha15_*.png`):
 - **Pflanzen leben:** Auf allen Landschaftskarten, der „Insel“ und der „Lichtung im Jahreslauf“ wächst jede Pflanze aus dem, was sie wirklich bekommt – Licht über die Blätter, Wasser aus dem Boden, Wärme, Stickstoff aus dem Boden (Raster 2 × 2 m). Sträucher treiben im Frühling aus, tragen im Sommer, werfen im Herbst das Laub und ruhen im Winter. Alles ist gebucht: zwei Bilanzen (Trockenmasse und Stickstoff) gehen über ein ganzes Jahr auf.
@@ -14,7 +31,7 @@
 - **Ökosystem-Übersicht (Taste P)** mit Beständen, Biomasse, Boden, Flüssen und Bilanz; **Pflanzeninspektor** per Klick auf eine Pflanze. Pflanzen zeigen ihre Stufe (Keimlinge sind klein) und ihre Phase (Herbstfarbe, Winterruhe).
 - **Sandbox-Modus** (nur ausdrücklich, im Göttermenü): Samen ausbringen, Pflanze setzen, Bodenstickstoff oder Streu ergänzen – jede Ergänzung ist sichtbar, gebucht und protokolliert.
 - **Unverändert:** Die Karte „Lichtung“ verhält sich genau wie in Alpha 1.4 (Prüfsummen gleich, Profil „statisch“). Alte Spielstände laden so, wie sie gespeichert wurden (ohne Ökosystem).
-- **Bekannt und offen – wichtig:** Auf der kleinen „Lichtung im Jahreslauf“ **reicht die Nahrung nicht für 50 Wesen**: die Startnahrung ist nach etwa 3 Spieltagen aufgegessen, im Frühling wächst noch keine Frucht nach, bis Tag 6 sind alle verhungert. Die Pflanzen bilden dort rund 35 kg Ernteteile im Jahr – genug für etwa 5–6 Wesen. Das wird als Nächstes gelöst – **Alpha 1.5.1 – Nahrung reicht** (Entscheidung D17): essbare Wildpflanzen fürs Frühjahr (Wildgetreide, Wildkohl, frühe Kräuter), Fischen, Nahrung sammeln und lagern. Neue Spiele beginnen dann mit **10 Wesen** statt 50 (D18). Auf einer Grafikkarte und unter Windows ist nichts davon ausprobiert – bitte testen.
+- **Stand Alpha 1.5 (mit 1.5.1 gelöst):** Auf der kleinen „Lichtung im Jahreslauf“ **reicht die Nahrung nicht für 50 Wesen**: die Startnahrung ist nach etwa 3 Spieltagen aufgegessen, im Frühling wächst noch keine Frucht nach, bis Tag 6 sind alle verhungert. Die Pflanzen bilden dort rund 35 kg Ernteteile im Jahr – genug für etwa 5–6 Wesen. Das wird als Nächstes gelöst – **Alpha 1.5.1 – Nahrung reicht** (Entscheidung D17): essbare Wildpflanzen fürs Frühjahr (Wildgetreide, Wildkohl, frühe Kräuter), Fischen, Nahrung sammeln und lagern. Neue Spiele beginnen dann mit **10 Wesen** statt 50 (D18). Auf einer Grafikkarte und unter Windows ist nichts davon ausprobiert – bitte testen.
 
 **Neu in Alpha 1.4** (Modelle und Grenzen: `docs/terrain.md`, Nachweise: `docs/plan_alpha_1_4.md`, Bilder: `docs/bilder/alpha14_*.png`):
 - **Gesteinsschichten:** Unter der Erde liegen jetzt echte Schichten – Boden, Lehm und Ton, Sand und Kies an Ufern und Stränden, Kalkstein, Stein mit Erzbändern, darunter **Schwarzstein**, **Tiefstein** und ganz unten das unzerstörbare **Grundgestein** (Wunsch D15; die Landschaftskarten sind dafür 16 m tiefer). Gleicher Startwert = gleiche Schichten.

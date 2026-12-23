@@ -5,7 +5,7 @@ extends RefCounted
 ## Geprüft: lädt ohne Migration der Formatversion, kein Spawner-Aufruf, geladener Zustand = Datei, läuft ohne Befund weiter.
 
 const DT := 1.0 / 60.0
-const FIXTURES := [["alpha-1.5.1", "alpha151"]]
+const FIXTURES := [["alpha-1.5.1", "alpha151"], ["alpha-1.6", "alpha16"]]
 const MAPS := [["", "lichtung"], ["_jahreslauf", "lichtung_jahreslauf"], ["_seenland", "seenland"]]
 const KEYS := ["foods", "items", "ledger", "material_pieces", "assemblies", "storages", "structures", "social", "interventions",
 	"communication", "dig_work", "dig_totals", "dig_build", "dig_props"]
