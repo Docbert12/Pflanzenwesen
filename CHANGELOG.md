@@ -41,6 +41,17 @@ Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.14`. Entscheidungen S1–S2
 - **Prüfungen:** `tests/test_society.gd` (37 Prüfungen, Prompt 10 §20 Punkte 1–18, Fürsorge, Eingriffe, Oberfläche) mit
   Starter `tools/run_society_tests.gd`, im Gesamtlauf. Messwerkzeuge `tools/gesellschaft_verlauf.gd`,
   `tools/gesellschaft_beobachtung.gd`; Bild `docs/bilder/alpha_1_14_gesellschaft.png` (`tools/bild_gesellschaft.py`).
+- **Neu (Entscheidung D23 b–d des Nutzers, Plan S21–S24; `docs/line_and_sacrifice.md`):** **Einfluss** – wessen Vorschläge angenommen werden,
+  dessen Wort zählt mehr. **Eigene Linie** einer Gemeinschaft: „nur Wesen mit Kupfer“ (oder einem anderen Körpermal) oder „zurück zum
+  Ursprung“; der Wunsch entsteht nur aus eigener Ablehnung, jedes Mitglied nimmt selbst Stellung. **Opferung am Lebensbaum**: Forderung,
+  eigene Entscheidung (mitmachen, beistehen, fernbleiben), Festhalten als Kräftevergleich, Führen, Aufnahme durch den Baum; Betroffene
+  fliehen, reißen sich los, passen sich an oder spalten sich ab. Anhänger bringen Kupfer zum Baum. Möglich, nie zwingend.
+- **Neu (Entscheidung D22 d, Plan S25–S27):** Wesen bauen sich Fremdteile selbst ein und aus (Eingriffe mit Werkzeug, Stück, Zustimmung,
+  Risiko), ahmen Bewunderte nach; Einstellungen zu Körpermalen als eigene Merkmalsgruppen, Verbundenheit durch geteilte Erfahrung;
+  Angriffe werden von eingebauten Teilen abgefangen.
+- **Geändert:** Mitglieder einer Gemeinschaft überdenken ihre Anerkennung einer Führung jetzt von selbst alle 120 s (vorher gab es die
+  Funktion nur im Test). Vorschläge aus dem Spielstand haben wieder ganzzahlige Kennungen.
+- **Prüfungen:** neu `tests/test_power.gd` (M1–M12) mit Starter `tools/run_power_tests.gd`, im Gesamtlauf.
 - **Nicht implementiert (gekennzeichnet):** Fesseln, Ollama-Vorschläge für Regeln/Deutungen/Verhandlungen, Schienen von Brüchen;
   Regeln, Rituale, Deutungen, Tore, Forderungen, Abspaltung und Eingriffe entstehen noch nicht spontan (Handlungen vorhanden,
   kontrolliert getestet).

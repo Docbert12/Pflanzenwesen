@@ -202,7 +202,9 @@ Sicherheit, richtig verstanden, Kette; Verstöße), `reputation` (Sicht je Beoba
 (Anerkennung je Mitglied, Vorschläge mit Antworten), `religion` (Deutungen mit Quellen, Vertretern, Zweiflern; persönliche
 Sicherheit), `rituals` (Definitionen, Ausführungen, Opfergaben), `conflicts` (Schritte, Ende), `confinement` (Tore mit Stück,
 Zustand, Riegel; Fälle mit Ursache und Verlauf), `coercion` (Forderungen mit Entscheidungen, behaupteter Besitz), `honesty`
-(Täuschungen als Weltfakt), `care` (Wunden mit Zustand, Vorgänge). Laden nach allen anderen Abschnitten (`after_load_order` 120):
+(Täuschungen als Weltfakt), `care` (Wunden mit Zustand, Vorgänge); nur wenn belegt (D23): `leadership.influence` (Einfluss je
+Gemeinschaft und Wesen), `ideals` (Linien: Art, Körpermale, Stellungnahmen, Geopferte, Verlauf), `sacrifices` (Fälle: Ziel, Beteiligte,
+Phase, Verlauf); beim Wesen `death.im_baum` und `death.kg_im_baum`. Laden nach allen anderen Abschnitten (`after_load_order` 120):
 geschlossene Tore sperren ihre Spalte wieder, fehlende Torstücke/Projekte/Wesen werden gemeldet, nichts wird neu sanktioniert
 oder als Opfer gezählt. Ältere Spielstände ohne Abschnitt: leeres Modul (keine Migration nötig, Format 6 bleibt).
 

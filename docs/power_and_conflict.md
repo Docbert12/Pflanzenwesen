@@ -13,7 +13,7 @@ Quelle: `scripts/social/conflict_system.gd`, `leadership_system.gd`, `honesty_sy
 ## Angriff
 - Braucht ein lebendes Ziel, Reichweite **1,2 m**, eine Greifhand, eine ausgeführte Handlung, Energie und Zeit.
 - Energie: mit Werkzeug die Schwungenergie aus dem Schlagmodell (1.8), sonst schwacher Handschlag 120 W × 2 s × 0,05 = 12 J.
-  **Schaden = Energie × 0,004 je J** am Rumpf. Der Angreifer zahlt 240 J Arbeitsenergie. Die Wunde wird erfasst (Fürsorge),
+  **Schaden = Energie × 0,004 je J** am Rumpf (mechanisch: eingebaute Teile fangen einen Teil ab, D22). Der Angreifer zahlt 240 J Arbeitsenergie. Die Wunde wird erfasst (Fürsorge),
   das Vertrauen des Opfers bricht ein; Tod nur über den regulären Weg (`die`).
 - Ein Text („Ich besiege alle“) ist kein Schritt und hat keine Wirkung.
 
@@ -26,6 +26,7 @@ Quelle: `scripts/social/conflict_system.gd`, `leadership_system.gd`, `honesty_sy
 ## Führung und Macht
 - Führung ist Anerkennung, keine Befehlsgewalt (siehe `groups_and_norms.md`). Macht wirkt nur über reale Mittel: Kraft,
   Werkzeug, Hindernisse, Vorräte – und nur so weit, wie die Betroffenen selbst entscheiden (Zwang: `confinement_and_coercion.md`).
+- **Einfluss, eigene Linie, Opferung, Rückkehr zum Ursprung** (Entscheidung D23): `docs/line_and_sacrifice.md`.
 
 ## Fürsorge und einfache Eingriffe
 - **Wundheilung** im Gesundheitsmodell (`Health.heal_part`): nur erfasste Wunden; nach 6 Spielstunden 0,04 je Spieltag ×

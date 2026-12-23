@@ -43,6 +43,13 @@ verbindlich für die Inhalte), Fürsorge (Leitlinie „Heilen, Hygiene“), Ents
 | S17 | **Hygiene** wirkt real: Wasser in 8 m Nähe von Abfall (verdorbene Portionen, tierische Reste) reinigt nicht | Fürsorge |
 | S18 | **Einfache Eingriffe (D19):** Splitter entfernen (schneiden, Risiko 0,08), Wunde nähen (nähen + Faden, 0,05), Zahnbohrung (bohren, 0,2), Trepanation (bohren, Kopf, Schaden ≥ 0,4, Risiko 0,45, Druckentlastung erlaubt Heilung über heal_max); Komplikation = Zusatzschaden; Erfahrung senkt das Risiko bis × 0,5; eigener Zufallsstrom `society.care` | D19 |
 | S19 | Ollama: keine Anbindung in 1.14 – alle Entscheidungen lokal (die Welt läuft ohne Ollama weiter); Vorschläge für Regeln/Deutungen über Ollama **nicht implementiert** | §17 |
+| S21 | **Einfluss (D23 b):** `LeadershipSystem.influence` je Gemeinschaft 0–1; angenommene Bitten und Vorhaben heben, Ablehnung und Zeit senken ihn; geht in Anerkennung und Antworten ein, entscheidet nichts. Mitglieder überdenken ihre Anerkennung alle 120 s (vorher nur im Test aufgerufen) | „eine rhat imemr merh das sagen“; §7 |
+| S22 | **Eigene Linie (D23 c):** `IdealSystem` – „nur Wesen mit <Körpermal>“ oder „zurück zum Ursprung“; Wunsch nur aus eigener Ablehnung, Vorschlag nur durch anerkannte Führung ab Einfluss 0,3 und 5 Mitgliedern, eigene Stellungnahme jedes Mitglieds, gilt mit ≥ 3 Anhängern und Mehrheit | §7, §10; keine eingebaute Bewertung |
+| S23 | **Opferung (D23 d):** `SacrificeSystem` – Forderung, eigene Entscheidung (mitmachen, beistehen, fernbleiben), Festhalten als Kräftevergleich (gleiche Formel wie `push_gate`), Führen mit Last, 20 s am Baum; Losreißen jederzeit möglich | §12, §13; Prompt 7 §7 „gesonderter, ausdrücklicher Vorgang“ |
+| S24 | **Aufnahme eines ganzen Wesens** (`LifeTreeModule.take_body`): Biomasse gebucht, Fremdteile bleiben als Stücke, keine Merkmalsaufnahme, `death.im_baum` = kein Körper mehr in der Welt; zählt für ein offenes Gründungsprojekt einmal über `TreeFounding.register` | Prompt 7 §6–7, §12; §16 |
+| S25 | **Merkmalsgruppen (D22 d):** Körpermale (Material, Hörner) sind eigene Gruppen der Einstellungen (`ReputationSystem.keys_of`); Haltungen zu Einzelnen färben mit halbem Gewicht ab; Gruppeneinstellung und Verbundenheit (geteiltes Mal × Selbstbild) gehen in den ersten Eindruck ein | §10, kein zweites System |
+| S26 | **Selbst ein- und ausbauen (D22 d):** Eingriffe `einbau`, `ausbau` in `CareSystem` mit Werkzeug, Stück, Zustimmung, Wunde, Risiko; Verhalten „nachahmen“ (bewundert das Material an anderen) und „anpassen“ (will zur geltenden Linie gehören) | Roadmap 1.14 |
+| S27 | Angriffe sind mechanischer Schaden: eingebaute Teile fangen ab und können zerbrechen | D22 |
 | S20 | Format 6 bleibt; neuer optionaler Abschnitt `society` (Lichtung `{"society_on": false}`); Laden: Tore sperren ihre Spalte wieder, keine erneute Sanktion, keine Opferzählung, fehlende Referenzen werden gemeldet (Tor ohne Stück = offen) | §19, Spielstandformat |
 
 ## 3. Aufgabenliste
@@ -69,6 +76,14 @@ verbindlich für die Inhalte), Fürsorge (Leitlinie „Heilen, Hygiene“), Ents
 | F1 | Natürliche Heilung, Reinigen, Hygiene, schwere Schäden | _t19 (19, 19b, 19c) | erledigt |
 | F2 | Eingriffe mit Werkzeug und Risiko | _t20 (20, 20b, 20c) | erledigt |
 | U | Gemeinschaftsfenster (Taste U) getrennt | _t21 | erledigt |
+| M1–M3 | Einfluss; Wunsch nur aus eigener Ablehnung; Vorschlag, Stellungnahme, Mehrheit, Freunde, Mindestgröße | `test_power` _m01–_m03 (11) | erledigt |
+| M4 | Anhänger bringen Kupfer zum Baum, Nachwuchs trägt es | _m04 (2) | erledigt |
+| M5 | Opferung vollständig ausgeführt, Bilanz, Zähler | _m05 (5) | erledigt |
+| M6 | Beistand, Losreißen, Hunger, Zeugen | _m06 (4) | erledigt |
+| M7 | Zurück zum Ursprung bis zum letzten Tiermerkmal | _m07 (2) | erledigt |
+| M8, M9 | Abspaltung; Speichern mitten im Ablauf | _m08, _m09 | erledigt |
+| M10 | „Lichtung“ unverändert; Gemeinschaft allein führt zu nichts | _m10 (2) | erledigt |
+| M11, M12 | Einbau und Ausbau durch Wesen; anpassen, nachahmen | _m11 (3), _m12 (3) | erledigt |
 | L | Lichtung-Prüfsummen | `tools/state_hash.gd` | gleich (siehe Abschnitt 5) |
 | B | Beobachtungslauf Seenland (10 Wesen, 3 Tage) | `tools/gesellschaft_beobachtung.gd` | siehe Abschnitt 5 |
 
