@@ -976,6 +976,8 @@ func _t22_predators_and_creatures() -> void:
 	_run(life, 60.0)
 	_check("Z22 Hungriger Jäger beißt ein Pflanzenwesen, findet kein Fleisch und lässt ab: Rumpfschaden %.2f, Wesen lebt %s, Jäger meidet Wesen %s, gefressen %.3f kg (%s)" % [cr.health.damage_of("torso"), str(cr.alive), str(AnimalBehavior.avoids_creatures(wolf, ctx)), float(wolf.book["eaten_meat_kg"]), wolf.behavior_reason],
 		cr.alive and cr.health.damage_of("torso") > 0.0 and AnimalBehavior.avoids_creatures(wolf, ctx) and float(wolf.book["eaten_meat_kg"]) == 0.0)
+	_check("Z22 Bisse auf Pflanzenwesen werden gezählt (%d), keines getötet (%d)" % [int(sys.stats["creature_bites"]), int(sys.stats["creature_kills"])],
+		int(sys.stats["creature_bites"]) >= int(sys.bcfg().get("taste_bites", 2)) and int(sys.stats["creature_kills"]) == 0)
 	var back: Animal = Animal.from_dict(JSON.parse_string(JSON.stringify(wolf.to_dict())), ctx.sim.materials)["animal"]
 	_check("Z22 Die Erfahrung steht im Spielstand des Tiers (bis %.1f s)" % float(back.taste.get("until_t", 0.0)),
 		absf(float(back.taste.get("until_t", 0.0)) - float(wolf.taste["until_t"])) < 1e-3)
