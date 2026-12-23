@@ -89,11 +89,9 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 		it2.reserved_by = 0
 		cr.carried_item_id = it2.id
 		# Alpha 1.14: Entnahme aus einem Gemeinschaftsvorrat ist wahrnehmbar (Regel „Vorrat schonen“; nur wenn es einen Vorrat gibt)
-		var from_store := 0
-		for sid in ctx.storages:
-			var stp: StoragePlace = ctx.storages[sid]
-			if stp.kind == FoodStoreSystem.KIND and it2.id in stp.contents:
-				from_store = int(sid)
+		var store := FoodStoreSystem.store_of(ctx, it2.id)
+		var from_store: int = store.id if store != null else 0
+		FoodStoreSystem.join_small(ctx, store, it2)   # Alpha 1.9: aus dem Vorrat eine Handvoll, nicht ein einzelnes Korn
 		FoodStoreSystem.forget_item(ctx, it2.id)   # Alpha 1.5.1: aus einem Vorrat entnommen
 		if from_store != 0:
 			ctx.publish({"type": "store_taken", "actor": cr.id, "target": from_store, "position": cr.position,

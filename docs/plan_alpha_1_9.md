@@ -56,22 +56,46 @@ tierische Werkstoffe.
 | T24 | **Kleidung ist zu sehen:** Die getragene Körperhülle färbt Rumpf, Oberarme und Oberschenkel und fällt anderen auf (`BodyPlan.wrap`, `Creature.refresh_look`); das lose Stück wird beim Tragen nicht zusätzlich gezeichnet | bisher war sie unsichtbar |
 | T25 | **Kupfer im Lebensbaum (D23 a):** `TreeMinerals` – Kupfer, Stein und Feuerstein im Wurzelbeet werden **nie Biomasse** (Prompt 7 §6) und nie ein Gen (Prompt 7 §3), sondern ein eigener Vorrat (höchstens 60 kg). Jeder neue Keim legt daraus dünne Platten zurück (Brust, Arme, Stirn, Beine – paarweise, höchstens 45 % der lebenden Masse), bei der Freigabe sitzen sie im Körper. Leerer Vorrat → wieder normale Wesen. Bilanz je Material geschlossen | Wunsch des Nutzers „gibt Kupfer in den Baum, um nur seinesgleichen zu produzieren“ ohne Verstoß gegen Prompt 7 |
 | T26 | **Zurück zum Ursprung (D23 a):** Aufgenommene **Tiermerkmale verblassen** in 16 Spieltagen, solange kein lebendes Wesen sie trägt (seltener in Nachkommen, am Ende vergessen); ein noch nie vererbtes Merkmal hat vorher 32 Tage Zeit. Merkmale von Wesen (1.7) verblassen nicht | Wunsch des Nutzers „zurück zum Ursprung führen“ |
+| T27 | **Volle Bissen im Vorrat** (`FoodStoreSystem.join_small`): Eine Wildgetreidepflanze gibt nur wenige Gramm Körner. Im Beobachtungslauf zu 1.8 lagen dadurch 1.183 winzige Portionen im Vorrat (Median 6 g), und wer daraus aß, holte jede einzeln. Jetzt werden kleine Portionen derselben Nahrung im selben Zustand beim Einlagern zu Bissen zusammengelegt, und aus dem Vorrat nimmt ein Wesen eine Handvoll. Masse, Energie und Nährstoffe bleiben genau erhalten | Körner lassen sich zusammenschütten; ein Wesen mit vollem Vorrat soll nicht hungern, weil es krümelweise isst; Rechenzeit |
+| T28 | **Rechenzeit:** Ruhende Stücke werden in Wärme- und Phasenmodell übersprungen (ein Vergleich statt einer Rechnung, bitgleich); fast umgebungswarme Stücke tauschen in Welten mit Jahreszeiten jede Sekunde statt in jedem Takt Wärme aus (`ThermalSystem.calm_interval_s`, exakte Lösung mit der ganzen Zeit) | gemessen auf „Seenland“: 1,86 → 0,38 ms je Takt; mit den vielen Stücken ab 1.10 wächst der Anteil sonst weiter |
 | T20 | Spielstand: keine Formatänderung; Prüflinge 1.8 laden ohne Migration | Format 6 |
 
 ## 3. Aufgabenliste mit Nachweis
-(wird je Arbeitspaket gefüllt)
+Prüfungen in `tests/test_animals.gd` (Z1–Z25), sonst wie angegeben.
+
+| Nr | Aufgabe (Roadmap „Muss“) | Nachweis | Status |
+|---|---|---|---|
+| M1 | Gemeinsame Akteursbasis, ein Executor, Handlungen je Akteur | Z1 | erledigt |
+| M2 | Ein Pflanzenfresser vollständig: suchen, weiden, Stoffwechsel, Flucht, Fortpflanzung, Tod | Z4–Z8, Z10 | erledigt |
+| M3 | Allesfresser und Fleischfresser: Jagd, Fressen am Kadaver | Z7, Z11 | erledigt |
+| M4 | Arten aus der Excel mit Stand „importiert / darstellbar / spielbar“; Pilzwesen offen | Z2, Z21, `docs/species_status.md` | erledigt |
+| M5 | Entwicklungsstufen nur nach gefressener Menge, Wachstum kostet Energie | Z9 | erledigt |
+| M6 | Nahrung ohne doppelten Bissen, Bilanzen geschlossen | Z4, Z5, Z11, Z15 | erledigt |
+| M7 | Dichte, Revier, technische Grenze ohne Löschen | Z8, Z22 | erledigt |
+| M8 | Fernsimulation: Herden in Zone C und zurück | Z20 | erledigt |
+| M9 | Tod und Kadaver: Teile ergeben die Körpermasse, Zerfall in den Boden | Z10 | erledigt |
+| M10 | Wesen und Tiere: Gefahr, Flucht, Verteidigung, Jagd, Zerlegen, Fleisch essen | Z13–Z15 | erledigt |
+| M11 | Tierische Werkstoffe: Ahle, Nadel mit Öhr, Picke, Haut schaben, Sehnenschnur, Nähen, Körperhülle | Z16, Z17 | erledigt |
+| M12 | Bogen mit Federmodell, Pfeilflug | Z18 | erledigt |
+| M13 | Merkmale aus Tierteilen mit Herkunft, Tierteile im Körper, Hörner (D22 c) | Z19, Z23 | erledigt |
+| M14 | Kupfer und Stein im Lebensbaum, Verblassen (D23 a) | Z24 | erledigt |
+| M15 | Raubtiere schützen die Startbevölkerung nicht vor Gefahr, aber vor dem Auslöschen (T21) | Z22; Beobachtungslauf auf „Seenland“ | Prüfung erledigt, Lauf bei der Lieferung |
+| M16 | Volle Bissen im Vorrat (T27) | `tests/test_food_supply.gd` B3 „Kleine Portionen“, „Handvoll“ | erledigt |
+| M17 | Rechenzeit: ruhende Stücke (T28), Takt mit Tieren und 50 Wesen | `tests/test_suite.gd` „Ruhendes Stück …“, Z25 | erledigt |
+| M18 | Spielstand mit Tieren, Kadavern, Trächtigkeit; Prüflinge aus 1.8 | Z12; `tests/test_save_fixtures.gd` (4 Prüflinge aus 1.8) | erledigt |
+| B1 | Beobachtungslauf mit 3 Wesen über zwei Spieljahre auf „Seenland“ (Karte mit Raubtieren) | `tools/oekologie_jahr.gd` | bei der Lieferung |
 
 ## 4. Arbeitspakete
 
 | AP | Inhalt | Status |
 |---|---|---|
-| AP0 | Plan, Prüflinge aus 1.8 | offen (nach Lieferung 1.8) |
-| AP1 | Akteursbasis, ein Pflanzenfresser vollständig (Suche, Weiden, Stoffwechsel, Flucht, Fortpflanzung, Tod), Modul, Spielstand | in Arbeit |
-| AP2 | Allesfresser, Fleischfresser, Jagd unter Tieren, Kadaver, Aas, Zersetzung | offen |
-| AP3 | alle kompatiblen Excel-Familien, Stufen, Übersicht „importiert / darstellbar / spielbar“, Pilzwesen offen | offen |
-| AP4 | Populationsdynamik, Dichte, Revier, technische Grenze, Herden in der Ferne | offen |
-| AP5 | Wesen und Tiere: Gefahr, Flucht, Verteidigung, Jagd, Zerlegen | offen |
-| AP6 | Tierische Werkstoffe, Nähen, Körperhülle | offen |
-| AP7 | Bogen, Merkmale von Tieren | offen |
+| AP0 | Plan, Prüflinge aus 1.8 | **erledigt** (23.12.2026) |
+| AP1 | Akteursbasis, ein Pflanzenfresser vollständig (Suche, Weiden, Stoffwechsel, Flucht, Fortpflanzung, Tod), Modul, Spielstand | **erledigt** |
+| AP2 | Allesfresser, Fleischfresser, Jagd unter Tieren, Kadaver, Aas, Zersetzung | **erledigt** |
+| AP3 | alle kompatiblen Excel-Familien, Stufen, Übersicht „importiert / darstellbar / spielbar“, Pilzwesen offen | **erledigt** |
+| AP4 | Populationsdynamik, Dichte, Revier, technische Grenze, Herden in der Ferne | **erledigt** |
+| AP5 | Wesen und Tiere: Gefahr, Flucht, Verteidigung, Jagd, Zerlegen | **erledigt** |
+| AP6 | Tierische Werkstoffe, Nähen, Körperhülle | **erledigt** |
+| AP7 | Bogen, Merkmale von Tieren | **erledigt** |
 | AP9 | Tierteile im Körper, Hörner, sichtbare Kleidung (D22 c), Kupfer im Lebensbaum, Verblassen (D23 a) | **erledigt** (23.12.2026): Z17 (sichtbare Hülle), Z23 (4 Prüfungen), Z24 (6 Prüfungen), V11 mit Hörnern; Bild `docs/bilder/alpha19_tierteile_und_kupfer.png` |
-| AP8 | Darstellung, Inspektor, Beobachtungslauf, Leistung, Lieferung | offen |
+| AP8 | Darstellung, Inspektor, Beobachtungslauf, Leistung, Lieferung | Darstellung, Inspektor, Leistung erledigt; Beobachtungslauf und Lieferung offen |
