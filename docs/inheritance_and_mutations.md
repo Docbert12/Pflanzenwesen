@@ -70,7 +70,7 @@ Handlung `deposit_biological_part` (Ziel: totes Wesen in 2 m, Wurzelbeet in Reic
 
 **Alpha 1.9 (D22 c, D23 a):** Tierteile sind eine Quelle (Haut → Widerstandsfähigkeit, Horn → Hörner). Das Merkmal **Hörner**
 (`horn_size`, 0–1) hat Vorgabe 0 und Mutation 0: es kommt nur über ein Tier in den Baum. Aufgenommene **Tiermerkmale** haben eine
-Stärke (1 → 0): sie sinkt über 16 Spieltage, solange kein lebendes Wesen und kein Keimling sie trägt, und steigt sonst wieder. Die
+Stärke (1 → 0): sie sinkt über 16 Spieltage, solange kein lebendes Wesen sie trägt, und steigt sonst wieder. Die
 Wahrscheinlichkeit für den Nachwuchs ist `trait_weight × Stärke`; bei 0 ist das Merkmal vergessen (Ereignis `trait_forgotten`).
 Metall und Stein im Beet sind **keine** Merkmale (`docs/reproduction_and_trees.md`, Abschnitt 3a).
 
