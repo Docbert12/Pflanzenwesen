@@ -20,7 +20,7 @@ var eco_totals: Dictionary = {}
 var effects: Array = []          # sichtbare Leuchtmarken {pos, kind, until_t} (nur Darstellung)
 const HISTORY_MAX := 200
 const SELECTABLE := ["raise_arms", "food_given", "food_requested", "request_declined", "food_offered", "offer_not_accepted",
-	"food_eaten", "food_taken", "death", "injury_visible", "food_appeared", "material_appeared", "healed"]
+	"food_eaten", "food_taken", "death", "injury_visible", "food_appeared", "material_appeared", "healed", "regard_shown"]
 
 
 func _init(p_ctx: LifeContext) -> void:
@@ -128,6 +128,33 @@ func execute(cmd_in: Dictionary) -> Dictionary:
 				gy = float(ctx.terrain.surface_height(int(epos.x / cs), int(epos.z / cs))) * cs
 			ev = {"type": "plants_appeared", "actor": 0, "target": 0, "position": Vector3(epos.x, gy, epos.z),
 				"consequences": {"sandbox": str(cmd["kind"]), "text": se["text"], "intervention": id}, "visibility_m": vis}
+		"build_in", "take_out":
+			# Alpha 1.7 (D22): Fremdteil in ein Wesen einbauen (Masse als göttliche Zufuhr gebucht wie „Material platzieren“) bzw. ausbauen
+			var bc := ctx.creature(int(cmd["target_id"]))
+			var building: bool = cmd["kind"] == "build_in"
+			var slot := str(cmd["slot"])
+			var br: Dictionary = BodyInlay.attach(ctx, bc, slot, str(cmd["material_id"])) if building else BodyInlay.detach(ctx, bc, slot)
+			if not br["ok"]:
+				return {"ok": false, "message": str(br["message"]), "record": {}}
+			var bmat := str(cmd["material_id"]) if building else str(br["material"])
+			if building:
+				var bk: Dictionary = totals["material_kg"]
+				bk[bmat] = float(bk.get(bmat, 0.0)) + float(br["kg"])
+			bc.refresh_body(ctx)
+			rec["result"] = {"part": str(br["id"]), "slot": slot, "material": bmat, "kg": float(br["kg"]), "piece": int(br.get("piece", 0))}
+			ev = {"type": "body_built_in" if building else "body_taken_out", "actor": 0, "target": bc.id, "position": bc.position,
+				"consequences": {"material": bmat, "stelle": slot, "kg": snappedf(float(br["kg"]), 0.001), "intervention": id}, "visibility_m": vis}
+		"tree_material":
+			# Alpha 1.9 (D23 a): Metall oder Stein in den Vorrat des Lebensbaums (Masse als göttliche Zufuhr gebucht)
+			var lt: LifeTree = ctx.life_trees.tree_by_id(int(cmd["tree_id"]))
+			var tmat := str(cmd["material_id"])
+			var tkg := float(cmd["amount_kg"])
+			TreeMinerals.add(lt, tmat, tkg)
+			var tb: Dictionary = totals["material_kg"]
+			tb[tmat] = float(tb.get(tmat, 0.0)) + tkg
+			rec["result"] = {"tree": lt.id, "material": tmat, "kg": tkg}
+			ev = {"type": "tree_fed_material", "actor": 0, "target": 0, "position": lt.position,
+				"consequences": {"material": tmat, "kg": snappedf(tkg, 0.001), "intervention": id}, "visibility_m": vis}
 		"heal":
 			var cr := ctx.creature(int(cmd["target_id"]))
 			var plan := GodCommands.heal_plan(cr, float(cmd["heal_amount"]))

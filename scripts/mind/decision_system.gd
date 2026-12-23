@@ -107,7 +107,7 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 			for v in cr.visible_creatures:
 				if not v["alive"] or not v["carrying"] or now < float(cr.social["target_cooldown"].get(v["id"], 0.0)):
 					continue
-				var tr := cr.relations.trust(v["id"])
+				var tr := clampf(cr.relations.trust(v["id"]) + float(ctx.m("appearance").get("ask_weight", 0.2)) * cr.relations.regard(v["id"]), 0.0, 1.0)     # D22
 				var sc2 := tr - 0.03 * float(v["d"])
 				if best.is_empty() or sc2 > float(best["s"]):
 					best = {"id": v["id"], "s": sc2, "trust": tr, "d": v["d"]}
@@ -127,7 +127,8 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 		if rq != null and rq.alive:
 			var tr2 := cr.relations.trust(rq.id)
 			var fam := cr.relations.familiarity(rq.id)
-			var will := 0.6 * pers.v("hilfsbereitschaft") + 0.3 * tr2 + 0.2 * fam - 0.9 * hunger - 0.15
+			var will := 0.6 * pers.v("hilfsbereitschaft") + 0.3 * tr2 + 0.2 * fam - 0.9 * hunger - 0.15 \
+				+ float(ctx.m("appearance").get("help_weight", 0.25)) * cr.relations.regard(rq.id)      # Alpha 1.7 (D22): 0, wenn das Aussehen nicht auffällt
 			if carried and will > 0.05 and not critical:
 				options.append(_opt("give_requested", "respond_request", {"hilfe": float(dc.get("help_weight", 0.9)) * (0.5 + will),
 					"hilfsbereitschaft": 0.2 * pers.v("hilfsbereitschaft"), "vertrauen": 0.2 * (tr2 - 0.5), "eigener_bedarf": -0.5 * hunger},
@@ -186,12 +187,26 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 				if not v["alive"] or float(v["d"]) < 2.5:
 					continue
 				var rr: Dictionary = cr.relations.rel.get(v["id"], {})
-				var attract := float(rr.get("familiarity", 0.0)) + 0.5 * float(rr.get("similarity", 0.0)) * 0.2 + 0.3 * (cr.relations.trust(v["id"]) - 0.5)
+				var rg := cr.relations.regard(v["id"])
+				if rg <= -float(ctx.m("appearance").get("category_from", 0.25)):
+					continue          # Alpha 1.7 (D22): zu wem man Abscheu empfindet, geht man nicht hin
+				var attract := float(rr.get("familiarity", 0.0)) + 0.5 * float(rr.get("similarity", 0.0)) * 0.2 + 0.3 * (cr.relations.trust(v["id"]) - 0.5) \
+					+ 0.5 * rg + 0.3 * float(rr.get("shown_me", 0.0))
 				if tgt.is_empty() or attract > float(tgt["a"]):
 					tgt = {"id": v["id"], "a": attract}
 			if not tgt.is_empty():
-				options.append(_opt("approach", "approach", {"geselligkeit": float(dc.get("social_weight", 0.35)) * pers.v("geselligkeit") * free,
-					"beziehung": 0.1 * clampf(float(tgt["a"]), -0.5, 1.0)}, {"target": tgt["id"]}))
+				var ap := {"geselligkeit": float(dc.get("social_weight", 0.35)) * pers.v("geselligkeit") * free,
+					"beziehung": 0.1 * clampf(float(tgt["a"]), -0.5, 1.0)}
+				var tr_rg := cr.relations.regard(tgt["id"])
+				if tr_rg > 0.0:
+					ap["bewunderung"] = float(ctx.m("appearance").get("approach_weight", 0.2)) * tr_rg * free
+				var es := AppearanceSystem.esteem(cr)
+				if es != 0.0:           # wer gemieden wird, zieht sich zurück; wer bewundert wird, geht eher auf andere zu
+					ap["selbstbild"] = float(ctx.m("appearance").get("esteem_weight", 0.5)) * es * float(ap["geselligkeit"])
+				options.append(_opt("approach", "approach", ap, {"target": tgt["id"]}))
+		# ── Alpha 1.7 (D22): Bewunderung oder Abscheu zeigen, Abstand halten ──
+		for ao in AppearanceSystem.options(cr, ctx, free):
+			options.append(_opt(str(ao["id"]), str(ao["goal"]), ao["parts"], {"target": ao["target"], "x": ao["x"]}))
 		# ── Kurzes Gespräch (lokal, ohne Modell): Hinweis, Erlebnis, Vermutung ──
 		if ctx.comm != null:
 			var opp := ctx.comm.local_opportunity(cr, ctx)
@@ -367,6 +382,8 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			var p := t4.position + (dirv.normalized() if dirv.length() > 0.01 else Vector3.RIGHT) * 1.8
 			var r8 := ctx.executor.request(cr.id, "move_to", 0, Vector3(p.x, t4.position.y, p.z), {"arrive_radius_m": 0.6})
 			return {"ok": r8["result"].ok, "state": "nähert_sich", "reason": "Nähert sich #%d (Vertrautheit %.2f). %s" % [t4.id, cr.relations.familiarity(t4.id), why] if r8["result"].ok else r8["result"].message}
+		"show_regard", "keep_distance":
+			return AppearanceSystem.execute(cr, o, ctx, why)
 		"explore":
 			# Gelegentliches Ausprobieren einer neutralen Ausdruckshandlung (nicht vorgeschrieben)
 			if float(cr.caps.get("gesture", 0.0)) > 0.0 and cr.rng.randf() < float(dc.get("raise_arms_try_chance", 0.06)) * (0.5 + cr.personality.v("neugier")):

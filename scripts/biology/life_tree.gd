@@ -31,7 +31,10 @@ var created_t: float = 0.0
 var founded_by: int = 0        # Gründungsprojekt (0 = Baum der Karte)
 var status_text: String = ""   # letzter Grund, warum kein Keim startet (Anzeige)
 var base_genes: Dictionary = {}  # Alpha 1.7: Grundbauplan des Baums (Gene)
-var traits: Array = []           # Alpha 1.7: aufgenommene Merkmale [{trait, value, source, part, t}]
+var traits: Array = []           # Alpha 1.7: aufgenommene Merkmale [{trait, value, source, part, t}]; Tiermerkmale (1.9) auch origin, strength, used
+var minerals: Dictionary = {}    # Alpha 1.9 (D23 a): Vorrat an Metall und Stein {Material: kg} – nie Biomasse (TreeMinerals)
+var mineral_in: Dictionary = {}  # insgesamt aufgenommen {Material: kg}
+var mineral_out: Dictionary = {} # insgesamt in Jungwesen eingebaut {Material: kg}
 
 
 func _init() -> void:
@@ -84,10 +87,13 @@ func busy_slots() -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"id": id, "label": label, "pos": [position.x, position.y, position.z], "crown_m2": crown_m2, "crown_cells": Array(crown_cells),
+	var d := {"id": id, "label": label, "pos": [position.x, position.y, position.z], "crown_m2": crown_m2, "crown_cells": Array(crown_cells),
 		"bio_dm": bio_dm, "n_kg": n_kg, "slots": slots.duplicate(true), "bed": bed.duplicate(true), "book": book.duplicate(),
 		"start_dm": start_dm, "start_n": start_n, "created_t": created_t, "founded_by": founded_by,
 		"base_genes": base_genes.duplicate(true), "traits": traits.duplicate(true)}
+	if not mineral_in.is_empty():
+		d["minerals"] = {"stock": minerals.duplicate(), "in": mineral_in.duplicate(), "out": mineral_out.duplicate()}
+	return d
 
 
 static func from_dict(d: Dictionary) -> LifeTree:
@@ -117,4 +123,8 @@ static func from_dict(d: Dictionary) -> LifeTree:
 				if sl.has(k):
 					sl[k] = int(sl[k])
 	t.traits = (d.get("traits", []) as Array).duplicate(true)
+	var md: Dictionary = d.get("minerals", {})
+	for e in [["stock", t.minerals], ["in", t.mineral_in], ["out", t.mineral_out]]:
+		for m in md.get(e[0], {}):
+			(e[1] as Dictionary)[str(m)] = float(md[e[0]][m])
 	return t

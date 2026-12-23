@@ -9,6 +9,7 @@ extends RefCounted
 
 const GENERATOR_VERSION := 1
 const LEAF_SHAPES := ["rund", "spitz", "gelappt"]
+const HORN_MIN := 0.15                 # darunter wachsen keine sichtbaren Hörner (Alpha 1.9)
 const C_BASE := 1
 const C_DARK := 2
 const C_LIGHT := 3
@@ -139,6 +140,15 @@ static func build_plan(genes: Dictionary, seed: int, db: DefinitionDB) -> BodyPl
 			"size": [th * 1.45, foot_h, th * 2.3], "parent": "leg_%s_lower" % s, "attach": [0.0, -leg_l, 0.0], "joint": "ankle_%s" % s, "extent": "down", "side": s, "excel_ref": "KT008"})
 	for i in int(genes["leaf_count"]):
 		bp.add_leaf()
+	# Alpha 1.9 (D22): Hörner – Merkmal aus Tierteilen über das Wurzelbeet (genetics.json → hoerner); 0 = keine
+	var horn := float(genes.get("horn_size", 0.0))
+	if horn >= HORN_MIN and db.config("genetics").get("traits", {}).has("hoerner"):
+		var hc: Dictionary = db.config("genetics")["traits"]["hoerner"]
+		for s in ["l", "r"]:
+			var sx := -1.0 if s == "l" else 1.0
+			P.call({"id": "horn_%s" % s, "type": "horn", "function": "horn", "material_id": str(hc.get("material", "antler")), "shape": "horn",
+				"size": [th * 0.75, H * float(hc.get("length_frac", 0.24)) * horn, th * 0.75], "parent": "head", "attach": [sx * head * 0.3, head * 0.78, 0.0],
+				"rot": [-0.12, 0.0, -sx * 0.5], "joint": "horn_%s" % s, "extent": "up", "side": s, "shield": float(hc.get("shield", 0.3)) * horn, "wear": float(hc.get("wear", 0.5))})
 	bp.history.clear()
 	return bp
 
@@ -170,7 +180,7 @@ static func part_grid(p: Dictionary, v: float, leaf_shape: String) -> Dictionary
 						inside = not (w > 0.2 and q > 0.45) and not (w < -0.6 and absf(u) > 0.8 and q > 0.6)
 					"ellipsoid":
 						inside = u * u + w * w + q * q <= 1.0
-					"cylinder":
+					"cylinder", "ring":        # Reif: innen steckt das Glied, die Bohrung ist nie zu sehen
 						inside = u * u + q * q <= 1.05
 					"leaf":
 						var f := (y + 0.5) / ny          # 0 Stiel … 1 Spitze
@@ -187,6 +197,14 @@ static func part_grid(p: Dictionary, v: float, leaf_shape: String) -> Dictionary
 						inside = absf(u) <= half_w
 						if inside and absf(u) <= 1.0 / nx + 0.02:
 							t = C_DARK       # Mittelrippe
+					"horn":            # Zapfen, nach oben dünner
+						var rh := 1.0 - 0.75 * (y + 0.5) / ny
+						inside = u * u + q * q <= maxf(rh * rh, 0.06)
+					"horns":           # zwei Zapfen, die nach außen laufen
+						var fh := (y + 0.5) / ny
+						var ch := absf(u) - (0.45 + 0.4 * fh)
+						var wh := 0.2 * (1.0 - 0.7 * fh) + 0.04
+						inside = absf(ch) <= wh and absf(q) <= 1.0 - 0.5 * fh
 					"hook":
 						# J-Haken: Schaft hinten (−z), unten Bogen nach vorn, Spitze zeigt nach oben
 						var shaft := u * u + (q + 0.45) * (q + 0.45) <= 0.22 and w > -0.85
@@ -272,13 +290,25 @@ static func part_colors(p: Dictionary, genes: Dictionary, materials: MaterialReg
 	c[C_DARK] = base.darkened(0.72) if p["type"] != "leaf" else base.darkened(0.3)
 	c[C_LIGHT] = Color(0.95, 0.97, 0.9)
 	c[C_ACCENT] = base.darkened(0.14)
+	if genes.has("wrap") and p["type"] in ["torso", "arm_upper", "leg_upper"] and p["material_id"] == "plant_tissue":
+		# Alpha 1.9: getragene Körperhülle aus Haut – Rumpf, Oberarme, Oberschenkel
+		c[C_BASE] = Color.html(str(genes["wrap"]))
+		c[C_ACCENT] = c[C_BASE].darkened(0.25)
+	if genes.has("paint") and p["material_id"] == "plant_tissue":
+		# Alpha 1.8: Bemalung mit Farbpulver – Streifen auf dem Rumpf, deckend auf Oberarmen und Oberschenkeln
+		var pc := Color.html(str(genes["paint"]))
+		match p["type"]:
+			"torso":
+				c[C_ACCENT] = pc
+			"arm_upper", "leg_upper":
+				c[C_BASE] = base.lerp(pc, 0.8)
 	return c
 
 
 static func part_mesh(p: Dictionary, genes: Dictionary, materials: MaterialRegistry, v: float) -> Dictionary:
 	var leaf_shape := str(genes.get("leaf_shape", "rund"))
 	var colors := part_colors(p, genes, materials)
-	var key := "%s|%s|%s|%s|%s|%s|%.4f" % [p["shape"], p["type"], str(p["size"]), leaf_shape, colors[C_BASE].to_html(), p["extent"], v]
+	var key := "%s|%s|%s|%s|%s|%s|%.4f" % [p["shape"], p["type"], str(p["size"]), leaf_shape, colors[C_BASE].to_html(), str(p["extent"]) + str(genes.get("paint", "")) + "/" + str(genes.get("wrap", "")), v]
 	if _mesh_cache.has(key):
 		return _mesh_cache[key]
 	var g := part_grid(p, v, leaf_shape)

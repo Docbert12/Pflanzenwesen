@@ -78,12 +78,27 @@ Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/bu
   ½·k·x², Pfeilgeschwindigkeit aus dem Wirkungsgrad, Flug über das Wurfmodell.
 - **Neu:** Merkmale von Tieren über das Wurzelbeet (nur Teiltypen, die der Tierteil trägt; Haut → Widerstandsfähigkeit, Herkunft
   „Tier“). Tieransicht (Taste L), Tiere in der Welt (`AnimalViews`).
+- **Neu (Entscheidung D22 c, Plan T22–T24):** Tierteile im Körper – Knochen, Geweih und Haut lassen sich einbauen, neue Stelle
+  „Hörner“. Horn oder Geweih im Wurzelbeet lässt dem Nachwuchs **Hörner** wachsen (Merkmal `hoerner`, entsteht nie von selbst; bisher
+  stand hier „nicht unterstützt“). Wiesenläufer und Waldkuh tragen Hörner (Annahme). Bisse sind mechanischer Schaden: Einlagen und
+  Hörner fangen sie ab und können zerbrechen. Die getragene **Körperhülle ist am Körper zu sehen** und fällt anderen auf.
+- **Neu (Entscheidung D23 a, Plan T25–T26; `docs/reproduction_and_trees.md` 3a):** **Kupfer im Lebensbaum** – Kupfer, Stein und
+  Feuerstein im Wurzelbeet werden ein eigener Vorrat des Baums (nie Biomasse, nie ein Gen); er baut daraus Platten in jeden neuen
+  Keim, solange der Vorrat reicht, danach kommen wieder normale Wesen. Neuer Eingriff „Metall oder Stein in den Lebensbaum geben“.
+  Aufgenommene Tiermerkmale **verblassen**, wenn kein lebendes Wesen sie mehr trägt.
+- **Behoben:** Eigene Körperproportionen einer Tierart in `animals.json` wirkten nie (`AnimalBody.build` suchte sie eine Ebene zu tief;
+  die Vorgabe stimmte zufällig mit den Ersatzwerten im Code überein, gemessene Werte ändern sich also nicht). Gefunden durch die Hörner der Waldkuh.
+- **Behoben (gefunden durch die neue Prüfung Z17):** Ein Spielstand, in dem ein Wesen eine Körperhülle trug, ließ sich nicht laden („Träger
+  hält ihn nicht“) – die Prüfung kannte nur Gehaltenes, nicht Angezogenes.
+- **Behoben:** Die Startenergie eines Jungwesens wurde nach der ganzen Körpermasse eingerichtet; mit Metall im Körper wäre der
+  Speicher zu groß gewesen. Jetzt zählt das lebende Gewebe.
 - **Chronik und Leitlinie:** Erkenner für Ahle, Knochennadel mit Öhr, Genähte Kleidung, Fellkleidung, Pfeil und Bogen;
   +39 Erfindungen möglich (nähen, Federn, Kleidung; Tier, Knochen, Geweih, Leder, Sehne) statt geplant +47.
 - **Spielstand:** Format 6 bleibt; neuer optionaler Abschnitt `ecology.animals`; neue Felder der Nahrungsbilanz nur, wenn nicht null.
   `animals.json` gehört zum Definitionsfingerabdruck.
-- **Prüfungen:** neu `tests/test_animals.gd` (Z1–Z21), im Gesamtlauf nach den Steinzeitprüfungen.
+- **Prüfungen:** neu `tests/test_animals.gd` (Z1–Z24), im Gesamtlauf nach den Steinzeitprüfungen; `tests/test_inheritance.gd` V11 um die Hörner erweitert.
 - **Behoben während der Prüfung:** Weiden war für Tiere nie möglich – der Handlungstyp `graze` verlangte ein Ziel aus der Registratur, die Pflanze steht aber in `params.plant` (Definition jetzt „kein Ziel“; das Tierverhalten und die Prüfung fordern es so an). Ein Kratzer (steile retuschierte Kante um 70°) schabt nach seiner Kantengüte statt nach der Schärfe einer Schneide (bei 70° war die Schärfe 0 – Schaben einer Haut war unmöglich). Flucht: erst kürzer, dann schräg (±35°, ±70°), quer (±100°) erst zuletzt (vorher lief ein Wesen bei versperrtem Weg quer statt weg). Prozentformate `%e` in Meldungen ersetzt (GDScript kennt sie nicht).
+- **Geänderte Prüfung:** Szenentest „Teil in ein Wesen einbauen“ zählt die Stellen aus der Konfiguration statt fest 8 (die Stelle „Hörner“ kam dazu).
 - **Geänderte Prüfungen (Aufbau, nicht Strenge):** Z4 stellt die Wesen beiseite (sonst flieht das Tier vor ihnen und weidet nicht) und meldet das Ergebnis der Handlung; Z11 ebenso; Z14 setzt die Beute auf 2 m und übt den Werfer; Z15 prüft die Haut gegen die Masse, die der Kadaver beim Zerlegen noch hatte (die Haut verrottet während der Arbeit wie der Kadaver, 3× langsamer – vorher gegen die Masse vor der Arbeit); Z17 nimmt für die zweite Haut einen zweiten Kratzer (der erste ist nach einer Haut stumpf) und Kanten ab 3 cm; Z18 schießt auf einer ebenen Bahn (eine Geländestufe von 0,5 m fing den flach fliegenden Pfeil ab), Bogenstab 11 mm, Schnur 4 mm, geübter Schütze.
 
 ## Alpha 1.8 – Steinzeit I: Steinbearbeitung, Fasern, Werfen, Leiter (in Arbeit)
@@ -115,6 +130,10 @@ Fachdokumente `docs/tools_and_construction.md` (Abschnitt 1.8), `docs/experiment
   verschoben (Plan Abschnitt 5, Roadmap 1.15); keine Strickleiter.
 - **Leitlinie:** +87 Erfindungen möglich (abschlagen, schneiden, bohren, schleifen, Schnur, flechten, werfen, Klang, Farbe; Seil;
   Behälter) statt geplant +92 (der Rest hängt an Leder, Sehnen, Knochen – Alpha 1.9).
+- **Neu (Zusatz aus D22, Alpha 1.7):** Feuerstein lässt sich in Wesen einbauen; **Körperbemalung** mit Farbpulver ist jetzt am Körper
+  zu sehen (Streifen auf dem Rumpf, Arme und Beine) und fällt anderen auf wie jedes ungewohnte Aussehen; Wurftreffer sind
+  mechanischer Schaden, eine Einlage fängt einen Teil ab.
+- **Behoben:** Bemalung ging beim Laden verloren (`Creature.from_dict`).
 - **Behoben:** `ProceduralKnowledge.from_save` verwarf beim Laden Einträge im Wissen der Wesen außerhalb der Grundfelder (Bedarfe,
   Wurfübung, Vorratsgänge, auch die älteren `model_asked_*`); jetzt übernommen (Prüfung K6).
 - **Spielstand:** Format 6 bleibt; neue optionale Felder (`lithic` an Stücken, `chronicle`/`ladders` im Abschnitt `technology`,
@@ -141,12 +160,28 @@ Fachdokument `docs/inheritance_and_mutations.md`.
   706 statt 360 J Licht in 120 s bei 1,96-facher Blattpflege. Neue Gene nur bei Nachkommen (Startbevölkerung wie 1.6).
 - **Neu:** Vergleichsansicht und Abstammung mit Merkmalen und Mutationen im Baumfenster (B). Importer bildet jede Excel-Zeile
   `genetics` auf ein Spielmerkmal ab oder warnt (`tools/import_definitions.py`, `reports/import_report.md`).
+- **Neu (Plan V11):** `TestInheritance._t10_view_and_animation` misst die sichtbaren Merkmale an den gebauten Netzen (Größe, Beinlänge, Blattgröße, Blattzahl, Blattform, Farben) und prüft 8 Bewegungen je Variante; Bildwerkzeug `tools/capture_inheritance.gd`, Bild `docs/bilder/alpha17_merkmale.png`.
+- **Neu (Entscheidung D22 des Nutzers, Plan G12–G18, V13–V20; `docs/appearance_and_regard.md`):** Wesen bemerken ungewohntes
+  Aussehen – vererbte Merkmale und Fremdteile, auch am eigenen Körper – und entwickeln **Bewunderung, Abscheu oder Gewöhnung**
+  (`AppearanceSystem`). Keine eingebaute Bewertung: die Richtung kommt aus Neugier, Vorsicht und Hunger des Betrachters, später aus
+  Erfahrungen; häufig Gewordenes ist normal. Neue Handlung `show_regard` (staunen, Bewunderung, Abscheu zeigen) mit drei Gesten,
+  Abstand halten, Wirkung auf Annähern, Bitten und Helfen, Selbstbild. Nie Gewalt, bei kritischem Hunger nichts davon.
+- **Neu (D22):** Göttermenü „Teil in ein Wesen einbauen“ und „Eingebautes Teil ausbauen“: Stein, Kupfer, Holz an sechs Stellen
+  (`BodyPlan.attach_inlay`, `BodyInlay`), Prothese für einen fehlenden Unterarm. Nutzen: fängt mechanischen Schaden ab (aus Härte und
+  Bruchverhalten); Kosten: Masse, Tempo, Bewegungsaufwand. Nicht vererbt, nie Biomasse.
+- **Geändert (D22):** Fremdteile (auch Prothesen) zählen nicht mehr zu Grundumsatz, Energie- und Nährstoffspeicher und Kraft, nur noch zu
+  Bewegungsaufwand und Tempo. Grund: ein Kupferteil machte das Wesen hungrig, weil sein „Speicher“ mitwuchs. Spielstände bis 1.6 mit
+  Prothesen werden beim Laden umgerechnet (echter Prüfling `save_v6_alpha16_prothese.json`).
+- **Behoben:** Ein Fremdteil an einem Körperteil, der ins Wurzelbeet gegeben wird, verschwand; es bleibt jetzt als Materialstück liegen.
 - **Spielstand:** Format 6 bleibt; Baum-Datensatz mit `base_genes` und `traits`, Keim-Plätze mit Genen, Quellen und Mutationen;
   Migration 1.6 → 1.7 ergänzt Bäumen ohne Grundbauplan den eines neuen Spiels. `genetics.json` gehört zum Definitionsfingerabdruck.
 - **Geänderte Prüfung:** `tests/test_inheritance.gd` „V8 Startbevölkerung: genau 50 Wesen …“ prüft nach Entscheidung D21 genau
   `start_population` (3) Wesen auf der „Lichtung im Jahreslauf“; zusätzlich prüft eine neue Prüfung die 50 Wesen der „Lichtung“
   (statisch) ohne neue Gene – Aussage (keine neuen Gene in der Startbevölkerung) und Strenge unverändert. Die Merkmalsaufnahme
   (`_t04_part_uptake`) braucht fünf Wesen und startet ausdrücklich mit fester Bevölkerung (`fixed_population`).
+- **Geänderte Prüfung:** Szenentest „Eingriffe und Materialstück überstehen Speichern/Laden“ vergleicht mit dem Stand vor dem Speichern
+  (jetzt 4 Eingriffe und 2 Stücke, weil Einbau und Ausbau dazukamen) statt mit den festen Zahlen 2 und 1; gleiche Aussage, strenger. Neuer
+  Entwicklerschalter `tests/run_tests.gd -- --nur-lebenswelt-szene`.
 - **Geänderte Prüfung:** `tests/test_life_tree.gd` „A2 Masse und Ressourcen passen zusammen“ zählt alle in derselben Stunde freigegebenen Jungwesen (mit der Startbevölkerung 3 und der Vererbung reifen zwei Keime gleichzeitig; vorher wurde nur das erste mit der ganzen Freigabe verglichen). Strenge unverändert (Abweichung < 1e-9 kg TM).
 
 ## Alpha 1.6 – Lebensbaum und Nachwuchs (23.12.2026)
