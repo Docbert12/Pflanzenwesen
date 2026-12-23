@@ -23,6 +23,16 @@ var parent_ids: Array = []
 
 var _material: MaterialDefinition  # Nur Cache auf die unveränderliche Definition
 
+# Alpha 1.9 (Leistung, nie gespeichert): Merkfelder ruhender Stücke. Solange Energie, Masse und Stoff gleich bleiben, ändert sich an Wärme und
+# Phase nichts – dann überspringen ThermalSystem und PhaseChangeSystem das Stück (dasselbe Ergebnis, ein Vergleich statt einer Rechnung).
+var rest_e: float = NAN            # Energie, bei der das Stück genau Umgebungstemperatur hatte
+var rest_m: float = 0.0
+var rest_k: float = 0.0            # Umgebungstemperatur dabei
+var phase_e: float = NAN           # Energie beim letzten Phasenvergleich
+var phase_m: float = 0.0
+var phase_by: int = 0              # Kennung des Phasensystems, das verglichen hat
+var calm_s: float = -1.0           # ≥ 0: fast Umgebungstemperatur; aufgelaufene Zeit seit dem letzten Austausch (ThermalSystem.calm_interval_s)
+
 
 ## Erzeugt ein Objekt aus Volumen und Temperatur: Masse = Dichte · Volumen.
 ## Gibt null zurück und füllt errors, wenn Werte ungültig sind.
@@ -63,6 +73,14 @@ func material() -> MaterialDefinition:
 
 func bind_material(m: MaterialDefinition) -> void:
 	_material = m
+	wake()
+
+
+## Alpha 1.9: Merkfelder löschen – im nächsten Takt wird das Stück wieder voll gerechnet.
+func wake() -> void:
+	rest_e = NAN
+	phase_e = NAN
+	calm_s = -1.0
 
 
 func specific_enthalpy() -> float:

@@ -225,6 +225,7 @@ func _scan_wet() -> void:
 ## Ruheschwelle des Wassermodells: Welten mit Wasserkreislauf nehmen `hydrology.rest_mm`, alle anderen bleiben
 ## beim Wert bis Alpha 1.2 (bitgleich).
 func _apply_rest() -> void:
+	ctx.sim.thermal.calm_interval_s = 1.0 if ctx.day_night.seasons else 0.0      # Alpha 1.9 (Leistung): fast umgebungswarme Stücke jede Sekunde
 	var w: VoxelWorld = life.world
 	if w == null or w.water == null:
 		return
