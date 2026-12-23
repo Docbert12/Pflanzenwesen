@@ -21,7 +21,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t02_tree_model, _t03_offspring, _t04_shortage_and_limit, _t05_root_bed, _t06_founding, _t07_save_load, _t08_feeding_option, _t09_start_choice]:
+	for f in [_t02_tree_model, _t03_offspring, _t04_shortage_and_limit, _t05_root_bed, _t06_founding, _t07_save_load, _t08_feeding_option, _t09_start_choice, _t10_nutrient_return, _t11_out_of_reach]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Baum-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -331,7 +331,7 @@ func _t07_save_load() -> void:
 	for h in 30:
 		tm._hour()
 	var pr := tm.create_project(t.id, t.position + Vector3(13, 0, 0), true)
-	tm.test_register(int(pr["id"]), [SaveManager.sorted_keys(ctx.creatures)[5]])
+	tm.test_register(int(pr["id"]), [SaveManager.sorted_keys(ctx.creatures)[-1]])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
 	var path := "user://saves/_test_tree.json"
 	_remove_with_backups(path)
@@ -418,3 +418,106 @@ func _has_event(life: LifeSimulation, type: String) -> bool:
 		if str(e.get("type", "")) == type:
 			return true
 	return false
+
+
+# ── L11: Stickstoffkreislauf, Wurzelraum ──────────
+
+func _t10_nutrient_return() -> void:
+	var life := _env()
+	life.new_game(12345, "lichtung_jahreslauf")
+	var ctx := life.ctx
+	var m: LifeTreeModule = ctx.life_trees
+	var eco: EcologySystem = ctx.ecology
+	var t: LifeTree = m.trees[0]
+	var waited := 0
+	while waited < 25 and float(eco.book["n_returned"]) <= 0.0:      # bis zur ersten Mahlzeit und der nächsten Buchung
+		_run(life, 60.0)
+		waited += 1
+	var b := eco.balance(ctx.foods)
+	var got := float(eco.book["n_returned"])
+	_check("L11 Gegessener und verdorbener Stickstoff kehrt in den Boden zurück: geerntet %.5f kg, zurück %.5f kg, noch in Nahrung %.5f kg; Stickstoffbilanz geschlossen (%s)" % [float(eco.book["n_harvested"]), got, float(m.food_n["pool_n"]), str(b["n_err"])],
+		got > 0.0 and got <= float(eco.book["n_harvested"]) + 1e-12 and absf(float(b["n_err"])) < 1e-8 and absf(float(b["dm_err"])) < 1e-6)
+	var path := "user://saves/_test_l11.json"
+	_remove_with_backups(path)
+	SaveManager.save(life, path)
+	var life2 := _env()
+	var r := SaveManager.load_into(life2, path)
+	_check("L11 Vorrat „Stickstoff in geernteter Nahrung“ steht im Spielstand", r["ok"] and absf(float((life2.ctx.life_trees as LifeTreeModule).food_n.get("pool_n", -1.0)) - float(m.food_n["pool_n"])) < 1e-12, str(r.get("message", "")))
+	_remove_with_backups(path)
+	# Kontrollrechnung eines Schritts: 2 kg gegessen, 1 kg verdorben, keine weitere Menge vorhanden → alles kehrt zurück, ortsgetreu
+	for iid in ctx.items.keys():
+		ctx.items.erase(iid)
+	var s := NutrientReturn.fresh(ctx, 0.0)
+	s["pool_n"] = 0.03
+	ctx.ledger.eaten_kg += 2.0
+	ctx.ledger.spoiled_kg += 1.0
+	var before := eco.soil_n.duplicate()
+	var back := NutrientReturn.step(ctx, s, 0.0)
+	var cells := {}
+	for cid in ctx.creatures:
+		if (ctx.creatures[cid] as Creature).alive:
+			cells[eco.cell_of((ctx.creatures[cid] as Creature).position)] = true
+	var outside := 0.0
+	var sum := 0.0
+	for i in before.size():
+		var d := eco.soil_n[i] - before[i]
+		sum += d
+		if not cells.has(i):
+			outside += absf(d)
+	_check("L11 Ein Schritt: 0,03 kg N in 3 kg Nahrung, alles gegessen oder verdorben → %.4f kg zurück, nur in Rasterzellen mit Wesen (daneben %.6f kg), Vorrat %.6f kg" % [back, outside, float(s["pool_n"])],
+		absf(back - 0.03) < 1e-12 and absf(sum - 0.03) < 1e-9 and outside == 0.0 and absf(float(s["pool_n"])) < 1e-12)
+	_check("L11 Ohne Essen und Verderb kehrt nichts zurück", NutrientReturn.step(ctx, s, 0.0) == 0.0)
+	var rc := m.root_cells(t)
+	var inside := true
+	for c in t.crown_cells:
+		if not c in rc:
+			inside = false
+	_check("L11 Wurzelraum: %d Rasterzellen, darin alle %d unter der Krone" % [rc.size(), t.crown_cells.size()], inside and rc.size() > t.crown_cells.size() * 2)
+
+
+# ── Beobachtungslauf: Nahrung knapp außer Reichweite ──
+
+## Die Lage aus dem Beobachtungslauf: Nahrung in der Ecke der schräg benachbarten Spalte, 1,12 m entfernt. Die Wegsuche misst von
+## Spaltenmitte zu Spaltenmitte (0,71 m, „schon da“), die Reichweite (1,1 m) genau. Das Wesen darf nicht endlos dasselbe Ziel wählen.
+func _t11_out_of_reach() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var ids := ctx.creatures.keys()
+	ids.sort()
+	var cr: Creature = ctx.creatures[int(ids[0])]
+	var c := Vector2i(0, 0)
+	for z in range(8, ctx.nav.d - 8):              # ebene, freie Fläche 7 × 7 Spalten suchen
+		for x in range(8, ctx.nav.w - 8):
+			var g := ctx.nav.ground_y(Vector2i(x, z))
+			var ok := true
+			for dz in range(-3, 4):
+				for dx in range(-3, 4):
+					var q := Vector2i(x + dx, z + dz)
+					if not ctx.nav.is_walkable(q) or absf(ctx.nav.ground_y(q) - g) > 0.01:
+						ok = false
+			if ok and c == Vector2i(0, 0):
+				c = Vector2i(x, z)
+	var g0 := ctx.nav.ground_y(c)
+	var center := ctx.nav.col_center(c)
+	var it := FoodItem.new()
+	it.id = 990001
+	it.food_id = "F001"
+	it.kind = "W001"
+	it.mass_kg = 0.2
+	it.energy_j_per_kg = 78000.0
+	it.position = Vector3(center.x - 0.25, g0, center.z - 0.25)
+	ctx.items[it.id] = it
+	ctx.ledger.initial_kg += it.mass_kg
+	var stand := ctx.nav.col_center(c + Vector2i(1, 1))
+	cr.position = Vector3(stand.x - 0.087, g0, stand.z + 0.155)
+	cr.food_memory = {it.id: {"pos": [it.position.x, it.position.y, it.position.z], "available_kg": it.mass_kg, "seen_t": ctx.now(), "kind": "item"}}
+	var tries := 0
+	var why := ""
+	while tries < 20 and not cr.unreachable.has(it.id):
+		var r := BasicBehavior.pursue_food(cr, ctx, "eat")      # das Wesen kennt nur diese eine Nahrung (food_memory unten)
+		why = str(r["reason"])
+		tries += 1
+		_run(life, 0.5)
+		cr.food_memory = {it.id: {"pos": [it.position.x, it.position.y, it.position.z], "available_kg": it.mass_kg, "seen_t": ctx.now(), "kind": "item"}}
+	_check("Nahrung %.2f m entfernt und nicht erreichbar (Reichweite 1,1 m): nach %d Versuchen verworfen statt endlos gewählt (%s)" % [ctx.distance_xz(cr.position, it.position), tries, why],
+		cr.unreachable.has(it.id) and tries >= 2 and tries <= 3 and BasicBehavior.choose_food(cr, ctx) != it.id and why.contains("nicht erreichbar"))
