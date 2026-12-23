@@ -466,6 +466,12 @@ func _t10_nutrient_return() -> void:
 			outside += absf(d)
 	_check("L11 Ein Schritt: 0,03 kg N in 3 kg Nahrung, alles gegessen oder verdorben → %.4f kg zurück, nur in Rasterzellen mit Wesen (daneben %.6f kg), Vorrat %.6f kg" % [back, outside, float(s["pool_n"])],
 		absf(back - 0.03) < 1e-12 and absf(sum - 0.03) < 1e-9 and outside == 0.0 and absf(float(s["pool_n"])) < 1e-12)
+	s["pool_n"] = 0.03
+	ctx.ledger.animal_eaten_kg += 2.0
+	ctx.ledger.eaten_kg += 1.0
+	var back2 := NutrientReturn.step(ctx, s, 0.0)
+	_check("L11 (Alpha 1.9) Fressen Tiere 2 von 3 kg, kehrt nur der Anteil der Wesen zurück (%.4f kg), der Rest verlässt den Vorrat (%.6f kg übrig) – Tiere düngen selbst" % [back2, float(s["pool_n"])],
+		absf(back2 - 0.01) < 1e-12 and absf(float(s["pool_n"])) < 1e-12)
 	_check("L11 Ohne Essen und Verderb kehrt nichts zurück", NutrientReturn.step(ctx, s, 0.0) == 0.0)
 	var rc := m.root_cells(t)
 	var inside := true
