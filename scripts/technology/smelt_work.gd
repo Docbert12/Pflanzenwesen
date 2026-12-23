@@ -191,6 +191,21 @@ static func _to_kiln(ws: WorkSystem, cr: Creature, w: WorkChain, s: Dictionary, 
 	return ws._move_near(cr, w, s, cen, dist, ctx)
 
 
+## Arbeitsplatz am heißen Ofen: 0,8 m von der Mitte, in Richtung toward – nah genug für die Reichweite, weit genug von der Glut. {} = steht dort.
+static func _stand_at(ws: WorkSystem, cr: Creature, w: WorkChain, s: Dictionary, kid: int, toward: Vector3, ctx: LifeContext) -> Dictionary:
+	var cen: Vector3 = ctx.kilns.center(kid)
+	var dir := Vector3(toward.x - cen.x, 0, toward.z - cen.z)
+	if dir.length() < 0.05:
+		dir = Vector3(1, 0, 0)
+	var at := cen + dir.normalized() * 0.8
+	if ctx.distance_xz(cr.position, at) <= 0.25:
+		return {}
+	s["moves"] = int(s.get("moves", 0)) + 1
+	if int(s["moves"]) > 6:
+		return ws._fail(cr, w, s, "Arbeitsplatz am Ofen nicht erreichbar", ctx)
+	return ws._req(cr, w, "move_to", 0, at, {"arrive_radius_m": 0.12}, "tritt an den Ofen", ctx)
+
+
 static func step(ws: WorkSystem, cr: Creature, w: WorkChain, s: Dictionary, ctx: LifeContext) -> Dictionary:
 	var op := str(s["op"])
 	var kid := int(s.get("kiln", 0))
@@ -279,7 +294,10 @@ static func step(ws: WorkSystem, cr: Creature, w: WorkChain, s: Dictionary, ctx:
 					return ws._fail(cr, w, s, "kein Holzstab als Fackel", ctx)
 				return _take(ws, cr, w, s, wid2, ctx)
 			if ctx.distance_xz(cr.position, f["pos"]) > 0.95:
-				return ws._move_near(cr, w, s, f["pos"], 0.7, ctx)
+				s["moves"] = int(s.get("moves", 0)) + 1
+				if int(s["moves"]) > 6:
+					return ws._fail(cr, w, s, "das Feuer ist nicht erreichbar", ctx)
+				return ws._req(cr, w, "move_to", 0, f["pos"], {"arrive_radius_m": 0.7}, "geht zum Feuer", ctx)
 			s["moves"] = 0
 			return ws._req(cr, w, "fire", int(f["id"]), null, {"op": "light"}, "entzündet eine Fackel", ctx)
 		"blow":
@@ -320,8 +338,11 @@ static func step(ws: WorkSystem, cr: Creature, w: WorkChain, s: Dictionary, ctx:
 					ws._done(w, s, "kein Stab zum Abziehen der Schlacke", ctx)
 					return {"next": true}
 				return _take(ws, cr, w, s, rid, ctx)
+			var gs := _stand_at(ws, cr, w, s, _kiln_of(w), cr.position, ctx)
+			if not gs.is_empty():
+				return gs
 			s["tries"] = int(s.get("tries", 0)) + 1
-			return ws._request_with_prep(cr, w, s, "skim_slag", int(s["cup"]), {}, ctx, ctx.position_of(int(s["cup"])))
+			return ws._req(cr, w, "skim_slag", int(s["cup"]), null, {}, "zieht die Schlacke ab", ctx)
 		"handle":
 			if ConstructionSystem.top_id(ctx, int(s["cup"])) != int(s["cup"]):
 				ws._done(w, s, "der Stiel steckt im Tiegel", ctx)
@@ -329,7 +350,8 @@ static func step(ws: WorkSystem, cr: Creature, w: WorkChain, s: Dictionary, ctx:
 			var t4 := _take(ws, cr, w, s, int(s["rod"]), ctx)
 			if not t4.is_empty():
 				return t4
-			return ws._request_with_prep(cr, w, s, "insert_handle", int(s["cup"]), {}, ctx, ctx.position_of(int(s["cup"])))
+			var gh := _stand_at(ws, cr, w, s, _kiln_of(w), cr.position, ctx)
+			return gh if not gh.is_empty() else ws._req(cr, w, "insert_handle", int(s["cup"]), null, {}, "steckt den Stiel in den Tiegel", ctx)
 		"cast":
 			if not ctx.material_pieces.has(int(s["mold"])):
 				return ws._fail(cr, w, s, "die Form ist weg", ctx)
@@ -343,7 +365,15 @@ static func step(ws: WorkSystem, cr: Creature, w: WorkChain, s: Dictionary, ctx:
 					w.steps.insert(w.step_i, {"op": "blow", "kiln": _kiln_of(w), "cup": int(s["cup"]), "status": "offen"})
 					return {"next": true}
 				return ws._fail(cr, w, s, "das Metall ist nicht flüssig", ctx)
-			return ws._request_with_prep(cr, w, s, "pour_into_mold", ConstructionSystem.top_id(ctx, int(s["cup"])), {"mold": int(s["mold"])}, ctx, ctx.position_of(int(s["mold"])))
+			# zwischen Ofen und Form: beide in Reichweite (steht die Form weiter weg, trägt es den Tiegel hin)
+			var mpos: Vector3 = ctx.position_of(int(s["mold"]))
+			var top := ConstructionSystem.top_id(ctx, int(s["cup"]))
+			if cr.held_object_id != top and ctx.distance_xz(mpos, ctx.kilns.center(_kiln_of(w))) <= 1.8:
+				var gc := _stand_at(ws, cr, w, s, _kiln_of(w), mpos, ctx)
+				if not gc.is_empty():
+					return gc
+				return ws._req(cr, w, "pour_into_mold", top, null, {"mold": int(s["mold"])}, "gießt das Metall in die Form", ctx)
+			return ws._request_with_prep(cr, w, s, "pour_into_mold", top, {"mold": int(s["mold"])}, ctx, mpos)
 		"open":
 			var mo: MaterialPiece = ctx.material_pieces.get(int(s["mold"]), null)
 			if mo == null:

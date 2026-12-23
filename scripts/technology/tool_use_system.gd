@@ -547,6 +547,11 @@ static func tick(ctx: LifeContext, dt: float) -> void:
 		# schlecht; das Stück hat nur eine Temperatur, deshalb hier ausdrücklich, Annahme)
 		if t > 310.0 and ctx.fire != null and ctx.fire.is_burning(g.id) and g.shape == "rod" and g.dims_m.x >= 0.3:
 			continue
+		# Alpha 1.15: ein langer Holzstab an einer Brennstelle (Schlacke abziehen, Stiel einstecken, gießen): heiß wird das Ende im Ofen, der
+		# Griff bleibt kühl, solange das Holz nicht zersetzt wird (dieselbe Annahme wie bei der Fackel)
+		if t > 310.0 and t < 480.0 and g.shape == "rod" and g.material_id == "wood" and g.dims_m.x >= 0.45 and ctx.kilns != null and not ctx.kilns.kilns.is_empty() \
+				and ctx.kilns.kiln_at(cr.position, 1.8) != 0:
+			continue
 		if t > 310.0:
 			ctx.sim.thermal.transfer_to_body(g, float(tc.get("hand_conductance_w_k", 0.25)), 310.0, dt)
 		if t > safe_k(ctx):

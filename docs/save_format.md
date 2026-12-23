@@ -195,6 +195,15 @@ Die Meldung nennt die geänderten Dateien.
 
 **Folge für dich:** Nach einem erneuten Excel-Import mit inhaltlichen Änderungen sind alte Spielstände nicht mehr ladbar. Das ist so gewollt.
 
+### Abschnitt `technology.metallurgy` (Alpha 1.15, optional)
+Ohne Metallurgie `{"metallurgy_on": false}`. Sonst `book` (Zähler für Verhüttungen, Legierungen, Güsse, Glühen; Massen von Metall, Schlacke, Zuschlag, Trübe,
+Metallkörnern, Holzkohle, Gasen, Zinkverlust und Luftsauerstoff; Zerkleinerungsarbeit und Reaktionswärme) und `acc` (Rest des Rechentakts). Die Stoffangaben selbst stehen am Stück: `lithic.ore` (Erzart, Anteile), `lithic.grain_mm`, `lithic.alloy`
+(Massenanteile; die Eigenschaften werden beim Laden neu berechnet), Metallköpfe `lithic.kind = "metallkopf"` mit `tool`, `edges`, `tip_deg`, `socket`, zweiteilige
+Formen `lithic.product = "gussform2"` mit Zahl der Güsse, Rohre `lithic.pipe`. Nur wenn belegt: `work.last_mine_t`,
+`work.last_smelt_t`, im Schritt einer Kette `floor` (Etage). Die **Etagen der Wegsuche** werden nicht gespeichert, sondern beim Laden aus dem Gelände bestimmt.
+**Ältere Spielstände:** Funde (Malachit, Zinnerz, Gold) lagen bis 1.14 als Erzgestein im Spielstand; sie werden beim Laden auf die eigenen Stoffe angehoben, Masse und Lage
+bleiben gleich (`OreSystem.upgrade_find`). Keine Migration, Format 6 bleibt.
+
 ### Abschnitt `society` (Alpha 1.14, optional)
 Ohne sozialen Vorgang `{"society_on": false}`. Sonst `society_on: true` und je System ein Unterabschnitt: `groups` (Gemeinschaften,
 Mitglieder mit Eintritt/Art/Einladendem, Einladungen, Streitfälle, Protokoll), `norms` (Regeln mit Bekanntheit je Wesen: Quelle,

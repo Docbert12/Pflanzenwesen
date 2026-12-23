@@ -66,6 +66,19 @@ Dateien:
 4. Wer die Gaben danach weglässt, sieht die Erwartung wieder sinken.
 
 ## Grenzen
-- Eingriffe sind nur Nahrung, Material und Heilung. Kein Wetter, kein Feuer, keine Bestrafung.
+- Es gibt keine Bestrafung und keinen Eingriff in Gedanken oder Entscheidungen. Was seit dieser Fassung (0.5) dazukam, steht im Abschnitt „Eingriffe seit Alpha 1.4“.
 - Material hat nur den Nutzen, den die Wesen selbst ausprobieren. Ob ein Wesen es untersucht, als Werkzeug benutzt oder verbindet, hängt von Neugier, Hunger, Zeitbudget und Wissen ab. Es gibt keine Garantie. Testheizung, Tiegel und Form gibt es nur in der Testwerkstatt, nicht über das Göttermenü.
 - Es gibt keinen „Gott“ als Weltobjekt: Die Wesen kennen keine Gottheit. Sie verbinden Ereignisse nur mit eigenen Handlungen.
+
+## Eingriffe seit Alpha 1.4
+Jeder steht wie oben im Protokoll, wird als äußere Zufuhr gebucht und ist für die Wesen nur das, was sie davon sehen.
+
+| Seit | Eingriff | Näheres |
+|---|---|---|
+| 1.4 | Block entfernen, Block setzen | `docs/terrain.md` Abschnitt 9 |
+| 1.7, 1.9 | Material in den Körper einbauen (Stein, Holz, Kupfer, Tierteile) | `docs/appearance_and_regard.md` |
+| 1.15 | **Metalle und Erze** als Gabe: Bronze, Messing, Zinn, Blei, Gold, Silber, Malachit, Zinnstein, Holzkohle; die neuen Metalle auch als Einbau in den Körper | `docs/metallurgy.md` |
+| 1.15 | **Gießerei hinstellen:** Ofen mit Blasebalg, Tiegel, zweiteilige Gussform, Erz, Holzkohle, Sand, Holz, Stiel. Braucht 4,5 × 4,5 m freie Fläche, in der Mitte eben, sonst abgewiesen mit Grund | `scripts/god/foundry_kit.gd` |
+
+Auch die geschenkte Gießerei verhüttet nichts von selbst: Zerschlagen, Beschicken, Feuer, Luft und Guss tun die Wesen – oder niemand. Der
+Chronikeintrag nennt dann ausdrücklich „mit geschenktem Gerät (Göttermenü)“, damit niemand das für ein selbst gebautes Hüttenwerk hält.

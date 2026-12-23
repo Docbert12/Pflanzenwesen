@@ -150,3 +150,19 @@ Der normale Spielmodus verwendet denselben Code (Test „Normales Spiel: dieselb
 `data/config/technology.json`: `motion` (Anlauf, Toleranzen, Phasen, einarmig), `hands` (`carry_two_max_width_m`),
 `storage`, `structures`, `containers`, `work` (Bedarf, Gewichte, Abklingzeiten, `need_model`, `proposal_ttl_s`,
 `resume_after_s`). Alle Werte sind **Spielparameter**, keine Messdaten.
+
+## Ketten der Metallurgie (Alpha 1.15)
+
+Dieselbe Kettenlogik (zustandsbasierte Schritte, Pause, Speichern), zwei neue Ziele. Beide entstehen nur aus eigenem Bedarf (`WorkSystem.needs`);
+das Sprachmodell kann sie nicht vorgeben.
+
+| Ziel | Anlass | Schritte |
+|---|---|---|
+| `erz_abbauen` | offen liegendes Erz in Sicht, bekanntes Werkzeug, das Gestein löst; Abklingzeit 900 s | je Block `dig` (mit `floor` = Etage), dazwischen `prop` (Holzstütze setzen), am Ende `check`; geplant wird nur der nächste Abschnitt aus dem Sichtbaren, höchstens 10 Blöcke |
+| `verhuetten` | Erz, Holzkohle, Tiegel und Ofen mit Luftwerkzeug liegen bereit, das Wesen kennt das Verhütten oder ist neugierig | `crush` → `charge` (Erz, Kohle, Zuschlag) → `load` → `fuel` → `light` → `blow` → `skim` → `handle` → `cast` → `open` → `check` (`scripts/technology/smelt_work.gd`) |
+
+- **Arbeitsplatz am Ofen:** Schlacke abziehen, Stiel einstecken und Gießen geschehen von einem Platz 0,8 m neben der Ofenmitte aus. Näher würde der Stiel in der
+  Glut liegen und der Griff zu heiß werden.
+- **Abkühlen dauert:** Nach dem Guss sinkt der Nutzwert, bis die Form abgekühlt ist; das Wesen tut in der Zeit anderes, die Kette pausiert (bis zum Zehnfachen
+  der üblichen Pausengrenze) und wird danach fortgesetzt.
+- **Neue Felder**, nur wenn belegt: `work.last_mine_t`, `work.last_smelt_t` (Zeitpunkt je Wesen), Schritt-Feld `floor`.

@@ -937,6 +937,13 @@ func _e17_god() -> void:
 	_check("E17 Gießerei hingestellt (%s): Ofen #%d, ein Wesen davor hat damit alles zum Verhütten und Gießen" % [str(r.get("message", "")).substr(0, 60), kid],
 		r["ok"] and kid != 0 and not su.is_empty() and int(su["mold"]) != 0 and int(su["rod"]) != 0 and int(su["hammer"]) != 0 and int(su["sand"]) != 0, str(su))
 	_check("E17 Bilanzen ohne Befund", probs.is_empty(), "; ".join(probs).substr(0, 400))
+	# Chronik sagt, wenn das Gerät geschenkt war – und nur dann
+	var near_gift := InventionChronicle._gift_note(ctx, a)
+	var pa := a.position
+	a.position = pa + Vector3(6.0, 0, 6.0)
+	var far_gift := InventionChronicle._gift_note(ctx, a)
+	a.position = pa
+	_check("E17 Chronik nennt geschenktes Gerät („%s“), abseits davon nicht" % near_gift.strip_edges(), near_gift != "" and far_gift == "")
 	var again := ctx.interventions.execute({"kind": "gift_foundry", "position": spot + Vector3(0.5, 0, 0)})
 	_check("E17 Kein zweiter Ofen an derselben Stelle: %s" % str(again["message"]).substr(0, 80), not again["ok"])
 	var ok := true

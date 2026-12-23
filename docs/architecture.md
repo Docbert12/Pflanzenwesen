@@ -661,3 +661,39 @@ und `ActionExecutor` arbeiten auf `Actor`; `ActionDefinition.allows(typ, art)` p
 Körperhülle), `LithicForm` (Funktionen nähen, picken, haut, kleiden), `FiberWorkAction` (Sehne drehen), `DepositPartAction` und
 `LifeTreeModule.take_animal_piece` (Tierteile ins Wurzelbeet), `InventionChronicle` (Erkenner 1.9), `ConnectionDefinition`
 (Methoden `naht`, `bogensehne`), `LivingWorld` (Tieransicht, Tierinspektor).
+
+# Ergänzungen aus Alpha 1.15 – Erz, Verhüttung, Bronze, Bergbau
+
+Details: `docs/plan_alpha_1_15.md`, `docs/metallurgy.md`, `docs/terrain.md` Abschnitt 11.
+
+## Neues Modul (Alpha 1.15)
+| Modul-ID | Datei | Aufgabe | Abschnitt |
+|---|---|---|---|
+| `technology.metallurgy` | `scripts/modules/metallurgy_module.gd` `MetallurgyModule` | `ctx.metallurgy` (`SmeltSystem`); Takt nach den Brennstellen; tut nichts, solange es weder Erz noch gemischte Metalle gibt; hebt alte Funde beim Laden an | `technology.metallurgy` (optional) |
+
+## Neue Teile (Alpha 1.15)
+| Teil | Datei | Aufgabe |
+|---|---|---|
+| Erz | `scripts/technology/ore_system.gd` `OreSystem` | Anteile, Zerkleinern, Waschen, Rösten, Anheben alter Funde |
+| Verhütten | `scripts/technology/smelt_system.gd` `SmeltSystem` | Reduktion im Tiegel und offen, Trennen, Schlacke, Mischen, Zementation, Weichglühen, Buchung |
+| Legierung | `scripts/technology/alloy_system.gd` `AlloySystem` | berechnete `MaterialDefinition` je Zusammensetzung |
+| Metallarbeit | `scripts/technology/metal_craft.gd` `MetalCraft` | zweiteilige Form, Gussstück, Öffnen, Schäften, Dengeln, Löten, Rohr |
+| Wissen | `scripts/technology/metal_lore.gd` `MetalLore` | Verfahren nur aus gesehenen oder getanen Vorgängen |
+| Verhalten | `scripts/agents/metal_behavior.gd` `MetalBehavior` | Optionen für den einen Entscheider |
+| Kette | `scripts/technology/smelt_work.gd` `SmeltWork` | Arbeitskette „verhuetten“ im `WorkSystem` |
+| Etagen | `scripts/world/nav_decks.gd` `NavDecks` | zusätzliche Standhöhen unter Decken, dünn besetzt |
+| Stollenplan | `scripts/world/dig_planner.gd` | `tunnel_plan`, `ore_plan`, `breakout_plan` |
+| Schnittansicht | `scripts/rendering/section_view.gd` `SectionView` | Berg über dem ausgewählten Wesen wegschneiden (Taste X) |
+| Göttermenü | `scripts/god/foundry_kit.gd` `FoundryKit` | Gießerei als Geschenk |
+| Handlungen | `scripts/actions/implementations/metal_action.gd` | Waschen, Körner lesen, Tiegel abdecken und aufdecken, Schlacke abziehen, Form zusammensetzen und öffnen, schäften, löten, Rohr biegen |
+
+## Änderungen an bestehendem Code (Alpha 1.15, mit Grund)
+- `MaterialDefinition` (`melting_range_k`): Legierungen schmelzen über einen Bereich; Reinmetalle rechnen mit denselben Formeln wie vorher.
+- `MaterialPiece` (`copy_substance`, `work_hardness`): Anteile bleiben beim Teilen erhalten; Kaltverfestigung wirkt auf die Härte.
+- `MaterialProcessSystem`: Schläge auf Erz und Schlacke zerkleinern, Schläge auf eine Metallschneide dengeln; gleiche Schmelzen vereinigt es weiter selbst, gemischte überlässt es `AlloySystem` (Anteile).
+- `NavigationService`, `Locomotion`, `Actor.path_floors`, `MoveToAction`: Wege mit Etagen; ohne Etagen derselbe Rechenweg.
+- `WorkMotion`, `DropAction`, `PreserveAction`, `StorageSystem`, `BuildingSystem`, `StructureSystem`, `HeavyWork`, `FireSystem` (Asche), `PackAnimal`, `EarthworksSystem`: Ablegen und Haufen auf der Etage
+  des Wesens statt auf der Oberfläche darüber.
+- `ToolUseSystem.tick`: Ein Holzstab ab 0,45 m Länge bleibt an der Brennstelle am Griff kühl, solange er unter 480 K hat (Holz zersetzt sich noch nicht) – wie bei der Fackel seit 1.10.
+- `InventionChronicle`: Erkenner der Metallurgie; Einträge mit geschenktem Gerät sagen das.
+- `FireBehavior`: keine Glut nach Hause tragen, solange eine Verhüttungskette läuft.

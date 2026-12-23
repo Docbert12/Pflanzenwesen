@@ -150,6 +150,7 @@ Noch **nicht** enthalten: freie Sprache (nur strukturierte Mitteilungen), strate
 | **W** / „Wissen“ | Wissensansicht: Verfahren mit Stufe, Herkunft, Sicherheit, Versionen; Hypothesen; bekannte Gegenstände (`docs/practical_knowledge.md`) |
 | Linksklick auf einen Gegenstand | Gegenstand auswählen (Versuchsansicht) |
 | **F** | Kamera zum ausgewählten Wesen |
+| **X** | Schnittansicht: der Berg über dem ausgewählten Wesen wird weggeschnitten (nur Darstellung); **Bild auf / Bild ab** verschiebt die Ebene, X schaltet zurück (`docs/terrain.md` Abschnitt 11) |
 | **Leertaste** | Pause / Weiter (Kamera und Oberfläche bleiben bedienbar) |
 | **T** / „Zeitraffer“ | Zeitraffer 1× → 2× → 5× → 10× (gleiche Rechenschritte, nur mehr je Bild; `docs/climate.md` Abschnitt 12) |
 | **F5** / „Speichern“ | Spielstand speichern (vorheriger bleibt als `.bak`) |

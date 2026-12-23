@@ -24,12 +24,26 @@ func load_catalog(path: String = "res://data/generated/leitlinie/erfindungen.jso
 
 
 ## Ereignis aus LifeContext.publish prüfen.
+## Alpha 1.15 (V27): Stand das Gerät (Ofen, Tiegel, Form) als Geschenk des Spielers da? Dann sagt es der Eintrag.
+const KILN_EVENTS := ["metal_poured", "metal_smelted", "slag_skimmed", "alloy_made", "metal_cast"]
+var _note: String = ""
+
+
+static func _gift_note(ctx: LifeContext, cr: Creature) -> String:
+	for id in ctx.material_pieces:
+		var mp: MaterialPiece = ctx.material_pieces[id]
+		if mp.origin.begins_with("eingriff:") and ClaySystem.is_body(mp) and ctx.distance_xz(mp.position, cr.position) < 2.5:
+			return " – mit geschenktem Gerät (Göttermenü)"
+	return ""
+
+
 func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 	var t := str(ev.get("type", ""))
 	var cs: Dictionary = ev.get("consequences", {})
 	var actor := int(ev.get("actor", 0))
 	if actor == 0 or not ctx.creatures.has(actor):
 		return
+	_note = _gift_note(ctx, ctx.creatures[actor]) if t in KILN_EVENTS else ""
 	var rules: Dictionary = ctx.db.config("chronicle").get("rules", {})
 	match t:
 		"flake_struck":
@@ -308,7 +322,7 @@ func _add(ctx: LifeContext, invention: String, cid: int, text: String, key_prefi
 			return
 	var cat: Dictionary = catalog.get(invention, {})
 	var e2 := {"id": next_id, "invention": invention, "leitlinie_id": str(cat.get("id", "")), "creature": cid, "t": snappedf(ctx.now(), 0.1),
-		"origin": _origin(cr, key), "text": text, "own": false, "key": key, "named": "", "also": []}
+		"origin": _origin(cr, key), "text": text + _note, "own": false, "key": key, "named": "", "also": []}
 	next_id += 1
 	entries.append(e2)
 	ctx.log_event("invention_recorded", [cid], {"invention": invention, "leitlinie_id": e2["leitlinie_id"], "origin": e2["origin"]}, "warning")

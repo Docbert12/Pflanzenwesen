@@ -112,6 +112,7 @@ static func _clay(ctx: LifeContext, dry_kg: float, pos: Vector3, product: String
 	ClaySystem.ensure_body(ctx, mp)
 	_dry(ctx, mp, float(ClaySystem.ccfg(ctx).get("clay", {}).get("plastic_opt", 0.22)))
 	ClaySystem.form(ctx, null, mp.id, product, technique, 0, cast)
+	mp.origin = origin   # fertiges Gerät als Geschenk, nicht aus geschenktem Ton geformt (Chronik nennt es)
 	return mp
 
 

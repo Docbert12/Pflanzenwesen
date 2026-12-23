@@ -46,6 +46,9 @@ Gestein schneller löst als Geweih, und zu Stollen, in denen Wesen gehen.
 | V23 | **Schnittansicht** (Taste X, `SectionView`): Darstellung über dem Kopf des ausgewählten Wesens weggeschnitten, Bild auf/ab verschiebt die Ebene; Gelände und Spielstand bleiben unberührt | Wesen unter Tage waren sonst nicht zu sehen |
 | V24 | **Bergbau aus eigenem Bedarf** (`WorkSystem` „erz_abbauen“): Anlass ist offen liegendes Erz in Sicht und ein Werkzeug, das Gestein löst; geplant wird nur der nächste Abschnitt aus dem Sichtbaren, höchstens 10 Blöcke je Kette | kein Wissen über verborgenes Erz |
 | V25 | **Verschüttet:** Wer unter Tage keinen Ausgang erreicht, gräbt sich ins Freie (`DigPlanner.breakout_plan`, Option „freigraben“) | wie das Freigraben aus Gruben (1.4) |
+| V26 | **Metallkunde aus Beobachtung** (`MetalLore`): sieben Verfahren (Waschen, Rösten, Verhütten, Legieren, Glühen, Löten, Schäften/Formguss) werden nur gewusst, wenn ein Wesen den Vorgang gesehen oder selbst ausgeführt hat; Verhalten (`MetalBehavior`) bietet daraus Versuche an; die Arbeitskette „verhuetten“ (`SmeltWork`) führt den ganzen Weg vom Zerschlagen bis zum geöffneten Guss aus | kein Technologiebaum, ein Entscheider, eine Arbeitskettenlogik |
+| V27 | **Göttermenü:** Erze und neue Metalle als Gabe; „Gießerei hinstellen“ (`FoundryKit`) stellt Ofen, Blasebalg, Tiegel, zweiteilige Form, Erz, Holzkohle und Holz auf ebener Fläche hin; Eingriffe zählen nicht als Entdeckung | Test und Eingriff ohne neue Regel |
+| V28 | **Hitze am Griff:** Wer am Ofen arbeitet, steht 0,8 m von der Mitte (`SmeltWork._stand_at`); ein Holzstab ab 0,45 m Länge bleibt am Griff kühl, solange er unter 480 K hat (wie bei der Fackel seit 1.10) | gefunden im Bildlauf: „Griff zu heiß – losgelassen“ |
 | V22 | Format 6 bleibt; neuer optionaler Abschnitt `technology.metallurgy` (Lichtung `{"metallurgy_on": false}`); Definitionsdatei `metallurgy.json` | Spielstandformat |
 
 ## 3. Arbeitspakete und Aufgabenliste
@@ -55,9 +58,9 @@ Gestein schneller löst als Geweih, und zu Stollen, in denen Wesen gehen.
 | AP2 | Erze, Funde, Aufbereitung, Rösten (V5–V7) | E3, E4, E5 | **erledigt** |
 | AP3 | Verhütten, Schlacke, Zementation (V8–V12) | E6, E7, E9 | **erledigt** |
 | AP4 | Gießen in zweiteiligen Formen, Schäften, Dengeln, Glühen, Picken (V13–V17) | E10, E11, E12 | **erledigt** |
-| AP5 | Löten, Metallrohr, Glasblasen (V18–V19) | E13, E14 | offen |
+| AP5 | Löten, Metallrohr, Glasblasen (V18–V19) | E13, E14 | **erledigt** (23.12.2026) |
 | AP6 | Mehrstöckige Wegsuche und Stollen (V20), Schnittansicht (V23) | N1–N11 (27/27) | **erledigt** (23.12.2026) |
-| AP7 | Verhalten, Wissen, Chronik, Göttermenü, Metalle für D22/D23 (V21) | E15–E19 | offen |
+| AP7 | Verhalten, Wissen, Chronik, Göttermenü, Metalle für D22/D23 (V21, V26–V28) | E15–E19 | **erledigt** (23.12.2026) |
 | AP8 | Speichern, „Lichtung“, Doku, Leitlinie | E20, E21, Prüfsummen | offen |
 
 ## 4. Abweichungen und offene Punkte

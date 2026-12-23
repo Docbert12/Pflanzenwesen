@@ -308,7 +308,7 @@ Ein Wesen steigt einen Block hinauf und (auf großen Karten) einen hinab. Eine G
 ### 7.3 Körpergröße und schmale Durchgänge
 Die Klassen „klein“, „mittel“ (die Wesen) und „groß“ (2 × 2 Spalten, vorbereitet seit Alpha 1.2) gelten auch für Gegrabenes und Gebautes: durch eine Lücke von 1 Spalte (0,5 m) geht „mittel“, „groß“ nicht – es braucht 2 Spalten (1 m) oder nimmt einen anderen Weg.
 
-### 7.4 Tunnel (Grenze)
+### 7.4 Tunnel (Grenze bis Alpha 1.14; ab 1.15 siehe Abschnitt 11)
 Ein Gang unter einer Decke ist für **keinen** Körper begehbar: die Standhöhe der Spalte ist die Decke. Kleine Tunnel bleiben damit für große Körper unpassierbar (Abnahme A9), aber auch kleine Körper gehen nicht hindurch. Mehrstöckige Wege kommen mit der Leiter (Alpha 1.8). Wesen können von der Seite in einen Hang graben, so weit sie reichen (1,2 m), aber nicht hineingehen.
 
 ### 7.5 Diagonalen auf großen Karten (Übernahme O13)
@@ -353,3 +353,21 @@ Bild: `docs/bilder/alpha14_oberflaeche.png` (`tools/capture_block_ui.gd`, `tools
 - **Arbeitsfortschritt am Block**: über jeder Zelle, an der gegraben wird, ein orangefarbener Balken, über jeder, die verdichtet wird, ein grüner; die Länge ist der Fortschritt (höchstens 48 Balken).
 - Technik: `EarthworksSystem.block_info(Zelle)`, `block_text(info)`, `work_markers(n)`; `LivingWorld.block_tip_text(Strahl)`.
 
+## 11. Stollen und Etagen (Alpha 1.15)
+
+Technik: `NavDecks` (`scripts/world/nav_decks.gd`), `DigPlanner.tunnel_plan`/`ore_plan`/`breakout_plan`, `WorkSystem` „erz_abbauen“. Bild:
+`docs/bilder/alpha115_stollen.png` (`tools/capture_mine.gd`). Prüfungen: `tests/test_tunnels.gd` (N1–N11). Fachliches: `docs/metallurgy.md` Abschnitt 6.
+
+- **Zusätzliche Standhöhen:** Eine Spalte mit Luft unter einer Decke hat neben der Oberfläche eine oder mehrere **Etagen** (Boden, Decke). Abschnitt
+  7.1 gilt weiter für die Oberfläche. Solange niemand unter Tage gräbt, ist die Liste leer und die Wegsuche rechnet genau wie vorher.
+- **Schritt im Gang:** höchstens ein Block hinauf oder hinab wie an der Oberfläche; dazu muss der freie Querschnitt zwischen beiden Standplätzen so hoch
+  sein wie der Körper (`Actor.body_cells`). Ein großes Tier passt nicht durch einen kleinen Gang (Abnahme A9). Diagonal nur, wenn beide Ecken frei sind.
+- **Höhe entscheidet:** Greifen, Ablegen, Haufen, Abraum, Lagerplätze und Asche gelten für die Etage, auf der das Wesen steht. Etwas, das mehr als
+  1,6 m höher oder tiefer liegt, ist außer Reichweite, auch wenn es genau darüber liegt.
+- **Decke:** Fels trägt sich selbst; Erde und Ton halten zwischen zwei Wänden über einen Block, sonst nur mit **Holzstütze** (Schritt „prop“); unter Sand
+  und Kies gräbt niemand einen Stollen. Bricht eine Decke ein, gilt dieselbe Stabilitätsregel wie in Abschnitt 5.
+- **Verschüttet:** Wer keinen Ausgang mehr erreicht, gräbt sich auf dem kürzesten Weg ins Freie (Option „freigraben“).
+- **Tiefe:** Ohne Treppe bleibt es bei drei Blöcken (D16); ein Stollen darf als Treppe hinabführen.
+- **Schnittansicht (Taste X):** Die Darstellung über dem Kopf des ausgewählten Wesens wird weggeschnitten, Bild auf/ab verschiebt die Ebene, X schaltet
+  zurück. Gelände, Wege und Spielstand bleiben unberührt.
+- **Grenzen:** kein Wasser unter Tage (eine Wasserschicht je Spalte), keine Dunkelheit, keine schlechte Luft, kein Grubengas.
