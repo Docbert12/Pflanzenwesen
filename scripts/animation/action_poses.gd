@@ -1,0 +1,72 @@
+class_name ActionPoses
+extends RefCounted
+## Alpha 1.9: Arbeitsbewegungen für Handlungen, die selbst keine Pose liefern (a.state["anim"], WorkMotion). Reine Darstellung: gelesen werden
+## nur Art, Dauer und Ziel der laufenden Handlung, die Simulation merkt nichts davon. Ohne diese Zuordnung stünden die Wesen beim Schlagen,
+## Drehen, Schaben oder Malen still da.
+##
+## TABLE: Handlung → [Pose, Dauer einer Wiederholung in s]. Posen wie im CreatureAnimator: strike (schlagen), dig (in den Boden arbeiten),
+## assemble (beide Hände), assemble_one (eine Hand reibt, schabt, streicht), place (einsetzen), pour, grasp.
+const TABLE := {
+	"knap": ["strike", 1.0], "drum": ["strike", 0.6], "attack_animal": ["strike", 0.9], "throw": ["strike", 0.9],
+	"abrade": ["assemble_one", 0.8], "paint": ["assemble_one", 1.0], "butcher": ["assemble_one", 0.9],
+	"hide_work": ["assemble", 1.0], "fiber_work": ["assemble", 1.0], "bow": ["assemble", 1.0], "build_ladder": ["assemble", 1.0],
+	"place_ladder": ["place_two", 1.6], "fish": ["place", 1.8], "take_bulk": ["dig", 1.2], "deposit_biological_part": ["place", 1.6],
+	"deposit_food": ["place", 1.4], "bring_biomass_to_bed": ["place", 1.4], "contribute_to_founding": ["place", 1.4],
+}
+const NEAR_M := 1.6            # weiter entfernte Ziele: Bewegung vor dem Körper
+
+
+static func has(type: String) -> bool:
+	return TABLE.has(type)
+
+
+## Antriebsdaten für den Animator {pose, phase, u, contacts, target} oder {} (keine Zuordnung).
+static func drive(a: GameAction, cr: Creature, ctx: LifeContext) -> Dictionary:
+	if a == null or not TABLE.has(a.type):
+		return {}
+	var pose := str(TABLE[a.type][0])
+	var period := maxf(0.2, float(TABLE[a.type][1]))
+	if pose in CreatureAnimator.TWO_HAND_ANIMS and ToolUseSystem.grasp_hands(cr) < 2:
+		pose = "assemble_one" if pose == "assemble" else "place"
+	var n := int(a.elapsed_s / period)
+	var f := fmod(a.elapsed_s, period) / period
+	var phase := "work"
+	var u := f
+	match pose:
+		"strike", "dig", "compact":
+			phase = "work" if f < 0.8 else "contact"
+			u = minf(1.0, f / 0.8)
+		"assemble", "assemble_one":
+			phase = "prepare" if a.elapsed_s < 0.3 else "work"
+			u = minf(1.0, a.elapsed_s / 0.3)
+		_:
+			phase = "prepare" if f < 0.35 else ("work" if f < 0.65 else "recover")
+			u = f / 0.35 if f < 0.35 else ((f - 0.35) / 0.3 if f < 0.65 else (f - 0.65) / 0.35)
+	var p := target_point(a, cr, ctx)
+	return {"pose": pose, "phase": phase, "u": u, "contacts": n, "target": [p.x, p.y, p.z]}
+
+
+## Punkt, an dem gearbeitet wird: das Ziel in Reichweite, sonst eine Stelle vor dem Wesen.
+static func target_point(a: GameAction, cr: Creature, ctx: LifeContext) -> Vector3:
+	var fwd := Vector3(sin(cr.heading), 0, cos(cr.heading))
+	var front := cr.position + fwd * 0.35 + Vector3(0, 0.12, 0)
+	var t = null
+	if a.target_id != 0 and a.target_id != cr.id and a.target_id != cr.held_object_id:
+		t = ctx.position_of(a.target_id)
+	if t == null and typeof(a.target_pos) == TYPE_VECTOR3 and (a.target_pos as Vector3) != Vector3.ZERO:
+		t = a.target_pos
+	if t == null:
+		return front
+	var d := ctx.distance_xz(cr.position, t)
+	if d < 0.05 or d > NEAR_M:
+		return front
+	return (t as Vector3) + Vector3(0, 0.05, 0)
+
+
+## Blickrichtung beim Arbeiten (nur Darstellung): zum Ziel in Reichweite, sonst wie das Wesen steht.
+static func view_heading(a: GameAction, cr: Creature, ctx: LifeContext) -> float:
+	if a == null or not TABLE.has(a.type):
+		return cr.heading
+	var p := target_point(a, cr, ctx)
+	var v := Vector2(p.x - cr.position.x, p.z - cr.position.z)
+	return atan2(v.x, v.y) if v.length() > 0.08 else cr.heading

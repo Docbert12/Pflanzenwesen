@@ -396,7 +396,10 @@ func _sync_views(delta: float) -> void:
 			e["version"] = cr.body_version
 			e["anim"] = ""
 		view.position = cr.position
-		view.rotation.y = cr.heading
+		var work_yaw := cr.heading
+		if cr.alive and ctx.executor.running.has(id) and ActionPoses.has(ctx.executor.running[id].type):
+			work_yaw = ActionPoses.view_heading(ctx.executor.running[id], cr, ctx)      # Alpha 1.9: beim Arbeiten zum Ziel gewandt (nur Darstellung)
+		view.rotation.y = lerp_angle(view.rotation.y, work_yaw, 0.25) if work_yaw != cr.heading else cr.heading
 		if not cr.alive:
 			if not e["dead_pose"]:
 				view.animator.request("idle")
@@ -450,6 +453,12 @@ func _sync_views(delta: float) -> void:
 					"give_food", "offer_food":
 						anim = "grasp"
 						side = str(cr.caps.get("grasp_side", "r"))
+					_:
+						var dv := ActionPoses.drive(a, cr, ctx)      # Alpha 1.9: Arbeitsbewegung zu Handlungen ohne eigene Pose
+						if not dv.is_empty():
+							anim = str(dv["pose"])
+							side = hold_side
+							drive = dv
 		if anim == "idle" and holding:
 			# Gehaltenes bleibt sichtbar in der Hand (Haltepose statt Ruhehaltung)
 			anim = "carry_two" if hold_mode == "two" else "carry"
@@ -625,6 +634,8 @@ func _sync_pieces_and_effects() -> void:
 			if not _place_held(n, cr, id):
 				n.position = pos
 				n.rotation = Vector3(0.0, cr.heading - PI * 0.5, 0.35)
+		elif ctx.ladders.has(id):
+			n.transform = LadderSystem.placed_transform(ctx, id)      # Alpha 1.9: aufgestellte Leiter steht an der Wand
 		else:
 			n.position = pos
 			n.rotation = Vector3.ZERO
@@ -703,7 +714,10 @@ func _place_held(n: Node3D, cr: Creature, id: int) -> bool:
 		if not gl["ok"] or not gr["ok"]:
 			return false
 		var mid: Vector3 = ((gl["xform"] as Transform3D).origin + (gr["xform"] as Transform3D).origin) * 0.5
-		n.global_transform = view.global_transform * Transform3D(Basis.IDENTITY, mid + Vector3(0.0, -half_h, 0.0))
+		var shift := 0.0          # Alpha 1.9: eine Leiter wird in der Mitte getragen (ihr Ursprung ist das untere Ende)
+		if life.ctx.assemblies.has(id) and LadderSystem.check(life.ctx, id)["ok"]:
+			shift = -0.5 * float(LadderSystem.check(life.ctx, id)["length_m"])
+		n.global_transform = view.global_transform * Transform3D(Basis.IDENTITY, mid + Vector3(shift, -half_h, 0.0))
 		return true
 	var s := cr.hold_side if cr.hold_side != "" else str(cr.caps.get("grasp_side", "r"))
 	var g := view.animator.grip_frame(s)

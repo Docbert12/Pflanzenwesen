@@ -9,6 +9,7 @@ extends RefCounted
 ## Bauteilen an den Verbund-Abständen zusammengesetzt (stabile Anschluss- und Griffpunkte).
 
 const VOXEL := 0.005
+const COIL_FROM_M := 0.4       # Alpha 1.9: eine längere lose Schnur liegt aufgerollt da (vorher als gerade Linie quer durchs Gelände)
 
 
 ## Signatur für Neuaufbau: ändert sich bei Verformung, Bruch, Glühen, Schmelzen.
@@ -41,6 +42,8 @@ static func glow_color(mp: MaterialPiece, base: Color) -> Color:
 static func build_piece(mp: MaterialPiece, materials: MaterialRegistry) -> Node3D:
 	if mp.shape == "heap":
 		return _build_heap(mp, materials)
+	if mp.shape == "cord" and mp.assembly_id == 0 and mp.dims_m.x > COIL_FROM_M:
+		return _build_coil(mp, materials)
 	var d := mp.dims_m
 	var nx := maxi(1, int(round(d.x / VOXEL)))
 	var ny := maxi(1, int(round(d.y / VOXEL)))
@@ -141,10 +144,69 @@ static func _build_heap(mp: MaterialPiece, materials: MaterialRegistry) -> Node3
 	return node
 
 
+## Alpha 1.9: lose Schnur als Rolle. Ringradius fest, Dicke des Rings aus dem Volumen der Schnur (locker gewickelt).
+static func _build_coil(mp: MaterialPiece, materials: MaterialRegistry) -> Node3D:
+	var d := maxf(mp.dims_m.y, 0.002)
+	var big := clampf(0.05 + 0.01 * mp.dims_m.x, 0.06, 0.14)
+	var small := maxf(VOXEL, sqrt(PI * 0.25 * d * d * mp.dims_m.x * 1.6 / (2.0 * PI * PI * big)))
+	var n := int(ceil(2.0 * (big + small) / VOXEL)) + 1
+	var ny := maxi(1, int(round(2.0 * small / VOXEL)))
+	var vm := VoxelModel.new(Vector3i(n, ny, n), VOXEL, Vector3(-n * VOXEL * 0.5, 0.0, -n * VOXEL * 0.5))
+	var base := MaterialVisuals.color(materials, mp.material_id)
+	vm.define_type(1, mp.material_id, "", false, base)
+	vm.define_type(2, mp.material_id, "", false, base.darkened(0.3))
+	for x in n:
+		for z in n:
+			var v := Vector2(x + 0.5 - n * 0.5, z + 0.5 - n * 0.5) * VOXEL
+			var off := absf(v.length() - big)
+			for y in ny:
+				if Vector2(off, (y + 0.5 - ny * 0.5) * VOXEL).length() <= small:
+					vm.set_v(x, y, z, 1 if int(v.length() / VOXEL) % 2 == 0 else 2)
+	var node := vm.build_node(materials, "Schnur_%d" % mp.id, false)
+	node.set_meta("signature", signature(mp))
+	return node
+
+
+## Alpha 1.9: gebogener Bogenstab mit gespannter Sehne, flach in der x-z-Ebene; Ursprung = Griff in der Mitte des Stabs.
+static func _build_bow(stave: MaterialPiece, string: MaterialPiece, materials: MaterialRegistry) -> Node3D:
+	var l := stave.dims_m.x * 0.95
+	var th := maxi(2, int(round(stave.dims_m.y / VOXEL)))
+	var sag := stave.dims_m.x * 0.13
+	var nx := int(l / VOXEL)
+	var nz := int(sag / VOXEL) + th + 1
+	var vm := VoxelModel.new(Vector3i(nx, th, nz), VOXEL, Vector3(-nx * VOXEL * 0.5, 0.0, -th * VOXEL * 0.5))
+	vm.define_type(1, stave.material_id, "", false, MaterialVisuals.color(materials, stave.material_id))
+	vm.define_type(2, string.material_id if string != null else "plant_fiber", "", false, MaterialVisuals.color(materials, string.material_id if string != null else "plant_fiber").lightened(0.2))
+	for x in nx:
+		var u := (x + 0.5) / nx * 2.0 - 1.0
+		var zc := sag * u * u / VOXEL + th * 0.5
+		for y in th:
+			for z in range(maxi(0, int(zc) - th), mini(nz, int(zc) + th + 1)):
+				if Vector2(y + 0.5 - th * 0.5, z + 0.5 - zc).length() <= th * 0.5:
+					vm.set_v(x, y, z, 1)
+		if string != null and vm.get_v(x, th / 2, nz - 1 - th / 2) == 0:
+			vm.set_v(x, th / 2, nz - 1 - th / 2, 2)
+	return vm.build_node(materials, "Bogen", false)
+
+
 ## Verbund: Teile an ihren Abständen entlang +x vom Griffpunkt (Ursprung = Griffpunkt).
 static func build_assembly(a: Assembly, ctx: LifeContext) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Verbund_%d" % a.id
+	var by_role := {}
+	for pid0 in a.part_ids:
+		var p0: MaterialPiece = ctx.material_pieces.get(pid0, null)
+		if p0 != null:
+			by_role[p0.role] = by_role.get(p0.role, []) + [p0]
+	if by_role.has("bogenstab"):
+		root.add_child(_build_bow(by_role["bogenstab"][0], by_role["sehne"][0] if by_role.has("sehne") else null, ctx.sim.materials))
+		root.set_meta("signature", assembly_signature(a, ctx))
+		return root
+	# Leiter (Alpha 1.9 sichtbar): Holme nebeneinander entlang +x, Sprossen quer dazwischen, Bindungen an den Kreuzungen
+	var half_w := 0.0
+	for r0 in by_role.get("sprosse", []):
+		half_w = maxf(half_w, (r0 as MaterialPiece).dims_m.x * 0.43)
+	var rail_i := 0
 	for pid in a.part_ids:
 		var p: MaterialPiece = ctx.material_pieces.get(pid, null)
 		if p == null:
@@ -156,12 +218,36 @@ static func build_assembly(a: Assembly, ctx: LifeContext) -> Node3D:
 				n.position = Vector3(off, 0.0, 0.0) + Vector3(0, -p.dims_m.y * 0.5, 0)
 			"head", "cup", "body":
 				n.position = Vector3(off, -p.dims_m.y * 0.5, 0.0)
+			"holm":
+				n.position = Vector3(off, 0.0, half_w * (1.0 if rail_i % 2 == 0 else -1.0))
+				rail_i += 1
+			"sprosse":
+				n.position = Vector3(off, 0.0, 0.0)
+				n.rotation = Vector3(0.0, PI * 0.5, 0.0)
+				for side in [-1.0, 1.0]:
+					root.add_child(_wrap(by_role.get("binding", []), Vector3(off, p.dims_m.y * 0.5, half_w * side), p.dims_m.y, ctx.sim.materials))
 			"binding":
+				if half_w > 0.0:
+					n.free()          # an den Sprossen schon gezeichnet
+					continue
 				n.position = Vector3(off, -p.dims_m.y * 0.5, 0.0)
 				n.scale = Vector3(0.45, 1.25, 1.25)
 		root.add_child(n)
 	root.set_meta("signature", assembly_signature(a, ctx))
 	return root
+
+
+## Umwicklung einer Kreuzung (kleiner Würfel in der Farbe der Bindung).
+static func _wrap(bindings: Array, pos: Vector3, thick: float, materials: MaterialRegistry) -> Node3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(thick * 1.7, thick * 2.0, thick * 1.7)
+	mi.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = MaterialVisuals.color(materials, (bindings[0] as MaterialPiece).material_id if not bindings.is_empty() else "plant_fiber")
+	mi.material_override = m
+	mi.position = pos
+	return mi
 
 
 static func assembly_signature(a: Assembly, ctx: LifeContext) -> String:

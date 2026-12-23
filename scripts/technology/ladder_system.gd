@@ -128,6 +128,23 @@ static func place(ctx: LifeContext, cr: Creature, assembly_id: int, low: Vector2
 	return {"ok": true, "message": "Leiter steht: %.2f m hinauf" % dh}
 
 
+## Alpha 1.9: Lage einer aufgestellten Leiter für die Darstellung – unten in der tiefen Spalte, oben an die Wand zur hohen Spalte gelehnt (10°).
+## Das Modell liegt entlang +x (0 = unteres Ende).
+static func placed_transform(ctx: LifeContext, assembly_id: int) -> Transform3D:
+	var l: Dictionary = ctx.ladders.get(assembly_id, {})
+	if l.is_empty():
+		return Transform3D.IDENTITY
+	var low := Vector2i(int(l["low"][0]), int(l["low"][1]))
+	var high := Vector2i(int(l["high"][0]), int(l["high"][1]))
+	var dir := Vector3(high.x - low.x, 0, high.y - low.y).normalized()
+	var dh := ctx.nav.ground_y(high) - ctx.nav.ground_y(low)
+	var t := deg_to_rad(10.0)
+	var foot := ctx.nav.col_center(low) + dir * (ctx.nav.cell * 0.5 - minf(ctx.nav.cell * 0.6, tan(t) * maxf(0.0, dh)) - 0.03)
+	var x := Vector3.UP * cos(t) + dir * sin(t)
+	var y := Vector3.UP * sin(t) - dir * cos(t)
+	return Transform3D(Basis(x, y, x.cross(y)), foot)
+
+
 ## Leitern, die bewegt, getragen oder aufgelöst wurden, verlieren ihren Weg (jede Sekunde geprüft).
 static func audit(ctx: LifeContext) -> void:
 	for id in ctx.ladders.keys():
