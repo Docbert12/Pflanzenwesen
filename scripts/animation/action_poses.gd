@@ -12,6 +12,9 @@ const TABLE := {
 	"hide_work": ["assemble", 1.0], "fiber_work": ["assemble", 1.0], "bow": ["assemble", 1.0], "build_ladder": ["assemble", 1.0],
 	"place_ladder": ["place_two", 1.6], "fish": ["place", 1.8], "take_bulk": ["dig", 1.2], "deposit_biological_part": ["place", 1.6],
 	"deposit_food": ["place", 1.4], "bring_biomass_to_bed": ["place", 1.4], "contribute_to_founding": ["place", 1.4],
+	# Alpha 1.9
+	"fiber_work:gather": ["place", 1.2], "hide_work:split": ["strike", 1.0], "hide_work:scrape": ["assemble_one", 0.8],
+	"bow:shoot": ["assemble", 1.4],
 }
 const NEAR_M := 1.6            # weiter entfernte Ziele: Bewegung vor dem Körper
 
