@@ -11,7 +11,7 @@ extends SceneTree
 ##                    Fehlt der Zwischenstand, beginnt der Lauf von vorn. Mit denselben übrigen Argumenten aufrufen.
 ## Laden ist keine bitgleiche Fortsetzung: SaveManager bricht einzelne laufende Handlungen ab (Ladeverhalten seit v0.6.0).
 
-const CSV_HEAD := "tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher;arten;wesen_lebend;wesen_tot;hunger;gegessen_kg;nahrung_frei_kg;todesursachen;nahrung_kj;ernteteile_kg;fische_kg;gefangen_kg;vorrat_kj;verdorben_kg;gegessen_kj;bewunderung;abscheu;selbst_anders;gemerkt;erfindungen;eigene_erfindungen;verfahren"
+const CSV_HEAD := "tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher;arten;wesen_lebend;wesen_tot;hunger;gegessen_kg;nahrung_frei_kg;todesursachen;nahrung_kj;ernteteile_kg;fische_kg;gefangen_kg;vorrat_kj;verdorben_kg;gegessen_kj;bewunderung;abscheu;selbst_anders;gemerkt;erfindungen;eigene_erfindungen;verfahren;tiere;tierarten;herden;tiere_geboren;tiere_gestorben;gerissen;bisse_wesen;wesen_gerissen;jaeger_nah_m;jaeger_meiden"
 
 
 func _initialize() -> void:
@@ -134,7 +134,7 @@ func _run() -> void:
 			if csv != null:
 				csv.store_line(";".join([str(snappedf(life.ctx.now() / day_s, 0.01)), dn.season_name(life.ctx.now()), str(snappedf(life.ctx.climate.base_air_c(), 0.01)), str(snappedf(pm._moist(Vector3(10, 0, 10)), 0.001)),
 					str(int(m.get("lebend", 0))), str(leaf), str(wood), str(root_kg), str(res), str(food), str(m.get("streu_tm_kg", 0.0)), str(m.get("boden_n_kg", 0.0)),
-					str(m.get("gebunden_kg", 0.0)), str(m.get("veratmet_kg", 0.0)), str(m.get("zersetzt_kg", 0.0)), str(life.ctx.ledger.grown_kg), str(life.ctx.ledger.to_litter_kg), str(fungi), str(mycel), str(shrooms), str(pm.eco.book["respired_fungi"]), str(pm.eco.totals(life.ctx.foods)["seeds_dm"]), str(pm.eco.book["germinated"]), str(pm.eco.book["died"]), str(int(m.get("lebend", 0)) - fungi), _species_counts(pm)] + _creature_cols(life) + [str(snappedf(_food_kj(life), 0.1)), _harvest_by_species(life)] + _supply_cols(life) + _regard_cols(life) + _invention_cols(life)))
+					str(m.get("gebunden_kg", 0.0)), str(m.get("veratmet_kg", 0.0)), str(m.get("zersetzt_kg", 0.0)), str(life.ctx.ledger.grown_kg), str(life.ctx.ledger.to_litter_kg), str(fungi), str(mycel), str(shrooms), str(pm.eco.book["respired_fungi"]), str(pm.eco.totals(life.ctx.foods)["seeds_dm"]), str(pm.eco.book["germinated"]), str(pm.eco.book["died"]), str(int(m.get("lebend", 0)) - fungi), _species_counts(pm)] + _creature_cols(life) + [str(snappedf(_food_kj(life), 0.1)), _harvest_by_species(life)] + _supply_cols(life) + _regard_cols(life) + _invention_cols(life) + _animal_cols(life)))
 				csv.flush()
 			print("Tag %5.1f %-9s %5.1f°C feucht %.2f | lebend %d Blatt %.2f Holz %.1f Res %.2f Beeren %.2f kg | Streu %.1f N %.3f | geb %.2f vera %.2f zers %.2f | Fehler TM %s N %s | Pilze %d Myzel %.2f Fruchtk. %.2f kg | Samen %.3f kg gekeimt %d tot %d | max Schaden %.2f %s | Nahrung %.0f kJ %s" % [
 				life.ctx.now() / day_s, dn.season_name(life.ctx.now()), life.ctx.climate.base_air_c(), pm._moist(Vector3(10, 0, 10)), int(m.get("lebend", 0)), leaf, wood, res, food,
@@ -170,6 +170,32 @@ func _run() -> void:
 	print("Laufzeit %.1f s, Nahrungsbilanz %s, Prüfung %s" % [(Time.get_ticks_msec() - t0) / 1000.0, str(life.ctx.ledger.balance_error(life.ctx)), str(life.modules.audit_all())])
 	life.dispose()
 	quit(0)
+
+
+## Alpha 1.9 (Plan B1, T21): Tiere je Art (mit Herden in der Ferne), Geburten, Todesfälle, gerissene Beute; Bisse auf Pflanzenwesen und dadurch getötete
+## Wesen; Abstand des nächsten Jägers von Wesen zum nächsten lebenden Wesen [m] (leer = keiner); Jäger, die Wesen nach eigener Erfahrung meiden.
+func _animal_cols(life: LifeSimulation) -> Array:
+	var sys: AnimalSystem = life.ctx.animals_sys
+	if sys == null or not sys.enabled:
+		return ["", "", "", "", "", "", "", "", "", ""]
+	var by := {}
+	var near := INF
+	var avoid := 0
+	for id in life.ctx.animals:
+		var a: Animal = life.ctx.animals[id]
+		if not a.alive:
+			continue
+		by[a.species_id] = int(by.get(a.species_id, 0)) + 1
+		if sys.hunts_creatures(a.species_id):
+			avoid += int(AnimalBehavior.avoids_creatures(a, life.ctx))
+			for cid in life.ctx.creatures:
+				var cr: Creature = life.ctx.creatures[cid]
+				if cr.alive:
+					near = minf(near, life.ctx.distance_xz(cr.position, a.position))
+	var keys := by.keys()
+	keys.sort()
+	return [str(sys.alive_count()), ",".join(keys.map(func(k): return "%s:%d" % [k, by[k]])), str(sys.herds.size()), str(sys.stats["born"]), str(sys.stats["died"]), str(sys.stats["kills"]),
+		str(sys.stats["creature_bites"]), str(sys.stats["creature_kills"]), str(snappedf(near, 0.1)) if near < INF else "", str(avoid)]
 
 
 ## Alpha 1.8 (Plan B1): eigenständige Entdeckungen – Einträge der Erfindungs-Chronik, davon eigene (ohne Leitlinien-Eintrag),
