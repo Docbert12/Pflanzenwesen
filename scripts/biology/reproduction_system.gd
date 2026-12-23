@@ -60,6 +60,7 @@ static func start(tree: LifeTree, ctx: LifeContext, cfg: Dictionary, seed_v: int
 	tree.slots[slot] = {"seed": seed_v, "genes": genes.duplicate(true), "mass_kg": mass, "target_dm": tdm, "target_n": tdm * float(bc.get("n_frac_of_dm", 0.03)) * gr,
 		"dm": 0.0, "n": 0.0, "started_t": snappedf(ctx.now(), 0.01), "paused_h": 0, "stage": "keim", "stage_label": "Keim", "status": "wächst",
 		"sources": comp["sources"], "mutations": comp["mutations"], "growth_rate": gr}
+	TreeMinerals.reserve(tree, tree.slots[slot], TreeMinerals.choose(tree, comp["plan"], seed_v, ctx, cfg))      # Alpha 1.9 (D23 a)
 	tree.book["seedlings"] += 1.0
 	return slot
 
@@ -103,11 +104,12 @@ static func release(tree: LifeTree, slot: int, ctx: LifeContext, cfg: Dictionary
 	cr.display_name = "Wesen %02d" % number
 	var jc: Dictionary = cfg.get("juvenile", {})
 	cr.growth = float(jc.get("growth_start", 0.6))
+	var built := TreeMinerals.build(tree, s, cr, ctx, cfg)      # Alpha 1.9 (D23 a): Metall und Stein aus dem Vorrat des Baums
 	cr.refresh_body(ctx)
 	cr.personality = Personality.generate(seed_v, ctx.mind_cfg)
 	cr.mind_since_t = ctx.now()          # leerer Erfahrungsspeicher: eigene Vergangenheit beginnt jetzt
 	cr.learning["base_window_t"] = ctx.now()
-	cr.metabolism.setup(cr.mass_kg, float(se["frac"]), ctx.cfg)
+	cr.metabolism.setup(cr.living_kg(), float(se["frac"]), ctx.cfg)
 	cr.next_perception_t = ctx.now() + 0.05
 	cr.next_decision_t = ctx.now() + 0.2
 	cr.behavior_state = "neu"
@@ -120,6 +122,8 @@ static func release(tree: LifeTree, slot: int, ctx: LifeContext, cfg: Dictionary
 	tree.book["released"] += 1.0
 	lineage.add_child(cr.id, cr.display_name, tree.id, generation, ctx.now(), "Grundbauplan des Baums (Startwert %d), Gewebe %.2f kg TM" % [seed_v, float(s["dm"])], s.get("sources", []))
 	lineage.records[cr.id]["mutations"] = (s.get("mutations", []) as Array).duplicate(true)
+	if not built.is_empty():
+		lineage.note_change(cr.id, ctx.now(), "Aus dem Vorrat des Baums eingebaut: %s (nicht in den Genen)" % TreeMinerals.text(built, ctx.sim.materials))
 	tree.slots[slot] = {}
 	ctx.log_event("creature_born", [cr.id], {"tree": tree.id, "slot": slot, "mass_kg": cr.mass_kg, "dm": float(s["dm"]), "seed": seed_v})
 	return cr

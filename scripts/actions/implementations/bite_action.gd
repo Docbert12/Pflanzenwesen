@@ -52,7 +52,10 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 			part = str(v.plan.present_ids()[0])
 		AnimalEncounter.note_attack(ctx, v as Creature, an)
 		AnimalBehavior.taste_creature(an, ctx, sys)
-	var hr: Dictionary = v.health.damage_part(v.plan, part, dmg, "Biss von %s #%d" % [str(sys.species(an.species_id).get("name", an.species_id)), an.id], ctx.now())
+	var hr: Dictionary = v.health.damage_part(v.plan, part, dmg, "Biss von %s #%d" % [str(sys.species(an.species_id).get("name", an.species_id)), an.id], ctx.now(), true)
+	if v is Creature:
+		BodyInlay.drop_broken(ctx, v as Creature, hr.get("broken", []))        # D22: eingebaute Teile und Hörner fangen Bisse ab
+	dmg -= float(hr.get("absorbed", 0.0))
 	v.refresh_body(ctx)
 	ctx.publish({"type": "attacked", "actor": an.id, "target": v.id, "position": v.position,
 		"consequences": {"part": part, "damage": snappedf(dmg, 0.0001), "by_species": an.species_id}, "visibility_m": 10.0}, "warning")

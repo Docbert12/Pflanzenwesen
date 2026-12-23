@@ -53,6 +53,23 @@ Sichtweite einen **wartenden Keimling** sieht (Entwicklung pausiert) oder einen 
 Option `feed_tree` an: Nutzwert 0,35 × Spielraum × Hilfsbereitschaft. Ablauf: bekannte Nahrung aufnehmen (mit Absicht
 „Baum“), zum Baum tragen, ins Beet legen. Kein Wissen über Fortpflanzung – nur das Sichtbare.
 
+## 3a. Metall und Stein im Baum (Alpha 1.9, Entscheidung D23 a, `TreeMinerals`)
+
+Kupfer, Stein und Feuerstein nimmt das Wurzelbeet an (Handlung `deposit_biological_part` mit einem Materialstück oder Göttermenü
+„Metall oder Stein in den Lebensbaum geben“). Sie werden **nie Biomasse** und **nie ein Merkmal in den Genen**, sondern ein eigener
+Vorrat des Baums (`life_tree.json → minerals`, höchstens 60 kg).
+
+1. Beim Start eines Keims legt der Baum aus dem Vorrat Platten zurück: Brust, beide Arme, Stirn, beide Beine – ein Paar ganz oder
+   gar nicht, höchstens 45 % der lebenden Masse des Wesens (Kupfer meist rund 4 kg).
+2. Bei der Freigabe sitzen sie im Körper: dieselben Fremdteile wie beim Einbau in ein lebendes Wesen, aber dünner (12 statt 30 mm) und
+   mit weniger Schutz (Faktor 0,7). Sie wiegen, bremsen, schützen und fallen anderen auf.
+3. Ist der Vorrat leer, kommen wieder Wesen ohne Metall zur Welt. Mehrere Materialien: der Keim bekommt eines, nach dem Anteil am Vorrat.
+
+Bilanz je Material: Vorrat + zurückgelegt = aufgenommen − eingebaut (geprüft beim Laden und im Audit). Alle Werte sind Annahmen.
+
+**Zurück zum Ursprung:** Tiermerkmale verblassen ohne lebende Träger (`docs/inheritance_and_mutations.md`, Abschnitt 5). Wer von sich aus
+Kupfer bringt oder Veränderte opfert, kommt mit Alpha 1.14 (D23 b–d); bis dahin macht das nur der Spieler.
+
 ## 4. Nachwuchs (Plan L4–L6, Prompt 7 §8)
 
 1. **Voraussetzungen** (`ReproductionSystem.start_blocker`, Grund steht im Baumfenster): Bevölkerungsgrenze (lebende Wesen

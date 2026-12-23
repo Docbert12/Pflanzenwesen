@@ -40,7 +40,10 @@ Nicht verifiziert und bei mir zu testen: Grafikkarte (GTX 1660 Ti / RTX 3080), W
 ## Was sich auf den Arbeitszweigen seit der letzten Übergabe geändert hat
 - **1.9:** Raubtier am Spielbeginn gelöst (Plan T21, Prüfungen Z22 4/4): Der Jäger lernt nach zwei Bissen, dass Wesen kein Fleisch geben; Tiere gehen als Beute vor; Reviere mindestens 50 m vom Lebensbaum. Die Wirkung auf die ganze Bevölkerung ist noch im Beobachtungslauf zu messen.
 - **1.9 bis 1.14:** Modul-, Abschnitts- und Zeitmessungsliste in `tests/test_modules.gd` um das jeweils neue Modul ergänzt; `FireSystem` fragt das Gelände über `WorldAccess` (1.10). Noch nicht in einem Gesamtlauf geprüft.
-- **Alle Zweige:** Speicherleck und schnellere Wahrnehmung aus 1.5.1 sind eingemischt. Der gelieferte Stand von 1.6 ist noch nicht in 1.7 bis 1.14 eingemischt.
+- **Alle Zweige:** Speicherleck und schnellere Wahrnehmung aus 1.5.1 sind eingemischt. Der gelieferte Stand von 1.6 ist in 1.7 bis 1.14 eingemischt (alle kompilieren).
+- **1.7:** Prüflinge aus 1.6, Programmversion und Fingerabdruck sind eingetragen; Baum 30/30, Vererbung 26/26, Prüflinge 18/18, Module 71/71, Prüfsummen gleich. Offen: V11 (Bild der sichtbaren Unterschiede), Beobachtungslauf, Gesamtlauf, Lieferung.
+- **1.9:** Der Stickstoff von Tieren gefressener Nahrung wird nicht doppelt zurückgegeben; Tiere 57/57, Baum 31/31.
+- **Ab 1.8:** Programmversion, `SHIPPED_DEFINITIONS` und Prüflinge der Vorversion fehlen noch (je Version bei der Lieferung).
 
 ## Hinweise für lange Läufe
 - `godot --headless --path . -s res://tools/oekologie_jahr.gd -- <karte> <tage> <wesen> 0.0166666667 <csv> stand=<datei.json> alle=2 fortsetzen=1` – nach einem Neustart denselben Befehl noch einmal aufrufen.

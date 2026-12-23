@@ -201,6 +201,32 @@
       "supported": true,
       "inherit": 0.7,
       "mutation": 0.1
+    },
+    "hoerner": {
+      "name": "Hörner",
+      "excel": "",
+      "gene": "horn_size",
+      "kind": "float",
+      "range": [
+        0.0,
+        1.0
+      ],
+      "default": 0.0,
+      "structure": "Kopf",
+      "part_types": [
+        "horn"
+      ],
+      "effect": "Hörner am Kopf (ab Größe 0,15): fangen einen Teil der Stöße und Bisse am Kopf ab (Härte von Horn × Größe)",
+      "costs": "Masse am Kopf (Bewegung, Grundumsatz), mehr Biomasse für den Keim",
+      "visible": "Hörner am Kopf",
+      "supported": true,
+      "inherit": 0.7,
+      "mutation": 0.0,
+      "material": "antler",
+      "length_frac": 0.24,
+      "shield": 0.3,
+      "wear": 0.5,
+      "_note": "Alpha 1.9 (Entscheidung D22): kommt nur aus Geweih oder Horn eines Tieres über das Wurzelbeet, nie von selbst (Mutationsrate 0). Werte sind Annahmen."
     }
   },
   "inheritance": {
@@ -221,6 +247,9 @@
     "dm_frac": 0.25,
     "n_frac_of_dm": 0.03,
     "corpse_reach_m": 2.0,
-    "max_traits": 12
+    "max_traits": 12,
+    "fade_days": 16.0,
+    "fade_wait_days": 32.0,
+    "_fade_note": "Alpha 1.9 (Entscheidung D23 a, Annahme): aufgenommene Tiermerkmale verblassen über fade_days Spieltage, solange kein lebendes Wesen und kein Keimling sie trägt; ein noch nie vererbtes Merkmal hat vorher fade_wait_days Zeit"
   }
 }

@@ -248,12 +248,14 @@ const TYPES := {
 	# ── Alpha 1.7: Vererbung ──
 	"deposit_biological_part": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Einen biologischen Körperteil eines toten Wesens ins Wurzelbeet eines nahen Lebensbaums geben (überträgt nur die Merkmale dieses Teils; Prothesen nie)."},
+	"show_regard": {"capabilities": [], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Einem nahen Wesen sichtbar Bewunderung oder Abscheu über sein ungewohntes Aussehen zeigen (Ausdruck, keine Wirkung auf den anderen)."},
 }
 
 
 const LABELS := {"move_to": "Gehen", "pick_up": "Aufnehmen", "eat": "Essen", "drop": "Ablegen", "wait": "Warten",
 	"request_food": "Um Nahrung bitten", "offer_food": "Nahrung anbieten", "give_food": "Nahrung geben",
-	"decline_request": "Bitte ablehnen", "raise_arms": "Arme heben", "talk": "Sprechen",
+	"decline_request": "Bitte ablehnen", "raise_arms": "Arme heben", "talk": "Sprechen", "show_regard": "Bewunderung oder Abscheu zeigen",
 	"inspect_object": "Untersuchen", "equip_tool": "In die Hand nehmen", "strike_target": "Schlagen", "deform_material": "Verformen",
 	"connect_parts": "Verbinden", "disconnect_parts": "Lösen", "place_in_heater": "In die Heizung setzen", "pour_into_mold": "Gießen",
 	"demonstrate_procedure": "Vorführen", "practice_procedure": "Üben",

@@ -24,6 +24,7 @@ var earthworks                        # Alpha 1.4 (AP3): EarthworksSystem (Abbau
 var ecology                           # Alpha 1.5 (AP8): EcologySystem (Profil, Pflanzen); untypisiert gegen Typzyklen
 var fish                              # Alpha 1.5.1 (AP2): FishSystem (Fische je Gewässer); untypisiert gegen Typzyklen
 var fish_module                       # Alpha 1.5.1 (AP2): FishModule (Fang → Portion)
+var foreign_bodies: Dictionary = {}   # Alpha 1.7 (D22): IDs der Wesen mit Fremdteilen (Creature.refresh_body); leer = niemand
 var life_trees                        # Alpha 1.6: LifeTreeModule (Lebensbäume, Nachwuchs, Abstammung); untypisiert gegen Typzyklen
 var day_night: DayNightSystem
 var executor: ActionExecutor

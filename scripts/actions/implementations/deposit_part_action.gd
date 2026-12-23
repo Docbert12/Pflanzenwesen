@@ -5,6 +5,7 @@ extends ActionImpl
 ## hängt) wird vom toten Körper entfernt – er existiert danach nur noch als Biomasse im Beet (nicht verdoppelt).
 ## Merkmalsaufnahme ≠ Ressourcenaufnahme: übertragen werden nur die Merkmale, die zum Teiltyp gehören (ein Arm überträgt
 ## nicht alle Merkmale des Wesens). Prothesen und nicht-biologische Teile werden abgewiesen. Lebende Wesen: nie.
+## Alpha 1.9: Ziel kann auch ein Werkstoff-Stück sein – Tierteil (Merkmal, Biomasse) oder Kupfer/Stein (D23 a: Vorrat des Baums).
 
 func estimate_s(_a: GameAction, _ctx: LifeContext) -> float:
 	return 4.0
@@ -14,7 +15,7 @@ static func is_biological(plan: BodyPlan, pid: String) -> bool:
 	if not plan.parts.has(pid):
 		return false
 	var p: Dictionary = plan.parts[pid]
-	if str(p.get("type", "")) == "prosthesis":
+	if str(p.get("type", "")) in BodyPlan.FOREIGN_TYPES:      # Prothesen und Einlagen (D22), aus welchem Material auch immer
 		return false
 	var m := str(p.get("material_id", ""))
 	for bad in ["copper", "kupfer", "stone", "stein", "iron", "eisen", "bronze"]:
@@ -30,14 +31,17 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 	# Alpha 1.9: ein Teil eines Tieres (Werkstoff-Stück aus dem Zerlegen)
 	var mp: MaterialPiece = ctx.material_pieces.get(a.target_id, null)
 	if mp != null:
-		if str(mp.lithic.get("kind", "")) != "tierisch":
-			return ActionResult.fail("not_biological", "#%d ist kein Teil eines Tieres." % mp.id)
+		var mineral := TreeMinerals.accepts(mp.material_id, ctx.db.config("life_tree"))      # D23 a: Kupfer und Stein
+		if str(mp.lithic.get("kind", "")) != "tierisch" and not mineral:
+			return ActionResult.fail("not_biological", "#%d ist kein Teil eines Tieres und kein Metall oder Stein, das der Baum annimmt." % mp.id)
 		if mp.assembly_id != 0:
 			return ActionResult.fail("in_assembly", "#%d ist verbaut." % mp.id)
 		if ConstructionSystem.carrier_of(ctx, mp.id) != cr.id and ctx.distance_xz(cr.position, mp.position) > 1.5:
 			return ActionResult.fail("out_of_reach", "#%d ist zu weit weg." % mp.id)
 		if ctx.life_trees.tree_near(cr.position, float(ctx.db.config("life_tree").get("bed", {}).get("reach_m", 2.5)) + 2.0) == null:
 			return ActionResult.fail("out_of_reach", "Kein Wurzelbeet in Reichweite.")
+		if mineral and TreeMinerals.room_kg(ctx.life_trees.tree_near(cr.position, float(ctx.db.config("life_tree").get("bed", {}).get("reach_m", 2.5)) + 2.0), ctx.db.config("life_tree")) < mp.mass_kg:
+			return ActionResult.fail("bed_full", "Der Baum hat schon genug Metall und Stein.")
 		return ActionResult.success()
 	var corpse := ctx.creature(a.target_id)
 	if corpse == null:
@@ -73,7 +77,7 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 	if mp2 != null and t != null:
 		if ConstructionSystem.carrier_of(ctx, mp2.id) == cr.id:
 			ToolUseSystem.release(ctx, cr, "ins Wurzelbeet")
-		var r2: Dictionary = ctx.life_trees.take_animal_piece(t, mp2)
+		var r2: Dictionary = ctx.life_trees.take_animal_piece(t, mp2) if str(mp2.lithic.get("kind", "")) == "tierisch" else ctx.life_trees.take_mineral_piece(t, mp2)
 		return ActionResult.success(str(r2["message"]), {"done": true, "traits": r2["traits"]})
 	var pid := str(a.params.get("part", ""))
 	if t == null or corpse == null or corpse.alive or not corpse.plan.is_present(pid):

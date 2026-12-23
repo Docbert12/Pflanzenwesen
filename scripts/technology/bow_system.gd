@@ -75,7 +75,7 @@ static func info(ctx: LifeContext, assembly_id: int, pull_n: float = INF) -> Dic
 
 ## Zugkraft eines Wesens [N] (Greifen × Körpermasse × bow.pull_n_per_kg).
 static func pull_n(ctx: LifeContext, cr: Creature) -> float:
-	return float(cfg(ctx).get("pull_n_per_kg", 6.0)) * cr.mass_kg * minf(1.0, float(cr.caps.get("grasp", 0.0)))
+	return float(cfg(ctx).get("pull_n_per_kg", 6.0)) * cr.living_kg() * minf(1.0, float(cr.caps.get("grasp", 0.0)))
 
 
 ## Schießen: Bogen in der Hand, Pfeil (Stab mit Spitze) in Reichweite. Rückgabe wie ThrowSystem.launch + {v, draw}.

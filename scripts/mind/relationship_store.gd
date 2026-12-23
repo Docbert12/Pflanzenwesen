@@ -22,7 +22,7 @@ static func visible_traits(cr: Creature) -> Dictionary:
 		if cr.plan.parts[pid]["status"] != "present" and cr.plan.parts[pid]["type"] != "leaf":
 			missing += 1
 	return {"skin": str(g.get("skin_color", "#2e7d32")), "height_m": float(g.get("height_m", 0.85)), "leaf_shape": str(g.get("leaf_shape", "")),
-		"leaves": cr.plan.leaf_ids().size(), "missing_parts": missing}
+		"leaves": cr.plan.leaf_ids().size(), "missing_parts": missing, "leaf_color": str(g.get("leaf_color", "#81c784"))}
 
 
 static func similarity(a: Dictionary, b: Dictionary) -> float:
@@ -81,6 +81,13 @@ func trust_update(id: int, positive: bool, weight: float, cfg: Dictionary) -> vo
 		r["beta"] = float(r["beta"]) + minf(weight, 1.5)
 
 
+## Alpha 1.7 (D22): Haltung zum Aussehen eines anderen, −1 Abscheu … +1 Bewunderung (AppearanceSystem); 0 = fällt nicht auf.
+## Getrennt vom Vertrauen (Erfahrung mit dem Wesen).
+func regard(id: int) -> float:
+	var r: Dictionary = rel.get(id, {})
+	return float((r["regard"] as Dictionary)["r"]) if r.has("regard") else 0.0
+
+
 func touch(id: int, gain: float, now: float, cfg: Dictionary) -> void:
 	if not rel.has(id):
 		return
@@ -98,6 +105,8 @@ func _evict(cfg: Dictionary) -> void:
 		for k in rel:
 			var r: Dictionary = rel[k]
 			var sc := float(r["familiarity"]) + 0.3 * (int(r["help_received"]) + int(r["help_given"]) + int(r["negative"]))
+			if r.has("regard"):
+				sc += 0.2 + 0.5 * absf(float(r["regard"]["r"]))      # Alpha 1.7 (D22): wer auffällt, wird nicht so schnell vergessen
 			if sc < ws:
 				ws = sc
 				worst = k
@@ -107,14 +116,14 @@ func _evict(cfg: Dictionary) -> void:
 func to_dict() -> Dictionary:
 	var out := {}
 	for k in rel:
-		out[str(k)] = rel[k].duplicate()
+		out[str(k)] = rel[k].duplicate(true)
 	return out
 
 
 static func from_dict(d: Dictionary) -> RelationshipStore:
 	var s := RelationshipStore.new()
 	for k in d:
-		var r: Dictionary = d[k].duplicate()
+		var r: Dictionary = d[k].duplicate(true)
 		for f in ["help_received", "help_given", "negative", "declines", "requests_to_me", "observed_help_others"]:
 			r[f] = int(r.get(f, 0))
 		s.rel[int(k)] = r

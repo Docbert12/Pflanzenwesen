@@ -446,6 +446,8 @@ func _sync_views(delta: float) -> void:
 							side = str(a.state.get("side", cr.caps.get("feeding_side", "r")))
 					"raise_arms":
 						anim = "raise_arms"
+					"show_regard":
+						anim = {AppearanceSystem.ADMIRE: "admire", AppearanceSystem.AVERSE: "recoil"}.get(str(a.params.get("haltung", "")), "wonder")
 					"give_food", "offer_food":
 						anim = "grasp"
 						side = str(cr.caps.get("grasp_side", "r"))
@@ -513,7 +515,14 @@ func _sync_views(delta: float) -> void:
 		_marker.visible = false
 
 
-const SOCIAL_SYMBOL := {"request_food": "? Nahrung", "give_food": "→ gibt", "offer_food": "→ bietet an", "decline_request": "× nein", "raise_arms": "Arme heben", "talk": "„…“ spricht"}
+const SOCIAL_SYMBOL := {"request_food": "? Nahrung", "give_food": "→ gibt", "offer_food": "→ bietet an", "decline_request": "× nein", "raise_arms": "Arme heben", "talk": "„…“ spricht",
+	"show_regard": ""}      # Alpha 1.7 (D22): Text je Haltung, siehe _social_symbol
+
+
+static func _social_symbol(a: GameAction) -> String:
+	if a.type == "show_regard":
+		return str(AppearanceSystem.VERB.get(str(a.params.get("haltung", "")), ["", "Staunt über"])[1]).to_lower()
+	return str(SOCIAL_SYMBOL[a.type])
 
 
 ## Kurze Symbole über Wesen während sozialer/ausdrucksvoller Handlungen (nur Darstellung).
@@ -523,7 +532,7 @@ func _sync_social_labels() -> void:
 	for id in ctx.executor.running:
 		var a: GameAction = ctx.executor.running[id]
 		if SOCIAL_SYMBOL.has(a.type):
-			want[id] = SOCIAL_SYMBOL[a.type] + ((" #%d" % a.target_id) if a.target_id != 0 else "")
+			want[id] = _social_symbol(a) + ((" #%d" % a.target_id) if a.target_id != 0 else "")
 	for id in social_labels.keys():
 		if not want.has(id):
 			social_labels[id].queue_free()
@@ -595,6 +604,9 @@ func _sync_pieces_and_effects() -> void:
 		if mp.assembly_id == 0:
 			want[pid] = ObjectGenerator.signature(mp)
 	for aid in ctx.assemblies:
+		var holder: Creature = ctx.creatures.get((ctx.assemblies[aid] as Assembly).carrier_id, null)
+		if holder != null and int(holder.tech.get("worn", 0)) == aid:
+			continue          # Alpha 1.9: eine angezogene Körperhülle ist am Körper zu sehen (BodyPlan.wrap), nicht als loses Stück
 		want[aid] = ObjectGenerator.assembly_signature(ctx.assemblies[aid], ctx)
 	for id in want:
 		var n: Node3D = piece_nodes.get(id, null)
