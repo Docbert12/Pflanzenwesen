@@ -204,6 +204,13 @@ static func distinct(k: Dictionary, lk: Dictionary, nat: bool, c: Dictionary, ma
 		var sal := clampf(float(lk["mat"][m]) / float(c.get("foreign_full_area", 0.06)), float(c.get("foreign_min", 0.5)), 1.0)
 		var q := float(k["mat"].get(m, 0.0)) * w / maxf(1.0, known)
 		_add(found, sure_f * sal * _rare(q, c), "%s (%s)" % [material_name(materials, str(m)), ", ".join(places.map(func(x): return str(c.get("places", {}).get(x, x))))])
+	# Alpha 1.9 (D23): Wo ein Fremdmaterial üblich geworden ist, fällt auf, wer es NICHT trägt (Kleidung und Bemalung zählen nicht)
+	for m in k["mat"]:
+		if (lk["mat"] as Dictionary).has(m) or str(m) == WRAP or str(m).begins_with(PAINT):
+			continue
+		var usual := float(k["mat"][m]) * w / maxf(1.0, known)
+		_add(found, sure_f * float(c.get("missing_weight", 0.6)) * smoothstep(float(c.get("missing_from", 0.35)), float(c.get("missing_full", 0.6)), usual),
+			"ohne %s" % material_name(materials, str(m)))
 	var keep := 1.0
 	for x in found:
 		keep *= 1.0 - float(x[0])
