@@ -23,7 +23,7 @@ Der Baum hat einen **Vorrat** für den Nachwuchs: Biomasse [kg Trockenmasse] und
 |---|---|---|
 | Licht | die Krone (Fläche = Spalten im Kronenschatten) bindet wie eine Pflanze: Lichtnutzung 0,0025 kg/MJ × Strahlung (aus dem Ökosystem) × Kronenfläche × Temperatur- und Wasserfaktor; nur 25 % davon gehen in den Vorrat, der Rest erhält den Baum | „gebunden“ |
 | Erhaltung | 0,2 % des Vorrats je Biotag | „veratmet“ |
-| Bodenstickstoff | aus den Rasterzellen des Bodens unter der Krone höchstens 1 % des Bodenvorrats je Biotag | Abfuhr `n_to_tree` in der Stickstoffbilanz des Ökosystems |
+| Bodenstickstoff | aus den Rasterzellen im Wurzelraum (bis zum 2-fachen Kronenradius, Plan L11, Annahme) höchstens 1 % des Bodenvorrats je Biotag | Abfuhr `n_to_tree` in der Stickstoffbilanz des Ökosystems |
 | Wurzelbeet | eingebrachte Biomasse (Abschnitt 3) | „eingebracht“, „Verlust“ |
 | Nachwuchs | Gewebe der Keimlinge, Startenergie der Jungwesen | „freigegeben“ |
 
@@ -31,6 +31,13 @@ Obergrenzen des Vorrats: 40 kg Trockenmasse, 1,2 kg Stickstoff. Start: 2 kg und 
 
 **Bilanz** (Konsistenzprüfung des Moduls): Vorrat + Gewebe in den Plätzen + Beet = Anfang + gebunden − veratmet +
 eingebracht − Verlust − freigegeben (Trockenmasse; Stickstoff entsprechend mit „aus dem Boden“).
+
+**Stickstoffkreislauf der Nahrung** (Plan L11, `NutrientReturn`): Was die Wesen essen, scheiden sie als Stickstoff am Ort
+wieder aus, Verdorbenes zerfällt am Lagerort. Buchung: Vorrat „Stickstoff in geernteter Nahrung“ = geerntet − ins Beet
+gegeben − zurückgegeben; je Spielstunde kehrt der gegessene bzw. verdorbene Anteil in den Boden zurück (`n_returned` in der
+Stickstoffbilanz des Ökosystems), nie mehr als geerntet. Vereinfachungen: gleicher Gehalt je kg Nahrung, gleich verteilt
+auf die Orte der lebenden Wesen, Fischstickstoff nicht gerechnet. Ohne diesen Rückweg blieb die Bevölkerung im ersten
+Beobachtungslauf bei 6 Wesen stehen.
 
 ## 3. Wurzelbeet (Plan L3, Prompt 7 §7)
 
@@ -49,7 +56,7 @@ Option `feed_tree` an: Nutzwert 0,35 × Spielraum × Hilfsbereitschaft. Ablauf: 
 ## 4. Nachwuchs (Plan L4–L6, Prompt 7 §8)
 
 1. **Voraussetzungen** (`ReproductionSystem.start_blocker`, Grund steht im Baumfenster): Bevölkerungsgrenze (lebende Wesen
-   + Keimlinge < 80), Jahreszeit (Frühling bis Herbst), freier Entwicklungsplatz (3 je Baum), Vorrat (mindestens 1 kg TM,
+   + Keimlinge < 50), Jahreszeit (Frühling bis Herbst), freier Entwicklungsplatz (3 je Baum), Vorrat (mindestens 1 kg TM,
    0,03 kg N), **Nahrung reicht** (Nahrung der Karte – Quellen, Vorräte, Fische – mindestens 120 kJ je lebendem Wesen).
 2. **Platz reservieren**, **Bauplan festlegen**: Grundbauplan des Baums = Erzeugung der Startwesen mit eigenem Startwert
    (Vererbung und Mutation erst in 1.7). Zielmasse = Körpermasse des Bauplans × 0,25 (Trockenanteil), Stickstoff 3 % davon.
@@ -64,11 +71,12 @@ Option `feed_tree` an: Nutzwert 0,35 × Spielraum × Hilfsbereitschaft. Ablauf: 
 6. **Jugendzeit:** 4 Spieltage lang wachsen Fortbewegung und Greifen von 60 % auf 100 % (`Creature.growth`, im Spielstand nur,
    wenn unter 1). Jungwesen lernen wie alle durch eigene Erfahrung, Beobachtung und Unterricht.
 
-Neues Spiel: weiterhin genau 50 Wesen (Startbevölkerung, Generation 0); Nachwuchs zählt zusätzlich.
+Neues Spiel (D21): 3 Wesen (Startbevölkerung, Generation 0; im Dialog 1 … 50 wählbar); mehr werden es nur durch Nachwuchs.
+**Gemessen** (`docs/test_results.md`): auf „Lichtung im Jahreslauf“ werden aus 3 Wesen in zwei Spieljahren 16, niemand stirbt (ein Lauf).
 
 ## 5. Bevölkerungsgrenze (Plan L6, Prompt 7 §15)
 
-Technisches Entwicklungslimit 80 (`population_limit`): beim Limit starten keine neuen Keime, laufende Entwicklungen und
+Technisches Entwicklungslimit 50 (D21) (`population_limit`): beim Limit starten keine neuen Keime, laufende Entwicklungen und
 alle Wesen bleiben, es werden keine Ressourcen für nicht begonnene Keime verbraucht; der Grund steht im Baumfenster.
 
 ## 6. Gründungsprojekt (Plan L7, Prompt 7 §12)

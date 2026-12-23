@@ -1,0 +1,84 @@
+# Versionsvergleich `git:origin/version/alpha-1.5` → `.`
+
+Dateien: **27 neu**, **0 entfernt**, **47 geändert** · Testprüfungen (Texte): 1116 → 1149
+
+## Entfernt (bitte jede Zeile begründen)
+- nichts
+
+## Neu
+- `docs/UEBERGABE_alpha_1_14_bau.md`
+- `docs/bilder/alpha151_abnahme.png`
+- `docs/bilder/alpha151_ausgangslage.png`
+- `docs/bilder/alpha151_fischen.png`
+- `docs/bilder/alpha151_nahrungsangebot.png`
+- `docs/bilder/alpha151_vorrat.png`
+- `docs/leitlinie_erfindungen_je_version.md`
+- `docs/plan_alpha_1_5_1.md`
+- `docs/planung_alpha_1_24_bis_1_33.md`
+- `docs/test_reports/alpha151_jahr_lichtung.csv`
+- `docs/test_reports/alpha151_jahr_seenland.csv`
+- `reports/versionsvergleiche/versionsvergleich_alpha-1.5_zu_alpha-1.5-planung.md`
+- `scripts/actions/implementations/deposit_food_action.gd`
+- `scripts/actions/implementations/fish_action.gd`
+- `scripts/agents/fishing_behavior.gd`
+- `scripts/ecology/fish_system.gd`
+- `scripts/modules/fish_module.gd`
+- `scripts/settlement/food_store_system.gd`
+- `tests/fixtures/save_v6_alpha15.json`
+- `tests/fixtures/save_v6_alpha15_insel.json`
+- `tests/fixtures/save_v6_alpha15_jahreslauf.json`
+- `tests/fixtures/save_v6_alpha15_landschaft.json`
+- `tests/test_food_supply.gd`
+- `tools/bild_nahrung_reicht.py`
+- `tools/energie_haushalt.gd`
+- `tools/leitlinie_je_version.py`
+- `tools/run_food_tests.gd`
+
+## Geändert
+- `CHANGELOG.md`
+- `README.md`
+- `data/config/ecology.json`
+- `data/config/life.json`
+- `design/Leitlinie_Steinzeit_bis_Zukunft.xlsx`
+- `docs/HANDOVER.md`
+- `docs/ROADMAP_ALPHA.md`
+- `docs/UEBERGABE_alpha_1_5.md`
+- `docs/architecture.md`
+- `docs/autolauf_protokoll.md`
+- `docs/ecology.md`
+- `docs/leitlinie.md`
+- `docs/plan_alpha_1_5.md`
+- `docs/save_format.md`
+- `project.godot`
+- `reports/versionsvergleiche/README.md`
+- `scripts/actions/action_definition.gd`
+- `scripts/actions/action_executor.gd`
+- `scripts/actions/implementations/pick_up_action.gd`
+- `scripts/agents/basic_behavior.gd`
+- `scripts/agents/creature.gd`
+- `scripts/agents/perception.gd`
+- `scripts/core/entity_registry.gd`
+- `scripts/ecology/ecology_system.gd`
+- `scripts/ecology/resource_ledger.gd`
+- `scripts/mind/decision_system.gd`
+- `scripts/modules/plants_module.gd`
+- `scripts/modules/settlement_module.gd`
+- `scripts/persistence/save_schema.gd`
+- `scripts/physics/phase_change_system.gd`
+- `scripts/physics/thermal_system.gd`
+- `scripts/settlement/storage_place.gd`
+- `scripts/settlement/storage_system.gd`
+- `scripts/world/life_context.gd`
+- `scripts/world/life_simulation.gd`
+- `scripts/world/plant_views.gd`
+- `scripts/world/population_spawner.gd`
+- `scripts/world/voxel_data.gd`
+- `scripts/world/world_access.gd`
+- `tests/run_tests.gd`
+- `tests/test_ecology.gd`
+- `tests/test_modules.gd`
+- `tests/test_world_large.gd`
+- `tools/build_leitlinie.py`
+- `tools/leitlinie/vokabular.py`
+- `tools/oekologie_jahr.gd`
+- `tools/tests/test_leitlinie.py`
