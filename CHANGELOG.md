@@ -14,6 +14,7 @@
 - **Wesen verhütten von sich aus:** Erz zerschlagen, Tiegel beschicken, in den Ofen stellen, heizen, Luft blasen, Schlacke abziehen, gießen, Form öffnen – als eine Arbeitskette. Wissen entsteht nur durch Tun und Zusehen; ohne Erz, Holzkohle, Tiegel und Ofen geschieht nichts.
 - **Göttermenü:** Metalle und Erze als Gabe, „Gießerei hinstellen“; Bronze, Messing, Zinn, Blei, Gold und Silber lassen sich in Körper einbauen und in den Lebensbaum geben (D22, D23). Die Chronik sagt, wenn das Gerät geschenkt war.
 - **Hitze am Griff:** Am Ofen arbeiten die Wesen 0,8 m von der Mitte; ein langer Holzstab bleibt am Griff kühl, solange er nicht zersetzt wird.
+- **Geänderte Prüfung:** `tests/test_modules.gd` – Modulliste, Abschnittsliste und Zeitmessung um das neue Modul `technology.metallurgy` ergänzt (32 Module, 26 Abschnitte); Reihenfolge und Strenge unverändert.
 - **Geänderte Prüfung:** `tests/test_terrain.gd` A9/E13 – der Text sagte, dass Spalten nur eine Standhöhe haben; mit den Etagen prüft er die Oberfläche, dazu kommt die neue Prüfung A9/V20.
 
 ## Alpha 1.14 – Gemeinschaften, Regeln, Religion, Konflikte; Fürsorge und einfache Eingriffe (in Arbeit)

@@ -164,6 +164,8 @@ func _sections() -> Array:
 		["Alpha 1.11 (D19): Gären, Salz, Bienen, Öl, Wachs", func(): _suite(TestProvisions.new())],
 		["Alpha 1.14: Gemeinschaften, Regeln, Religion, Konflikte, Gefangenschaft, Zwang, Fürsorge", func(): _suite(TestSociety.new())],
 		["Alpha 1.14 (D23): Einfluss, eigene Linie, Opferung, Rückkehr zum Ursprung", func(): _suite(TestPower.new())],
+		["Alpha 1.15: Erz, Verhüttung, Legierungen, Metallwerkzeuge, Glasblasen", func(): _suite(TestMetallurgy.new())],
+		["Alpha 1.15: Stollen, Etagen der Wegsuche, Bergbau", func(): _suite(TestTunnels.new())],
 		["Prüflinge der Vorversionen ab Alpha 1.5.1 (tests/test_save_fixtures.gd)", func(): _suite(TestSaveFixtures.new())],
 		["Szenentests (Physiklabor)", _scene_tests],
 		["Szenentests (Startbildschirm, Welt, Kreaturen)", _scene_tests_step2],
