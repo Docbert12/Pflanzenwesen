@@ -166,8 +166,9 @@ func _drop_cell(x: int, y: int, z: int, t: int) -> void:
 			cr.position.y = float(yl + 1) * cs
 			var dmg := float(c().get("collapse_damage", 0.15))
 			if dmg > 0.0:
-				var r: Dictionary = cr.health.damage_part(cr.plan, cr.plan.root_id(), dmg, "Einsturz: Decke aus %s" % ta.type_name(t), ctx.now())
-				if not r.get("removed", []).is_empty():
+				var r: Dictionary = cr.health.damage_part(cr.plan, cr.plan.root_id(), dmg, "Einsturz: Decke aus %s" % ta.type_name(t), ctx.now(), true)
+				if not r.get("removed", []).is_empty() or not r.get("broken", []).is_empty():
+					BodyInlay.drop_broken(ctx, cr, r.get("broken", []))
 					cr.refresh_body(ctx)
 			totals["hit"] += 1
 	ew._lift_objects(Vector3i(x, yl, z))

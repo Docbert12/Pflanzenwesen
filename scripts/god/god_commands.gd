@@ -8,6 +8,7 @@ extends RefCounted
 ##    "amount_kg": float (gift_food), "food_id": "N001"|"N002",
 ##    "material_id": String, "size_m": float (place_material),
 ##    "heal_amount": float 0…1 (heal),
+##    "slot": Stelle am Körper, "material_id" (build_in, take_out – Alpha 1.7, D22; creature_defaults.json → inlays),
 ##    "block_type": String (place_block: Bodenart aus god.block_types),
 ##    "linked_event": {seq, type, actor, t} (optional – privates Spielerwissen, nur Diagnose)}
 ## Der Spieler kann nicht sprechen und keine Befehle an Wesen geben; ein Eingriff verändert nur
@@ -30,12 +31,14 @@ const PIECE_SHAPES := {
 }
 
 const KINDS := {"gift_food": "Nahrung schenken", "place_material": "Material platzieren", "heal": "Verletzung heilen",
+	"build_in": "Teil in ein Wesen einbauen", "take_out": "Eingebautes Teil ausbauen",
 	"remove_block": "Block entfernen (Gelände)", "place_block": "Block setzen (Gelände)",
 	"eco_seed": "Sandbox: Samen ausbringen", "eco_plant": "Sandbox: Pflanze setzen", "eco_soil": "Sandbox: Bodenstickstoff ergänzen",
 	"eco_litter": "Sandbox: Streu ergänzen"}
 const BLOCK_KINDS := ["remove_block", "place_block"]
 const ECO_KINDS := ["eco_seed", "eco_plant", "eco_soil", "eco_litter"]
 const FOODS := ["N001", "N002"]
+const CREATURE_KINDS := ["heal", "build_in", "take_out"]      # wirken nur auf ein Wesen, nie auf eine Position
 
 
 static func label(kind: String) -> String:
@@ -155,6 +158,23 @@ static func prepare(ctx: LifeContext, cmd_in: Dictionary) -> Dictionary:
 				var dk: Dictionary = eco.sandbox_cfg().get("defaults_kg", {})
 				cmd["amount_kg"] = float(cmd.get("amount_kg", dk.get(kind, 0.0)))
 				errs.append_array(eco.sandbox_check(kind, str(cmd.get("species", "")), float(cmd["amount_kg"]), ep))
+		"build_in", "take_out":
+			var slot := str(cmd.get("slot", "brust"))
+			cmd["slot"] = slot
+			if target == null:
+				errs.append("Dafür braucht es ein Ziel-Wesen.")
+			elif not target.alive:
+				errs.append("#%d ist tot – Einbauen und Ausbauen nicht möglich." % target.id)
+			elif kind == "build_in":
+				cmd["material_id"] = str(cmd.get("material_id", "stone"))
+				var bp2 := BodyInlay.preview(ctx, target, slot, str(cmd["material_id"]))
+				if not bp2["ok"]:
+					errs.append(str(bp2["message"]))
+				cmd["build_preview"] = bp2
+			elif BodyInlay.part_at(ctx, target, slot) == "":
+				errs.append("%s: hier ist nichts eingebaut." % BodyInlay.slot_label(BodyInlay.cfg(ctx), slot))
+			elif BodyInlay.FOREARM_SLOTS.has(slot) and (target.held_object_id != 0 or target.carried_item_id != 0):
+				errs.append("#%d hält gerade etwas – erst danach ausbauen." % target.id)
 		"heal":
 			if target == null:
 				errs.append("Heilen braucht ein Ziel-Wesen.")
@@ -273,6 +293,20 @@ static func describe(ctx: LifeContext, cmd: Dictionary) -> String:
 				"eco_litter":
 					L.append("Umfang: %s kg Streu auf den Boden der Rasterzelle" % str(snappedf(float(cmd.get("amount_kg", 0.0)), 0.01)))
 			L.append("Sandbox: ergänzt sichtbar, wird als Zufuhr gebucht und steht im Protokoll des Ökosystems und in der Liste der Eingriffe")
+		"build_in", "take_out":
+			var sl := BodyInlay.slot_label(BodyInlay.cfg(ctx), str(cmd.get("slot", "")))
+			var bv: Dictionary = cmd.get("build_preview", {})
+			if kind == "take_out":
+				L.append("Umfang: %s – das Teil liegt danach neben dem Wesen" % sl)
+			elif bv.get("ok", false):
+				var use := "Haken, kann greifen" if str(bv["function"]) == "haken" else "Stütze, kann nicht greifen"
+				if float(bv["shield"]) > 0.0:
+					use = "fängt %.0f %% der Stöße an dieser Stelle ab" % (float(bv["shield"]) * 100.0)
+				L.append("Umfang: %s, Stelle: %s, %s kg" % [AppearanceSystem.material_name(ctx.sim.materials, str(cmd["material_id"])), sl, ("%.2f" % float(bv["kg"])).replace(".", ",")])
+				L.append("Nutzen: %s" % use)
+				L.append("Kosten: Tempo × %s, mehr Aufwand beim Gehen. Wird nicht vererbt; andere Wesen sehen es." % ("%.2f" % float(bv["speed"])).replace(".", ","))
+			else:
+				L.append("Umfang: %s" % sl)
 		"heal":
 			var hp: Dictionary = cmd.get("heal_preview", {})
 			var parts: Array = []

@@ -14,7 +14,7 @@ static func is_biological(plan: BodyPlan, pid: String) -> bool:
 	if not plan.parts.has(pid):
 		return false
 	var p: Dictionary = plan.parts[pid]
-	if str(p.get("type", "")) == "prosthesis":
+	if str(p.get("type", "")) in BodyPlan.FOREIGN_TYPES:      # Prothesen und Einlagen (D22), aus welchem Material auch immer
 		return false
 	var m := str(p.get("material_id", ""))
 	for bad in ["copper", "kupfer", "stone", "stein", "iron", "eisen", "bronze"]:

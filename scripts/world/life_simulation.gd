@@ -376,6 +376,7 @@ func dispose() -> void:
 	if ctx.nav != null:
 		ctx.nav.hier.clear()
 	ctx.creatures.clear()
+	ctx.foreign_bodies.clear()
 	ctx.foods.clear()
 	ctx.items.clear()
 	ctx.material_pieces.clear()
@@ -552,8 +553,9 @@ func dev_body_change(id: int, op: String, side: String = "r", material_id: Strin
 			var pid := "leg_%s_upper" % side if cr.plan.is_present("leg_%s_lower" % side) == false else "leg_%s_lower" % side
 			if not cr.plan.is_present(pid):
 				return {"ok": false, "message": "Bein %s nicht vorhanden." % side}
-			r = cr.health.damage_part(cr.plan, pid, float(ctx.c("health").get("leg_injury_damage", 0.6)), "Entwicklermodus", ctx.now())
+			r = cr.health.damage_part(cr.plan, pid, float(ctx.c("health").get("leg_injury_damage", 0.6)), "Entwicklermodus", ctx.now(), true)
 			if r.get("ok", false):
+				BodyInlay.drop_broken(ctx, cr, r.get("broken", []))
 				ctx.publish({"type": "injury_visible", "actor": 0, "target": cr.id, "position": cr.position,
 					"consequences": {"teil": pid, "sichtbar": "verletztes Bein", "ursache_sichtbar": false}}, "warning")
 				r["message"] = "%s Schaden jetzt %.0f %%%s" % [pid, float(r["damage"]) * 100, " – Teil verloren" if not r["removed"].is_empty() else ""]

@@ -83,6 +83,7 @@ static func scan(cr: Creature, ctx: LifeContext) -> void:
 	for k in cr.unreachable.keys():
 		if now > float(cr.unreachable[k]):
 			cr.unreachable.erase(k)
+	AppearanceSystem.update(cr, ctx)          # Alpha 1.7 (D22): wer sieht ungewohnt aus?
 
 
 ## Alpha 1.5.1: Nahrungsquellen im Umkreis (Abstand vom Auge zur Quelle ≤ radius) in derselben Reihenfolge wie ctx.foods

@@ -40,6 +40,12 @@ func load_section(d: Dictionary) -> Dictionary:
 		# Kapazität ergibt sich aus der Körpermasse; Abweichung nur durch Rundung zulässig,
 		# dann gelten die gespeicherten Werte (bitgenaue Wiederherstellung).
 		if absf(cr.metabolism.energy_capacity_j - float(m_saved["energy_capacity_j"])) > 1e-6 * maxf(1.0, cr.metabolism.energy_capacity_j):
+			if cr.foreign_kg > 0.0 and _capacity_of_total_mass(cr, m_saved):
+				# Spielstand bis Alpha 1.6: Prothesen zählten zur Speicherkapazität. Ab 1.7 speichert nur lebendes Gewebe (D22) –
+				# Vorrat übernehmen, Kapazität neu; was nicht mehr hineinpasst, wird als Überlauf gebucht (Bilanz bleibt zu).
+				cr.metabolism = Metabolism.from_dict(m_saved)
+				cr.metabolism.update_capacity(cr.living_kg(), ctx.cfg)
+				continue
 			return {"ok": false, "code": "invalid", "message": "Wesen #%d: Speicherkapazität passt nicht zur Körpermasse." % cr.id}
 		cr.metabolism = Metabolism.from_dict(m_saved)
 	for k in d.get("observation_stats", {}):
@@ -63,3 +69,8 @@ func metrics() -> Dictionary:
 		if ctx.creatures[cid].alive:
 			alive += 1
 	return {"wesen": ctx.creatures.size(), "lebend": alive, "wegsuchen": int(ctx.nav.stats["requests"]), "wegknoten": int(ctx.nav.stats["expansions"])}
+
+
+static func _capacity_of_total_mass(cr: Creature, saved: Dictionary) -> bool:
+	var want := cr.metabolism.energy_capacity_j * cr.mass_kg / cr.living_kg()
+	return absf(want - float(saved["energy_capacity_j"])) <= 1e-6 * maxf(1.0, want)

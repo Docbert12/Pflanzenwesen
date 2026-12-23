@@ -20,6 +20,18 @@ Fachdokument `docs/inheritance_and_mutations.md`.
 - **Neu:** Vergleichsansicht und Abstammung mit Merkmalen und Mutationen im Baumfenster (B). Importer bildet jede Excel-Zeile
   `genetics` auf ein Spielmerkmal ab oder warnt (`tools/import_definitions.py`, `reports/import_report.md`).
 - **Neu (Plan V11):** `TestInheritance._t10_view_and_animation` misst die sichtbaren Merkmale an den gebauten Netzen (Größe, Beinlänge, Blattgröße, Blattzahl, Blattform, Farben) und prüft 8 Bewegungen je Variante; Bildwerkzeug `tools/capture_inheritance.gd`, Bild `docs/bilder/alpha17_merkmale.png`.
+- **Neu (Entscheidung D22 des Nutzers, Plan G12–G18, V13–V20; `docs/appearance_and_regard.md`):** Wesen bemerken ungewohntes
+  Aussehen – vererbte Merkmale und Fremdteile, auch am eigenen Körper – und entwickeln **Bewunderung, Abscheu oder Gewöhnung**
+  (`AppearanceSystem`). Keine eingebaute Bewertung: die Richtung kommt aus Neugier, Vorsicht und Hunger des Betrachters, später aus
+  Erfahrungen; häufig Gewordenes ist normal. Neue Handlung `show_regard` (staunen, Bewunderung, Abscheu zeigen) mit drei Gesten,
+  Abstand halten, Wirkung auf Annähern, Bitten und Helfen, Selbstbild. Nie Gewalt, bei kritischem Hunger nichts davon.
+- **Neu (D22):** Göttermenü „Teil in ein Wesen einbauen“ und „Eingebautes Teil ausbauen“: Stein, Kupfer, Holz an sechs Stellen
+  (`BodyPlan.attach_inlay`, `BodyInlay`), Prothese für einen fehlenden Unterarm. Nutzen: fängt mechanischen Schaden ab (aus Härte und
+  Bruchverhalten); Kosten: Masse, Tempo, Bewegungsaufwand. Nicht vererbt, nie Biomasse.
+- **Geändert (D22):** Fremdteile (auch Prothesen) zählen nicht mehr zu Grundumsatz, Energie- und Nährstoffspeicher und Kraft, nur noch zu
+  Bewegungsaufwand und Tempo. Grund: ein Kupferteil machte das Wesen hungrig, weil sein „Speicher“ mitwuchs. Spielstände bis 1.6 mit
+  Prothesen werden beim Laden umgerechnet (echter Prüfling `save_v6_alpha16_prothese.json`).
+- **Behoben:** Ein Fremdteil an einem Körperteil, der ins Wurzelbeet gegeben wird, verschwand; es bleibt jetzt als Materialstück liegen.
 - **Spielstand:** Format 6 bleibt; Baum-Datensatz mit `base_genes` und `traits`, Keim-Plätze mit Genen, Quellen und Mutationen;
   Migration 1.6 → 1.7 ergänzt Bäumen ohne Grundbauplan den eines neuen Spiels. `genetics.json` gehört zum Definitionsfingerabdruck.
 - **Geänderte Prüfung:** `tests/test_inheritance.gd` „V8 Startbevölkerung: genau 50 Wesen …“ prüft nach Entscheidung D21 genau

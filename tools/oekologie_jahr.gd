@@ -11,7 +11,7 @@ extends SceneTree
 ##                    Fehlt der Zwischenstand, beginnt der Lauf von vorn. Mit denselben übrigen Argumenten aufrufen.
 ## Laden ist keine bitgleiche Fortsetzung: SaveManager bricht einzelne laufende Handlungen ab (Ladeverhalten seit v0.6.0).
 
-const CSV_HEAD := "tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher;arten;wesen_lebend;wesen_tot;hunger;gegessen_kg;nahrung_frei_kg;todesursachen;nahrung_kj;ernteteile_kg;fische_kg;gefangen_kg;vorrat_kj;verdorben_kg;gegessen_kj"
+const CSV_HEAD := "tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher;arten;wesen_lebend;wesen_tot;hunger;gegessen_kg;nahrung_frei_kg;todesursachen;nahrung_kj;ernteteile_kg;fische_kg;gefangen_kg;vorrat_kj;verdorben_kg;gegessen_kj;bewunderung;abscheu;selbst_anders;gemerkt"
 
 
 func _initialize() -> void:
@@ -134,7 +134,7 @@ func _run() -> void:
 			if csv != null:
 				csv.store_line(";".join([str(snappedf(life.ctx.now() / day_s, 0.01)), dn.season_name(life.ctx.now()), str(snappedf(life.ctx.climate.base_air_c(), 0.01)), str(snappedf(pm._moist(Vector3(10, 0, 10)), 0.001)),
 					str(int(m.get("lebend", 0))), str(leaf), str(wood), str(root_kg), str(res), str(food), str(m.get("streu_tm_kg", 0.0)), str(m.get("boden_n_kg", 0.0)),
-					str(m.get("gebunden_kg", 0.0)), str(m.get("veratmet_kg", 0.0)), str(m.get("zersetzt_kg", 0.0)), str(life.ctx.ledger.grown_kg), str(life.ctx.ledger.to_litter_kg), str(fungi), str(mycel), str(shrooms), str(pm.eco.book["respired_fungi"]), str(pm.eco.totals(life.ctx.foods)["seeds_dm"]), str(pm.eco.book["germinated"]), str(pm.eco.book["died"]), str(int(m.get("lebend", 0)) - fungi), _species_counts(pm)] + _creature_cols(life) + [str(snappedf(_food_kj(life), 0.1)), _harvest_by_species(life)] + _supply_cols(life)))
+					str(m.get("gebunden_kg", 0.0)), str(m.get("veratmet_kg", 0.0)), str(m.get("zersetzt_kg", 0.0)), str(life.ctx.ledger.grown_kg), str(life.ctx.ledger.to_litter_kg), str(fungi), str(mycel), str(shrooms), str(pm.eco.book["respired_fungi"]), str(pm.eco.totals(life.ctx.foods)["seeds_dm"]), str(pm.eco.book["germinated"]), str(pm.eco.book["died"]), str(int(m.get("lebend", 0)) - fungi), _species_counts(pm)] + _creature_cols(life) + [str(snappedf(_food_kj(life), 0.1)), _harvest_by_species(life)] + _supply_cols(life) + _regard_cols(life)))
 				csv.flush()
 			print("Tag %5.1f %-9s %5.1f°C feucht %.2f | lebend %d Blatt %.2f Holz %.1f Res %.2f Beeren %.2f kg | Streu %.1f N %.3f | geb %.2f vera %.2f zers %.2f | Fehler TM %s N %s | Pilze %d Myzel %.2f Fruchtk. %.2f kg | Samen %.3f kg gekeimt %d tot %d | max Schaden %.2f %s | Nahrung %.0f kJ %s" % [
 				life.ctx.now() / day_s, dn.season_name(life.ctx.now()), life.ctx.climate.base_air_c(), pm._moist(Vector3(10, 0, 10)), int(m.get("lebend", 0)), leaf, wood, res, food,
@@ -168,6 +168,22 @@ func _run() -> void:
 	print("Laufzeit %.1f s, Nahrungsbilanz %s, Prüfung %s" % [(Time.get_ticks_msec() - t0) / 1000.0, str(life.ctx.ledger.balance_error(life.ctx)), str(life.modules.audit_all())])
 	life.dispose()
 	quit(0)
+
+
+## Alpha 1.7 (D22): Haltungen (gerichtete Paare lebender Wesen), Wesen, die sich selbst anders fühlen, Paare, bei denen etwas auffällt.
+func _regard_cols(life: LifeSimulation) -> Array:
+	var n := {AppearanceSystem.ADMIRE: 0, AppearanceSystem.AVERSE: 0, "": 0}
+	var me := 0
+	for id in life.ctx.creatures:
+		var cr: Creature = life.ctx.creatures[id]
+		if not cr.alive:
+			continue
+		if float((cr.looks.get("self", {}) as Dictionary).get("d", 0.0)) >= float(life.ctx.m("appearance").get("notice", 0.3)):
+			me += 1
+		for o in cr.relations.rel:
+			if cr.relations.rel[o].has("regard") and life.ctx.creatures.has(o) and life.ctx.creatures[o].alive:
+				n[str(cr.relations.rel[o]["regard"]["cat"])] += 1
+	return [str(n[AppearanceSystem.ADMIRE]), str(n[AppearanceSystem.AVERSE]), str(me), str(n[AppearanceSystem.ADMIRE] + n[AppearanceSystem.AVERSE] + n[""])]
 
 
 ## Zwischenstand zum Fortsetzen: die Datei, sonst ihre Sicherung (Abbruch mitten im Schreiben), sonst "" (von vorn).

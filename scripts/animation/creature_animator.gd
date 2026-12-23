@@ -9,6 +9,8 @@ extends RefCounted
 ##   tragen), grasp (Werkzeug/Stück greifen), put_down(_two) (ablegen), place(_two) (einsetzen in Lager,
 ##   Bauwerk, Gefäß), strike (Ausholen → Kontakt → Rückkehr), assemble / assemble_one (verbinden, auch
 ##   einarmig), operate_heater (Testofen beschicken), pour (gießen).
+##   admire / recoil (Alpha 1.7, D22): Bewunderung zeigen (Arme hoch, Blick hinauf, federn) bzw. zurückschrecken (zurücklehnen,
+##   Unterarme vors Gesicht, Kopf abwenden); wonder = staunen (vorbeugen, Kopf schief, eine Hand ans Kinn). Nur vorhandene Arme bewegen sich; ohne Arme bleiben Rumpf und Kopf.
 ##   dig / compact (Alpha 1.4): Graben und Verdichten – dieselbe Bewegung wie strike, zum Boden gerichtet.
 ## Die Gelenkwinkel der Arbeitsposen folgen WorkPose – derselben Geometrie, mit der die Handlungen den
 ## Standpunkt wählen. Bewegt werden ausschließlich Gelenke, die in der Darstellung existieren. Fehlt ein
@@ -16,7 +18,7 @@ extends RefCounted
 ## Ersatzverhalten umgestellt (andere Hand, Hakengriff, einarmige Variante).
 ## Keine universelle Animation beliebiger Körperformen.
 
-const ANIMS := ["idle", "walk", "grasp", "eat", "raise_arms",
+const ANIMS := ["idle", "walk", "grasp", "eat", "raise_arms", "admire", "recoil", "wonder",
 	"walk_short", "carry", "carry_two", "put_down", "put_down_two", "place", "place_two", "strike",
 	"assemble", "assemble_one", "operate_heater", "pour", "dig", "compact"]
 ## Arbeitsposen (Prompt 6B); "grasp" ist zusätzlich arbeitsgesteuert, sobald Antriebsdaten vorliegen.
@@ -27,6 +29,7 @@ const TWO_HAND_ANIMS := ["carry_two", "put_down_two", "place_two", "assemble"]
 ## Handlungen (dig, compact) und benutzen die Schlagbewegung zum Boden.
 const PREPARED_ONLY := {}
 const RAISE_PERIOD := 3.0
+const REGARD_PERIOD := 2.5  # Alpha 1.7: mind.json → appearance.show_duration_s
 const WALK_PERIOD := 1.2   # Excel A002 Dauer_Sek
 const GRASP_PERIOD := 1.6
 const EAT_PERIOD := 1.5    # Excel A004 Dauer_Sek
@@ -106,6 +109,12 @@ func request(anim: String, wanted_side: String = "r") -> Dictionary:
 		if not view.pivots.has("arm_l_upper") and not view.pivots.has("arm_r_upper"):
 			return _deny("Arme heben nicht möglich: kein Oberarm vorhanden.")
 		message = "Arme heben (vorhandene Arme)"
+	elif anim == "admire":
+		message = "Bewunderung zeigen"
+	elif anim == "recoil":
+		message = "Zurückschrecken"
+	elif anim == "wonder":
+		message = "Staunen"
 	if anim == "idle":
 		message = "Ruhehaltung"
 	elif anim == "walk":
@@ -202,6 +211,35 @@ func update(delta: float) -> void:
 				_rot("arm_%s_upper" % s3, Vector3(-2.6 * k3, 0, sx3 * 0.35 * k3))
 				_rot(_lower_arm(s3), Vector3(-0.2 * k3, 0, 0))
 			_rot("head", Vector3(-0.25 * k3, 0, 0))
+		"admire", "recoil", "wonder":
+			var f := fmod(t, REGARD_PERIOD) / REGARD_PERIOD
+			var k4 := smoothstep(0.0, 0.2, f) * (1.0 - smoothstep(0.82, 1.0, f))
+			if state == "admire":
+				var bob := absf(sin(t * TAU / 0.6)) * k4
+				view.hips.position.y = stand + 0.02 * bob
+				_rot("torso", Vector3(-0.06 * k4, 0, 0))
+				_rot("head", Vector3(-0.2 * k4, 0, 0.08 * k4 * sin(t * TAU / 1.2)))
+				for s4 in ["l", "r"]:
+					var sx4 := -1.0 if s4 == "l" else 1.0
+					_rot("arm_%s_upper" % s4, Vector3(-2.15 * k4, 0, sx4 * 0.45 * k4))
+					_rot(_lower_arm(s4), Vector3((-0.55 - 0.25 * bob) * k4, 0, 0))
+			elif state == "wonder":
+				_rot("torso", Vector3(0.12 * k4, 0, 0))
+				_rot("head", Vector3(-0.05 * k4, 0, 0.32 * k4))
+				_rot("arm_r_upper", Vector3(-0.95 * k4, 0, -0.35 * k4))
+				_rot(_lower_arm("r"), Vector3(-1.75 * k4, 0, 0))
+				for s7 in ["l", "r"]:
+					_rot("leg_%s_upper" % s7, Vector3(-0.12 * k4, 0, 0))
+			else:
+				_rot("torso", Vector3(-0.28 * k4, 0, 0))
+				_rot("head", Vector3(0.12 * k4, 0.6 * k4, 0))
+				for s5 in ["l", "r"]:
+					var sx5 := -1.0 if s5 == "l" else 1.0
+					_rot("arm_%s_upper" % s5, Vector3(-1.25 * k4, 0, -sx5 * 0.3 * k4))
+					_rot(_lower_arm(s5), Vector3(-1.35 * k4, 0, 0))
+				# Beine gleichen die Rückneigung aus, damit die Füße stehen bleiben
+				for s6 in ["l", "r"]:
+					_rot("leg_%s_upper" % s6, Vector3(0.28 * k4, 0, 0))
 		_:
 			if working:
 				_update_work(tt)

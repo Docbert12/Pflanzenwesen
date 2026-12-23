@@ -28,7 +28,11 @@ const SHAPE_FACTOR := {
 	"cylinder": PI / 4.0,
 	"leaf": 0.6,                 # Blattumriss füllt ca. 60 % des Hüllrechtecks (Näherung)
 	"hook": 0.35,                # dünner Schaft + Haken (Näherung)
+	"ring": PI / 4.0 * 0.36,     # Reif um ein Glied: Wand = 1 − (1/1,25)² der Zylinderfläche (Alpha 1.7, Einlagen)
 }
+## Alpha 1.7 (Entscheidung D22): Fremdteile sind Prothesen (ersetzen einen Teil) und Einlagen (in einen vorhandenen Teil
+## eingebaut: Stein, Kupfer, Holz …). Sie gehören zum aktuellen Körper, nie zu den Genen (Prompt 7 §3).
+const FOREIGN_TYPES := ["prosthesis", "inlay"]
 const REQUIRED := ["id", "type", "function", "material_id", "shape", "size", "parent", "attach", "joint", "extent", "side"]
 const MAX_LEAVES := 8
 
@@ -234,6 +238,71 @@ func attach_prosthesis(side: String, material_id: String, materials: MaterialReg
 			parts[r]["replaced_by"] = pid
 	history.append({"action": "attach_prosthesis", "part": pid, "detail": {"material": material_id, "replaced_previous": old}})
 	return {"ok": true, "id": pid}
+
+
+## Vorhandene Fremdteile (Prothesen und Einlagen).
+func foreign_ids() -> Array:
+	return present_ids().filter(func(pid): return str(parts[pid]["type"]) in FOREIGN_TYPES)
+
+
+func foreign_mass(materials: MaterialRegistry) -> float:
+	var s := 0.0
+	for pid in foreign_ids():
+		s += part_mass(pid, materials)
+	return s
+
+
+## Einlage in einem Körperteil ("" = keine).
+func inlay_on(pid: String) -> String:
+	for q in order:
+		if parts[q]["type"] == "inlay" and parts[q]["parent"] == pid and is_present(q):
+			return q
+	return ""
+
+
+## Baut Fremdmaterial in einen vorhandenen Körperteil ein (Alpha 1.7, D22). icfg = creature_defaults.json → inlays.
+## Nutzen: fängt einen Teil des mechanischen Schadens ab (shield, aus Härte und Dicke); Kosten: Masse, und sprödes Material
+## (Stein) zerbricht dabei, zähes (Kupfer) kaum (wear). Der Teil selbst bleibt unverändert.
+func attach_inlay(slot: String, material_id: String, materials: MaterialRegistry, icfg: Dictionary) -> Dictionary:
+	var sc: Dictionary = icfg.get("slots", {}).get(slot, {})
+	if sc.is_empty():
+		return {"ok": false, "message": "Unbekannte Stelle „%s“." % slot}
+	var parent := str(sc["parent"])
+	if not is_present(parent):
+		return {"ok": false, "message": "%s: der Körperteil fehlt." % str(sc["label"])}
+	if inlay_on(parent) != "":
+		return {"ok": false, "message": "%s: hier sitzt schon ein eingebautes Teil; erst ausbauen." % str(sc["label"])}
+	if materials == null or not materials.has_material(material_id):
+		return {"ok": false, "message": "Unbekanntes Material „%s“." % material_id}
+	var host: Dictionary = parts[parent]
+	var hs: Array = host["size"]
+	var rs: Array = sc["size"]
+	var ra: Array = sc["attach"]
+	var ring := str(sc["shape"]) == "ring"
+	var thick := float(icfg.get("thickness_m", 0.03))
+	var down := -1.0 if str(host["extent"]) == "down" else 1.0
+	var n: int = counters.get("inlay", 0) + 1
+	counters["inlay"] = n
+	var pid := "inlay_%s_%d" % [slot, n]
+	var p := inlay_properties(material_id, materials, icfg)
+	p.merge({
+		"id": pid, "type": "inlay", "function": "einlage", "material_id": material_id, "shape": str(sc["shape"]), "slot": slot,
+		"size": [float(hs[0]) * float(rs[0]), float(hs[1]) * float(rs[1]), float(hs[2]) * float(rs[0]) if ring else thick],
+		"parent": parent, "attach": [float(hs[0]) * float(ra[0]), down * float(hs[1]) * float(ra[1]), float(hs[2]) * float(ra[2])],
+		"joint": "inlay_%s" % slot, "extent": host["extent"], "side": str(host.get("side", "")),
+	})
+	var err := add_part(p)
+	if err != "":
+		return {"ok": false, "message": err}
+	history.append({"action": "attach_inlay", "part": pid, "detail": {"material": material_id, "slot": slot}})
+	return {"ok": true, "id": pid}
+
+
+## Schutz und Verschleiß einer Einlage aus den Materialdaten (Härte, Bruchverhalten) – kein Materialname entscheidet.
+static func inlay_properties(material_id: String, materials: MaterialRegistry, icfg: Dictionary) -> Dictionary:
+	var md := materials.get_material(material_id)
+	return {"shield": clampf(md.w("hardness", 0.0) / 10.0 * float(icfg.get("shield_per_hardness", 1.0)), 0.0, float(icfg.get("shield_max", 0.7))),
+		"wear": float(icfg.get("wear_by_fracture", {}).get(md.fracture_behavior, 1.0))}
 
 
 func leaf_ids() -> Array:

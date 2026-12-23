@@ -42,6 +42,7 @@ var tick_moved_m: float = 0.0
 var speed_now: float = 0.0
 var caps: Dictionary = {}
 var mass_kg: float = 0.0
+var foreign_kg: float = 0.0          # Alpha 1.7 (D22): Masse eingebauter Fremdteile (Prothesen, Einlagen), in mass_kg enthalten
 var rng := RandomNumberGenerator.new()
 var next_decision_t: float = 0.0
 var next_perception_t: float = 0.0
@@ -49,6 +50,9 @@ var explore_attempts: int = 0
 var behavior_enabled: bool = true    # Entwicklermodus/Tests: Verhalten anhalten (Handlungen laufen weiter)
 var stats := {"distance_m": 0.0, "eaten_kg": 0.0, "decisions": 0, "light_j": 0.0}
 var body_version: int = 0            # erhöht sich bei jeder Körperänderung (Darstellung neu bauen)
+var looks: Dictionary = {}           # Alpha 1.7 (D22): welches Aussehen es gewohnt ist, Selbstbild (AppearanceSystem); leer = nichts Auffälliges
+var look_cache: Dictionary = {}      # eigenes sichtbares Aussehen, gemerkt je body_version (nicht im Spielstand)
+var look_version: int = -1
 var growth: float = 1.0               # Alpha 1.6: Jugendzeit (Fortbewegung und Greifen × growth, wächst auf 1); 1 = erwachsen
 
 # ── Geist (Prompt 4) – strikt getrennt vom Weltzustand ──
@@ -91,12 +95,22 @@ func refresh_body(ctx: LifeContext) -> void:
 			if caps.has(k):
 				caps[k] = float(caps[k]) * growth
 	mass_kg = plan.total_mass(ctx.sim.materials)
-	metabolism.update_capacity(mass_kg, ctx.cfg)
+	foreign_kg = plan.foreign_mass(ctx.sim.materials)
+	if foreign_kg > 0.0:
+		ctx.foreign_bodies[id] = true
+	elif ctx.foreign_bodies.has(id):
+		ctx.foreign_bodies.erase(id)
+	metabolism.update_capacity(living_kg(), ctx.cfg)
 	# Alpha 1.7: Wirkungen der vererbten Merkmale (bei der Startbevölkerung alle 1)
 	metabolism.basal_factor = Genome.basal_factor(base_genes)
 	metabolism.upkeep_factor = Genome.upkeep_factor(base_genes)
 	health.toughness = Genome.toughness(base_genes)
 	body_version += 1
+
+
+## Masse des lebenden Gewebes (ohne Fremdteile): Grundumsatz, Speicher und Kraft hängen nur daran.
+func living_kg() -> float:
+	return mass_kg - foreign_kg
 
 
 func speed_m_s(ctx: LifeContext) -> float:
@@ -107,6 +121,8 @@ func speed_m_s(ctx: LifeContext) -> float:
 	var s := float(lc.get("base_speed_m_s", 1.0)) * float(caps.get("locomotion", 0.0))
 	if base_genes.has("basal_factor"):
 		s *= Genome.speed_factor(base_genes)        # Alpha 1.7: sparsamer Stoffwechsel ist langsamer
+	if foreign_kg > 0.0:
+		s *= living_kg() / mass_kg                  # Alpha 1.7 (D22): dieselbe Kraft bewegt mehr Masse
 	if metabolism.energy_fraction() < float(m.get("weakness_energy_fraction", 0.15)):
 		s *= float(m.get("weakness_speed_factor", 0.6))
 	return s
@@ -183,7 +199,7 @@ func to_dict() -> Dictionary:
 			"learning": learning.duplicate(true), "goal_state": goal_state.duplicate(true), "decision": decision.duplicate(true),
 			"social": _social_to_dict(), "interventions_seen": interventions_seen.duplicate(true), "suggestions": suggestions.duplicate(true),
 			"mind_since_t": mind_since_t, "next_learning_t": next_learning_t, "ai": _ai_to_dict(),
-			"tech": ProceduralKnowledge.to_save(tech)}}.merged({"growth": growth} if growth < 1.0 else {})
+			"tech": ProceduralKnowledge.to_save(tech)}.merged({"looks": looks.duplicate(true)} if not looks.is_empty() else {})}.merged({"growth": growth} if growth < 1.0 else {})
 
 
 ## Speicherbare Modell-/Gesprächsdaten. Offene Anfragen werden NICHT gespeichert (beim Laden ungültig).
@@ -333,4 +349,8 @@ static func from_dict(d: Dictionary, materials: MaterialRegistry) -> Dictionary:
 	c.next_learning_t = float(md.get("next_learning_t", 0.0))
 	c.ai = Creature.ai_from_dict(md.get("ai", {}))
 	c.tech = ProceduralKnowledge.from_save(md.get("tech", {}))
+	c.looks = (md.get("looks", {}) as Dictionary).duplicate(true)
+	if c.looks.has("self"):
+		for ck in ["bewundert", "gemieden"]:
+			c.looks["self"][ck] = int(c.looks["self"].get(ck, 0))
 	return {"ok": true, "creature": c}

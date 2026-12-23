@@ -170,7 +170,7 @@ static func part_grid(p: Dictionary, v: float, leaf_shape: String) -> Dictionary
 						inside = not (w > 0.2 and q > 0.45) and not (w < -0.6 and absf(u) > 0.8 and q > 0.6)
 					"ellipsoid":
 						inside = u * u + w * w + q * q <= 1.0
-					"cylinder":
+					"cylinder", "ring":        # Reif: innen steckt das Glied, die Bohrung ist nie zu sehen
 						inside = u * u + q * q <= 1.05
 					"leaf":
 						var f := (y + 0.5) / ny          # 0 Stiel … 1 Spitze
