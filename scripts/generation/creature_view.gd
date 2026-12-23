@@ -53,7 +53,7 @@ func rebuild() -> void:
 			pivot.rotation = Vector3(p["rot"][0], p["rot"][1], p["rot"][2])
 		pivot.set_meta("rest_rotation", pivot.rotation)
 		pivots[pid] = pivot
-		var m := CreatureGenerator.part_mesh(p, plan.genes, materials, voxel_size)
+		var m := CreatureGenerator.part_mesh(p, plan.display_genes(), materials, voxel_size)
 		var mi := MeshInstance3D.new()
 		mi.name = "Netz"
 		mi.mesh = m["mesh"]

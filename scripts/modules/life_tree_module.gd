@@ -178,6 +178,7 @@ func _hour() -> void:
 			if sl >= 0 and fm != "":
 				forced_mutation = ""
 				ctx.log_event("mutation_forced", [], {"tree": tr.id, "trait": fm, "note": "ENTWICKLERMODUS – ausdrücklich ausgelöst, keine Strahlung"}, "warning")
+		_fade_traits(tr)
 	_juvenile_growth()
 
 
@@ -314,6 +315,12 @@ func tree_near(pos: Vector3, reach: float) -> LifeTree:
 
 ## Nimmt einen biologischen Teil eines toten Wesens ins Beet: Teil (mit Anhängen) vom Körper entfernen, Masse als Biomasse
 ## verarbeiten, Merkmale des Teiltyps (genetics.json → part_types) mit Quelle in den Merkmalsvorrat des Baums.
+## Geburtszeit eines Jungwesens [s]; −1 = Startbevölkerung oder unbekannt (Alpha 1.7, D22).
+func born_t(cid: int) -> float:
+	var r: Dictionary = lineage.records.get(cid, {})
+	return float(r["born_t"]) if int(r.get("generation", 0)) > 0 else -1.0
+
+
 func take_part(t: LifeTree, corpse: Creature, pid: String) -> Dictionary:
 	var gcfg: Dictionary = life.db.config("genetics")
 	var uc: Dictionary = gcfg.get("uptake", {})
@@ -332,7 +339,10 @@ func take_part(t: LifeTree, corpse: Creature, pid: String) -> Dictionary:
 		if DepositPartAction.is_biological(plan, q):
 			mass += plan.part_mass(q, ctx.sim.materials)
 			types[str(plan.parts[q]["type"])] = true
+	var foreign: Array = ids.filter(func(q): return str(plan.parts[q]["type"]) in BodyPlan.FOREIGN_TYPES)
 	plan.remove_part(pid, "ins Wurzelbeet gegeben")
+	for q in foreign:        # Alpha 1.7 (D22): Stein und Metall am Teil werden nie Biomasse – sie bleiben als Stück liegen
+		BodyInlay.drop(ctx, corpse, str(q), "ausgebaut:%d" % corpse.id)
 	corpse.refresh_body(ctx)
 	var dm := mass * float(uc.get("dm_frac", 0.25))
 	var n := dm * float(uc.get("n_frac_of_dm", 0.03))
@@ -404,6 +414,51 @@ func take_animal_piece(t: LifeTree, mp: MaterialPiece) -> Dictionary:
 	ctx.log_event("animal_part_to_bed", [mp.id], {"tree": t.id, "part": part, "species": sp_key, "kg": mass, "traits": got, "not_supported": shown})
 	return {"message": "Tierteil „%s“ (%.2f kg) im Wurzelbeet; Merkmale: %s%s" % [part, mass, ", ".join(got) if not got.is_empty() else "keine", (" – nicht unterstützt: " + "; ".join(shown)) if not shown.is_empty() else ""],
 		"traits": got, "not_supported": shown, "kg": mass}
+
+
+## Alpha 1.9 (D23 a): Metall oder Stein ins Wurzelbeet – eigener Vorrat des Baums, keine Biomasse, kein Merkmal (TreeMinerals).
+func take_mineral_piece(t: LifeTree, mp: MaterialPiece) -> Dictionary:
+	var kg := mp.mass_kg
+	var mat := mp.material_id
+	TreeMinerals.add(t, mat, kg)
+	ConstructionSystem.remove_piece(ctx, mp.id)
+	ctx.log_event("mineral_to_tree", [mp.id], {"tree": t.id, "material": mat, "kg": kg})
+	return {"message": "%s (%.2f kg) im Lebensbaum – er baut es in den Nachwuchs ein" % [AppearanceSystem.material_name(life.sim.materials, mat), kg], "traits": [], "kg": kg}
+
+
+## Alpha 1.9 (D23 a): aufgenommene Tiermerkmale verblassen. Solange ein lebendes Wesen oder ein Keimling das Merkmal trägt, bleibt es
+## frisch (strength → 1); trägt es niemand mehr, sinkt die Stärke über fade_days bis zum Vergessen – so führt ein Weg zurück zum
+## Ursprung. Ein noch nie vererbtes Merkmal hat vorher fade_wait_days Zeit. Merkmale von Wesen (1.7) verblassen nicht.
+func _fade_traits(t: LifeTree) -> void:
+	if not t.traits.any(func(a): return str(a.get("origin", "")) == "tier"):
+		return
+	var uc: Dictionary = life.db.config("genetics").get("uptake", {})
+	var day: float = ctx.day_night.day_length_s
+	var step := hour_s() / (maxf(0.1, float(uc.get("fade_days", 16.0))) * day)
+	var carried := {}
+	for cid in ctx.creatures:
+		if (ctx.creatures[cid] as Creature).alive:
+			for s in lineage.records.get(cid, {}).get("sources", []):
+				carried["%s|%s" % [s["trait"], s["from"]]] = true
+	for sl in t.slots:
+		for s in (sl as Dictionary).get("sources", []):
+			carried["%s|%s" % [s["trait"], s["from"]]] = true
+	var keep: Array = []
+	for a in t.traits:
+		if str(a.get("origin", "")) == "tier":
+			var st := float(a.get("strength", 1.0))
+			if carried.has("%s|%s" % [a["trait"], a["source"]]):
+				st = minf(1.0, st + step)
+				a["used"] = true
+			elif bool(a.get("used", false)) or ctx.now() - float(a["t"]) > float(uc.get("fade_wait_days", 32.0)) * day:
+				st -= step
+			if st <= 0.0:
+				ctx.log_event("trait_forgotten", [], {"tree": t.id, "trait": a["trait"], "source": a["source"]})
+				continue
+			if st < 1.0 or a.has("strength"):
+				a["strength"] = st
+		keep.append(a)
+	t.traits = keep
 
 
 # ── Gründungsprojekte (Plan L7) ─────────────────
@@ -584,6 +639,8 @@ func load_section(d: Dictionary) -> Dictionary:
 		var b := (t as LifeTree).balance()
 		if absf(float(b["dm_err"])) > 1e-6 or absf(float(b["n_err"])) > 1e-8:
 			return {"ok": false, "code": "invalid", "message": "Abschnitt bio.tree: Bilanz von Baum %d weicht ab." % (t as LifeTree).id}
+		if TreeMinerals.balance_err(t) > 1e-6:
+			return {"ok": false, "code": "invalid", "message": "Abschnitt bio.tree: Metall und Stein von Baum %d stimmen nicht." % (t as LifeTree).id}
 	return {"ok": true}
 
 
@@ -615,6 +672,8 @@ func audit() -> Array:
 			problems.append("Lebensbaum %d: Trockenmasse – Buchungsfehler %s kg" % [tr.id, str(b["dm_err"])])
 		if absf(float(b["n_err"])) > 1e-9 * maxf(0.01, tr.start_n + float(tr.book["n_soil"]) + float(tr.book["bed_n"])):
 			problems.append("Lebensbaum %d: Stickstoff – Buchungsfehler %s kg" % [tr.id, str(b["n_err"])])
+		if TreeMinerals.balance_err(tr) > 1e-6:
+			problems.append("Lebensbaum %d: Metall und Stein – Buchungsfehler %s kg" % [tr.id, str(TreeMinerals.balance_err(tr))])
 		if tr.bio_dm < -1e-12 or tr.n_kg < -1e-12:
 			problems.append("Lebensbaum %d: negativer Vorrat" % tr.id)
 	var seen := {}

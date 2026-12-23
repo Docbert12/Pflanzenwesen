@@ -28,6 +28,13 @@ func _run() -> void:
 			print("- " + n)
 		quit(0 if results.all(func(r): return r["ok"]) else 1)
 		return
+	if "--nur-lebenswelt-szene" in OS.get_cmdline_user_args():
+		# Entwicklerschalter (Alpha 1.7): nur der Szenentest der Lebenswelt mit Göttermenü (kein vollständiger Lauf, kein Bericht)
+		await _scene_tests_living()
+		for r in results:
+			print("%s %s%s" % ["PASS" if r["ok"] else "FAIL", r["name"], (" | " + str(r["detail"])) if str(r["detail"]) != "" else ""])
+		quit(0 if results.all(func(r): return r["ok"]) else 1)
+		return
 	if "--nur-messszene" in OS.get_cmdline_user_args():
 		await _scene_tests_benchmark()
 		for r in results:
@@ -117,6 +124,10 @@ func _run() -> void:
 	var tin := TestInheritance.new()
 	results.append_array(tin.run_all())
 	notes.append_array(tin.notes)
+	print("== Alpha 1.7: Anderssein und Fremdteile (D22) ==")
+	var tap := TestAppearance.new()
+	results.append_array(tap.run_all())
+	notes.append_array(tap.notes)
 	print("== Alpha 1.8: Steinwerkzeuge, Fasern, Werfen, Chronik, Leiter ==")
 	var tst := TestStoneTools.new()
 	results.append_array(tst.run_all())
@@ -521,6 +532,32 @@ func _scene_tests_living() -> void:
 	for i in 3:
 		await process_frame
 	_check("Göttermenü: Position per Klick (Strahl auf Gelände), Materialstück erscheint", picked_ok and ctx.material_pieces.size() == 1 and lw.piece_nodes.size() == 1, lw._god._status.text)
+	# Alpha 1.7 (D22): Teil einbauen über das Menü – wirkt auf das ausgewählte Wesen, auch wenn „angeklickte Position“ gewählt ist
+	lw.select(any_id)
+	lw._god.selected_id = any_id
+	lw._god.set_kind("build_in")
+	var parts0: int = (ctx.creatures[any_id] as Creature).plan.foreign_ids().size()
+	var rows_ok: bool = lw._god._slot_row.visible and lw._god._inlay_row.visible and not lw._god._mat_row.visible and lw._god._slot.item_count == BodyInlay.slot_ids(BodyInlay.cfg(ctx)).size() and lw._god._inlay_mat.item_count == (BodyInlay.cfg(ctx)["materials"] as Array).size()
+	lw._god._slot.select(0)
+	lw._god._inlay_mat.select(1)
+	lw._god.refresh_preview()
+	var pv_ok: bool = lw._god._preview.text.contains("Nutzen") and lw._god._preview.text.contains("Kosten")
+	lw._god.execute()
+	for i in 3:
+		await process_frame
+	var fids: Array = (ctx.creatures[any_id] as Creature).plan.foreign_ids()
+	_check("Göttermenü: „Teil in ein Wesen einbauen“ mit Material und Stelle, Vorschau mit Nutzen und Kosten, Kupfer sitzt an der Brust und steht im Beobachtungsfenster",
+		rows_ok and pv_ok and parts0 == 0 and fids.size() == 1 and str(ctx.creatures[any_id].plan.parts[fids[0]]["material_id"]) == "copper" and CreatureInspector.describe(lw.life, any_id).contains("Fremdteile"), lw._god._status.text)
+	lw._god.set_kind("take_out")
+	lw._god.execute()
+	_check("Göttermenü: „Eingebautes Teil ausbauen“ legt das Teil neben das Wesen", (ctx.creatures[any_id] as Creature).plan.foreign_ids().is_empty() and ctx.material_pieces.size() == 2, lw._god._status.text)
+	# Alpha 1.9 (D23 a): Metall in den Lebensbaum – eigene Zeile mit Material und Menge; auf der „Lichtung“ (kein Nachwuchs) mit Grund abgelehnt
+	lw._god.set_kind("tree_material")
+	lw._god.refresh_preview()
+	var n_hist: int = ctx.interventions.history.size()
+	lw._god.execute()
+	_check("Göttermenü: „Metall oder Stein in den Lebensbaum geben“ mit Material und Menge; ohne Nachwuchs auf der Karte mit Grund abgelehnt",
+		lw._god._tree_row.visible and not lw._god._slot_row.visible and lw._god._tree_mat.item_count == (TreeMinerals.cfg(lw.life.db.config("life_tree"))["materials"] as Array).size() and lw._god._preview.text.contains("Kupfer") and lw._god._status.text.contains("keinen Lebensbaum") and ctx.interventions.history.size() == n_hist, lw._god._status.text)
 	lw.toggle_god_menu()
 	# Vergleichsansicht
 	var other_id: int = ctx.creatures.keys()[1]
@@ -537,6 +574,8 @@ func _scene_tests_living() -> void:
 	lw.do_save()
 	var saved_t := ctx.now()
 	var saved_alive: int = lw.life.population_summary()["alive"]
+	var saved_acts: int = ctx.interventions.history.size()       # seit Alpha 1.7 vier Eingriffe: Gabe, Material, Einbau, Ausbau
+	var saved_pieces: int = ctx.material_pieces.size()
 	_check("Speichern aus der Szene", FileAccess.file_exists(TEST_PATH) and lw._msg.text.begins_with("Gespeichert"), lw._msg.text)
 	lw.queue_free()
 	await process_frame
@@ -551,7 +590,7 @@ func _scene_tests_living() -> void:
 	_check("Keine Offline-Zeit beim Laden über die Szene", lw2.start_ok and absf(lw2.loaded_time_s - saved_t) < 1e-9, "%.4f / %.4f" % [lw2.loaded_time_s, saved_t])
 	var hand_gone: bool = lw2.start_ok and not lw2.life.ctx.creatures[any_id].plan.is_present("hand_r") and not lw2.views[any_id]["view"].meshes.has("hand_r")
 	_check("Körperveränderung übersteht Speichern/Laden (Darstellung)", hand_gone)
-	_check("Eingriffe und Materialstück überstehen Speichern/Laden (Szene)", lw2.start_ok and lw2.life.ctx.interventions.history.size() == 2 and lw2.life.ctx.material_pieces.size() == 1)
+	_check("Eingriffe und Materialstück überstehen Speichern/Laden (Szene)", lw2.start_ok and saved_acts >= 4 and saved_pieces >= 2 and lw2.life.ctx.interventions.history.size() == saved_acts and lw2.life.ctx.material_pieces.size() == saved_pieces, "%d Eingriffe, %d Stücke" % [saved_acts, saved_pieces])
 	lw2.queue_free()
 	await process_frame
 	# Beschädigter Spielstand: Szene meldet verständlich, startet nicht

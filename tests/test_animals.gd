@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	sc = MindScenarios.new(db)
 	for f in [_t01_actor_base, _t02_species, _t03_body, _t04_graze, _t05_feed_reserve, _t06_autonomous, _t07_flee, _t08_reproduction,
 			_t09_growth_stage, _t10_death_carcass, _t11_hunt, _t12_save, _t13_creature_flee, _t14_creature_hunt, _t15_butcher,
-			_t16_bone_tools, _t17_hide_garment, _t18_bow, _t19_animal_traits, _t20_herds, _t21_all_playable, _t22_predators_and_creatures]:
+			_t16_bone_tools, _t17_hide_garment, _t18_bow, _t19_animal_traits, _t20_herds, _t21_all_playable, _t22_predators_and_creatures, _t23_animal_parts, _t24_copper_tree]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Tier-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -746,6 +746,28 @@ func _t17_hide_garment() -> void:
 	var g := AnimalCraft.garment_info(ctx, gid, cr)
 	_check("Z17 Körperhülle angezogen (%s): bei %.0f °C Luft wirkt am Körper %.2f °C (Dämmung %.3f K·m²/W, Bedeckung %.0f %%) – Stoffwechsel und Photosynthese laufen weniger gedämpft" % [str(rw["message"]), t_air, t1, float(g.get("insulation", 0.0)), float(g.get("coverage", 0.0)) * 100.0],
 		rw["ok"] and t0 == t_air and t1 > t_air and float(ctx.climate.metabolic_factor_c(t1)) > float(ctx.climate.metabolic_factor_c(t_air)) if ctx.climate != null else rw["ok"] and t1 > t_air)
+	# D22: Kleidung ist am Körper zu sehen, fällt anderen auf, übersteht Speichern und Laden und verschwindet beim Ablegen
+	var witness: Creature = ctx.creatures[int(ids[1])]
+	var acfg := ctx.m("appearance")
+	witness.looks = AppearanceSystem.new_looks(600.0)
+	var bare := AppearanceSystem.look(witness, ctx)
+	for i in 100:
+		AppearanceSystem.learn(witness.looks, bare, 3.0, true, acfg)
+	var worn_ds := AppearanceSystem.distinct(witness.looks, AppearanceSystem.look(cr, ctx), true, acfg, ctx.sim.materials)
+	var c_torso := CreatureGenerator.part_colors(cr.plan.parts["torso"], cr.plan.display_genes(), ctx.sim.materials)
+	var c_bare := CreatureGenerator.part_colors(cr.plan.parts["torso"], cr.plan.genes, ctx.sim.materials)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_kleidung.json"
+	var ws: Dictionary = SaveManager.save(life, path)
+	var life2 := _env()
+	var wl: Dictionary = SaveManager.load_into(life2, path)
+	var cr2: Creature = life2.ctx.creatures.get(cr.id, null)
+	var same: bool = cr2 != null and cr2.plan.wrap == cr.plan.wrap and cr2.plan.wrap != "" and life2.ctx.foreign_bodies.has(cr.id)
+	var ga: Assembly = ctx.assemblies[gid]
+	ga.carrier_id = 0
+	AnimalCraft.body_temp_c(ctx, cr, t_air)
+	_check("Z17 Die Körperhülle ist zu sehen und fällt auf (%s); nach Speichern und Laden noch da: %s; nach dem Ablegen weg: %s" % [", ".join(worn_ds["why"]), str(same), str(cr.plan.wrap == "")],
+		", ".join(worn_ds["why"]).contains("Kleidung aus Haut") and c_torso != c_bare and ws["ok"] and wl["ok"] and same and cr.plan.wrap == "" and not cr.tech.has("worn"))
 
 
 # ── Z18 Bogen ────────────────────────────────────
@@ -969,3 +991,207 @@ func _t22_predators_and_creatures() -> void:
 	var started := AnimalBehavior._start_hunt(wolf, ctx, sys, sys.bcfg(), sys.species("schattenwolf")["eats"])
 	_check("Z22 Sieht der Jäger Tier (%.1f m) und Pflanzenwesen (%.1f m), jagt er das Tier" % [ctx.distance_xz(wolf.position, prey.position), ctx.distance_xz(wolf.position, cr.position)],
 		started and int(wolf.goal.get("id", 0)) == prey.id)
+
+
+# ── Z23 Tierteile im Körper (Entscheidung D22 c) ─────────
+
+func _t23_animal_parts() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var t: LifeTree = ctx.life_trees.trees[0]
+	var ids := ctx.creatures.keys()
+	ids.sort()
+	var cr: Creature = ctx.creatures[int(ids[0])]
+	var other: Creature = ctx.creatures[int(ids[1])]
+	cr.position = _free_spot(life, ctx.tree_center() + Vector3(2.5, 0, 0), 1.0)
+	# Waldkuh zerlegen: Horn als Werkstoff
+	var cow := _animal(life, "waldkuh", cr.position + Vector3(0.3, 0, 0), 1, 1.0, "f", 0.5)
+	var horn_kg := 0.0
+	for pid in cow.plan.present_of_type("horn"):
+		horn_kg += cow.plan.part_mass(pid, ctx.sim.materials)
+	ctx.animals_sys.on_death(cow, "Test")
+	var cc: Carcass = null
+	for id in ctx.animals_sys.carcasses:
+		if (ctx.animals_sys.carcasses[id] as Carcass).from_animal == cow.id:
+			cc = ctx.animals_sys.carcasses[id]
+	var horn: MaterialPiece = null
+	for pid in ButcherAction.butcher(ctx, ctx.animals_sys, cc, 0)["pieces"]:
+		if str((ctx.material_pieces[int(pid)] as MaterialPiece).lithic.get("part", "")) == "horn":
+			horn = ctx.material_pieces[int(pid)]
+	_check("Z23 Eine Waldkuh hat Hörner (%.2f kg); beim Zerlegen bleiben sie als Geweih übrig (%.2f kg)" % [horn_kg, horn.mass_kg if horn != null else 0.0], horn != null and horn.material_id == "antler" and absf(horn.mass_kg - horn_kg) < 1e-6 and horn_kg > 0.0)
+	if horn == null:
+		return
+	# Horn ins Wurzelbeet → Merkmal Hörner; nie von selbst
+	var before := 0
+	for s in 40:
+		var c0 := InheritanceSystem.compose(t, 5000 + s, ctx)
+		if c0["ok"] and not (c0["plan"] as BodyPlan).present_of_type("horn").is_empty():
+			before += 1
+	var r := ctx.executor.request(cr.id, "deposit_biological_part", horn.id)
+	_run(life, 5.0)
+	var tr: Dictionary = t.traits.back() if not t.traits.is_empty() else {}
+	var got := 0
+	var kid: Dictionary = {}
+	for s in 40:
+		var c1 := InheritanceSystem.compose(t, 5000 + s, ctx)
+		if c1["ok"] and (c1["plan"] as BodyPlan).present_of_type("horn").size() == 2:
+			got += 1
+			kid = c1
+	_check("Z23 Horn ins Wurzelbeet: Merkmal %s = %s (Herkunft %s); danach tragen %d von 40 Keimen Hörner, vorher %d (nie von selbst)" % [str(tr.get("trait", "-")), str(tr.get("value", "-")), str(tr.get("source", "-")), got, before],
+		(r["result"] as ActionResult).ok and str(tr.get("trait", "")) == "hoerner" and before == 0 and got >= 6 and got <= 24)
+	if kid.is_empty():
+		return
+	# Hörner sind sichtbar, wiegen etwas, schützen den Kopf und fallen auf
+	var plan: BodyPlan = kid["plan"]
+	var view := CreatureGenerator.build_view(plan, ctx.sim.materials, 0.02)
+	var hp := Health.new()
+	hp.damage_part(plan, "head", 0.2, "Test: Biss", ctx.now(), true)
+	var hp0 := Health.new()
+	hp0.damage_part(other.plan, "head", 0.2, "Test: Biss", ctx.now(), true)
+	other.plan = plan
+	other.base_genes = (kid["genes"] as Dictionary).duplicate(true)
+	other.refresh_body(ctx)
+	cr.looks = AppearanceSystem.new_looks(600.0)
+	var plain := AppearanceSystem.look(cr, ctx)
+	for i in 100:
+		AppearanceSystem.learn(cr.looks, plain, 3.0, true, ctx.m("appearance"))
+	var ds := AppearanceSystem.distinct(cr.looks, AppearanceSystem.look(other, ctx), true, ctx.m("appearance"), ctx.sim.materials)
+	_check("Z23 Gewachsene Hörner: sichtbar, fangen Bisse am Kopf ab (Schaden %.3f statt %.3f), fallen anderen auf (%s), gelten als eigenes Gewebe (Fremdteile %.1f kg)" % [hp.damage_of("head"), hp0.damage_of("head"), ", ".join(ds["why"]), other.foreign_kg],
+		view.meshes.has("horn_l") and view.meshes.has("horn_r") and hp.damage_of("head") < hp0.damage_of("head") and "Hörner" in ds["why"] and other.foreign_kg == 0.0)
+	view.free()
+	# Einbauen über das Göttermenü: Geweih als Hörner UND Knochen an der Stirn (zwei Stellen am Kopf), Haut an der Brust
+	var third: Creature = ctx.creatures[int(ids[2])]
+	var ok := true
+	for p in [["hoerner", "antler"], ["stirn", "bone"], ["brust", "hide"]]:
+		ok = ok and bool(ctx.interventions.execute({"kind": "build_in", "target_id": third.id, "slot": p[0], "material_id": p[1]})["ok"])
+	var h3 := Health.new()
+	h3.damage_part(third.plan, "head", 0.2, "Test: Biss", ctx.now(), true)
+	var out := ctx.interventions.execute({"kind": "take_out", "target_id": third.id, "slot": "stirn"})
+	_check("Z23 Tierteile einbauen: Hörner aus Geweih, Knochen an der Stirn, Haut an der Brust; Schaden am Kopf %.3f; einzeln ausbaubar" % h3.damage_of("head"),
+		ok and h3.damage_of("head") < 0.2 and out["ok"] and third.plan.inlay_at("hoerner") != "" and third.plan.inlay_at("stirn") == "" and third.plan.foreign_ids().size() == 2)
+
+
+# ── Z24 Kupfer im Lebensbaum, Rückkehr zum Ursprung (Entscheidung D23 a) ─────────
+
+## Lässt den Baum mit vollem Vorrat Nachwuchs aufziehen, bis n Jungwesen freigegeben sind.
+func _births(life: LifeSimulation, n: int) -> Array:
+	var tm: LifeTreeModule = life.ctx.life_trees
+	var t: LifeTree = tm.trees[0]
+	var known := life.ctx.creatures.keys()
+	tm._cfg["population_limit"] = 400
+	tm._cfg["start"]["food_kj_per_creature_min"] = 0.0
+	tm._cfg["start"]["seasons"] = [0, 1, 2, 3]
+	var out: Array = []
+	for h in 24 * 60:
+		for k in [["bio_dm", 20.0, "fixed"], ["n_kg", 0.8, "n_soil"]]:      # Vorrat auffüllen, sauber gebucht
+			var add := float(k[1]) - float(t.get(k[0]))
+			if add > 0.0:
+				t.set(k[0], float(t.get(k[0])) + add)
+				t.book[k[2]] += add
+		tm._hour()
+		out = life.ctx.creatures.keys().filter(func(c): return not c in known)
+		if out.size() >= n:
+			break
+	out.sort()
+	return out.map(func(c): return life.ctx.creatures[c])
+
+
+func _t24_copper_tree() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var tm: LifeTreeModule = ctx.life_trees
+	var t: LifeTree = tm.trees[0]
+	tm._cfg = tm._cfg.duplicate(true)
+	var ids := ctx.creatures.keys()
+	ids.sort()
+	var cr: Creature = ctx.creatures[int(ids[0])]
+	cr.position = _free_spot(life, ctx.tree_center() + Vector3(2.5, 0, 0), 1.0)
+	# ein Stück Kupfer und ein Stück Holz ans Wurzelbeet tragen
+	var cu := MaterialPiece.make(ctx.sim.materials, "copper", "block", Vector3(0.1, 0.1, 0.1), 293.15, [])
+	var wood := MaterialPiece.make(ctx.sim.materials, "wood", "block", Vector3(0.1, 0.1, 0.1), 293.15, [])
+	for p in [cu, wood]:
+		p.position = cr.position + Vector3(0.3, 0, 0)
+		ConstructionSystem.add_piece(ctx, p)
+	var dm0 := t.bio_dm + t.bed_dm()
+	var rw: ActionResult = ctx.executor.request(cr.id, "deposit_biological_part", wood.id)["result"]
+	var rc: ActionResult = ctx.executor.request(cr.id, "deposit_biological_part", cu.id)["result"]
+	_run(life, 5.0)
+	_check("Z24 Kupfer ins Wurzelbeet: %.2f kg im Vorrat des Baums, Stück weg, keine Biomasse daraus (%.4f → %.4f kg TM); Holz wird abgewiesen (%s)" % [float(t.minerals.get("copper", 0.0)), dm0, t.bio_dm + t.bed_dm(), rw.message],
+		rc.ok and not rw.ok and absf(float(t.minerals.get("copper", 0.0)) - cu.mass_kg) < 1e-9 and not ctx.material_pieces.has(cu.id) and t.bio_dm + t.bed_dm() - dm0 < 0.01)
+	# solange Kupfer da ist, kommen Kupferwesen; danach wieder normale
+	var kids := _births(life, 6)
+	var cu_kids := 0
+	var order := ""
+	var in_kids := 0.0
+	var clean := true
+	for k in kids:
+		var kg := (k as Creature).foreign_kg
+		in_kids += kg
+		cu_kids += 1 if kg > 0.0 else 0
+		order += "K" if kg > 0.0 else "n"
+		for g in (k as Creature).base_genes:
+			clean = clean and not str((k as Creature).base_genes[g]).contains("copper")
+		clean = clean and str(tm.lineage.records[k.id].get("changes", [])).contains("Kupfer") == (kg > 0.0)
+	var res := TreeMinerals.reserved(t)
+	var total := in_kids + float(t.minerals.get("copper", 0.0)) + float(res.get("copper", 0.0))
+	var first: Creature = kids[0]
+	var parts: Array = first.plan.foreign_ids().map(func(p): return str(first.plan.parts[p]["slot"]))
+	_check("Z24 Solange der Vorrat reicht, kommen Kupferwesen zur Welt, danach wieder normale (%s; das erste mit %.1f kg an %s); nichts davon steht in den Genen" % [order, first.foreign_kg, ", ".join(parts)],
+		cu_kids >= 1 and cu_kids < kids.size() and order.begins_with("K") and order.ends_with("n") and clean)
+	_check("Z24 Kein Gramm Kupfer geht verloren: %.6f kg gegeben, %.6f kg in Wesen und Baum; Bilanz des Baums stimmt" % [cu.mass_kg, total],
+		absf(total - cu.mass_kg) < 1e-9 and TreeMinerals.balance_err(t) < 1e-9 and tm.audit().is_empty())
+	# Kupfer ist von Geburt an am Körper zu sehen, wiegt, bremst und schützt; der Speicher hängt nur am lebenden Gewebe
+	var plain: Creature = kids.filter(func(k): return (k as Creature).foreign_kg == 0.0)[0]
+	plain.looks = AppearanceSystem.new_looks(600.0)
+	for i in 100:
+		AppearanceSystem.learn(plain.looks, AppearanceSystem.look(plain, ctx), 3.0, true, ctx.m("appearance"))
+	var why := ", ".join(AppearanceSystem.distinct(plain.looks, AppearanceSystem.look(first, ctx), true, ctx.m("appearance"), ctx.sim.materials)["why"])
+	_check("Z24 Ein Normaler bemerkt das Kupferwesen (%s); Speicher nach lebendem Gewebe (%.1f von %.1f kg)" % [why, first.living_kg(), first.mass_kg],
+		why.contains("Kupfer") and absf(first.metabolism.energy_capacity_j - first.living_kg() * float(ctx.c("metabolism").get("energy_capacity_j_per_kg", 1500.0))) < 1.0)
+	# Göttermenü: Kupfer in den Baum; Speichern und Laden mitten in der Entwicklung
+	var g := ctx.interventions.execute({"kind": "tree_material", "material_id": "copper", "amount_kg": 8.0})
+	var g2 := ctx.interventions.execute({"kind": "tree_material", "material_id": "wood", "amount_kg": 8.0})
+	for h in 200:
+		tm._hour()
+		if not TreeMinerals.reserved(t).is_empty():
+			break
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_kupferbaum.json"
+	var sv: Dictionary = SaveManager.save(life, path)
+	var life2 := _env()
+	var lr: Dictionary = SaveManager.load_into(life2, path)
+	var same := false
+	if lr["ok"]:
+		var t2: LifeTree = life2.ctx.life_trees.trees[0]
+		same = t2.minerals == t.minerals and t2.mineral_in == t.mineral_in and t2.mineral_out == t.mineral_out and TreeMinerals.reserved(t2) == TreeMinerals.reserved(t) and not TreeMinerals.reserved(t).is_empty()
+	_check("Z24 Göttermenü gibt dem Baum 8 kg Kupfer (%s), Holz nicht (%s); Vorrat und Zurückgelegtes überstehen Speichern und Laden" % [str(g["message"]).substr(0, 60), str(g2["message"])],
+		g["ok"] and not g2["ok"] and sv["ok"] and same)
+	# Rückkehr zum Ursprung: ein Tiermerkmal bleibt, solange es jemand trägt – ohne Träger verblasst es
+	t.minerals.clear()
+	t.mineral_in.clear()
+	t.mineral_out.clear()
+	for s in t.slots:
+		(s as Dictionary).erase("inlays")
+	t.traits = [{"trait": "hoerner", "value": 0.7, "source": "Tier Test", "part": "horn", "t": ctx.now(), "origin": "tier"}, {"trait": "hautfarbe", "value": "#1b5e20", "source": "Wesen Test", "part": "arm_l", "t": ctx.now()}]
+	tm.lineage.records[first.id]["sources"] = [{"trait": "hoerner", "from": "Tier Test"}]
+	for h in 24 * 20:
+		tm._fade_traits(t)
+	var kept: bool = t.traits.size() == 2 and not t.traits[0].has("strength")
+	first.alive = false
+	for h in 24 * 8:
+		tm._fade_traits(t)
+	var half := float(t.traits[0].get("strength", 1.0))
+	var n_half := 0
+	var n_full := 0
+	for s in 200:
+		var c1 := InheritanceSystem.compose(t, 9000 + s, ctx)
+		n_half += 1 if c1["ok"] and float(c1["genes"].get("horn_size", 0.0)) > 0.0 else 0
+	t.traits[0].erase("strength")
+	for s in 200:
+		var c2 := InheritanceSystem.compose(t, 9000 + s, ctx)
+		n_full += 1 if c2["ok"] and float(c2["genes"].get("horn_size", 0.0)) > 0.0 else 0
+	t.traits[0]["strength"] = half
+	for h in 24 * 9:
+		tm._fade_traits(t)
+	_check("Z24 Zurück zum Ursprung: getragen bleibt das Tiermerkmal; ohne lebenden Träger ist es nach 8 Tagen halb verblasst (%.2f; %d statt %d von 200 Keimen mit Hörnern) und nach 16 Tagen vergessen; das Merkmal eines Wesens bleibt" % [half, n_half, n_full],
+		kept and absf(half - 0.5) < 0.02 and n_half < n_full * 0.75 and n_half > 0 and t.traits.size() == 1 and str(t.traits[0]["trait"]) == "hautfarbe")

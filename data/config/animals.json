@@ -1730,6 +1730,7 @@
   },
   "wiesenlaeufer": {
    "name": "Wiesenläufer",
+   "proportions": {"horn_len": 0.22, "_note": "Hörner: Annahme (D22), die Excel nennt keine"},
    "excel_family": [
     "KR079",
     "KR080",
@@ -1788,6 +1789,7 @@
   },
   "waldkuh": {
    "name": "Waldkuh",
+   "proportions": {"horn_len": 0.16, "_note": "Hörner: Annahme (D22), die Excel nennt keine"},
    "excel_family": [
     "KR082",
     "KR083",
@@ -2313,7 +2315,8 @@
    "unsupported": "Sehne: kein Merkmal der Pflanzenwesen (Kraft der Gliedmaßen ist nicht vererbbar modelliert)"
   },
   "horn": {
-   "unsupported": "Horn/Geweih: kein Körperteil der Pflanzenwesen – nicht unterstützt"
+   "trait": "hoerner",
+   "from": "attack"
   }
  },
  "herd": {

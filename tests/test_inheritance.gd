@@ -19,7 +19,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_traits, _t02_compose, _t03_mutation, _t04_part_uptake, _t05_visible_functional, _t06_invalid, _t07_save_load, _t08_start_population, _t09_measured]:
+	for f in [_t01_traits, _t02_compose, _t03_mutation, _t04_part_uptake, _t05_visible_functional, _t06_invalid, _t07_save_load, _t08_start_population, _t09_measured, _t10_view_and_animation]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Vererbungs-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -433,3 +433,148 @@ func _t09_measured() -> void:
 	_check("V9 Mutation wirkt messbar in der Simulation (120 s, zwei gleiche Wesen nebeneinander, Stunde %s): Blattgröße 1,4 bindet %.1f J Licht statt %.1f J, Blattpflege %.1f J statt %.1f J (× 1,96) – Nutzen und Kosten" % [str(snappedf(hour, 0.1)), la, lb, ua, ub],
 		lb > 0.0 and la > lb * 1.5 and absf(ua / maxf(1e-9, ub) - 1.96) < 0.01)
 	notes.append("Wasserbedarf der Wesen gibt es noch nicht (Plan 1.3 P2) – die Kosten größerer Blätter sind die Blattpflege, nicht Wasser.")
+
+
+# ── V11: Darstellung und Animation ──────────────────
+
+## Sichtbare Merkmale an ihren Grenzen: [Merkmal, Gen, Werte]. Auch das Bildwerkzeug tools/capture_inheritance.gd benutzt sie.
+const VISIBLE_CASES := [
+	["groesse", "size_factor", [0.8, 1.2]], ["proportionen", "leg_factor", [0.8, 1.2]], ["blattgroesse", "leaf_size_mut", [0.7, 1.5]],
+	["kopfblaetter_anzahl", "leaf_count", [2, 8]], ["blattform", "leaf_shape", ["rund", "spitz"]],
+	["pigment", "leaf_color", ["#c0ca33", "#00695c"]], ["hautfarbe", "skin_color", ["#8d6e63", "#1b5e20"]],
+	["hoerner", "horn_size", [0.3, 1.0]]]          # Alpha 1.9 (D22): nur aus Tierteilen
+
+
+## Gene mit genau einem geänderten Merkmal (Höhe folgt der Größe wie in InheritanceSystem.compose).
+static func variant(base: Dictionary, gene: String, value) -> Dictionary:
+	var g := base.duplicate(true)
+	if gene == "size_factor":
+		g["height_m"] = float(g["height_m"]) * float(value) / float(g["size_factor"])
+	g[gene] = value
+	return g
+
+
+## Maße aus den gebauten Netzen (nicht aus den Genen): Höhe bis Scheitel, Beinlänge, Blattfläche der Hülle, Zahl der Blätter, Farben.
+static func _measure(v: CreatureView) -> Dictionary:
+	var leg := 0.0
+	var horn := 0.0
+	var leaves := 0.0
+	var n := 0
+	var leaf_verts := 0
+	for pid in v.meshes:
+		var bb: AABB = (v.meshes[pid] as MeshInstance3D).mesh.get_aabb()
+		if str(pid).begins_with("leaf_"):
+			n += 1
+			leaves += bb.size.y * maxf(bb.size.x, bb.size.z)
+			leaf_verts += ((v.meshes[pid] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		elif str(pid) in ["leg_l_upper", "leg_l_lower"]:
+			leg += bb.size.y
+		elif str(pid) == "horn_l":
+			horn = bb.size.y
+	return {"height": v.standing_height(), "leg": leg, "horn": horn, "leaf_m2": leaves, "leaves": n, "leaf_verts": leaf_verts,
+		"leaf_col": _mean_color(v, str(v.plan.leaf_ids()[0]) if not v.plan.leaf_ids().is_empty() else ""), "skin_col": _mean_color(v, "torso")}
+
+
+static func _mean_color(v: CreatureView, pid: String) -> Color:
+	if not v.meshes.has(pid):
+		return Color.BLACK
+	var cols: PackedColorArray = (v.meshes[pid] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var s := Color(0, 0, 0, 0)
+	for c in cols:
+		s += c
+	return s / maxf(1.0, cols.size())
+
+
+## Tiefster Punkt der Fußsohlen über dem Boden: im Stand und über eine Gehperiode (Netzhülle, Lage aus der Gelenkkette).
+static func _sole_y(v: CreatureView) -> float:
+	var y := INF
+	for s in ["l", "r"]:
+		var pid := "foot_%s" % s
+		var bb: AABB = (v.meshes[pid] as MeshInstance3D).mesh.get_aabb()
+		var tf := v.chain_transform(pid)
+		for k in 8:
+			y = minf(y, (tf * bb.get_endpoint(k)).y)
+	return y
+
+
+func _t10_view_and_animation() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var base: Dictionary = (ctx.life_trees.trees[0] as LifeTree).base_genes
+	var mats := ctx.sim.materials
+	var vox := float(db.config("world").get("voxel_sizes_m", {}).get("creature", 0.02))
+	var defs := TraitDefinition.load_all(db)
+	var visible: Array = []
+	for tid in TraitDefinition.supported(defs):
+		if not str(defs[tid].get("visible", "keine")).begins_with("keine"):
+			visible.append(tid)
+	var named: Array = VISIBLE_CASES.map(func(c): return c[0])
+	named.sort()
+	visible.sort()
+	_check("V11 Alle als sichtbar geführten Merkmale werden an der Darstellung geprüft (%s)" % ", ".join(visible), named == visible)
+	var made: Array = []
+	var walk_ref := 0.0
+	var ref := CreatureGenerator.build_view(Genome.build_plan(base, 5, db), mats, vox)
+	made.append(ref)
+	walk_ref = _walk_low(ref)
+	# Maßstab: Körper der Startbevölkerung. Durch das Runden auf ganze Voxel stehen die Sohlen dort seit v0.2 bis etwa 3 cm über
+	# dem Boden (Plan 1.7, O3) – die Vererbung darf das nicht verschlechtern.
+	var start_stand := 0.0
+	for k in 40:
+		var sv := CreatureGenerator.build_view(CreatureGenerator.generate(1000 + k, db), mats, vox)
+		made.append(sv)
+		start_stand = maxf(start_stand, absf(_sole_y(sv)))
+	var worst_stand := 0.0
+	var worst_walk := 0.0
+	var denied: Array = []
+	for case in VISIBLE_CASES:
+		var m: Array = []
+		for val in case[2]:
+			var v := CreatureGenerator.build_view(Genome.build_plan(variant(base, case[1], val), 5, db), mats, vox)
+			made.append(v)
+			m.append(_measure(v))
+			worst_stand = maxf(worst_stand, absf(_sole_y(v)))
+			for anim in ["idle", "walk", "grasp", "eat", "raise_arms", "carry_two", "strike", "dig"]:
+				var r := v.animator.request(anim)
+				if not r["ok"]:
+					denied.append("%s/%s: %s" % [case[0], anim, r["message"]])
+				for i in 6:
+					v.animator.update(0.1)
+			worst_walk = maxf(worst_walk, absf(_walk_low(v) - walk_ref))
+		var a: Dictionary = m[0]
+		var b: Dictionary = m[1]
+		match str(case[0]):
+			"groesse":
+				_check("V11 Größe 0,8 / 1,2 im Netz: Scheitelhöhe %.2f / %.2f m" % [a["height"], b["height"]], absf(float(b["height"]) / float(a["height"]) - 1.5) < 0.1)
+			"proportionen":
+				_check("V11 Beinlänge 0,8 / 1,2 im Netz: %.2f / %.2f m" % [a["leg"], b["leg"]], float(b["leg"]) > float(a["leg"]) * 1.25)
+			"blattgroesse":
+				_check("V11 Blattgröße 0,7 / 1,5 im Netz: Blattfläche (Hülle) %.4f / %.4f m²" % [a["leaf_m2"], b["leaf_m2"]], float(b["leaf_m2"]) > float(a["leaf_m2"]) * 2.5)
+			"kopfblaetter_anzahl":
+				_check("V11 Zahl der Kopfblätter im Netz: %d / %d" % [a["leaves"], b["leaves"]], int(a["leaves"]) == 2 and int(b["leaves"]) == 8)
+			"blattform":
+				_check("V11 Blattform rund / spitz: anderer Umriss (%d / %d Eckpunkte)" % [a["leaf_verts"], b["leaf_verts"]], a["leaf_verts"] != b["leaf_verts"])
+			"pigment":
+				_check("V11 Blattpigment ändert die Farbe des Blattnetzes, nicht die Haut", _col_dist(a["leaf_col"], b["leaf_col"]) > 0.2 and _col_dist(a["skin_col"], b["skin_col"]) < 1e-6)
+			"hoerner":
+				_check("V11 Hörner 0,3 / 1,0 im Netz: Länge %.3f / %.3f m" % [a["horn"], b["horn"]], float(a["horn"]) > 0.0 and float(b["horn"]) > float(a["horn"]) * 2.0)
+			"hautfarbe":
+				_check("V11 Hautfarbe ändert die Farbe des Rumpfnetzes, nicht die Blätter", _col_dist(a["skin_col"], b["skin_col"]) > 0.2 and _col_dist(a["leaf_col"], b["leaf_col"]) < 1e-6)
+	_check("V11 Animationen passen zu allen Varianten: 8 Bewegungen je Körper ohne Ablehnung", denied.is_empty(), "; ".join(denied))
+	_check("V11 Füße am Boden wie bei der Startbevölkerung: Sohlen höchstens %.1f mm über dem Boden (40 Startkörper: %.1f mm); beim Gehen weicht der tiefste Punkt höchstens %.1f mm vom Grundbauplan ab (eine Voxelgröße = %.0f mm)" % [worst_stand * 1000.0, start_stand * 1000.0, worst_walk * 1000.0, vox * 1000.0],
+		worst_stand <= start_stand + 1e-6 and worst_walk <= vox)
+	for v in made:
+		(v as Node).free()
+
+
+static func _col_dist(a: Color, b: Color) -> float:
+	return absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)
+
+
+func _walk_low(v: CreatureView) -> float:
+	v.animator.request("walk")
+	var low := INF
+	for i in 24:
+		v.animator.update(CreatureAnimator.WALK_PERIOD / 24.0)
+		low = minf(low, _sole_y(v))
+	return low

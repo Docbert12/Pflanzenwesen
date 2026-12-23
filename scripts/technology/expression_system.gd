@@ -49,6 +49,7 @@ static func paint(ctx: LifeContext, cr: Creature, powder: MaterialPiece, target_
 		var pl: Dictionary = target_cr.social.get("paint", {})
 		pl[color] = float(pl.get(color, 0.0)) + kg
 		target_cr.social["paint"] = pl
+		target_cr.refresh_body(ctx)          # Bemalung ist sichtbar (Darstellung) und fällt anderen auf (AppearanceSystem, D22)
 		where = "Körper von #%d" % target_cr.id
 	else:
 		return {"ok": false, "message": "kein Ziel"}
