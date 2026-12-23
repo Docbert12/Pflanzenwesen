@@ -949,10 +949,10 @@ func _t06_dig_finds() -> void:
 	var mats_ok := true
 	var mats_txt: Array = []
 	for fk2 in ["flint", "malachite", "native_copper", "ochre"]:
-		var want := str(GeologyModel.find_kinds().get(fk2, {}).get("model_material", "?"))
-		var got := (find_pieces[fk2] as MaterialPiece).material_id if find_pieces.has(fk2) else "fehlt"
-		mats_ok = mats_ok and got == want
-		mats_txt.append("%s: %s" % [fk2, got])
+		var want_m := str(GeologyModel.find_kinds().get(fk2, {}).get("model_material", "?"))
+		var got_m: String = (find_pieces[fk2] as MaterialPiece).material_id if find_pieces.has(fk2) else "fehlt"
+		mats_ok = mats_ok and got_m == want_m
+		mats_txt.append("%s: %s" % [fk2, got_m])
 	_check("A12 Erz, Ton, Sand und Feuerstein sind abbaubar und als Material vorhanden: Haufen aus Sand, Ton, Kalkstein und Erzgestein; Feuerstein, Malachit, gediegenes Kupfer und Ocker als Stücke aus dem Stoff ihrer Funddefinition",
 		float(heap_by.get("sand", 0.0)) > 0.0 and float(heap_by.get("clay", 0.0)) > 0.0 and float(heap_by.get("limestone", 0.0)) > 0.0 and float(heap_by.get("ore_rock", 0.0)) > 0.0 and mats_ok,
 		", ".join(mats_txt))
