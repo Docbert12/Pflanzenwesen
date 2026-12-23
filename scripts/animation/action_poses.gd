@@ -39,6 +39,10 @@ const TABLE := {
 	"care_procedure": ["assemble_one", 1.0], "clean_wound": ["assemble_one", 1.0], "cover_wound": ["assemble_one", 1.0],
 	"open_gate": ["place", 1.4], "close_gate": ["place", 1.4], "latch_gate": ["place", 1.4], "push_gate": ["strike", 1.0],
 	"release_captive": ["assemble", 1.0],
+	# Alpha 1.15
+	"cover_crucible": ["place", 1.4], "uncover_crucible": ["place", 1.4], "haft_tool": ["assemble", 1.0], "join_mold": ["assemble", 1.2],
+	"open_mold": ["assemble", 1.2], "pick_prills": ["place", 0.9], "roll_pipe": ["assemble", 1.0], "skim_slag": ["assemble_one", 1.0],
+	"solder_parts": ["assemble_one", 1.0], "wash_ore": ["assemble", 1.0],
 }
 const NEAR_M := 1.6            # weiter entfernte Ziele: Bewegung vor dem Körper
 
