@@ -57,103 +57,48 @@ func _run() -> void:
 			print("%s %s%s" % ["PASS" if r["ok"] else "FAIL", r["name"], (" | " + str(r["detail"])) if str(r["detail"]) != "" else ""])
 		quit(0 if ok else 1)
 		return
-	print("== Logiktests Physik ==")
-	var suite := TestSuite.new()
-	results.append_array(suite.run_all())
-	notes.append_array(suite.notes)
-	print("== Logiktests Welt ==")
-	var tw := TestWorld.new()
-	results.append_array(tw.run_all())
-	notes.append_array(tw.notes)
-	print("== Logiktests Wesen ==")
-	var tc := TestCreatures.new()
-	results.append_array(tc.run_all())
-	notes.append_array(tc.notes)
-	print("== Logiktests Lebenssimulation ==")
-	var long_s := 600.0
-	if "--quick" in OS.get_cmdline_user_args():
-		long_s = 60.0
-	var tl := TestLife.new()
-	results.append_array(tl.run_all(long_s))
-	notes.append_array(tl.notes)
-	print("== Logiktests Geist, Soziales, Göttermenü, Migration ==")
-	var tm := TestMind.new()
-	results.append_array(tm.run_all())
-	notes.append_array(tm.notes)
-	print("== KI-Anbindung, Pläne, Gespräche (SIMULIERTER Testdienst – kein Ollama) ==")
-	var ta := TestAI.new()
-	results.append_array(ta.run_all())
-	notes.append_array(ta.notes)
-	print("== Experimente, Werkzeuge, praktisches Wissen (Testwerkstatt; Modell nur SIMULIERT) ==")
-	var tt := TestTechnology.new()
-	results.append_array(tt.run_all("--quick" in OS.get_cmdline_user_args()))
-	notes.append_array(tt.notes)
-	print("== Arbeitsketten und Arbeitsposen (Prompt 6B, Testszene Werkzeugkette; Modell nur SIMULIERT) ==")
-	var twc := TestWorkChain.new()
-	results.append_array(twc.run_all("--quick" in OS.get_cmdline_user_args()))
-	notes.append_array(twc.notes)
-	print("== Alpha 1.1: Module, Kartenvorlagen, Speicherformat 6, Migration 5 → 6 ==")
-	var tmo := TestModules.new()
-	results.append_array(tmo.run_all())
-	notes.append_array(tmo.notes)
-	print("== Alpha 1.2: Große Welt (Prüflinge Alpha 1.1, …) ==")
-	var twl := TestWorldLarge.new()
-	results.append_array(twl.run_all("", long_s))
-	notes.append_array(twl.notes)
-	print("== Alpha 1.3: Zeit, Himmel und Klima (Prüflinge Alpha 1.2, …) ==")
-	var tcl := TestClimate.new()
-	results.append_array(tcl.run_all())
-	notes.append_array(tcl.notes)
-	print("== Alpha 1.4: Gelände und Geologie (Prüflinge Alpha 1.3, …) ==")
-	var ttr := TestTerrain.new()
-	results.append_array(ttr.run_all())
-	notes.append_array(ttr.notes)
-	print("== Alpha 1.5: Pflanzen und Pilze (Prüflinge Alpha 1.4, …) ==")
-	var tec := TestEcology.new()
-	results.append_array(tec.run_all())
-	notes.append_array(tec.notes)
-	print("== Alpha 1.5.1: Nahrung reicht (Prüflinge Alpha 1.5, …) ==")
-	var tfs := TestFoodSupply.new()
-	results.append_array(tfs.run_all())
-	notes.append_array(tfs.notes)
-	print("== Alpha 1.6: Lebensbaum und Nachwuchs (Prüflinge Alpha 1.5.1, …) ==")
-	var tlt := TestLifeTree.new()
-	results.append_array(tlt.run_all())
-	notes.append_array(tlt.notes)
-	print("== Alpha 1.7: Vererbung und Mutation ==")
-	var tin := TestInheritance.new()
-	results.append_array(tin.run_all())
-	notes.append_array(tin.notes)
-	print("== Alpha 1.7: Anderssein und Fremdteile (D22) ==")
-	var tap := TestAppearance.new()
-	results.append_array(tap.run_all())
-	notes.append_array(tap.notes)
-	print("== Alpha 1.8: Steinwerkzeuge, Fasern, Werfen, Chronik, Leiter ==")
-	var tst := TestStoneTools.new()
-	results.append_array(tst.run_all())
-	notes.append_array(tst.notes)
-	print("== Alpha 1.9: Tiere, Jagd, tierische Werkstoffe ==")
-	var tan := TestAnimals.new()
-	results.append_array(tan.run_all())
-	notes.append_array(tan.notes)
-	print("== Prüflinge der Vorversionen ab Alpha 1.5.1 (tests/test_save_fixtures.gd) ==")
-	var tsf := TestSaveFixtures.new()
-	results.append_array(tsf.run_all())
-	notes.append_array(tsf.notes)
-	print("== Szenentests (Physiklabor) ==")
-	await _scene_tests()
-	print("== Szenentests (Startbildschirm, Welt, Kreaturen) ==")
-	await _scene_tests_step2()
-	print("== Szenentests (Lebenssimulation) ==")
-	await _scene_tests_living()
-	print("== Szenentests (Große Welt: Fernsicht, Übersichtskarte) ==")
-	await _scene_tests_large_world()
-	print("== Szenentests (Messszene Leistungsprobe) ==")
-	await _scene_tests_benchmark()
-	print("== Szenentests (Testwerkstatt) ==")
-	await _scene_tests_workshop()
-	print("== Szenentests (Testszene Werkzeugkette) ==")
-	await _scene_tests_work_chain()
+	var sections := _sections()
+	var opt := _options()
+	var stand := {}          # Nummer -> fertiger Abschnitt aus einem Zwischenstand
+	for f in opt["stand"]:
+		for e in _read_stand(str(f[0]), str(f[1])):
+			stand[int(e["nr"])] = e
+	var own: Array = []      # Abschnitte dieser Datei (die erste genannte wird geschrieben)
+	if not (opt["stand"] as Array).is_empty():
+		own = _read_stand(str(opt["stand"][0][0]), str(opt["stand"][0][1]))
+	var total_ms := 0
+	var missing: Array = []
+	var resumed := 0
+	for i in sections.size():
+		var nr := i + 1
+		var title := str(sections[i][0])
+		if stand.has(nr) and str(stand[nr]["titel"]) == title:
+			results.append_array(stand[nr]["ergebnisse"])
+			notes.append_array(stand[nr]["notizen"])
+			total_ms += int(stand[nr]["ms"])
+			resumed += 1
+			continue
+		if nr < int(opt["von"]) or nr > int(opt["bis"]) or bool(opt["nur_bericht"]):
+			missing.append(title)
+			continue
+		print("== %s ==" % title)
+		var r0 := results.size()
+		var n0 := notes.size()
+		var ts := Time.get_ticks_msec()
+		await (sections[i][1] as Callable).call()
+		var ms := Time.get_ticks_msec() - ts
+		total_ms += ms
+		if not (opt["stand"] as Array).is_empty():
+			own.append({"nr": nr, "titel": title, "ergebnisse": results.slice(r0), "notizen": notes.slice(n0), "ms": ms})
+			_write_stand(str(opt["stand"][0][0]), str(opt["stand"][0][1]), own)
+	if not missing.is_empty() and not bool(opt["nur_bericht"]):
+		# nur ein Teil gerechnet: kein Bericht, der wie ein vollständiger aussieht
+		for r in results:
+			if not r["ok"]:
+				print("FAIL %s | %s" % [r["name"], str(r["detail"]).left(600)])
+		print("TEILLAUF: %d Prüfungen in den Abschnitten %d–%d, davon %d nicht bestanden" % [results.size(), int(opt["von"]), int(opt["bis"]), results.filter(func(r): return not r["ok"]).size()])
+		quit(0 if results.all(func(r): return r["ok"]) else 1)
+		return
 	var passed := 0
 	var lines: Array = []
 	lines.append("Pflanzenwesen – Testbericht")
@@ -167,14 +112,99 @@ func _run() -> void:
 	for n in notes:
 		lines.append("- " + n)
 	lines.append("")
-	lines.append("ERGEBNIS: %d von %d bestanden (%.1f s)" % [passed, results.size(), (Time.get_ticks_msec() - t0) / 1000.0])
+	if resumed > 0:
+		lines.append("Gerechnet in Abschnitten (%d von %d aus Zwischenständen desselben Codes; die Zeit ist die Summe der Abschnitte)." % [resumed, sections.size()])
+	for t in missing:
+		lines.append("FEHLT: Abschnitt „%s“ wurde nicht gerechnet." % t)
+	lines.append("ERGEBNIS: %d von %d bestanden (%.1f s)" % [passed, results.size(), (float(total_ms) if resumed > 0 else float(Time.get_ticks_msec() - t0)) / 1000.0])
 	var text := "\n".join(lines)
 	print(text)
 	var f := FileAccess.open("user://test_report.txt", FileAccess.WRITE)
 	if f:
 		f.store_string(text)
 		f.close()
-	quit(0 if passed == results.size() else 1)
+	quit(0 if passed == results.size() and missing.is_empty() else 1)
+
+
+## Abschnitte des Testlaufs in fester Reihenfolge: [Überschrift, Aufruf]. Jeder baut seine eigene Umgebung auf und lässt sich deshalb auch
+## allein in einem eigenen Prozess rechnen (weniger Speicher, Fortsetzen nach einem Abbruch).
+func _sections() -> Array:
+	var quick := "--quick" in OS.get_cmdline_user_args()
+	var long_s := 60.0 if quick else 600.0
+	return [
+		["Logiktests Physik", func(): _suite(TestSuite.new())],
+		["Logiktests Welt", func(): _suite(TestWorld.new())],
+		["Logiktests Wesen", func(): _suite(TestCreatures.new())],
+		["Logiktests Lebenssimulation", func(): _suite(TestLife.new(), [long_s])],
+		["Logiktests Geist, Soziales, Göttermenü, Migration", func(): _suite(TestMind.new())],
+		["KI-Anbindung, Pläne, Gespräche (SIMULIERTER Testdienst – kein Ollama)", func(): _suite(TestAI.new())],
+		["Experimente, Werkzeuge, praktisches Wissen (Testwerkstatt; Modell nur SIMULIERT)", func(): _suite(TestTechnology.new(), [quick])],
+		["Arbeitsketten und Arbeitsposen (Prompt 6B, Testszene Werkzeugkette; Modell nur SIMULIERT)", func(): _suite(TestWorkChain.new(), [quick])],
+		["Alpha 1.1: Module, Kartenvorlagen, Speicherformat 6, Migration 5 → 6", func(): _suite(TestModules.new())],
+		["Alpha 1.2: Große Welt (Prüflinge Alpha 1.1, …)", func(): _suite(TestWorldLarge.new(), ["", long_s])],
+		["Alpha 1.3: Zeit, Himmel und Klima (Prüflinge Alpha 1.2, …)", func(): _suite(TestClimate.new())],
+		["Alpha 1.4: Gelände und Geologie (Prüflinge Alpha 1.3, …)", func(): _suite(TestTerrain.new())],
+		["Alpha 1.5: Pflanzen und Pilze (Prüflinge Alpha 1.4, …)", func(): _suite(TestEcology.new())],
+		["Alpha 1.5.1: Nahrung reicht (Prüflinge Alpha 1.5, …)", func(): _suite(TestFoodSupply.new())],
+		["Alpha 1.6: Lebensbaum und Nachwuchs (Prüflinge Alpha 1.5.1, …)", func(): _suite(TestLifeTree.new())],
+		["Alpha 1.7: Vererbung und Mutation", func(): _suite(TestInheritance.new())],
+		["Alpha 1.7: Anderssein und Fremdteile (D22)", func(): _suite(TestAppearance.new())],
+		["Alpha 1.8: Steinwerkzeuge, Fasern, Werfen, Chronik, Leiter", func(): _suite(TestStoneTools.new())],
+		["Alpha 1.9: Tiere, Jagd, tierische Werkstoffe", func(): _suite(TestAnimals.new())],
+		["Prüflinge der Vorversionen ab Alpha 1.5.1 (tests/test_save_fixtures.gd)", func(): _suite(TestSaveFixtures.new())],
+		["Szenentests (Physiklabor)", _scene_tests],
+		["Szenentests (Startbildschirm, Welt, Kreaturen)", _scene_tests_step2],
+		["Szenentests (Lebenssimulation)", _scene_tests_living],
+		["Szenentests (Große Welt: Fernsicht, Übersichtskarte)", _scene_tests_large_world],
+		["Szenentests (Messszene Leistungsprobe)", _scene_tests_benchmark],
+		["Szenentests (Testwerkstatt)", _scene_tests_workshop],
+		["Szenentests (Testszene Werkzeugkette)", _scene_tests_work_chain],
+	]
+
+
+func _suite(t, args: Array = []) -> void:
+	results.append_array(t.callv("run_all", args))
+	notes.append_array(t.notes)
+
+
+## Schalter für Teilläufe: --abschnitte=von-bis · --stand=datei.json#kennung[,datei2.json#kennung2] (Zwischenstände: fertige Abschnitte werden
+## übernommen, aber nur, wenn die Kennung passt – sie steht für den geprüften Code; die erste Datei wird fortgeschrieben) · --nur-bericht · --liste
+func _options() -> Dictionary:
+	var o := {"von": 1, "bis": 9999, "stand": [], "nur_bericht": false}
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--abschnitte="):
+			var v := a.substr(13).split("-")
+			o["von"] = int(v[0])
+			o["bis"] = int(v[1]) if v.size() > 1 else int(v[0])
+		elif a.begins_with("--stand="):
+			for t in a.substr(8).split(","):
+				var q := t.split("#")
+				(o["stand"] as Array).append([q[0], q[1] if q.size() > 1 else ""])
+		elif a == "--nur-bericht":
+			o["nur_bericht"] = true
+		elif a == "--liste":
+			for i in _sections().size():
+				print("%d %s" % [i + 1, _sections()[i][0]])
+	return o
+
+
+static func _read_stand(path: String, kennung: String) -> Array:
+	if not FileAccess.file_exists(path):
+		return []
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(d) != TYPE_DICTIONARY or str(d.get("kennung", "")) != kennung:
+		return []
+	return d.get("abschnitte", [])
+
+
+static func _write_stand(path: String, kennung: String, sections: Array) -> void:
+	var f := FileAccess.open(path + ".neu", FileAccess.WRITE)
+	if f == null:
+		printerr("Zwischenstand nicht schreibbar: " + path)
+		return
+	f.store_string(JSON.stringify({"kennung": kennung, "abschnitte": sections}))
+	f.close()
+	DirAccess.rename_absolute(path + ".neu", path)
 
 
 func _check(name: String, cond: bool, detail: String = "") -> void:

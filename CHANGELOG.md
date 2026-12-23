@@ -52,6 +52,7 @@ Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/bu
   `animals.json` gehört zum Definitionsfingerabdruck.
 - **Prüfungen:** neu `tests/test_animals.gd` (Z1–Z24), im Gesamtlauf nach den Steinzeitprüfungen; `tests/test_inheritance.gd` V11 um die Hörner erweitert.
 - **Behoben während der Prüfung:** Weiden war für Tiere nie möglich – der Handlungstyp `graze` verlangte ein Ziel aus der Registratur, die Pflanze steht aber in `params.plant` (Definition jetzt „kein Ziel“; das Tierverhalten und die Prüfung fordern es so an). Ein Kratzer (steile retuschierte Kante um 70°) schabt nach seiner Kantengüte statt nach der Schärfe einer Schneide (bei 70° war die Schärfe 0 – Schaben einer Haut war unmöglich). Flucht: erst kürzer, dann schräg (±35°, ±70°), quer (±100°) erst zuletzt (vorher lief ein Wesen bei versperrtem Weg quer statt weg). Prozentformate `%e` in Meldungen ersetzt (GDScript kennt sie nicht).
+- **Geänderte Prüfung:** `tests/test_suite.gd` – die strenge Stoffliste um die tierischen Stoffe ergänzt (Fell/Haut, Sehne, Knochen, Geweih, Fett, Gewebe).
 - **Geänderte Prüfung:** Szenentest „Teil in ein Wesen einbauen“ zählt die Stellen aus der Konfiguration statt fest 8 (die Stelle „Hörner“ kam dazu).
 - **Geänderte Prüfungen (Aufbau, nicht Strenge):** Z4 stellt die Wesen beiseite (sonst flieht das Tier vor ihnen und weidet nicht) und meldet das Ergebnis der Handlung; Z11 ebenso; Z14 setzt die Beute auf 2 m und übt den Werfer; Z15 prüft die Haut gegen die Masse, die der Kadaver beim Zerlegen noch hatte (die Haut verrottet während der Arbeit wie der Kadaver, 3× langsamer – vorher gegen die Masse vor der Arbeit); Z17 nimmt für die zweite Haut einen zweiten Kratzer (der erste ist nach einer Haut stumpf) und Kanten ab 3 cm; Z18 schießt auf einer ebenen Bahn (eine Geländestufe von 0,5 m fing den flach fliegenden Pfeil ab), Bogenstab 11 mm, Schnur 4 mm, geübter Schütze.
 
@@ -93,11 +94,19 @@ Fachdokumente `docs/tools_and_construction.md` (Abschnitt 1.8), `docs/experiment
 - **Spielstand:** Format 6 bleibt; neue optionale Felder (`lithic` an Stücken, `chronicle`/`ladders` im Abschnitt `technology`,
   Bedarfe und Übung im Wissen der Wesen). `chronicle.json` gehört zum Definitionsfingerabdruck.
 - **Prüfungen:** neu `tests/test_stone_tools.gd` (K1–K7, A1–A4, F1–F4, W1–W5, E1–E3, P1–P6, C1–C7, L1–L4), im Gesamtlauf nach
-  den Vererbungsprüfungen. Keine bestehende Prüfung geändert.
+  den Vererbungsprüfungen.
+- **Geänderte Prüfung:** `tests/test_suite.gd` „1 Materialdefinitionen laden und validieren“ – die strenge Liste der Stoffe steht jetzt
+  je Version (`MATERIALS`) und enthält neu den Feuerstein; verglichen wird weiter die vollständige Liste. `tests/test_world.gd` „Erde (soil)“
+  nimmt die Anzahl der Stoffe aus derselben Liste (vorher fest 15). `tests/test_terrain.gd` A12 vergleicht den Stoff der Funde mit ihrer
+  Definition in `geology.json` (vorher standen die Namen in der Prüfung; Feuerstein war bis 1.7 Modellmaterial Stein).
+- **Werkzeug:** `tests/run_tests.gd` ist in Abschnitte gegliedert (gleiche Prüfungen, gleiche Reihenfolge, gleicher Bericht). Ein Abschnitt lässt
+  sich allein rechnen (`--abschnitte=5-5`), ein abgebrochener Lauf fortsetzen (`--stand=datei#kennung`, `--nur-bericht`); ein Teillauf
+  meldet sich als „TEILLAUF“ und schreibt keinen Bericht.
 
-## Alpha 1.7 – Vererbung und Mutationen (in Arbeit)
+## Alpha 1.7 – Vererbung und Mutationen (23.12.2026)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.7`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_7.md`;
 Fachdokument `docs/inheritance_and_mutations.md`.
+- **Abnahme und Lieferung:** Start 3 Wesen, 9 nach dem ersten Spieljahr, 17 nach dem zweiten (14 Geburten, keine Toten), mittlerer Hunger am Ende 0,47, Vorrat am Ende 2.279 kJ. Haltungen im Lauf: höchstens 15 Wesen mit Bewunderung und 3 mit Abscheu gleichzeitig, bis zu 46 bemerkte Besonderheiten. Tests 1.331/1.331 (3.437,3 s) auf Godot 4.7.2, 1.331/1.331 (2.941,9 s) auf 4.5, Szenen 10/10, Python 40/40. Leitlinie +0. Versionsvergleich `reports/versionsvergleiche/versionsvergleich_alpha-1.6_zu_alpha-1.7.md`.
 - **Neu:** Merkmale in `data/config/genetics.json` (Gen, Bereich, Struktur, Teiltypen, Wirkung, Kosten, Sichtbarkeit, Status);
   Erblichkeit und Mutationschance aus der Excel (`genetics`), sonst als Annahme gekennzeichnet. Arm-Anzahl wird mit Grund als
   „nicht unterstützt“ geführt. Statt der undefinierten Angabe „20+ / 20−“ eine symmetrische Normalverteilung (σ = 0,15 × Bereich).

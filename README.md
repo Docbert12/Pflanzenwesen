@@ -1,6 +1,15 @@
 # Pflanzenwesen – 3D-Voxel-Zivilisationssimulation
 
-**Stand: Alpha 1.6 – Lebensbaum und Nachwuchs** (23.12.2026). Enthält alles aus Alpha 1.5.1 und älter; neu: Neue Spiele beginnen mit 3 Wesen, der Lebensbaum bringt Nachwuchs hervor. Plan aller Versionen bis Alpha 1.33 (Steinzeit bis Zukunft): `docs/ROADMAP_ALPHA.md`, Bauvorlage für 1.24–1.33: `docs/planung_alpha_1_24_bis_1_33.md`. Gebaut im Chat (Entscheidung D11), ohne automatischen Dauerlauf.
+**Stand: Alpha 1.7 – Vererbung und Mutationen** (23.12.2026). Enthält alles aus Alpha 1.6 und älter; neu: Merkmale werden vererbt und verändern sich, ungewohntes Aussehen fällt auf und wird bewundert oder gemieden. Plan aller Versionen bis Alpha 1.33 (Steinzeit bis Zukunft): `docs/ROADMAP_ALPHA.md`, Bauvorlage für 1.24–1.33: `docs/planung_alpha_1_24_bis_1_33.md`. Gebaut im Chat (Entscheidung D11), ohne automatischen Dauerlauf.
+
+**Neu in Alpha 1.7** (Modelle und Grenzen: `docs/inheritance_and_mutations.md`, `docs/appearance_and_regard.md`; Nachweise: `docs/plan_alpha_1_7.md`; Bilder: `docs/bilder/alpha17_merkmale.png`, `docs/bilder/alpha17_anderssein.png`):
+- **Vererbung:** Jeder Nachkomme mischt den Grundbauplan des Lebensbaums mit eigener Streuung – zehn Merkmale, von Größe und Blattform bis zum Energiebedarf. Jeder Vorteil hat seinen Preis: große Blätter fangen mehr Licht, brauchen aber mehr Pflege.
+- **Mutationen:** selten, in Grenzen, im Baumfenster (Taste B) nachvollziehbar.
+- **Merkmale aufnehmen:** Der Körperteil eines toten Wesens im Wurzelbeet gibt dem Baum nur die Merkmale dieses Teils.
+- **Anderssein fällt auf (dein D22):** Wesen bemerken ungewohntes Aussehen, auch ihr eigenes, und staunen, bewundern oder schaudern – je nach Charakter und Erfahrung. Nichts ist von Haus aus schön oder hässlich, und mit der Zeit gewöhnt man sich.
+- **Stein, Kupfer oder Holz in Wesen einbauen** (Göttermenü G): schützt vor Stößen, macht aber schwer und langsam.
+- **Gemessen:** auf „Lichtung im Jahreslauf“ werden aus 3 Wesen in zwei Spieljahren 17, keine Toten (ein Lauf).
+- **Bekannt und offen:** Tierteile kommen mit 1.9, ebenso Kupfer im Lebensbaum; „einer hat das Sagen“ und Opferungen mit 1.14 (dein D23). Grafikkarte, Windows und Bedienung von Hand sind nicht verifiziert.
 
 **Neu in Alpha 1.6** (Modelle und Grenzen: `docs/reproduction_and_trees.md`, Nachweise: `docs/plan_alpha_1_6.md`, Bild: `docs/bilder/alpha16_bevoelkerung.png`):
 - **Start mit 3 Wesen (dein D21):** Auf allen Karten mit Jahreslauf beginnt ein neues Spiel mit 3 Wesen (im Dialog 1 bis 50 wählbar). Mehr werden es nur durch Nachwuchs, höchstens 50. Die „Lichtung“ behält 50.
