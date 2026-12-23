@@ -33,7 +33,8 @@ func _init(p_ctx: LifeContext) -> void:
 		"dig": DigAction.new(), "take_bulk": TakeBulkAction.new(), "dump_bulk": DumpBulkAction.new(), "compact": CompactAction.new(),
 		"place_prop": PlacePropAction.new(), "fish": FishAction.new(), "deposit_food": DepositFoodAction.new(),
 		"bring_biomass_to_bed": BringBiomassAction.new(), "contribute_to_founding": ContributeFoundingAction.new(), "inspect_tree": InspectTreeAction.new(),
-		"deposit_biological_part": DepositPartAction.new(), "knap": KnapAction.new(), "abrade": AbradeAction.new(), "fiber_work": FiberWorkAction.new(), "throw": ThrowAction.new(), "paint": ExpressAction.new(), "drum": ExpressAction.new(),
+		"deposit_biological_part": DepositPartAction.new(), "show_regard": ShowRegardAction.new(),
+		"knap": KnapAction.new(), "abrade": AbradeAction.new(), "fiber_work": FiberWorkAction.new(), "throw": ThrowAction.new(), "paint": ExpressAction.new(), "drum": ExpressAction.new(),
 		"build_ladder": LadderAction.new(), "place_ladder": LadderAction.new(),
 		"graze": GrazeAction.new(), "feed": FeedAction.new(), "bite": BiteAction.new(),
 		"attack_animal": AttackAnimalAction.new(), "butcher": ButcherAction.new(), "hide_work": HideWorkAction.new(), "bow": BowAction.new()}

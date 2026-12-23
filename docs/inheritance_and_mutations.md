@@ -68,10 +68,20 @@ Handlung `deposit_biological_part` (Ziel: totes Wesen in 2 m, Wurzelbeet in Reic
 - Abgewiesen: Prothesen und Teile aus Werkstoffen, der Rumpf, lebende Wesen.
 - Die Herkunft (`source`) ist frei beschreibbar – Tiere als Quelle (1.9) brauchen kein neues Format.
 
+**Alpha 1.9 (D22 c, D23 a):** Tierteile sind eine Quelle (Haut → Widerstandsfähigkeit, Horn → Hörner). Das Merkmal **Hörner**
+(`horn_size`, 0–1) hat Vorgabe 0 und Mutation 0: es kommt nur über ein Tier in den Baum. Aufgenommene **Tiermerkmale** haben eine
+Stärke (1 → 0): sie sinkt über 16 Spieltage, solange kein lebendes Wesen und kein Keimling sie trägt, und steigt sonst wieder. Die
+Wahrscheinlichkeit für den Nachwuchs ist `trait_weight × Stärke`; bei 0 ist das Merkmal vergessen (Ereignis `trait_forgotten`).
+Metall und Stein im Beet sind **keine** Merkmale (`docs/reproduction_and_trees.md`, Abschnitt 3a).
+
 ## 6. Sichtbar und funktional (Prompt 7 §11)
 Der Bauplan entsteht aus den Genen über den bestehenden Generator (`Genome.build_plan`): Blattgröße, Beinlänge, Größe, Farben
 und Blattform ändern Geometrie, Masse und Fähigkeiten; `CreatureView` und Animator bauen aus dem Bauplan. Messung in der
 Simulation (`TestInheritance._t09_measured`, 120 s): Blattgröße 1,4 bindet 706 statt 360 J Licht, Blattpflege × 1,96.
+
+**An den gebauten Netzen gemessen** (`TestInheritance._t10_view_and_animation`, Bild `docs/bilder/alpha17_merkmale.png`): alle sieben
+sichtbaren Merkmale an ihren Grenzen, acht Bewegungen je Variante. **Soziale Folgen** hat ein ungewohntes Aussehen über Wahrnehmung,
+Charakter und Erfahrung der Betrachter (D22, `docs/appearance_and_regard.md`).
 
 ## 7. Abstammung und Wissen (Prompt 7 §13, §16)
 Die Abstammung (`LineageRegistry`) speichert je Jungwesen Ursprungsbaum, Generation, Merkmalsquellen und Mutationen; spätere

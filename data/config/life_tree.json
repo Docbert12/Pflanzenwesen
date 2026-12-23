@@ -85,6 +85,17 @@
   "crown_m2": 20.0,
   "_note": "Gründung eines weiteren Lebensbaums (Prompt 7 §12): genau 50 gültig registrierte Opfer (ausdrückliche Handlung contribute_to_founding oder gekennzeichnete Testausführung), dazu Standort und Ressourcen getrennt geprüft; Gründung atomar"
  },
+ "minerals": {
+  "materials": ["copper", "stone", "flint"],
+  "max_kg": 60.0,
+  "max_share": 0.45,
+  "slot_groups": [["brust"], ["arm_l", "arm_r"], ["stirn"], ["bein_l", "bein_r"]],
+  "thickness_m": 0.012,
+  "shield_factor": 0.7,
+  "god_default_kg": 6.0,
+  "god_kg_range": [0.5, 30.0],
+  "_note": "Alpha 1.9 (Entscheidung D23 a): Metall und Stein im Wurzelbeet werden nie Biomasse, sondern ein eigener Vorrat des Baums (höchstens max_kg). Jeder neue Keim bekommt daraus Fremdteile in der Reihenfolge slot_groups (creature_defaults.json → inlays; eine Gruppe ganz oder gar nicht, damit der Körper gleichseitig bleibt), höchstens max_share seiner lebenden Masse, solange der Vorrat reicht. Gewachsene Platten sind dünner (thickness_m) und schützen weniger (shield_factor) als von Hand eingebaute. Nicht in den Genen."
+ },
  "start_population": 3,
  "_population_note": "Entscheidung D21 des Nutzers (21.12.2026): ein neues Spiel beginnt im Profil „kreislauf“ mit start_population Wesen; mehr werden es nur durch Nachwuchs, höchstens population_limit (technische Grenze: keine neuen Keime, sichtbar und protokolliert). Die Prüfkarte „Lichtung“ (Profil „statisch“) behält initial_population (Gleichheitsnachweis)."
 }

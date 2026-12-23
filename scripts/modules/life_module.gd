@@ -34,7 +34,7 @@ func actor_tick(cr: Creature, dt: float) -> void:
 	if ctx.executor.running.has(cr.id):
 		var a: GameAction = ctx.executor.running[cr.id]
 		aw = (ctx.executor.impls[a.type] as ActionImpl).power_w(a, ctx)
-	var res := cr.metabolism.step(dt, cr.mass_kg, int(cr.caps.get("leaf_count", 0)), cr.tick_moved_m, aw, lw, ctx.cfg)
+	var res := cr.metabolism.step(dt, cr.living_kg(), int(cr.caps.get("leaf_count", 0)), cr.tick_moved_m, aw, lw, ctx.cfg, cr.foreign_kg)
 	cr.stats["light_j"] = float(cr.stats.get("light_j", 0.0)) + lw * dt
 	if res["energy_empty"]:
 		cr.health.starvation = minf(1.0, cr.health.starvation + float(_mcfg.get("starvation_damage_per_s", 0.004)) * dt)

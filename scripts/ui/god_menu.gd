@@ -33,6 +33,14 @@ var _heal_row: HBoxContainer
 var _food_row: HBoxContainer
 var _block_row: HBoxContainer
 var _block: OptionButton
+# Alpha 1.7 (D22): Teil einbauen/ausbauen
+var _slot_row: HBoxContainer
+var _tree_row: HBoxContainer
+var _tree_mat: OptionButton
+var _tree_kg: SpinBox
+var _slot: OptionButton
+var _inlay_row: HBoxContainer
+var _inlay_mat: OptionButton
 # Alpha 1.5 (AP11): Sandbox des Ökosystems
 var _sandbox: CheckBox
 var _sandbox_info: Label
@@ -105,6 +113,23 @@ func _ready() -> void:
 		_block.set_item_metadata(_block.item_count - 1, bt)
 	_block.item_selected.connect(func(_i): refresh_preview())
 	_block_row.add_child(_block)
+	_inlay_row = _row(v, "Material:")
+	_inlay_mat = OptionButton.new()
+	_inlay_mat.item_selected.connect(func(_i): refresh_preview())
+	_inlay_row.add_child(_inlay_mat)
+	_slot_row = _row(v, "Stelle:")
+	_slot = OptionButton.new()
+	_slot.item_selected.connect(func(_i): refresh_preview())
+	_slot_row.add_child(_slot)
+	_tree_row = _row(v, "Für den Baum:")
+	_tree_mat = OptionButton.new()
+	_tree_mat.item_selected.connect(func(_i): refresh_preview())
+	_tree_row.add_child(_tree_mat)
+	_tree_kg = SpinBox.new()
+	_tree_kg.step = 0.5
+	_tree_kg.suffix = "kg"
+	_tree_kg.value_changed.connect(func(_x): refresh_preview())
+	_tree_row.add_child(_tree_kg)
 	_species_row = _row(v, "Art:")
 	_species = OptionButton.new()
 	_species.item_selected.connect(func(_i): refresh_preview())
@@ -193,6 +218,13 @@ func _update_rows() -> void:
 	_mat_row.visible = k == "place_material"
 	_heal_row.visible = k == "heal"
 	_block_row.visible = k == "place_block"
+	_slot_row.visible = k in ["build_in", "take_out"]
+	_inlay_row.visible = k == "build_in"
+	if k in ["build_in", "take_out"]:
+		_fill_inlays()
+	_tree_row.visible = k == "tree_material"
+	if k == "tree_material":
+		_fill_tree_materials()
 	_species_row.visible = k in ["eco_seed", "eco_plant"]
 	_eco_amount_row.visible = k in ["eco_seed", "eco_soil", "eco_litter"]
 	if k in GodCommands.ECO_KINDS:
@@ -205,6 +237,33 @@ func _update_rows() -> void:
 			_eco_amount.step = float(lim[0])
 			_eco_amount.value = clampf(float(eco.sandbox_cfg().get("defaults_kg", {}).get(k, lim[0])), float(lim[0]), float(lim[1]))
 	_refresh_sandbox()
+
+
+## Stellen und Materialien aus der Konfiguration (creature_defaults.json → inlays) – neue Materialien brauchen kein neues Menü.
+func _fill_inlays() -> void:
+	if life == null or _slot.item_count > 0:
+		return
+	var icfg := BodyInlay.cfg(life.ctx)
+	for m in icfg.get("materials", []):
+		_inlay_mat.add_item(AppearanceSystem.material_name(life.sim.materials, str(m)))
+		_inlay_mat.set_item_metadata(_inlay_mat.item_count - 1, str(m))
+	for s in BodyInlay.slot_ids(icfg):
+		_slot.add_item(BodyInlay.slot_label(icfg, str(s)))
+		_slot.set_item_metadata(_slot.item_count - 1, str(s))
+
+
+## Metall und Stein für den Lebensbaum (life_tree.json → minerals, D23 a).
+func _fill_tree_materials() -> void:
+	if life == null or _tree_mat.item_count > 0:
+		return
+	var mc := TreeMinerals.cfg(life.db.config("life_tree"))
+	for m in mc.get("materials", []):
+		_tree_mat.add_item(AppearanceSystem.material_name(life.sim.materials, str(m)))
+		_tree_mat.set_item_metadata(_tree_mat.item_count - 1, str(m))
+	var lim: Array = mc.get("god_kg_range", [0.5, 30.0])
+	_tree_kg.min_value = float(lim[0])
+	_tree_kg.max_value = float(lim[1])
+	_tree_kg.value = float(mc.get("god_default_kg", 6.0))
 
 
 func _eco() -> EcologySystem:
@@ -265,9 +324,9 @@ func set_kind(k: String) -> void:
 func build_command() -> Dictionary:
 	var cmd := {"kind": kind()}
 	var by_pos := _target_mode.selected == 1
-	if kind() == "heal" or not by_pos:
+	if kind() in GodCommands.CREATURE_KINDS or not by_pos:
 		cmd["target_id"] = selected_id
-	if by_pos and kind() != "heal" and picked_position != null:
+	if by_pos and not kind() in GodCommands.CREATURE_KINDS and picked_position != null:
 		cmd["position"] = picked_position
 		cmd["target_id"] = 0
 	match kind():
@@ -279,6 +338,14 @@ func build_command() -> Dictionary:
 			cmd["shape"] = str(_shape.get_item_metadata(_shape.selected))
 		"heal":
 			cmd["heal_amount"] = _heal.value
+		"build_in", "take_out":
+			if _slot.item_count > 0:
+				cmd["slot"] = str(_slot.get_item_metadata(maxi(0, _slot.selected)))
+				cmd["material_id"] = str(_inlay_mat.get_item_metadata(maxi(0, _inlay_mat.selected)))
+		"tree_material":
+			if _tree_mat.item_count > 0:
+				cmd["material_id"] = str(_tree_mat.get_item_metadata(maxi(0, _tree_mat.selected)))
+				cmd["amount_kg"] = _tree_kg.value
 		"place_block":
 			cmd["block_type"] = str(_block.get_item_metadata(_block.selected))
 		"eco_seed", "eco_plant", "eco_soil", "eco_litter":
@@ -315,7 +382,9 @@ static func _ev_label(t: String) -> String:
 	return {"raise_arms": "Arme heben", "food_given": "Nahrung gegeben", "food_requested": "um Nahrung gebeten", "request_declined": "Bitte abgelehnt",
 		"food_offered": "Nahrung angeboten", "offer_not_accepted": "Angebot nicht angenommen", "food_eaten": "gegessen", "food_taken": "Nahrung genommen",
 		"death": "gestorben", "injury_visible": "Verletzung sichtbar", "food_appeared": "Gabe: Nahrung", "material_appeared": "Gabe: Material", "healed": "geheilt", "ground_changed": "Boden verändert (Eingriff)",
-		"terrain_dug": "gegraben", "terrain_built": "verbaut", "terrain_collapsed": "eingestürzt", "plants_appeared": "Sandbox: Pflanzen/Boden ergänzt"}.get(t, t)
+		"terrain_dug": "gegraben", "terrain_built": "verbaut", "terrain_collapsed": "eingestürzt", "plants_appeared": "Sandbox: Pflanzen/Boden ergänzt",
+		"body_built_in": "Teil eingebaut (Eingriff)", "body_taken_out": "Teil ausgebaut (Eingriff)", "regard_shown": "Bewunderung oder Abscheu gezeigt",
+		"tree_fed_material": "Gabe: Metall oder Stein für den Baum"}.get(t, t)
 
 
 func refresh_preview() -> void:
@@ -325,7 +394,7 @@ func refresh_preview() -> void:
 	var cmd := build_command()
 	var prep := GodCommands.prepare(life.ctx, cmd)
 	var t: String = prep["text"]
-	if _target_mode.selected == 1 and picked_position == null and kind() != "heal":
+	if _target_mode.selected == 1 and picked_position == null and not kind() in GodCommands.CREATURE_KINDS:
 		t += "\n→ Erst „Position wählen“ und in die Welt klicken."
 	if picking:
 		t += "\n→ Klick in die Welt setzt die Position."
