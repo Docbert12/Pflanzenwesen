@@ -192,7 +192,7 @@ static func placed(ctx: LifeContext, s: Structure, i: int, p: MaterialPiece) -> 
 	var l: Array = s.slots[i]["local"]
 	var gy := w.y
 	if ctx.nav != null and ctx.nav.in_bounds(ctx.nav.world_to_col(w)):
-		gy = ctx.nav.ground_y(ctx.nav.world_to_col(w))
+		gy = ctx.nav.stand_y(ctx.nav.world_to_col(w), w.y)
 	p.position = Vector3(w.x, gy + float(l[1]) + 0.01, w.z)
 	after_change(ctx, s)
 
@@ -337,7 +337,7 @@ static func check_load(ctx: LifeContext, s: Structure) -> Dictionary:
 	for id in s.shelf_items:
 		var p := s.position + Vector3(0.2 + 0.1 * k, 0, 0.5)
 		if ctx.nav != null and ctx.nav.in_bounds(ctx.nav.world_to_col(p)):
-			p.y = ctx.nav.ground_y(ctx.nav.world_to_col(p))
+			p.y = ctx.nav.stand_y(ctx.nav.world_to_col(p), s.position.y)
 		if ctx.items.has(int(id)):
 			(ctx.items[int(id)] as FoodItem).position = p
 		elif ctx.material_pieces.has(int(id)):

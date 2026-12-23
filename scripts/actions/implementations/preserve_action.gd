@@ -62,8 +62,7 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 				var away := Vector3(cr.position.x - fp.x, 0, cr.position.z - fp.z)
 				away = away.normalized() if away.length() > 0.01 else Vector3(1, 0, 0)
 				p = fp + away * (0.4 if a.type == "render_fat" else 0.8)
-			var col := ctx.nav.world_to_col(p)
-			p.y = ctx.nav.ground_y(col) if ctx.nav.in_bounds(col) else p.y
+			p = ctx.nav.near_ground(p, Vector3(cr.position.x, cr.position.y if not ctx.nav.decks.is_empty() else p.y, cr.position.z))
 			cr.carried_item_id = 0
 			it.carrier_id = 0
 			it.position = p

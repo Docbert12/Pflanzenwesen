@@ -59,7 +59,7 @@ static func lever_lift(ctx: LifeContext, cr: Creature, load_id: int, fulcrum_id:
 		var np := load.position + dir.normalized() * step
 		var col := ctx.nav.world_to_col(np)
 		if ctx.nav.in_bounds(col):
-			np.y = ctx.nav.ground_y(col) + load.dims_m.y * 0.5
+			np.y = ctx.nav.stand_y(col, load.position.y) + load.dims_m.y * 0.5
 		load.position = np
 	cr.tech["practice"] = _inc(cr.tech.get("practice", {}), "hebel")
 	ctx.publish({"type": "lever_used", "actor": cr.id, "target": load.id, "position": load.position,
@@ -121,7 +121,7 @@ static func drag(ctx: LifeContext, cr: Creature, load_id: int, sled_id: int, tow
 	var col := ctx.nav.world_to_col(np)
 	if not ctx.nav.in_bounds(col) or not ctx.nav.is_walkable(col):
 		return {"ok": false, "message": "der Weg ist versperrt"}
-	np.y = ctx.nav.ground_y(col) + load.dims_m.y * 0.5
+	np.y = ctx.nav.stand_y(col, load.position.y) + load.dims_m.y * 0.5
 	load.position = np
 	if sled_id != 0:
 		var a: Assembly = ctx.assemblies[sled_id]
@@ -130,7 +130,7 @@ static func drag(ctx: LifeContext, cr: Creature, load_id: int, sled_id: int, tow
 	var behind := np - dir.normalized() * -0.9 if step > 0.0 else cr.position
 	var bc := ctx.nav.world_to_col(behind)
 	if ctx.nav.in_bounds(bc) and ctx.nav.is_walkable(bc):
-		cr.position = Vector3(behind.x, ctx.nav.ground_y(bc), behind.z)
+		cr.position = Vector3(behind.x, ctx.nav.stand_y(bc, cr.position.y), behind.z)
 		cr.tick_moved_m += step
 	cr.tech["practice"] = _inc(cr.tech.get("practice", {}), "ziehen")
 	return {"ok": true, "F_N": f, "pull_N": pn, "work_j": f * step, "moved_m": step, "message": "%.0f kg %s %.1f m gezogen (%.0f N, μ %.2f)" % [load.mass_kg, "auf dem Schlitten" if sled_id != 0 else "über den Boden", step, f, mu(ctx, sled_id != 0)]}

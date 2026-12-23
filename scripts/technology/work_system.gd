@@ -18,18 +18,22 @@ extends RefCounted
 ## Hunger – eingeschlossen kommt es an keine Nahrung). „erdwall“: wer bauen möchte und keinen Stein kennt, gräbt
 ## Erde aus einer flachen Grube und stampft sie zu einer Wand. Geplant von DigPlanner; Schritte „dig“, „compact“,
 ## „goto“. Ein Modell (Ollama) kann Erdarbeiten nicht vorgeben – sie folgen aus dem Gelände.
+##
+## Alpha 1.15 (V20): Schritte tragen bei Bedarf die Standhöhe (`floor`) – im Gang steht ein Wesen unter der Oberfläche. „prop“ setzt eine
+## Holzstütze. Wer unter Tage keinen Ausgang mehr erreicht (Gang verschüttet), gräbt sich ins Freie (`DigPlanner.breakout_plan`).
+## „erz_abbauen“: Wer Erz offen liegen sieht und ein Werkzeug hat, das Gestein löst, baut es ab und folgt der Ader Schritt für Schritt.
 
 const OPS := ["bring", "connect", "check_tool", "equip", "release", "break", "work_copper", "collect", "carry",
-	"heat", "wait_molten", "pour", "check", "mark_site", "dig", "compact", "goto"]
-const TERRAIN_OPS := ["dig", "compact", "goto"]
-const TERRAIN_GOALS := ["freigraben", "erdwall"]
+	"heat", "wait_molten", "pour", "check", "mark_site", "dig", "compact", "goto", "prop"]
+const TERRAIN_OPS := ["dig", "compact", "goto", "prop"]
+const TERRAIN_GOALS := ["freigraben", "erdwall", "erz_abbauen"]
 const OP_LABEL := {"bring": "Bauteil zum Stiel tragen", "connect": "Hammer binden", "check_tool": "Werkzeug prüfen",
 	"equip": "Werkzeug aufnehmen", "release": "Werkzeug ablegen", "break": "Stein zerschlagen", "work_copper": "Kupfer bearbeiten",
 	"collect": "Stücke sammeln", "carry": "Stück tragen", "heat": "Tiegel in den Ofen setzen", "wait_molten": "warten, bis es schmilzt",
 	"pour": "gießen", "check": "Ergebnis prüfen", "mark_site": "Baustelle markieren",
-	"dig": "Zelle abgraben", "compact": "Zelle verdichten", "goto": "zur Stufe gehen"}
+	"dig": "Zelle abgraben", "compact": "Zelle verdichten", "goto": "zur Stufe gehen", "prop": "Stütze setzen"}
 const GOAL_LABEL := {"lagern": "Bruchstücke einlagern", "bauen": "Steinreihe bauen", "schmelzen": "Kupfer schmelzen und gießen",
-	"freigraben": "sich freigraben (Treppe)", "erdwall": "Erdwall bauen"}
+	"freigraben": "sich freigraben (Treppe)", "erdwall": "Erdwall bauen", "erz_abbauen": "Erz abbauen"}
 const MODE_LABEL := {"deposit": "einlagern", "place": "verbauen", "put_in": "in den Tiegel legen", "bring": "hinlegen"}
 const MAX_MOVES := 4
 const MAX_BREAK_ROUNDS := 8
@@ -44,6 +48,8 @@ var pending_drops: Array = []     # Wesen, die nach Kettenende Getragenes ablege
 var proposals: Dictionary = {}    # actor_id -> geprüfter Modellvorschlag {goal, plan, source, explanation, uncertainty, request_id, t}
 var trap_cache: Dictionary = {}   # AP8: actor_id -> {col, version, closed, cols} (nicht im Spielstand; wird neu bestimmt)
 var last_wall_t: Dictionary = {}  # AP8: actor_id -> Zeitpunkt des letzten eigenen Erdwalls (Abklingzeit)
+var last_mine_t: Dictionary = {}  # Alpha 1.15: actor_id -> Zeitpunkt des letzten eigenen Erzabbaus (Abklingzeit)
+var ore_cache: Dictionary = {}    # Alpha 1.15: actor_id -> {t, col, version, n} sichtbares Erz (nicht im Spielstand)
 var stats := {"started": 0, "completed": 0, "failed": 0, "aborted": 0, "autonomous_started": 0, "autonomous_completed": 0, "paused": 0, "resumed": 0}
 
 
@@ -281,7 +287,7 @@ static func plan(goal: String, cr: Creature, ctx: LifeContext, opts: Dictionary)
 			steps.append({"op": "pour", "obj": cru, "mold": mold})
 			steps.append({"op": "check"})
 			return {"ok": true, "steps": steps, "dest": cup.id, "target": tgt3, "message": (msg + "; " if msg != "" else "") + "legt Kupfer in Tiegel #%d, schmilzt im Ofen #%d, gießt in Form #%d" % [cup.id, hid, mold]}
-		"freigraben", "erdwall":
+		"freigraben", "erdwall", "erz_abbauen":
 			# AP8: geplant von DigPlanner (opts trägt den fertigen Plan)
 			var dp: Dictionary = opts.get("dig_plan", {})
 			if not dp.get("ok", false):
@@ -293,7 +299,8 @@ static func plan(goal: String, cr: Creature, ctx: LifeContext, opts: Dictionary)
 			if tool != 0 and goal == "erdwall":
 				steps.append({"op": "release"})
 			steps.append({"op": "check"})
-			return {"ok": true, "steps": steps, "dest": 0, "target": 0, "message": str(dp["message"]) + ("; mit Grabstock #%d" % tool if tool != 0 else "; mit der Hand")}
+			return {"ok": true, "steps": steps, "dest": 0, "target": 0, "tool": tool,
+				"message": str(dp["message"]) + (("; mit Werkzeug #%d" if goal == "erz_abbauen" else "; mit Grabstock #%d") % tool if tool != 0 else "; mit der Hand")}
 	return {"ok": false, "message": "unbekanntes Ziel %s" % goal}
 
 
@@ -334,6 +341,10 @@ func needs(cr: Creature, ctx: LifeContext) -> Array:
 		var cast := _cast_setup(cr, ctx)
 		if not cast.is_empty():
 			out.append({"goal": "schmelzen", "need": float(c.get("need_cast", 0.35)), "opts": cast, "why": "kennt das Gießen; Kupfer, Tiegel, Ofen und Form bekannt"})
+	# Alpha 1.15: sichtbares Erz und ein Werkzeug, das es löst
+	var mn := _mine_need(cr, ctx)
+	if not mn.is_empty():
+		out.append(mn)
 	# eigenes Einzelbauwerk beginnen: wer schon selbst erfolgreich gebaut hat, will es eher wieder
 	# (Kompetenzerleben); sonst selten und nur beharrliche Wesen. Immer nur mit bekanntem Stein.
 	var built_before := knows_procedure(cr, "bauen:steinreihe", "erfolgreich")
@@ -355,6 +366,32 @@ func needs(cr: Creature, ctx: LifeContext) -> Array:
 	return out
 
 
+## Alpha 1.15: Erz abbauen – nur auf Karten mit terrain_work, mit einem Werkzeug für Gestein und Erz in Sichtweite. Wer Erz oder Metall schon
+## kennt (Fund, Verhütten, eigener Abbau), will es eher; sonst treibt die Neugier. {} = kein Anlass.
+func _mine_need(cr: Creature, ctx: LifeContext) -> Dictionary:
+	var mc := DigPlanner.mining_cfg()
+	if mc.is_empty() or not bool(mc.get("enabled", true)) or not terrain_work_allowed(ctx) or ctx.metallurgy == null:
+		return {}
+	if ctx.now() - float(last_mine_t.get(cr.id, -1.0e9)) < float(mc.get("cooldown_s", 900.0)):
+		return {}
+	var ore: int = ctx.world.palette.id_of("ore_rock")
+	if ore < 0:
+		return {}
+	var rt := DigPlanner.rock_tool(ctx, cr, ore)
+	if int(rt["id"]) == 0:
+		return {}
+	var col := ctx.nav.world_to_col(cr.position)
+	var oc: Dictionary = ore_cache.get(cr.id, {})
+	if oc.is_empty() or int(oc["version"]) != ctx.nav.version or (oc["col"] as Vector2i - col).length_squared() > 16:
+		oc = {"version": ctx.nav.version, "col": col, "n": DigPlanner.exposed_ore(ctx, cr.position, float(mc.get("see_radius_m", 8.0)), 6).size()}
+		ore_cache[cr.id] = oc
+	if int(oc["n"]) == 0:
+		return {}
+	var known := knows_procedure(cr, "graben:erz", "erfolgreich") or knows_procedure(cr, "verhuetten:", "gehört")
+	return {"goal": "erz_abbauen", "need": float(mc.get("need_known" if known else "need", 0.25)) * (1.0 if known else 0.5 + cr.personality.v("neugier")), "opts": {},
+		"why": "sieht Erzgestein offen liegen und hat ein Werkzeug, das es löst (Wirkungsgrad %.2f)%s" % [float(rt["eff"]), "; weiß, dass darin Metall steckt" if known else ""]}
+
+
 ## AP8: Werte der Erdarbeiten (technology.json → work.earthwork).
 static func ec(ctx: LifeContext) -> Dictionary:
 	return wc(ctx).get("earthwork", {})
@@ -373,10 +410,18 @@ static func terrain_work_allowed(ctx: LifeContext) -> bool:
 func trapped(cr: Creature, ctx: LifeContext) -> Dictionary:
 	var col := ctx.nav.world_to_col(cr.position)
 	var e: Dictionary = trap_cache.get(cr.id, {})
-	if not e.is_empty() and e["col"] == col and int(e["version"]) == ctx.nav.version:
+	var fl := ctx.nav.decks.floor_at(col, cr.position.y) if ctx.nav.in_bounds(col) else 0
+	if not e.is_empty() and e["col"] == col and int(e["version"]) == ctx.nav.version and int(e.get("floor", fl)) == fl:
 		return e
-	var r := DigPlanner.region(ctx.nav, col, int(ec(ctx).get("trap_region_cols", 120)))
-	e = {"col": col, "version": ctx.nav.version, "closed": bool(r["closed"]), "cols": r["cols"]}
+	var limit := int(ec(ctx).get("trap_region_cols", 120))
+	if ctx.nav.decks.is_empty() or not ctx.nav.in_bounds(col):
+		var r := DigPlanner.region(ctx.nav, col, limit)
+		e = {"col": col, "version": ctx.nav.version, "closed": bool(r["closed"]), "cols": r["cols"]}
+	else:
+		# Alpha 1.15: Gänge zählen als Ausweg; under = steht selbst unter Tage
+		var under := fl != ctx.nav.ground[col.x + ctx.nav.w * col.y]
+		var r2 := ctx.nav.decks.region(col, fl, cr.body_cells(ctx.nav.cell), limit)
+		e = {"col": col, "version": ctx.nav.version, "closed": bool(r2["closed"]), "cols": r2["cols"] if under else r2["surface"], "floor": fl, "under": under}
 	trap_cache[cr.id] = e
 	return e
 
@@ -495,10 +540,14 @@ func execute_option(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionary
 			last_end_t[cr.id] = ctx.now()
 			if str(n["goal"]) == "erdwall":
 				last_wall_t[cr.id] = ctx.now()
+			if str(n["goal"]) == "erz_abbauen":
+				last_mine_t[cr.id] = ctx.now()
 			return {"ok": false, "state": "", "reason": "Arbeit nicht planbar: %s" % pr["message"]}
 		opts = pr["opts"]
 		if str(n["goal"]) == "erdwall":
 			last_wall_t[cr.id] = ctx.now()
+		if str(n["goal"]) == "erz_abbauen":
+			last_mine_t[cr.id] = ctx.now()
 	if opts.get("start_site", false):
 		var spot = _site_spot(cr, ctx)
 		if spot == null:
@@ -521,6 +570,21 @@ func execute_option(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionary
 ## AP8: Plan der Erdarbeiten aus dem Gelände vor dem Wesen. {ok, opts, message}
 func _terrain_plan(cr: Creature, goal: String, ctx: LifeContext) -> Dictionary:
 	var e := ec(ctx)
+	if goal == "erz_abbauen":
+		var mc := DigPlanner.mining_cfg()
+		var rt := DigPlanner.rock_tool(ctx, cr, ctx.world.palette.id_of("ore_rock"))
+		if int(rt["id"]) == 0:
+			return {"ok": false, "opts": {}, "message": "kein Werkzeug, das Erzgestein löst"}
+		var op := DigPlanner.ore_plan(ctx, cr, int(rt["id"]), float(mc.get("see_radius_m", 8.0)), int(mc.get("cells_per_step", 4)))
+		return {"ok": op["ok"], "opts": {"dig_plan": op, "tool": int(rt["id"])}, "message": str(op["message"])}
+	if goal == "freigraben" and trapped(cr, ctx).get("under", false):
+		# Alpha 1.15: unter Tage verschüttet – mit dem gehaltenen Werkzeug, sonst mit der Hand ins Freie
+		var tb := DigPlanner.dig_tool(ctx, cr, trapped(cr, ctx)["cols"])
+		var bp := DigPlanner.breakout_plan(ctx, cr, tb)
+		if not bp["ok"] and tb != 0:
+			tb = 0
+			bp = DigPlanner.breakout_plan(ctx, cr, 0)
+		return {"ok": bp["ok"], "opts": {"dig_plan": bp, "tool": tb}, "message": str(bp["message"])}
 	if goal == "freigraben":
 		var t := trapped(cr, ctx)
 		var tool := DigPlanner.dig_tool(ctx, cr, t["cols"])
@@ -570,6 +634,8 @@ func start(cr: Creature, goal: String, p: Dictionary, source: String, autonomous
 	w.started_t = ctx.now()
 	w.target_id = int(p.get("target", 0))
 	w.dest_id = int(p.get("dest", 0))
+	if goal == "erz_abbauen" or (p.get("steps", []) as Array).any(func(x): return str((x as Dictionary).get("op", "")) == "prop"):
+		w.tool_id = int(p.get("tool", 0))   # nach dem Setzen einer Stütze wieder aufnehmen
 	for s in p.get("steps", []):
 		var e: Dictionary = (s as Dictionary).duplicate(true)
 		e["status"] = "offen"
@@ -843,18 +909,24 @@ func _step(cr: Creature, w: WorkChain, s: Dictionary, ctx: LifeContext) -> Dicti
 			return {"next": true}
 		"goto":
 			var gc := Vector2i(int(s["col"][0]), int(s["col"][1]))
-			if ctx.nav.world_to_col(cr.position) == gc:
+			if _stands_at(cr, gc, int(s.get("floor", -1)), ctx):
 				_done(w, s, "steht auf %s" % str(gc), ctx)
 				return {"next": true}
-			return _goto_col(cr, w, s, gc, ctx)
+			return _goto_col(cr, w, s, gc, ctx, int(s.get("floor", -1)))
 		"dig":
 			var cell := Vector3i(int(s["cell"][0]), int(s["cell"][1]), int(s["cell"][2]))
 			if not ctx.terrain.is_solid(cell):
 				_done(w, s, "Zelle %s ist frei" % str(cell), ctx)
 				return {"next": true}
 			var st_c := Vector2i(int(s["stand"][0]), int(s["stand"][1]))
-			if ctx.nav.world_to_col(cr.position) != st_c:
-				return _goto_col(cr, w, s, st_c, ctx)
+			if not _stands_at(cr, st_c, int(s.get("floor", -1)), ctx):
+				return _goto_col(cr, w, s, st_c, ctx, int(s.get("floor", -1)))
+			if w.goal in ["erz_abbauen", "freigraben"] and w.tool_id != 0 and cr.held_object_id != w.tool_id:
+				if int(s.get("re_equips", 0)) >= 2 or not ConstructionSystem.is_object(ctx, w.tool_id):
+					return _fail(cr, w, s, "Werkzeug #%d nicht mehr zur Hand" % w.tool_id, ctx)
+				s["re_equips"] = int(s.get("re_equips", 0)) + 1
+				w.steps.insert(w.step_i, {"op": "equip", "obj": w.tool_id, "status": "offen"})
+				return {"next": true}
 			if int(s.get("tries", 0)) >= int(ec(ctx).get("max_actions_per_cell", 40)):
 				return _fail(cr, w, s, "Zelle %s gibt nicht nach (%d Handlungen)" % [str(cell), int(s["tries"])], ctx)
 			s["tries"] = int(s.get("tries", 0)) + 1
@@ -874,15 +946,49 @@ func _step(cr: Creature, w: WorkChain, s: Dictionary, ctx: LifeContext) -> Dicti
 				return _fail(cr, w, s, "Zelle %s wird nicht fest (%d Handlungen)" % [str(cell2), int(s["tries"])], ctx)
 			s["tries"] = int(s.get("tries", 0)) + 1
 			return _request_with_prep(cr, w, s, "compact", heap.id, {"cell": [cell2.x, cell2.y, cell2.z]}, ctx, ctx.terrain.cell_center(cell2), ctx.terrain.cell_center(cell2))
+		"prop":
+			# Alpha 1.15: Holzstütze unter eine Decke stellen (Stab holen, hinstellen; danach nimmt der nächste Schritt das Werkzeug wieder)
+			var pc := Vector3i(int(s["cell"][0]), int(s["cell"][1]), int(s["cell"][2]))
+			var stab: StabilitySystem = ctx.earthworks.stability
+			if stab.props.has(pc):
+				_done(w, s, "Stütze steht bei %s" % str(pc), ctx)
+				return {"next": true}
+			var chk: Dictionary = stab.check_prop_cell(pc)
+			if not chk["ok"]:
+				if str(chk["code"]) == "no_roof":
+					_done(w, s, "keine Decke mehr über %s" % str(pc), ctx)
+					return {"next": true}
+				return _fail(cr, w, s, "Stütze bei %s: %s" % [str(pc), str(chk["message"])], ctx)
+			var rod := DigPlanner.prop_rod(ctx, cr, int(chk["gap"]))
+			if rod == 0:
+				return _fail(cr, w, s, "kein Holzstab für die Stütze (%d Blöcke) bekannt" % int(chk["gap"]), ctx)
+			w.current_obj = rod
+			if cr.held_object_id != rod:
+				if cr.held_object_id != 0:
+					return _req(cr, w, "drop", 0, null, {"object": true}, "legt #%d ab, um die Stütze zu holen" % cr.held_object_id, ctx)
+				return _request_with_prep(cr, w, s, "equip_tool", rod, {"carry": true}, ctx)
+			var ps := Vector2i(int(s["stand"][0]), int(s["stand"][1]))
+			if not _stands_at(cr, ps, int(s.get("floor", -1)), ctx):
+				return _goto_col(cr, w, s, ps, ctx, int(s.get("floor", -1)))
+			return _req(cr, w, "place_prop", 0, ctx.terrain.cell_center(pc), {"cell": [pc.x, pc.y, pc.z]}, "setzt die Stütze", ctx)
 	return _fail(cr, w, s, "unbekannter Schritt %s" % op, ctx)
 
 
-## AP8: auf eine bestimmte Spalte gehen (Standplatz einer Stufe oder Grabstelle), begrenzt.
-func _goto_col(cr: Creature, w: WorkChain, s: Dictionary, col: Vector2i, ctx: LifeContext) -> Dictionary:
+## Alpha 1.15: Steht das Wesen auf dieser Spalte – und, wenn verlangt, auf dieser Höhe (Zellen; −1 = gleich)?
+static func _stands_at(cr: Creature, col: Vector2i, fl: int, ctx: LifeContext) -> bool:
+	if ctx.nav.world_to_col(cr.position) != col:
+		return false
+	return fl < 0 or ctx.nav.decks.floor_at(col, cr.position.y) == fl
+
+
+## AP8: auf eine bestimmte Spalte gehen (Standplatz einer Stufe oder Grabstelle), begrenzt. fl: Standhöhe [Zellen] (Alpha 1.15; −1 = Oberfläche)
+func _goto_col(cr: Creature, w: WorkChain, s: Dictionary, col: Vector2i, ctx: LifeContext, fl: int = -1) -> Dictionary:
 	s["moves"] = int(s.get("moves", 0)) + 1
 	if int(s["moves"]) > MAX_MOVES + int(s.get("move_fail", 0)):
 		return _fail(cr, w, s, "Standplatz %s nicht erreichbar (%d Anläufe)" % [str(col), int(s["moves"])], ctx)
 	var p := ctx.nav.col_center(col)
+	if fl >= 0:
+		p.y = float(fl) * ctx.nav.cell
 	var res := ctx.executor.request(cr.id, "move_to", 0, p, {"arrive_radius_m": 0.1})
 	if not res["result"].ok:
 		return _fail(cr, w, s, "Weg zum Standplatz %s: %s" % [str(col), res["result"].message], ctx)
@@ -1187,6 +1293,30 @@ func _check(cr: Creature, w: WorkChain, s: Dictionary, ctx: LifeContext) -> Dict
 			res["zellen"] = dug
 			res["frei"] = ok
 			_learn(cr, w, "graben:treppe", ok, [], "Treppe aus %d Zellen gegraben, %s" % [dug, "frei" if ok else "noch eingeschlossen"], ctx)
+		"erz_abbauen":
+			var dug2 := 0
+			for st in w.steps:
+				if str(st.get("op", "")) == "dig" and not ctx.terrain.is_solid(Vector3i(int(st["cell"][0]), int(st["cell"][1]), int(st["cell"][2]))):
+					dug2 += 1
+			var mc := DigPlanner.mining_cfg()
+			res["bloecke"] = dug2
+			res["funde"] = w.produced.size()
+			if dug2 > int(s.get("dug_before", 0)) and dug2 < int(mc.get("max_cells_per_chain", 10)) and w.tool_id != 0 and cr.metabolism.hunger() <= float(wc(ctx).get("max_hunger", 0.5)):
+				# der Ader nach: was jetzt offen liegt, ist der nächste Abschnitt
+				var nx := DigPlanner.ore_plan(ctx, cr, w.tool_id, float(mc.get("follow_radius_m", 3.0)), mini(int(mc.get("cells_per_step", 4)), int(mc.get("max_cells_per_chain", 10)) - dug2))
+				if nx["ok"]:
+					var at := w.step_i + 1
+					for st3 in nx["steps"]:
+						var e3: Dictionary = (st3 as Dictionary).duplicate(true)
+						e3["status"] = "offen"
+						w.steps.insert(at, e3)
+						at += 1
+					w.steps.insert(at, {"op": "check", "status": "offen", "dug_before": dug2})
+					w.result = res
+					_done(w, s, "folgt dem Erz: %s" % str(nx["message"]), ctx)
+					return {"next": true}
+			ok = dug2 > 0
+			_learn(cr, w, "graben:erz", ok, ["ore_rock"], "%d Blöcke Erzgestein gelöst, %d Funde" % [dug2, w.produced.size()], ctx)
 		"erdwall":
 			var built := 0
 			var mat := ""
@@ -1280,6 +1410,10 @@ func on_action_finished(cr: Creature, a: GameAction, ctx: LifeContext) -> void:
 			var key := str(a.consumed.get("key", ""))
 			if key != "":
 				_learn(cr, w, key, true, [], "%d Schläge, %s" % [int(a.consumed.get("strikes", 0)), "zerbrochen" if a.consumed.get("fractured", false) else "nicht zerbrochen"], ctx)
+		"dig":
+			if w.goal == "erz_abbauen" and int(a.consumed.get("find_id", 0)) != 0 and not (int(a.consumed["find_id"]) in w.produced):
+				w.produced.append(int(a.consumed["find_id"]))
+				w.add_log(ctx.now(), "Fund: %s" % str(GeologyModel.find_kinds().get(str(a.consumed.get("find", "")), {}).get("name", a.consumed.get("find", ""))))
 		"pour_into_mold":
 			s["poured"] = true
 			var key2 := str(a.consumed.get("key", ""))
@@ -1387,6 +1521,11 @@ func to_dict() -> Dictionary:
 		for k in last_wall_t:
 			lw[str(k)] = last_wall_t[k]
 		out["last_wall_t"] = lw
+	if not last_mine_t.is_empty():   # Alpha 1.15: nur wenn ein Wesen schon Erz abgebaut hat
+		var lm := {}
+		for k in last_mine_t:
+			lm[str(k)] = last_mine_t[k]
+		out["last_mine_t"] = lm
 	return out
 
 
@@ -1415,6 +1554,10 @@ func from_dict(d: Dictionary) -> void:
 	trap_cache.clear()
 	for k in d.get("last_wall_t", {}):
 		last_wall_t[int(k)] = float(d["last_wall_t"][k])
+	last_mine_t.clear()
+	ore_cache.clear()
+	for k in d.get("last_mine_t", {}):
+		last_mine_t[int(k)] = float(d["last_mine_t"][k])
 	next_id = int(d.get("next_id", chains.size() + 1))
 	pending_drops.clear()
 	for x in d.get("pending_drops", []):

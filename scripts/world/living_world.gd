@@ -96,6 +96,7 @@ var _chronicle_panel: ChroniclePanel   # Alpha 1.8: Erfindungs-Chronik und Ideen
 var plant_views: PlantViews           # Alpha 1.5 (AP10): Pflanzen in Sichtweite, Größe nach Stufe, Farbe nach Phase
 var animal_views: AnimalViews         # Alpha 1.9: Tiere und Kadaver
 var tree_views: TreeViews             # Alpha 1.6: Keimlinge der Lebensbäume, gegründete Bäume
+var section_view: SectionView         # Alpha 1.15: Schnittansicht für Stollen (X)
 var _pv_accum: float = 0.0
 var benchmark: BenchmarkScene = null # Alpha 1.2 (AP11): Messszene „Leistungsprobe“ (nur im Modus „messung“)
 
@@ -213,6 +214,10 @@ func _ready() -> void:
 	plant_views.refresh(camera.target)
 	tree_views = TreeViews.new()
 	tree_views.setup(life, life.objects_root)
+	section_view = SectionView.new()
+	section_view.name = "Schnittansicht"
+	add_child(section_view)
+	section_view.setup(self)
 	tree_views.refresh()
 	animal_views = AnimalViews.new()
 	animal_views.setup(life, life.objects_root)
@@ -1018,6 +1023,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			toggle_tree_panel()
 		KEY_J:
 			toggle_chronicle()
+		KEY_X:
+			toggle_section()
+		KEY_PAGEUP, KEY_PAGEDOWN:
+			if section_view != null and section_view.on:
+				section_view.offset += 1 if k.keycode == KEY_PAGEUP else -1
+				_msg.text = section_view.text()
 		KEY_F:
 			if selected_id != 0 and life.ctx.creatures.has(selected_id):
 				camera.focus_on(life.ctx.creatures[selected_id].position)
@@ -1093,6 +1104,12 @@ func toggle_chronicle() -> void:
 	_chronicle_panel.visible = not _chronicle_panel.visible
 	if _chronicle_panel.visible:
 		_chronicle_panel.refresh(life, true)
+
+
+## Alpha 1.15: Gelände über dem Kopf des ausgewählten Wesens wegschneiden (Stollen ansehen).
+func toggle_section() -> void:
+	section_view.toggle()
+	_msg.text = section_view.text()
 
 
 func toggle_society() -> void:

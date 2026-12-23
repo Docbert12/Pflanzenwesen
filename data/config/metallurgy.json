@@ -208,5 +208,16 @@
     "bore_m": 0.012,
     "min_len_m": 0.25,
     "roll_s": 40.0
+  },
+  "mining": {
+    "_note": "Erz abbauen (Alpha 1.15, V20): Sichtweite für offen liegendes Erz, Blöcke je Abschnitt und je Kette, Gewicht im Entscheider (need_known, wenn das Wesen Erzabbau oder Verhütten kennt), Abklingzeit [s]. Spielwerte.",
+    "enabled": true,
+    "see_radius_m": 8.0,
+    "follow_radius_m": 3.0,
+    "cells_per_step": 4,
+    "max_cells_per_chain": 10,
+    "need": 0.65,
+    "need_known": 0.85,
+    "cooldown_s": 900.0
   }
 }

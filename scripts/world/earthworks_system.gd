@@ -325,7 +325,7 @@ func _ground_y(p: Vector3, fallback: float) -> float:
 	var cc := ctx.terrain.world_to_cell(p)
 	if not ctx.terrain.column_in_bounds(cc.x, cc.z):
 		return fallback
-	var y := ctx.terrain.surface_y_m(cc.x, cc.z)
+	var y := ctx.nav.stand_y(Vector2i(cc.x, cc.z), fallback) if ctx.nav != null else ctx.terrain.surface_y_m(cc.x, cc.z)
 	return y if absf(y - fallback) <= 1.0 else fallback
 
 
@@ -403,7 +403,7 @@ func _free_heap_spot(pos: Vector3, radius: float) -> Vector3:
 			var a := float(k) * PI / 4.0
 			var cand := pos + Vector3(cos(a), 0.0, sin(a)) * float(ring) * 0.75
 			var cc := ctx.terrain.world_to_cell(cand)
-			if not ctx.terrain.column_in_bounds(cc.x, cc.z) or ctx.terrain.water_depth_m(cc.x, cc.z) > 0.0 or absf(ctx.terrain.surface_y_m(cc.x, cc.z) - pos.y) > 1.0:
+			if not ctx.terrain.column_in_bounds(cc.x, cc.z) or ctx.terrain.water_depth_m(cc.x, cc.z) > 0.0 or absf((ctx.nav.stand_y(Vector2i(cc.x, cc.z), pos.y) if ctx.nav != null else ctx.terrain.surface_y_m(cc.x, cc.z)) - pos.y) > 1.0:
 				continue
 			var free := true
 			for o in others:
@@ -730,6 +730,7 @@ func bulk_mass() -> Dictionary:
 func settle_objects(x: int, z: int) -> void:
 	var ta := ctx.terrain
 	var y := ta.surface_y_m(x, z)
+	var hollow: bool = ctx.nav != null and ctx.nav.decks.floors.has(x + ctx.nav.w * z)
 	for id in ctx.material_pieces:
 		var p: MaterialPiece = ctx.material_pieces[id]
 		if not p.is_free():
@@ -738,6 +739,12 @@ func settle_objects(x: int, z: int) -> void:
 		if pc.x == x and pc.z == z and p.position.y > y + 1e-4:
 			p.position.y = y
 			p.visual_version += 1
+		elif hollow and pc.x == x and pc.z == z:
+			# Alpha 1.15: unter Tage sinkt es bis auf den nächsten festen Boden
+			var fy := _floor_below(x, z, p.position.y)
+			if fy < p.position.y - 0.02:
+				p.position.y = fy
+				p.visual_version += 1
 	for id in ctx.items:
 		var it: FoodItem = ctx.items[id]
 		if it.carrier_id != 0:
@@ -745,6 +752,17 @@ func settle_objects(x: int, z: int) -> void:
 		var ic := ta.world_to_cell(it.position)
 		if ic.x == x and ic.z == z and it.position.y > y + 1e-4:
 			it.position.y = y
+		elif hollow and ic.x == x and ic.z == z:
+			it.position.y = minf(it.position.y, maxf(_floor_below(x, z, it.position.y), 0.0) + 0.02)
+
+
+## Höhe [m] des nächsten festen Bodens unter y in Spalte (x, z).
+func _floor_below(x: int, z: int, y: float) -> float:
+	var cs := cell_m()
+	var k := int(floor(y / cs + 1e-4))
+	while k > 0 and not ctx.terrain.is_solid(Vector3i(x, k - 1, z)):
+		k -= 1
+	return minf(y, float(k) * cs)
 
 
 # ── Pflege ───────────────────────────────────────

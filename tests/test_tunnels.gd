@@ -9,7 +9,9 @@ extends TestCeramics
 ##   N6 Speichern/Laden im Gang
 ##   N7 Stollen planen und graben: Schritte, Stützen in weichem Boden, echte Handlungen
 ##   N8 Weite Strecke: aus dem Gang ins Freie und weiter (hierarchische Suche)
-##   N9 „Lichtung“: keine Etagen
+##   N9 Arbeitskette unter Tage: Stützen holen und setzen, danach das Werkzeug wieder nehmen
+##   N10 Verschüttet: ein eingeschlossenes Wesen im Gang gräbt sich von selbst ins Freie
+##   N11 Erz abbauen aus eigenem Bedarf: sieht Erz, nimmt den Pickel, folgt der Ader in den Berg
 
 func run_all(p_only: String = "") -> Array:
 	only = p_only
@@ -18,7 +20,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_n01_none, _n02_through, _n03_size, _n04_inside, _n05_changes, _n06_save, _n07_dig, _n08_far]:
+	for f in [_n01_none, _n02_through, _n03_size, _n04_inside, _n05_changes, _n06_save, _n07_dig, _n08_far, _n09_props, _n10_buried, _n11_mining]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		var t0 := Time.get_ticks_msec()
@@ -93,6 +95,14 @@ func _feed(cr: Creature) -> void:
 	var d := cr.metabolism.energy_capacity_j - cr.metabolism.energy_j
 	cr.metabolism.energy_j += d
 	cr.metabolism.start_energy_j += d
+
+
+## Dazu der Nährstoffspeicher: ein sattes Wesen hat freie Zeit für eigene Arbeit.
+func _sated(cr: Creature) -> void:
+	_feed(cr)
+	var n := cr.metabolism.nutrient_capacity_g - cr.metabolism.nutrients_g
+	cr.metabolism.nutrients_g += n
+	cr.metabolism.start_nutrients_g += n
 
 
 func _busy(ctx: LifeContext, actor: int) -> bool:
@@ -417,3 +427,165 @@ func _steps_ok(nav: NavigationService, from: Vector2i, g: int, p: Dictionary) ->
 		c = n
 		cg = fl[i]
 	return true
+
+
+# ── N9 ─────────────────────────────────────────
+
+## Vorarbeit an Zellen: alles bis auf den letzten Rest ist schon gelöst (die Dauer prüfen T- und E12-Prüfungen).
+func _prework(ctx: LifeContext, cells: Array) -> void:
+	for q in cells:
+		var c := Vector3i(int(q[0]), int(q[1]), int(q[2]))
+		var t: int = ctx.terrain.type_at(c)
+		if t != 0 and ctx.earthworks.mats.has(t) and ctx.earthworks.progress(c) < 0.5 and ctx.earthworks.check_cell(c)["ok"]:
+			ctx.earthworks.apply_work(c, ctx.earthworks.required_j(t) - 1.0, 0, Vector3.ZERO)
+
+
+func _n09_props() -> void:
+	var s := _wall(4, 5, 0)
+	var life: LifeSimulation = s["life"]
+	var ctx: LifeContext = s["ctx"]
+	var a: Creature = s["a"]
+	var gx := int(s["x"])
+	var h := int(s["h"])
+	life.map.terrain_work = true
+	# Erde ohne Seitenwände: die Decke hält nur mit Stützen
+	var soil: int = ctx.world.palette.id_of("soil")
+	for z in range(int(s["z0"]), int(s["z1"]) + 1):
+		for x in range(gx - 2, gx + 3):
+			for y in range(h, h + 5):
+				ctx.world.data.set_cell(x, y, z, soil if x == gx or y >= h + 3 else 0)
+			ctx.nav.on_terrain_changed(Vector3i(x, h, z))
+	var pick := _bronze_pick(life, a)
+	ToolUseSystem.hold(ctx, a, pick, "one")
+	var from := Vector2i(gx, int(s["z0"]) - 1)
+	a.position = _at(ctx, from, h)
+	var pl := DigPlanner.tunnel_plan(ctx, a, from, h, Vector2i(0, 1), 4, 0, 2, pick)
+	for i in 6:
+		_wood(life, 1.02, 0.05, a.position + Vector3(0.5 + 0.12 * i, 0, -0.6))
+	ctx.rebuild_spatial_hash()
+	_know(ctx, a)
+	_prework(ctx, pl["cells"])
+	var st: Dictionary = ctx.work.trigger(a, "freigraben", {"dig_plan": pl, "tool": pick}, ctx)
+	var w: WorkChain = st.get("chain", null)
+	for i in 12000:
+		_feed(a)
+		life.step(0.05)
+		if w == null or not w.is_open():
+			break
+	var again := w.steps.filter(func(x): return str(x["op"]) == "equip" and str(x["status"]) == "erledigt").size() if w != null else 0
+	var np: int = ctx.earthworks.stability.props.size()
+	var dug: int = (pl["cells"] as Array).filter(func(q): return not ctx.terrain.is_solid(Vector3i(int(q[0]), int(q[1]), int(q[2])))).size()
+	_check("N9 Stollen in Erde als Arbeitskette: %d Blöcke gelöst, %d Stützen geholt und gesetzt, den Pickel dazwischen %d-mal wieder aufgenommen" % [dug, np, again],
+		pl["ok"] and w != null and w.status == "abgeschlossen" and np == _props(pl) and np >= 3 and dug == (pl["cells"] as Array).size() and again == np - 1,
+		"%s | %s" % [str(st.get("message", "")), str(w.log.slice(maxi(0, w.log.size() - 4))) if w != null else str(pl["message"])])
+	var probs: Array = ctx.earthworks.audit() + ctx.earthworks.stability.audit()
+	_check("N9 Bilanz der Erdarbeiten und Stützen ohne Befund", probs.is_empty(), "; ".join(probs))
+
+
+## Gegenstände in der Nähe sind dem Wesen bekannt (wie nach dem Umsehen).
+func _know(ctx: LifeContext, a: Creature) -> void:
+	if a.tech.is_empty():
+		a.tech = {"objects": {}}
+	for id in ctx.material_pieces:
+		var p: MaterialPiece = ctx.material_pieces[id]
+		if ctx.distance_xz(p.position, a.position) < 6.0 and not (a.tech["objects"] as Dictionary).has(id):
+			a.tech["objects"][id] = {"t": ctx.now(), "pos": p.position}
+
+
+# ── N10 ────────────────────────────────────────
+
+func _n10_buried() -> void:
+	var s := _wall(7, 5, 2)
+	var life: LifeSimulation = s["life"]
+	var ctx: LifeContext = s["ctx"]
+	var nav := ctx.nav
+	var a: Creature = s["a"]
+	var gx := int(s["x"])
+	var h := int(s["h"])
+	life.map.terrain_work = true
+	a.position = _at(ctx, Vector2i(gx, int(s["z0"]) + 3), h)
+	var soil: int = ctx.world.palette.id_of("soil")
+	var fill: Array = []
+	for z in [int(s["z0"]), int(s["z1"])]:
+		for y in [h, h + 1]:
+			ctx.terrain.set_material(Vector3i(gx, y, z), soil, "test")
+			fill.append([gx, y, z])
+	ctx.work.trap_cache.clear()
+	var t: Dictionary = ctx.work.trapped(a, ctx)
+	_check("N10 Beide Enden verschüttet: das Wesen gilt als eingeschlossen (unter Tage, %d Spalten erreichbar)" % (t["cols"] as Dictionary).size(), t["closed"] and bool(t.get("under", false)) and (t["cols"] as Dictionary).size() == 5)
+	_prework(ctx, fill)
+	a.behavior_enabled = true
+	var began := ctx.now()
+	var chosen := false
+	var out_t := -1.0
+	for i in 12000:
+		_feed(a)
+		life.step(0.05)
+		var w: WorkChain = ctx.work.active(a)
+		if w != null and w.goal == "freigraben" and w.autonomous:
+			chosen = true
+		if not nav.under_roof(nav.world_to_col(a.position), a.position.y):
+			out_t = ctx.now() - began
+			break
+	var ways: Array = ctx.work.of_creature(a.id)
+	_check("N10 Es entscheidet sich selbst fürs Freigraben und ist nach %.0f s im Freien" % out_t, chosen and out_t > 0.0, str((ways[0] as WorkChain).log.slice(-4)) if not ways.is_empty() else "keine Kette")
+
+
+# ── N11 ────────────────────────────────────────
+
+func _n11_mining() -> void:
+	var s := _wall(7, 5, 0)
+	var life: LifeSimulation = s["life"]
+	var ctx: LifeContext = s["ctx"]
+	var nav := ctx.nav
+	var a: Creature = s["a"]
+	var gx := int(s["x"])
+	var h := int(s["h"])
+	life.map.terrain_work = true
+	var ore: int = ctx.world.palette.id_of("ore_rock")
+	var vein: Array = []
+	for z in range(int(s["z0"]), int(s["z0"]) + 5):
+		for y in [h, h + 1]:
+			ctx.terrain.set_material(Vector3i(gx, y, z), ore, "test")
+			vein.append([gx, y, z])
+	a.position = _at(ctx, Vector2i(gx, int(s["z0"]) - 3), h)
+	var seen := DigPlanner.exposed_ore(ctx, a.position, 8.0)
+	_check("N11 Zu sehen ist nur, was offen liegt: %d von %d Erzblöcken" % [seen.size(), vein.size()], seen.size() == 2)
+	# ohne Werkzeug für Gestein kein Anlass
+	_know(ctx, a)
+	var none: Dictionary = ctx.work._mine_need(a, ctx)
+	var pick := _bronze_pick(life, a)
+	_know(ctx, a)
+	ctx.work.ore_cache.clear()
+	var need: Dictionary = ctx.work._mine_need(a, ctx)
+	_check("N11 Anlass nur mit passendem Werkzeug: %s" % str(need.get("why", "–")), none.is_empty() and not need.is_empty(), "ohne: %s" % str(none))
+	# die Neugier entscheidet: die anderen Optionen (ruhen, erkunden, probieren) bleiben im Wettbewerb
+	a.personality.values["neugier"] = 0.75
+	a.personality.values["beharrlichkeit"] = 0.7
+	a.behavior_enabled = true
+	var began := ctx.now()
+	var auto := false
+	var under := false
+	var w: WorkChain = null
+	for i in 16000:
+		_sated(a)
+		if i % 20 == 0:
+			_prework(ctx, vein)   # was jetzt offen liegt, ist schon fast gelöst (die Dauer prüft E12)
+		life.step(0.05)
+		var act: WorkChain = ctx.work.active(a)
+		if act != null and act.goal == "erz_abbauen":
+			w = act
+			auto = act.autonomous
+			under = under or nav.under_roof(nav.world_to_col(a.position), a.position.y)
+		if w != null and not w.is_open():
+			break
+	var dug: int = vein.filter(func(q): return not ctx.terrain.is_solid(Vector3i(int(q[0]), int(q[1]), int(q[2])))).size()
+	_check("N11 Aus eigenem Bedarf Erz abgebaut: %d von %d Blöcken nach %.0f s, der Ader in den Berg gefolgt (steht im Stollen)" % [dug, vein.size(), ctx.now() - began],
+		w != null and auto and w.status == "abgeschlossen" and dug >= 8 and under, str(w.log.slice(-5)) if w != null else "keine Kette")
+	_check("N11 Verfahren gemerkt: „graben:erz“", WorkSystem.knows_procedure(a, "graben:erz", "erfolgreich"))
+	var kg := 0.0
+	for id in ctx.material_pieces:
+		var p: MaterialPiece = ctx.material_pieces[id]
+		if p.material_id == "ore_rock" and p.shape == "heap":
+			kg += p.mass_kg
+	_check("N11 Das Erzgestein liegt als Haufen im Stollen oder davor (%.0f kg), Bilanz ohne Befund" % kg, kg > 100.0 and ctx.earthworks.audit().is_empty(), "; ".join(ctx.earthworks.audit()))

@@ -205,6 +205,37 @@ func stand_y(c: Vector2i, y: float) -> float:
 	return float(decks.floor_at(c, y)) * cell
 
 
+## Alpha 1.15: Ablage- oder Standpunkt w neben einem Körper bei from: auf dessen Boden (im Gang: auf dem Boden des Gangs). Liegt an der
+## Stelle eine Wand, zählt der eigene Platz. Ohne Gänge gilt wie bisher die Oberfläche der Spalte.
+func near_ground(w_pos: Vector3, from: Vector3) -> Vector3:
+	var c := world_to_col(w_pos)
+	if not in_bounds(c):
+		return Vector3(w_pos.x, from.y, w_pos.z)
+	if decks == null or decks.floors.is_empty():
+		return Vector3(w_pos.x, ground_y(c), w_pos.z)
+	var y := float(decks.floor_at(c, from.y)) * cell
+	if absf(y - from.y) > (float(max_up) + 0.05) * cell:
+		return from
+	return Vector3(w_pos.x, y, w_pos.z)
+
+
+## Alpha 1.15: Bodenhöhe nach einem kleinen Schritt von c0 (Höhe y0) in die Nachbarspalte c1; NAN = kein Durchgang. need: Körperhöhe in
+## Zellen. Ohne Gänge die Regel der Oberfläche (begehbar und Stufe erlaubt).
+func step_y(c0: Vector2i, y0: float, c1: Vector2i, need: int) -> float:
+	if not in_bounds(c1):
+		return NAN
+	if decks == null or decks.floors.is_empty():
+		return ground_y(c1) if is_walkable(c1) and can_step(c0, c1) else NAN
+	var g0 := decks.floor_at(c0, y0)
+	var best := NAN
+	for s in decks.stands(c1):
+		if decks.can_pass(c0, g0, c1, int(s[0]), need):
+			var y := float(int(s[0])) * cell
+			if is_nan(best) or absf(y - y0) < absf(best - y0):
+				best = y
+	return best
+
+
 ## Alpha 1.15: Steht ein Körper in Höhe y in Spalte c unter einer Decke?
 func under_roof(c: Vector2i, y: float) -> bool:
 	return decks != null and not decks.floors.is_empty() and decks.floor_at(c, y) != ground[c.x + w * c.y]

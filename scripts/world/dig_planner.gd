@@ -18,6 +18,8 @@ extends RefCounted
 ## - **Stollen** (Alpha 1.15, V20): ein Gang von einer Spalte Breite in den Hang, waagerecht oder als Treppe, so hoch wie das Wesen;
 ##   das Wesen geht im Gang mit. Decken aus Sand und Kies halten nicht (kein Stollen), Decken aus Erde und Ton dort, wo eine
 ##   Seitenwand fehlt, nur mit Holzstütze; Fels trägt.
+## - **Erz** (Alpha 1.15, V20): sichtbare Erzblöcke im Aufschluss lösen und der Ader ein Stück in den Berg folgen. Geplant wird immer
+##   nur der nächste Abschnitt aus dem, was offen zu sehen ist; was dahinter liegt, zeigt sich erst beim Graben.
 
 const DIRS := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
 
@@ -367,4 +369,217 @@ static func breakout_plan(ctx: LifeContext, cr: Creature, tool: int, max_cols: i
 				best = r
 	if best.is_empty():
 		return {"ok": false, "steps": [], "cells": [], "message": "kein Ausbruch planbar (%s)" % why}
+	return best
+
+
+# ── Erz (Alpha 1.15) ─────────────────────────────
+
+static func mining_cfg() -> Dictionary:
+	return AlloySystem.section("mining")
+
+
+## Bestes bekanntes Werkzeug zum Lösen von Blocktyp t (gehalten oder frei in der Nähe) nach dem Wirkungsgrad. {"id", "eff"}
+static func rock_tool(ctx: LifeContext, cr: Creature, t: int) -> Dictionary:
+	var ew: EarthworksSystem = ctx.earthworks
+	var ids: Array = []
+	if cr.held_object_id != 0:
+		ids.append(cr.held_object_id)
+	var rad := float(ctx.tc("work").get("candidate_radius_m", 14.0))
+	for id in (cr.tech.get("objects", {}) if not cr.tech.is_empty() else {}):
+		var top := ConstructionSystem.top_id(ctx, int(id))
+		if top == 0 or top in ids:
+			continue
+		if ctx.assemblies.has(top):
+			var asm: Assembly = ctx.assemblies[top]
+			if asm.head_part_id == 0 or asm.carrier_id != 0 or ctx.distance_xz(cr.position, asm.position) > rad:
+				continue
+		else:
+			var p: MaterialPiece = ctx.material_pieces.get(top, null)
+			if p == null or not p.is_free() or p.lithic.is_empty() or ctx.distance_xz(cr.position, p.position) > rad or not LithicForm.can(p, "picken", ctx):
+				continue
+		ids.append(top)
+	var best := {"id": 0, "eff": 0.0}
+	for id in ids.slice(0, 16):
+		var sw := ToolUseSystem.swing(ctx, cr, int(id))
+		if not sw.get("ok", false):
+			continue
+		var e := float(ew.tool_efficiency(sw, t)["eff"])
+		if e > float(best["eff"]) + 1e-6:
+			best = {"id": int(id), "eff": e}
+	return best
+
+
+## Erzblöcke im Aufschluss: von oben, von der Seite oder in einem Gang offen zu sehen. [{"cell": Vector3i, "d": Abstand}], nächste zuerst.
+static func exposed_ore(ctx: LifeContext, pos: Vector3, radius_m: float, limit: int = 24) -> Array:
+	var nav := ctx.nav
+	var ta := ctx.terrain
+	var ore: int = ctx.world.palette.id_of("ore_rock")
+	var out: Array = []
+	if ore < 0:
+		return out
+	var c0 := nav.world_to_col(pos)
+	var r := int(ceil(radius_m / nav.cell))
+	for z in range(maxi(0, c0.y - r), mini(nav.d - 1, c0.y + r) + 1):
+		for x in range(maxi(0, c0.x - r), mini(nav.w - 1, c0.x + r) + 1):
+			var i := x + nav.w * z
+			if nav.world.water.depth_m(i) > 0.0:
+				continue
+			var ys := {}
+			var g := nav.ground[i]
+			ys[g - 1] = true
+			if nav.decks.floors.has(i):
+				var own: PackedInt32Array = nav.decks.floors[i]
+				for k in range(0, own.size(), 2):
+					ys[own[k] - 1] = true       # Boden des Gangs
+					ys[own[k + 1]] = true       # Decke des Gangs
+			for d in DIRS:
+				var n := Vector2i(x + d.x, z + d.y)
+				if not nav.in_bounds(n):
+					continue
+				var j := n.x + nav.w * n.y
+				for y in range(nav.ground[j], g):
+					ys[y] = true
+				if nav.decks.floors.has(j):
+					var fl: PackedInt32Array = nav.decks.floors[j]
+					for k in range(0, fl.size(), 2):
+						for y in range(fl[k], fl[k + 1]):
+							ys[y] = true
+			for y in ys:
+				var cell := Vector3i(x, y, z)
+				if y > 0 and ta.type_at(cell) == ore:
+					var dist := pos.distance_to(ta.cell_center(cell))
+					if dist <= radius_m:
+						out.append([snappedf(dist, 0.001), y, z, x])
+	out.sort()
+	var res: Array = []
+	for e in out.slice(0, limit):
+		res.append({"cell": Vector3i(int(e[3]), int(e[1]), int(e[2])), "d": float(e[0])})
+	return res
+
+
+## Standplatz, von dem aus das Wesen die Zelle löst: eine Nachbarspalte in Reichweite, der nächste zum Wesen. [] = keiner.
+static func _ore_stand(ctx: LifeContext, cr: Creature, cell: Vector3i, need: int) -> Array:
+	var nav := ctx.nav
+	var here := nav.world_to_col(cr.position)
+	var list: Array = []
+	for dz in range(-2, 3):
+		for dx in range(-2, 3):
+			if dx == 0 and dz == 0:
+				continue
+			var c := Vector2i(cell.x + dx, cell.z + dz)
+			if not nav.in_bounds(c):
+				continue
+			for s in nav.decks.stands(c):
+				var g := int(s[0])
+				if not nav.decks.standable(c, g, need) or not reachable(ctx, c, g, cell) or not _clear_line(ctx, c, g, cell):
+					continue
+				var hop := absf(float(g) * nav.cell - cr.position.y)
+				list.append([snappedf(Vector2(c - here).length() * nav.cell + hop, 0.001), c.y, c.x, g])
+	list.sort()
+	for e in list.slice(0, 4):
+		var c2 := Vector2i(int(e[2]), int(e[1]))
+		var g2 := int(e[3])
+		if c2 == here and nav.decks.floor_at(here, cr.position.y) == g2:
+			return [c2, g2]
+		var to := Vector3((c2.x + 0.5) * nav.cell, float(g2) * nav.cell, (c2.y + 0.5) * nav.cell)
+		if nav.find_path_at(cr.position, to, 0.0, need)["ok"]:
+			return [c2, g2]
+	return []
+
+
+## Liegt zwischen dem Standplatz und der Zelle freie Luft? Geprüft auf der Höhe der Zelle (über Fußhöhe) bis zur Nachbarspalte.
+static func _clear_line(ctx: LifeContext, stand: Vector2i, g: int, cell: Vector3i) -> bool:
+	var ta := ctx.terrain
+	var dx := cell.x - stand.x
+	var dz := cell.z - stand.y
+	var n := maxi(absi(dx), absi(dz))
+	var y := maxi(cell.y, g)
+	for k in range(0, n):
+		var f := float(k) / float(n)
+		var c := Vector3i(stand.x + roundi(dx * f), y, stand.y + roundi(dz * f))
+		if ta.is_solid(c):
+			return false
+	return true
+
+
+## Nächster Abschnitt am Erz: alle sichtbaren Erzblöcke, die ein Standplatz erreicht; steht keiner offen genug, ein Schritt in den Berg
+## (Stollen von einer Spalte, so hoch wie der Körper) auf das nächste sichtbare Erz zu.
+## Rückgabe {ok, steps, cells, ore, message}
+static func ore_plan(ctx: LifeContext, cr: Creature, tool: int, radius_m: float, max_cells: int, skip: Array = []) -> Dictionary:
+	var nav := ctx.nav
+	var ew: EarthworksSystem = ctx.earthworks
+	var need := cr.body_cells(nav.cell)
+	var seen := exposed_ore(ctx, cr.position, radius_m)
+	var cand: Array = []
+	for e in seen:
+		var c: Vector3i = e["cell"]
+		if [c.x, c.y, c.z] in skip or not ew.check_cell(c)["ok"] or not diggable(ctx, cr, tool, c):
+			continue
+		cand.append(c)
+	if cand.is_empty():
+		return {"ok": false, "steps": [], "cells": [], "ore": 0, "message": "kein lösbares Erz zu sehen"}
+	for c in cand.slice(0, 8):
+		var st := _ore_stand(ctx, cr, c, need)
+		if st.is_empty():
+			continue
+		var sc: Vector2i = st[0]
+		var g := int(st[1])
+		var steps: Array = [{"op": "goto", "col": [sc.x, sc.y], "floor": g}]
+		var cells: Array = []
+		for c2 in cand:
+			var c3: Vector3i = c2
+			if cells.size() >= max_cells:
+				break
+			# nicht der Boden unter den Füßen, nicht die Decke über dem Kopf
+			if (c3.x == sc.x and c3.z == sc.y) or not reachable(ctx, sc, g, c3) or not _clear_line(ctx, sc, g, c3):
+				continue
+			cells.append([c3.x, c3.y, c3.z])
+			steps.append({"op": "dig", "cell": [c3.x, c3.y, c3.z], "stand": [sc.x, sc.y], "floor": g})
+		if cells.is_empty():
+			continue
+		return {"ok": true, "steps": steps, "cells": cells, "ore": cells.size(), "message": "%d Blöcke Erzgestein vor sich" % cells.size()}
+	# kein Standplatz nah genug: ein Stück Stollen auf das nächste sichtbare Erz zu
+	for c in cand.slice(0, 6):
+		var cc: Vector3i = c
+		for d in DIRS:
+			for k in [2, 3, 4]:
+				var from := Vector2i(cc.x - d.x * k, cc.z - d.y * k)
+				if not nav.in_bounds(from):
+					continue
+				for s in nav.decks.stands(from):
+					var g2 := int(s[0])
+					if not nav.decks.standable(from, g2, need) or absi(g2 - cc.y) > 2:
+						continue
+					var pl := tunnel_plan(ctx, cr, from, g2, d, maxi(1, k - 2), 0, need, tool)
+					if not pl["ok"] or pl["open"] or (pl["cells"] as Array).size() > max_cells:
+						continue
+					var to := Vector3((from.x + 0.5) * nav.cell, float(g2) * nav.cell, (from.y + 0.5) * nav.cell)
+					if nav.world_to_col(cr.position) != from and not nav.find_path_at(cr.position, to, 0.0, need)["ok"]:
+						continue
+					var st2: Array = [{"op": "goto", "col": [from.x, from.y], "floor": g2}]
+					st2.append_array(pl["steps"])
+					var n_ore := 0
+					for q in pl["cells"]:
+						if ctx.terrain.type_at(Vector3i(int(q[0]), int(q[1]), int(q[2]))) == ctx.world.palette.id_of("ore_rock"):
+							n_ore += 1
+					return {"ok": true, "steps": st2, "cells": pl["cells"], "ore": n_ore, "message": "ein Schritt in den Berg, dem Erz nach (%d Blöcke)" % (pl["cells"] as Array).size()}
+	return {"ok": false, "steps": [], "cells": [], "ore": 0, "message": "Erz zu sehen, aber kein Standplatz in Reichweite"}
+
+
+## Bekannter freier Holzstab, der als Stütze für diese Lücke taugt (gehaltenes Stück zuerst). 0 = keiner.
+static func prop_rod(ctx: LifeContext, cr: Creature, gap: int) -> int:
+	var st: StabilitySystem = ctx.earthworks.stability
+	var h: MaterialPiece = ctx.material_pieces.get(cr.held_object_id, null)
+	if h != null and st.check_prop_piece(h, gap)["ok"]:
+		return h.id
+	var best := 0
+	var bd := float(ctx.tc("work").get("candidate_radius_m", 14.0))
+	for id in (cr.tech.get("objects", {}) if not cr.tech.is_empty() else {}):
+		var p: MaterialPiece = ctx.material_pieces.get(int(id), null)
+		if p == null or not p.is_free() or p.structure_id != 0 or p.storage_id != 0 or not st.check_prop_piece(p, gap)["ok"] or st.is_prop(p.id):
+			continue
+		var d := ctx.distance_xz(cr.position, p.position)
+		if d < bd:
+			bd = d
+			best = p.id
 	return best

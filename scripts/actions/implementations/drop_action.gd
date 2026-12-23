@@ -40,6 +40,9 @@ static func put_down_point(ctx: LifeContext, cr: Creature, obj_id: int) -> Vecto
 	var local := Vector3(0.0 if cr.hold_mode == "two" else float(b["sx"]), 0.0, maxf(0.15, float(pose.get("reach_z", 0.25))))
 	var w := WorkPose.to_world(cr.position, cr.heading, local)
 	var gy := cr.position.y
+	if ctx.nav != null and not ctx.nav.decks.is_empty():
+		var ng := ctx.nav.near_ground(w, cr.position)   # Alpha 1.15: im Gang auf den Boden des Gangs, nicht auf den Berg darüber
+		return Vector3(ng.x, ng.y + 0.01, ng.z)
 	if ctx.nav != null and ctx.nav.in_bounds(ctx.nav.world_to_col(w)) and ctx.nav.is_walkable(ctx.nav.world_to_col(w)):
 		gy = ctx.nav.ground_y(ctx.nav.world_to_col(w))
 	return Vector3(w.x, gy + 0.01, w.z)

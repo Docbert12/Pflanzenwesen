@@ -134,7 +134,7 @@ static func _set_pos(ctx: LifeContext, id: int, p: Vector3) -> void:
 
 static func _ground(ctx: LifeContext, p: Vector3) -> Vector3:
 	var col := ctx.nav.world_to_col(p)
-	return Vector3(p.x, ctx.nav.ground_y(col) if ctx.nav.in_bounds(col) else p.y, p.z)
+	return Vector3(p.x, ctx.nav.stand_y(col, p.y) if ctx.nav.in_bounds(col) else p.y, p.z)
 
 
 ## Geschirr anlegen: Wesen hält das Geschirr, das Tier ist in Reichweite, zahm und folgt diesem Wesen, Körper trägt.

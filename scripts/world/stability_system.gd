@@ -273,6 +273,14 @@ func add_prop(p: MaterialPiece, cell: Vector3i) -> Dictionary:
 	return {"ok": true, "code": "ok", "message": "", "gap": int(chk["gap"]), "roof": int(chk["roof"])}
 
 
+## Steht dieses Stück als Stütze?
+func is_prop(piece_id: int) -> bool:
+	for cell in props:
+		if int(props[cell]["piece"]) == piece_id:
+			return true
+	return false
+
+
 func _prop_supports(x: int, y: int, z: int) -> bool:
 	for cell in props:
 		if cell.x == x and cell.z == z and int(props[cell]["top"]) == y - 1:

@@ -92,7 +92,7 @@ static func place(ctx: LifeContext, s: Structure, i: int, p: MaterialPiece, acto
 	var w := slot_world(s, i)
 	var gy := w.y
 	if ctx.nav != null and ctx.nav.in_bounds(ctx.nav.world_to_col(w)):
-		gy = ctx.nav.ground_y(ctx.nav.world_to_col(w))
+		gy = ctx.nav.stand_y(ctx.nav.world_to_col(w), w.y)
 	p.position = Vector3(w.x, gy + 0.01, w.z)
 	p.structure_id = s.id
 	s.slots[i]["part_id"] = p.id

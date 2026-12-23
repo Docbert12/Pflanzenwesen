@@ -285,7 +285,7 @@ func _ash_at(pos: Vector3, kg: float, e: float) -> void:
 	if ctx.nav != null:
 		var col := ctx.nav.world_to_col(pos)
 		if ctx.nav.in_bounds(col):
-			a.position.y = ctx.nav.ground_y(col)
+			a.position.y = ctx.nav.stand_y(col, pos.y)
 	a.label = "Asche"
 	a.origin = "feuer"
 	a.created_t = ctx.now()

@@ -79,9 +79,10 @@ static func approach(a: GameAction, ctx: LifeContext, dt: float, target_top: Vec
 		var c0 := ctx.nav.world_to_col(cr.position)
 		var c1 := ctx.nav.world_to_col(np)
 		if c1 != c0:
-			if not ctx.nav.in_bounds(c1) or not ctx.nav.is_walkable(c1) or not ctx.nav.can_step(c0, c1):
+			var y1 := ctx.nav.step_y(c0, cr.position.y, c1, cr.body_cells(ctx.nav.cell))   # Alpha 1.15: auch im Gang
+			if is_nan(y1):
 				return {"done": false, "blocked": true, "reason": "Weg zum Arbeitsplatz blockiert (%s)." % (ctx.nav.why_not_walkable(c1) if ctx.nav.in_bounds(c1) else "Weltrand")}
-			np.y = ctx.nav.ground_y(c1)
+			np.y = y1
 	var moved := Vector2(np.x - cr.position.x, np.z - cr.position.z).length()
 	cr.position = np
 	cr.tick_moved_m += moved

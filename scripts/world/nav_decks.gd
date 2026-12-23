@@ -175,6 +175,44 @@ func _corner(o: Vector2i, a: Vector2i, ga: int, b: Vector2i, gb: int, need: int)
 	return false
 
 
+## Gebiet, das ein Körper von need Zellen Höhe vom Standplatz (c, g) aus über Oberfläche und Etagen erreicht, höchstens limit Spalten.
+## {"cols": {Vector2i: true} alle, "surface": {Vector2i: true} nur unter freiem Himmel, "closed": bool}
+func region(c: Vector2i, g: int, need: int, limit: int) -> Dictionary:
+	var cols := {c: true}
+	var surface := {}
+	if g == nav.ground[c.x + nav.w * c.y]:
+		surface[c] = true
+	var seen := {key(c, g): true}
+	var q: Array = [[c, g]]
+	var head := 0
+	while head < q.size():
+		var a: Vector2i = q[head][0]
+		var ga := int(q[head][1])
+		head += 1
+		for dz in [-1, 0, 1]:
+			for dx in [-1, 0, 1]:
+				if dx == 0 and dz == 0:
+					continue
+				var n := Vector2i(a.x + dx, a.y + dz)
+				if not nav.in_bounds(n):
+					continue
+				for s in stands(n):
+					var ng := int(s[0])
+					var nk := key(n, ng)
+					if seen.has(nk) or not can_pass(a, ga, n, ng, need):
+						continue
+					if dx != 0 and dz != 0 and (not _corner(Vector2i(n.x, a.y), a, ga, n, ng, need) or not _corner(Vector2i(a.x, n.y), a, ga, n, ng, need)):
+						continue
+					seen[nk] = true
+					cols[n] = true
+					if int(s[1]) == OPEN:
+						surface[n] = true
+					if cols.size() >= limit:
+						return {"cols": cols, "surface": surface, "closed": false}
+					q.append([n, ng])
+	return {"cols": cols, "surface": surface, "closed": true}
+
+
 # ── Suche ────────────────────────────────────────
 
 func key(c: Vector2i, g: int) -> int:

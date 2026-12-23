@@ -92,7 +92,7 @@ static func inside(s: StoragePlace, pos: Vector3, margin: float = 0.0) -> bool:
 ## Einlagern (vom Handlungssystem nach dem Ablegen am Platz aufgerufen).
 static func put_in(ctx: LifeContext, s: StoragePlace, p: MaterialPiece, slot: Vector3, actor_id: int) -> void:
 	p.storage_id = s.id
-	p.position = Vector3(slot.x, ctx.nav.ground_y(ctx.nav.world_to_col(slot)) + 0.01 if ctx.nav != null and ctx.nav.in_bounds(ctx.nav.world_to_col(slot)) else slot.y, slot.z)
+	p.position = Vector3(slot.x, ctx.nav.stand_y(ctx.nav.world_to_col(slot), slot.y) + 0.01 if ctx.nav != null and ctx.nav.in_bounds(ctx.nav.world_to_col(slot)) else slot.y, slot.z)
 	if not (p.id in s.contents):
 		s.contents.append(p.id)
 	p.add_history(ctx.now(), "eingelagert in Lager #%d von #%d" % [s.id, actor_id])
