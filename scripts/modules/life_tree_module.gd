@@ -426,9 +426,10 @@ func take_mineral_piece(t: LifeTree, mp: MaterialPiece) -> Dictionary:
 	return {"message": "%s (%.2f kg) im Lebensbaum – er baut es in den Nachwuchs ein" % [AppearanceSystem.material_name(life.sim.materials, mat), kg], "traits": [], "kg": kg}
 
 
-## Alpha 1.9 (D23 a): aufgenommene Tiermerkmale verblassen. Solange ein lebendes Wesen oder ein Keimling das Merkmal trägt, bleibt es
-## frisch (strength → 1); trägt es niemand mehr, sinkt die Stärke über fade_days bis zum Vergessen – so führt ein Weg zurück zum
-## Ursprung. Ein noch nie vererbtes Merkmal hat vorher fade_wait_days Zeit. Merkmale von Wesen (1.7) verblassen nicht.
+## Alpha 1.9 (D23 a): aufgenommene Tiermerkmale verblassen. Solange ein lebendes Wesen das Merkmal trägt, bleibt es frisch
+## (strength → 1); trägt es niemand mehr, sinkt die Stärke über fade_days bis zum Vergessen – so führt ein Weg zurück zum Ursprung.
+## Keimlinge zählen nicht: wer noch nicht geboren ist, trägt das Merkmal nicht in die Welt. Ein noch nie vererbtes Merkmal hat vorher
+## fade_wait_days Zeit. Merkmale von Wesen (1.7) verblassen nicht.
 func _fade_traits(t: LifeTree) -> void:
 	if not t.traits.any(func(a): return str(a.get("origin", "")) == "tier"):
 		return
@@ -440,9 +441,6 @@ func _fade_traits(t: LifeTree) -> void:
 		if (ctx.creatures[cid] as Creature).alive:
 			for s in lineage.records.get(cid, {}).get("sources", []):
 				carried["%s|%s" % [s["trait"], s["from"]]] = true
-	for sl in t.slots:
-		for s in (sl as Dictionary).get("sources", []):
-			carried["%s|%s" % [s["trait"], s["from"]]] = true
 	var keep: Array = []
 	for a in t.traits:
 		if str(a.get("origin", "")) == "tier":
