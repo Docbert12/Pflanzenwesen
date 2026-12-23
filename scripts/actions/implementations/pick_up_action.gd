@@ -88,6 +88,7 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 		it2.carrier_id = cr.id
 		it2.reserved_by = 0
 		cr.carried_item_id = it2.id
+		FoodStoreSystem.join_small(ctx, FoodStoreSystem.store_of(ctx, it2.id), it2)   # Alpha 1.9: aus dem Vorrat eine Handvoll, nicht ein einzelnes Korn
 		FoodStoreSystem.forget_item(ctx, it2.id)   # Alpha 1.5.1: aus einem Vorrat entnommen
 		a.consumed = {"picked_item_kg": it2.mass_kg}
 		ctx.publish({"type": "food_taken", "actor": cr.id, "position": cr.position, "consequences": {"kg": it2.mass_kg, "item": it2.id, "vom_boden": true}})

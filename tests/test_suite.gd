@@ -38,6 +38,7 @@ func run_all() -> Array:
 	_test_solidification()
 	_test_split_merge_fracture()
 	_test_environment_ledger()
+	_test_resting_objects()
 	_test_pause_stops_logic()
 	_test_world_state_pure_data()
 	_study_timestep_heating()
@@ -368,6 +369,43 @@ func _test_environment_ledger() -> void:
 
 
 # 9 ──────────────────────────────────────────────
+## Alpha 1.9 (Leistung): Ruhende Stücke werden übersprungen, fast umgebungswarme tauschen in Welten mit Jahreszeiten nur jede Sekunde Wärme aus.
+func _test_resting_objects() -> void:
+	var s := _sim()
+	s.thermal.environment_enabled = true
+	var still := s.create_object("stone", 0.001, s.thermal.ambient_temperature_k, "world", "ruht")
+	var warm := s.create_object("stone", 0.001, s.thermal.ambient_temperature_k + 80.0, "world", "warm")
+	for i in 120:
+		s.step(1.0 / 60.0)
+	var e0 := still.thermal_energy_j
+	_check("Ruhendes Stück bei Umgebungstemperatur: Energie unverändert, wird übersprungen; das warme Stück kühlt weiter", still.thermal_energy_j == e0 and still.rest_e == e0 and warm.rest_e != warm.thermal_energy_j
+		and warm.temperature_k() < s.thermal.ambient_temperature_k + 80.0)
+	still.thermal_energy_j += 5000.0       # Wärme von außen (z. B. Strahlung eines Feuers)
+	var t1 := still.temperature_k()
+	s.step(1.0 / 60.0)
+	_check("Bekommt es Wärme, rechnet es sofort wieder (%.4f K → %.4f K)" % [t1, still.temperature_k()], still.temperature_k() < t1)
+	# nach der Ruhe schmelzen: das Ereignis kommt wie immer
+	var cu := s.create_object("copper", 0.0001, s.thermal.ambient_temperature_k, "world", "Kupfer")
+	for i in 10:
+		s.step(1.0 / 60.0)
+	cu.thermal_energy_j = cu.mass_kg * cu.material().enthalpy_from_temperature(cu.material().melting_point, 0.5)
+	s.step(1.0 / 60.0)
+	_check("Schmilzt ein vorher ruhendes Stück, wird der Beginn des Schmelzens gemeldet", s.event_log.recent(50).any(func(e): return e["type"] == "melting_started" and cu.id in e["ids"]))
+	# Sekundentakt: dieselbe Abkühlung und dieselbe Bilanz wie im Takt
+	var ref := _sim()
+	var cs := _sim()
+	cs.thermal.calm_interval_s = 1.0
+	var a := ref.create_object("stone", 0.0005, ref.thermal.ambient_temperature_k + 4.0, "world", "Bezug")
+	var b := cs.create_object("stone", 0.0005, cs.thermal.ambient_temperature_k + 4.0, "world", "Sekundentakt")
+	var b0 := b.thermal_energy_j + cs.thermal.environment_energy_j
+	for i in 60 * 120:
+		ref.step(1.0 / 60.0)
+		cs.step(1.0 / 60.0)
+	var da := a.temperature_k() - ref.thermal.ambient_temperature_k
+	var db2 := b.temperature_k() - cs.thermal.ambient_temperature_k
+	_check("Sekundentakt für fast umgebungswarme Stücke: nach 2 min noch %.4f K statt %.4f K über der Umgebung, Energiebilanz geschlossen" % [db2, da],
+		absf(da - db2) < 0.03 and da > 0.5 and _rel(b.thermal_energy_j + cs.thermal.environment_energy_j, b0) < 1e-12)
+
 func _test_pause_stops_logic() -> void:
 	var s := _sim()
 	var cu := s.create_object("copper", 0.001, 293.15, "C", "Probe")

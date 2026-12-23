@@ -23,6 +23,11 @@ var contacts: Dictionary = {}             # "a:b" -> Dictionary
 var heaters: Dictionary = {}              # name -> Dictionary
 var sinks: Dictionary = {}                # name -> Dictionary
 var event_log: EventLog
+## Alpha 1.9 (Leistung): Stücke, die höchstens calm_max_k von der Umgebung abweichen, tauschen nur alle calm_interval_s Sekunden Wärme mit ihr aus –
+## mit der ganzen aufgelaufenen Zeit in der exakten Lösung, die Bilanz bleibt geschlossen. 0 = jeden Takt (alle Karten ohne Jahreszeiten, bitgleich);
+## Welten mit Jahreszeiten setzen 1 s (ClimateModule).
+var calm_interval_s: float = 0.0
+var calm_max_k: float = 5.0
 
 
 func _init(log_ref: EventLog = null) -> void:
@@ -35,6 +40,7 @@ func clear() -> void:
 	sinks.clear()
 	environment_energy_j = 0.0
 	body_energy_j = 0.0
+	calm_interval_s = 0.0
 
 
 static func contact_key(a: int, b: int) -> String:
@@ -192,11 +198,17 @@ func step(dt: float, registry: EntityRegistry) -> void:
 	for k in keys:
 		_apply_contact(contacts[k], dt, registry)
 	if environment_enabled:
-		for id in registry.physical_ids():
-			# Nur physikalische Objekte tauschen Wärme aus (Wesen/Weltobjekte sind eigene Entitäten).
-			var e = registry.get_entity(id)
-			if e is PhysicalObject:
-				_apply_environment(e, dt)
+		# Nur physikalische Objekte tauschen Wärme aus (Wesen/Weltobjekte sind eigene Entitäten).
+		var amb := ambient_temperature_k
+		for o in registry.physical_objects():
+			if o.rest_e == o.thermal_energy_j and o.rest_m == o.mass_kg and o.rest_k == amb:
+				continue          # Alpha 1.9: ruht genau bei Umgebungstemperatur
+			if o.calm_s >= 0.0 and calm_interval_s > 0.0:
+				o.calm_s += dt
+				if o.calm_s >= calm_interval_s * (0.75 + 0.03125 * float(o.id & 15)):      # versetzt, damit nicht alle im selben Takt rechnen
+					_apply_environment(o, o.calm_s)
+				continue
+			_apply_environment(o, dt)
 
 
 func _apply_heater(h: Dictionary, name: String, dt: float, registry: EntityRegistry) -> void:
@@ -274,7 +286,12 @@ func _apply_environment(obj: PhysicalObject, dt: float) -> void:
 	var t := obj.temperature_k()
 	var dT := t - ambient_temperature_k
 	if absf(dT) < 1e-9:
+		obj.rest_e = obj.thermal_energy_j
+		obj.rest_m = obj.mass_kg
+		obj.rest_k = ambient_temperature_k
+		obj.calm_s = -1.0
 		return
+	obj.calm_s = 0.0 if calm_interval_s > 0.0 and absf(dT) <= calm_max_k else -1.0
 	var g := convection_coefficient * obj.surface_area_m2()
 	var inv_c := _inv_capacity(obj)
 	var q: float

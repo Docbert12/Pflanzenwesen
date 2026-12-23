@@ -10,6 +10,8 @@ var _next_id: int = 1
 var _entities: Dictionary = {}
 var _physical: Array = []        # Alpha 1.5.1: IDs der physikalischen Objekte (Wärme, Phasen) – aufsteigend
 var _phys_dirty: bool = false
+var _phys_objs: Array[PhysicalObject] = []   # Alpha 1.9: dieselben Objekte in derselben Reihenfolge (für die Schleifen je Takt)
+var _objs_dirty: bool = false
 
 
 func allocate_id() -> int:
@@ -36,6 +38,7 @@ func register(entity: Object) -> int:
 	if entity is PhysicalObject:
 		_physical.append(entity.id)
 		_phys_dirty = true
+		_objs_dirty = true
 	if entity.id >= _next_id:
 		_next_id = entity.id + 1
 	entity_registered.emit(entity.id)
@@ -57,6 +60,7 @@ func unregister(id: int) -> bool:
 		return false
 	if _entities[id] is PhysicalObject:
 		_physical.erase(id)
+		_objs_dirty = true
 	_entities.erase(id)
 	entity_unregistered.emit(id)
 	return true
@@ -83,6 +87,16 @@ func physical_ids() -> Array:
 		_physical.sort()
 		_phys_dirty = false
 	return _physical
+
+
+## Alpha 1.9: die physikalischen Objekte selbst, Reihenfolge wie physical_ids(). Nicht verändern.
+func physical_objects() -> Array[PhysicalObject]:
+	if _objs_dirty:
+		_phys_objs.clear()
+		for id in physical_ids():
+			_phys_objs.append(_entities[id])
+		_objs_dirty = false
+	return _phys_objs
 
 
 func count() -> int:

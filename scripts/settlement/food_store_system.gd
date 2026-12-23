@@ -54,6 +54,48 @@ static func spoil_rate(ctx: LifeContext, food_id: String) -> float:
 	return float(r.get(food_id, r.get("default", 0.03)))
 
 
+## Vorrat, in dem eine Portion liegt, oder null.
+static func store_of(ctx: LifeContext, iid: int) -> StoragePlace:
+	for sid in ctx.storages:
+		var s: StoragePlace = ctx.storages[sid]
+		if s.kind == KIND and iid in s.contents:
+			return s
+	return null
+
+
+## Alpha 1.9: Kleine Portionen zusammenlegen. Eine Wildgetreidepflanze gibt nur ein paar Gramm Körner; im Vorrat lagen dadurch über tausend winzige
+## Portionen, und wer daraus aß, holte jede einzeln. Jetzt werden sie zu vollen Bissen (höchstens food.bite_kg):
+##   - beim Einlagern alle Portionen unter rest_frac eines Bissens (into = null),
+##   - beim Aufnehmen aus dem Vorrat die Handvoll des Wesens (into = seine Portion).
+## Masse, Energie und Nährstoffe bleiben genau erhalten; nur gleiche Nahrung im gleichen Zustand (FoodItem.can_join). Rückgabe: aufgelöste Portionen.
+static func join_small(ctx: LifeContext, s: StoragePlace, into: FoodItem = null) -> int:
+	var bite := float(ctx.c("food").get("bite_kg", 0.1))
+	var lim := bite * float(cfg(ctx).get("rest_frac", 0.0))
+	if s == null or lim <= 0.0:
+		return 0
+	var open := {}          # Nahrung → Portion, die aufgefüllt wird
+	if into != null:
+		open[into.food_id] = into
+	var gone: Array = []
+	for iid in s.contents:
+		var it: FoodItem = ctx.items.get(int(iid), null)
+		if it == null or it == into or it.carrier_id != 0 or it.reserved_by != 0 or it.mass_kg >= lim:
+			continue
+		var t: FoodItem = open.get(it.food_id, null)
+		if t != null and t.mass_kg + it.mass_kg <= bite + 1e-12 and t.can_join(it):
+			t.join(it)
+			gone.append(int(iid))
+		elif into == null:
+			open[it.food_id] = it
+	for iid in gone:
+		s.contents.erase(iid)
+		ctx.items.erase(iid)
+		ctx.sim.remove_object(iid)
+	if not gone.is_empty():
+		s.add_history(ctx.now(), "%d kleine Portionen zusammengelegt" % gone.size() if into == null else "Handvoll aus %d kleinen Portionen" % (gone.size() + 1))
+	return gone.size()
+
+
 ## Portion aus einem Vorrat entfernt (aufgenommen, gegessen, verdorben): Inhalt nachführen.
 static func forget_item(ctx: LifeContext, iid: int) -> void:
 	for sid in ctx.storages:

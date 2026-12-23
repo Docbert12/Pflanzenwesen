@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	sc = MindScenarios.new(db)
 	for f in [_t01_actor_base, _t02_species, _t03_body, _t04_graze, _t05_feed_reserve, _t06_autonomous, _t07_flee, _t08_reproduction,
 			_t09_growth_stage, _t10_death_carcass, _t11_hunt, _t12_save, _t13_creature_flee, _t14_creature_hunt, _t15_butcher,
-			_t16_bone_tools, _t17_hide_garment, _t18_bow, _t19_animal_traits, _t20_herds, _t21_all_playable, _t22_predators_and_creatures, _t23_animal_parts, _t24_copper_tree]:
+			_t16_bone_tools, _t17_hide_garment, _t18_bow, _t19_animal_traits, _t20_herds, _t21_all_playable, _t22_predators_and_creatures, _t23_animal_parts, _t24_copper_tree, _t25_performance]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Tier-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1195,3 +1195,24 @@ func _t24_copper_tree() -> void:
 		tm._fade_traits(t)
 	_check("Z24 Zurück zum Ursprung: getragen bleibt das Tiermerkmal; ohne lebenden Träger ist es nach 8 Tagen halb verblasst (%.2f; %d statt %d von 200 Keimen mit Hörnern) und nach 16 Tagen vergessen; das Merkmal eines Wesens bleibt" % [half, n_half, n_full],
 		kept and absf(half - 0.5) < 0.02 and n_half < n_full * 0.75 and n_half > 0 and t.traits.size() == 1 and str(t.traits[0]["trait"]) == "hautfarbe")
+
+
+# ── Z25 Leistung mit Tieren und 50 Wesen (Abnahme 1.9) ───
+
+func _t25_performance() -> void:
+	var life := _env()
+	life.sim.settings["fixed_population"] = true          # 50 Wesen wie bis 1.5.1
+	life.new_game(MapTemplate.load_id("seenland").default_seed, "seenland")
+	var ctx := life.ctx
+	_run(life, 20.0)
+	life.modules.reset_timing()
+	life.perf["ticks"] = 0
+	life.perf["sum_us"] = 0
+	_run(life, 40.0)
+	var avg := float(life.perf["sum_us"]) / maxf(1.0, float(life.perf["ticks"])) / 1000.0
+	var mods: Dictionary = life.modules.timing_report()["modules"]
+	var an := float(mods["ecology.animals"]["avg_ms"])
+	_check("Z25 „Seenland“ mit %d Wesen und %d Tieren: Takt im Mittel %.2f ms (unter 16,7 ms), davon Tiere %.2f ms; Prüfung ohne Befund" % [ctx.creatures.size(), ctx.animals.size(), avg, an],
+		ctx.creatures.size() >= 50 and ctx.animals.size() >= 10 and avg < 16.7 and life.audit().is_empty(), "; ".join(life.audit()).substr(0, 300))
+	notes.append("Z25 Takt mit 50 Wesen und %d Tieren auf „Seenland“: %.2f ms, Tiere %.2f ms (abhängig von Rechner und Auslastung)" % [ctx.animals.size(), avg, an])
+
