@@ -57,7 +57,7 @@ Godot-4-Spiel „Pflanzenwesen“: 3D-Voxelwelt mit 50 individuellen Pflanzenwes
 | alpha-1.5 | 651918f – Zweig `version/alpha-1.5`, Ökosystem I: Pflanzen und Pilze, 20.12.2026 (im Chat, D11) |
 | alpha-1.5.1 | f52be95 – Zweig `version/alpha-1.5.1`, Nahrung reicht, 23.12.2026 (im Chat, D11) |
 | alpha-1.6 | b4ac3c8 – Zweig `version/alpha-1.6`, Lebensbaum und Nachwuchs, 23.12.2026 (im Chat, D11) |
-| alpha-1.7 | COMMIT17 – Zweig `version/alpha-1.7`, Vererbung und Mutationen, 23.12.2026 (im Chat, D11) |
+| alpha-1.7 | 047ea24 – Zweig `version/alpha-1.7`, Vererbung und Mutationen, 23.12.2026 (im Chat, D11) |
 
 **Arbeitszweige:** `wip/alpha-1.2` = Arbeitsverlauf von Alpha 1.2 (ein Commit oder mehrere je Arbeitspaket, Dauerlauf); abgeschlossen auf `main`. `autolauf/sperre` = Sperre des Dauerlaufs (Zustands-Commits, bleibt bestehen). `wip/alpha-1.1` = Arbeitsverlauf von Alpha 1.1 (erster Commit: die Prüflinge Format 5 aus unverändertem v0.6.1-Code); abgeschlossen auf `main`. `wip/prompt-06b` = Arbeitsverlauf von Prompt 6B (Zwischenstände vom 24./25.11.2026); abgeschlossen und als v0.6.1 ausgeliefert. Der Zweig bleibt als Verlauf erhalten, weitergearbeitet wird auf `main`. Entscheidungen und Begründungen von 6B: `docs/plan_prompt_06b.md`.
 
