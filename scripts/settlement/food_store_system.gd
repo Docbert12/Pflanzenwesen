@@ -187,6 +187,8 @@ static func execute_store(cr: Creature, o: Dictionary, ctx: LifeContext, center:
 			return {"ok": true, "state": "sammelt", "reason": "nimmt %s für den Vorrat auf" % f.display_name}
 		BasicBehavior.mark_unusable(cr, ctx, src, r3["result"])
 		return {"ok": false, "state": "", "reason": r3["result"].message}
+	if BasicBehavior.walk_in_vain(cr, ctx, src, ctx.distance_xz(cr.position, f.position)):
+		return {"ok": false, "state": "", "reason": "Nahrung #%d von hier nicht erreichbar" % src}
 	var r4 := ctx.executor.request(cr.id, "move_to", 0, f.position, {"arrive_radius_m": reach * 0.8})
 	if r4["result"].ok:
 		return {"ok": true, "state": "geht_sammeln", "reason": "geht zu %s, um für den Vorrat zu sammeln" % f.display_name}

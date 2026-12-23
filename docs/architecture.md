@@ -576,3 +576,18 @@ Vollständig im CHANGELOG, Abschnitt „Alpha 1.5.1“, je Arbeitspaket. Die wic
 `PlantsModule` (eigene Arten und Nahrung ohne Excel, Wildbestand, `harvest_from_reserve`, `harvest_start_frac`),
 `ResourceLedger` (`caught_kg`, `spoiled_kg`), `StoragePlace.kind`, `StorageSystem` (Nahrungslager getrennt vom Materiallager),
 `DecisionSystem` (Fischen, Vorrat, Kräfte sparen nur im Profil „kreislauf“), `PlantViews.max_nodes` 2.400.
+
+
+# Ergänzungen aus Alpha 1.6 – Lebensbaum und Nachwuchs
+
+Details: `docs/plan_alpha_1_6.md` (L1–L11), `docs/reproduction_and_trees.md`, `docs/lineage.md`.
+
+| Teil | Datei | Aufgabe |
+|---|---|---|
+| Modul `bio.tree` | `scripts/modules/life_tree_module.gd` | läuft nach `ecology.fish`; ein Schritt je Spielstunde: Rückgabe des Nahrungsstickstoffs, Licht und Erhaltung, Stickstoff aus dem Wurzelraum, Entwicklung, Freigabe, neuer Keim |
+| Baum, Beet | `scripts/biology/life_tree.gd`, `root_bed.gd` | Vorrat, Bilanz; eingebrachte Biomasse |
+| Nachwuchs | `development_system.gd`, `reproduction_system.gd`, `lineage_registry.gd` | Phasen, Voraussetzungen, Freigabe, Abstammung |
+| Gründung, Versorgung | `tree_founding.gd`, `tree_feeding.gd` | Gründungsprojekt; Option `feed_tree` im `DecisionSystem` |
+| Stickstoffkreislauf | `scripts/ecology/nutrient_return.gd` | gegessener und verdorbener Stickstoff zurück in den Boden |
+| Vergeblicher Gang | `BasicBehavior.walk_in_vain` | verwirft Nahrung knapp außer Reichweite |
+| Prüflinge | `tests/test_save_fixtures.gd` | echte Spielstände je Vorversion ab 1.5.1 |

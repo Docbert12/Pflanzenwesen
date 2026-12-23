@@ -14,6 +14,7 @@ var next_project: int = 1
 var enabled: bool = false
 var done_h: int = -1
 var born: int = 0                      # Zähler für Namen der Jungwesen
+var food_n: Dictionary = {}            # Plan L11: Stickstoff in geernteter Nahrung (NutrientReturn), {} = noch nicht begonnen
 var _cfg: Dictionary = {}
 var _armed: bool = false
 var _founders_done: bool = false
@@ -44,6 +45,7 @@ func on_world_built() -> void:
 	done_h = -1
 	born = 0
 	_founders_done = false
+	food_n = {}
 	_armed = true
 
 
@@ -135,8 +137,20 @@ func tick(dt: float, _zone: int) -> void:
 
 
 ## Ein Stundenschritt aller Bäume.
+## Bisher insgesamt aus Portionen in die Wurzelbeete gegebener Stickstoff.
+func _bed_n_total() -> float:
+	var s := 0.0
+	for t in trees:
+		s += float((t as LifeTree).book["bed_n"])
+	return s
+
+
 func _hour() -> void:
 	var bio := bio_per_hour()
+	if food_n.is_empty():
+		food_n = NutrientReturn.fresh(ctx, _bed_n_total())
+	else:
+		NutrientReturn.step(ctx, food_n, _bed_n_total())
 	var alive := 0
 	for cid in ctx.creatures:
 		if (ctx.creatures[cid] as Creature).alive:
@@ -201,7 +215,7 @@ func _soil_n(t: LifeTree, bio: float) -> void:
 	var eco: EcologySystem = ctx.ecology
 	var room := maxf(0.0, float(pc.get("n_max_kg", 1.2)) - t.n_kg)
 	var frac := minf(1.0, float(pc.get("n_uptake_per_bioday", 0.01)) * bio)
-	for c in t.crown_cells:
+	for c in root_cells(t):
 		if room <= 0.0:
 			break
 		var u := minf(room, maxf(0.0, eco.soil_n[c]) * frac)
@@ -215,6 +229,26 @@ func _soil_n(t: LifeTree, bio: float) -> void:
 
 
 ## Stickstoff aus Verlusten des Beets zurück in den Boden unter der Krone (Zufuhr in der Bilanz des Ökosystems).
+## Plan L11: Wurzelraum – Rasterzellen bis root_radius_factor × Kronenradius um den Stamm (Wurzeln reichen weiter als die
+## Krone), mindestens die Zellen unter der Krone. Feste Reihenfolge; aus der Lage bestimmt, nicht im Spielstand.
+func root_cells(t: LifeTree) -> PackedInt32Array:
+	if not t.root_cells.is_empty():
+		return t.root_cells
+	var eco: EcologySystem = ctx.ecology
+	var r := sqrt(t.crown_m2 / PI) * float(_cfg.get("pool", {}).get("root_radius_factor", 1.0))
+	var cells := {}
+	for c in t.crown_cells:
+		cells[int(c)] = true
+	for gz in eco.gh:
+		for gx in eco.gw:
+			if Vector2((float(gx) + 0.5) * eco.grid_m - t.position.x, (float(gz) + 0.5) * eco.grid_m - t.position.z).length() <= r:
+				cells[gx + gz * eco.gw] = true
+	var keys := cells.keys()
+	keys.sort()
+	t.root_cells = PackedInt32Array(keys)
+	return t.root_cells
+
+
 func _return_n(t: LifeTree, n: float) -> void:
 	if n <= 0.0 or t.crown_cells.is_empty():
 		return
@@ -468,7 +502,7 @@ func save_section() -> Dictionary:
 	for t in trees:
 		tl.append((t as LifeTree).to_dict())
 	return {"tree_on": true, "tree_trees": tl, "tree_lineage": lineage.to_dict(), "tree_projects": projects.duplicate(true),
-		"tree_next_project": next_project, "tree_done_h": done_h, "tree_born": born, "tree_founders": _founders_done}.merged({"tree_forced_mutation": forced_mutation} if forced_mutation != "" else {})
+		"tree_next_project": next_project, "tree_done_h": done_h, "tree_born": born, "tree_founders": _founders_done, "tree_food_n": food_n.duplicate()}.merged({"tree_forced_mutation": forced_mutation} if forced_mutation != "" else {})
 
 
 func load_section(d: Dictionary) -> Dictionary:
@@ -492,6 +526,9 @@ func load_section(d: Dictionary) -> Dictionary:
 	next_project = int(d.get("tree_next_project", 1))
 	done_h = int(d.get("tree_done_h", -1))
 	born = int(d.get("tree_born", 0))
+	food_n = {}
+	for k in d.get("tree_food_n", {}):
+		food_n[k] = float(d["tree_food_n"][k])
 	_founders_done = bool(d.get("tree_founders", false))
 	forced_mutation = str(d.get("tree_forced_mutation", ""))
 	enabled = true

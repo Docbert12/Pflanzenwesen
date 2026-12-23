@@ -48,6 +48,7 @@ func _env() -> LifeSimulation:
 	sc.nodes.append_array([sim, world, objs])
 	var life := LifeSimulation.new()
 	life.setup(sim, db, world, objs, AIService.disabled())
+	life.sim.settings["fixed_population"] = true      # Alpha 1.6 (D21): diese Prüfungen gelten ausdrücklich für 50 Wesen
 	sc.lives.append(life)
 	return life
 
