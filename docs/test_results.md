@@ -1,4 +1,4 @@
-# Testergebnisse (Alpha 1.5; darunter Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 6B und älter)
+# Testergebnisse (Alpha 1.5.1; darunter Alpha 1.5, Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 6B und älter)
 
 Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.2026; Prompt 6: 22.11.2026; die Abschnitte zu Prompt 5 und Prompt 4 weiter unten sind vom 21.11. bzw. 19.11.2026. Protokolle liegen in `docs/test_reports/`.
 
@@ -19,6 +19,20 @@ Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.20
 - echte Grafikkarte;
 - Bedienung mit Maus und Tastatur von Hand. Die Szenentests rufen dieselben Funktionen auf, die auch die Knöpfe auslösen.
 - **echtes Ollama** (nicht erreichbar, kein Modell, keine GPU).
+
+## Gesamtergebnis (Alpha 1.5.1 – Nahrung reicht, 23.12.2026)
+
+| Lauf | Godot 4.7.2 | Godot 4.5 |
+|---|---|---|
+| `tests/run_tests.gd` vollständig auf einer Kopie des Lieferstands | **1.205/1.205 (3.305,4 s)** | **1.205/1.205 (3.331,9 s)** |
+| Start aller Szenen (`tools/scene_smoke.gd`) | **10/10** | – |
+| Python-Tests (`tools/tests`) | **40/40** | – |
+| Prüfsummen „Lichtung“ | alle drei gleich den Sollwerten | – |
+
+**Beobachtungsläufe über ein Spieljahr** (`tools/oekologie_jahr.gd -- <karte> 32 50 1/60`, Werte je Vierteltag in `docs/test_reports/alpha151_jahr_*.csv`, Bilder `docs/bilder/alpha151_*.png`; je ein Lauf mit dem Startwert 12345):
+- **„Lichtung im Jahreslauf“:** 50 von 50 Wesen leben am Tag 32, mittlerer Hunger 0,43–0,55; gegessen 398 kg (14.140 kJ); Vorrat höchstens 2.092 kJ (Tag 15), am Ende leer, freie Nahrung am Ende 479 kJ – knapp; gefangen 0,36 kg Fisch, verdorben 8,0 kg. Fortgesetzt an Tag 14
+- **„Seenland“:** 50 von 50 Wesen leben am Tag 32, mittlerer Hunger 0,43–0,55; gegessen 465 kg (14.787 kJ); Vorrat höchstens 1.943 kJ, am Ende 177 kJ, freie Nahrung am Ende 910 kJ; gefangen 4,0 kg Fisch, verdorben 8,8 kg. Fortgesetzt an Tag 12 und 30
+- **Bilanzen:** Nahrung −6·10⁻⁹ kg und −1·10⁻⁸ kg, Trockenmasse −7·10⁻¹² und −2·10⁻¹⁰ kg, Stickstoff −2·10⁻¹³ und 4·10⁻¹² kg (Lichtung, Seenland); Konsistenzprüfung ohne Befund, keine Skriptfehler
 
 ## Gesamtergebnis (Alpha 1.5 – Ökosystem I: Pflanzen und Pilze, 20.12.2026)
 

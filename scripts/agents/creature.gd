@@ -22,6 +22,7 @@ var hold_mode: String = ""          # Prompt 6B: "" | "one" (eine Hand) | "two" 
 var hold_side: String = ""          # Prompt 6B: Hand, die den Gegenstand hält ("l"/"r"; bei "two" die führende Hand)
 var food_memory: Dictionary = {}     # id -> {pos, available_kg, seen_t, kind}
 var unreachable: Dictionary = {}     # id -> bis Zeitpunkt
+var food_walk: Dictionary = {}       # Alpha 1.6: letzter Gang zu Nahrung {"id", "pos", "t"} (BasicBehavior.walk_in_vain, nicht im Spielstand)
 var visible_food: Array = []
 var sight_eye := Vector3.INF         # Alpha 1.5.1: gemerkte Sichtstrahlen von genau dieser Augenlage (nicht im Spielstand)
 var sight_rev: int = -1

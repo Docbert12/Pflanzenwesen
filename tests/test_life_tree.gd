@@ -21,7 +21,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t02_tree_model, _t03_offspring, _t04_shortage_and_limit, _t05_root_bed, _t06_founding, _t07_save_load, _t08_feeding_option, _t09_start_choice, _t10_nutrient_return]:
+	for f in [_t02_tree_model, _t03_offspring, _t04_shortage_and_limit, _t05_root_bed, _t06_founding, _t07_save_load, _t08_feeding_option, _t09_start_choice, _t10_nutrient_return, _t11_out_of_reach]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Baum-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -465,3 +465,52 @@ func _t10_nutrient_return() -> void:
 		if not c in rc:
 			inside = false
 	_check("L11 Wurzelraum: %d Rasterzellen, darin alle %d unter der Krone" % [rc.size(), t.crown_cells.size()], inside and rc.size() > t.crown_cells.size() * 2)
+
+
+# ── Beobachtungslauf: Nahrung knapp außer Reichweite ──
+
+## Die Lage aus dem Beobachtungslauf: Nahrung in der Ecke der schräg benachbarten Spalte, 1,12 m entfernt. Die Wegsuche misst von
+## Spaltenmitte zu Spaltenmitte (0,71 m, „schon da“), die Reichweite (1,1 m) genau. Das Wesen darf nicht endlos dasselbe Ziel wählen.
+func _t11_out_of_reach() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var ids := ctx.creatures.keys()
+	ids.sort()
+	var cr: Creature = ctx.creatures[int(ids[0])]
+	var c := Vector2i(0, 0)
+	for z in range(8, ctx.nav.d - 8):              # ebene, freie Fläche 7 × 7 Spalten suchen
+		for x in range(8, ctx.nav.w - 8):
+			var g := ctx.nav.ground_y(Vector2i(x, z))
+			var ok := true
+			for dz in range(-3, 4):
+				for dx in range(-3, 4):
+					var q := Vector2i(x + dx, z + dz)
+					if not ctx.nav.is_walkable(q) or absf(ctx.nav.ground_y(q) - g) > 0.01:
+						ok = false
+			if ok and c == Vector2i(0, 0):
+				c = Vector2i(x, z)
+	var g0 := ctx.nav.ground_y(c)
+	var center := ctx.nav.col_center(c)
+	var it := FoodItem.new()
+	it.id = 990001
+	it.food_id = "F001"
+	it.kind = "W001"
+	it.mass_kg = 0.2
+	it.energy_j_per_kg = 78000.0
+	it.position = Vector3(center.x - 0.25, g0, center.z - 0.25)
+	ctx.items[it.id] = it
+	ctx.ledger.initial_kg += it.mass_kg
+	var stand := ctx.nav.col_center(c + Vector2i(1, 1))
+	cr.position = Vector3(stand.x - 0.087, g0, stand.z + 0.155)
+	cr.food_memory = {it.id: {"pos": [it.position.x, it.position.y, it.position.z], "available_kg": it.mass_kg, "seen_t": ctx.now(), "kind": "item"}}
+	cr.next_perception_t = 1.0e9         # nur diese eine Nahrung kennt das Wesen
+	var tries := 0
+	var why := ""
+	while tries < 20 and not cr.unreachable.has(it.id):
+		var r := BasicBehavior.pursue_food(cr, ctx, "eat")
+		why = str(r["reason"])
+		tries += 1
+		_run(life, 0.5)
+		cr.food_memory[it.id] = {"pos": [it.position.x, it.position.y, it.position.z], "available_kg": it.mass_kg, "seen_t": ctx.now(), "kind": "item"}
+	_check("Nahrung %.2f m entfernt und nicht erreichbar (Reichweite 1,1 m): nach %d Versuchen verworfen statt endlos gewählt (%s)" % [ctx.distance_xz(cr.position, it.position), tries, why],
+		cr.unreachable.has(it.id) and tries >= 2 and tries <= 3 and BasicBehavior.choose_food(cr, ctx) != it.id and why.contains("nicht erreichbar"))
