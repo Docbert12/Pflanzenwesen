@@ -99,7 +99,7 @@ func burn_rate_kg_s(mp: MaterialPiece, f: Dictionary, air: float) -> float:
 
 ## Liegt über dem Stück eine feste Zelle (Erdabdeckung einer Grube)? Dann wenig Luft → Verkohlen.
 func _covered(pos: Vector3) -> bool:
-	if ctx.terrain == null or ctx.world == null or ctx.world.data == null:
+	if ctx.terrain == null or not ctx.terrain.is_ready():
 		return false
 	var c := ctx.terrain.world_to_cell(pos)
 	for dy in range(1, int(cfg.get("cover_cells", 2)) + 1):
