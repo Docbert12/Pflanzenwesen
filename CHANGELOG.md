@@ -38,7 +38,12 @@ Fachdokumente `docs/tools_and_construction.md` (Abschnitt 1.8), `docs/experiment
 - **Spielstand:** Format 6 bleibt; neue optionale Felder (`lithic` an Stücken, `chronicle`/`ladders` im Abschnitt `technology`,
   Bedarfe und Übung im Wissen der Wesen). `chronicle.json` gehört zum Definitionsfingerabdruck.
 - **Prüfungen:** neu `tests/test_stone_tools.gd` (K1–K7, A1–A4, F1–F4, W1–W5, E1–E3, P1–P6, C1–C7, L1–L4), im Gesamtlauf nach
-  den Vererbungsprüfungen. Keine bestehende Prüfung geändert.
+  den Vererbungsprüfungen.
+- **Geänderte Prüfung:** `tests/test_suite.gd` „1 Materialdefinitionen laden und validieren“ – die strenge Liste der Stoffe steht jetzt
+  je Version (`MATERIALS`) und enthält neu den Feuerstein; verglichen wird weiter die vollständige Liste.
+- **Werkzeug:** `tests/run_tests.gd` ist in Abschnitte gegliedert (gleiche Prüfungen, gleiche Reihenfolge, gleicher Bericht). Ein Abschnitt lässt
+  sich allein rechnen (`--abschnitte=5-5`), ein abgebrochener Lauf fortsetzen (`--stand=datei#kennung`, `--nur-bericht`); ein Teillauf
+  meldet sich als „TEILLAUF“ und schreibt keinen Bericht.
 
 ## Alpha 1.7 – Vererbung und Mutationen (23.12.2026)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.7`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_7.md`;

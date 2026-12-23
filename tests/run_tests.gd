@@ -61,11 +61,11 @@ func _run() -> void:
 	var opt := _options()
 	var stand := {}          # Nummer -> fertiger Abschnitt aus einem Zwischenstand
 	for f in opt["stand"]:
-		for e in _read_stand(str(f), str(opt["kennung"])):
+		for e in _read_stand(str(f[0]), str(f[1])):
 			stand[int(e["nr"])] = e
 	var own: Array = []      # Abschnitte dieser Datei (die erste genannte wird geschrieben)
 	if not (opt["stand"] as Array).is_empty():
-		own = _read_stand(str(opt["stand"][0]), str(opt["kennung"]))
+		own = _read_stand(str(opt["stand"][0][0]), str(opt["stand"][0][1]))
 	var total_ms := 0
 	var missing: Array = []
 	var resumed := 0
@@ -90,9 +90,12 @@ func _run() -> void:
 		total_ms += ms
 		if not (opt["stand"] as Array).is_empty():
 			own.append({"nr": nr, "titel": title, "ergebnisse": results.slice(r0), "notizen": notes.slice(n0), "ms": ms})
-			_write_stand(str(opt["stand"][0]), str(opt["kennung"]), own)
+			_write_stand(str(opt["stand"][0][0]), str(opt["stand"][0][1]), own)
 	if not missing.is_empty() and not bool(opt["nur_bericht"]):
 		# nur ein Teil gerechnet: kein Bericht, der wie ein vollständiger aussieht
+		for r in results:
+			if not r["ok"]:
+				print("FAIL %s | %s" % [r["name"], str(r["detail"]).left(600)])
 		print("TEILLAUF: %d Prüfungen in den Abschnitten %d–%d, davon %d nicht bestanden" % [results.size(), int(opt["von"]), int(opt["bis"]), results.filter(func(r): return not r["ok"]).size()])
 		quit(0 if results.all(func(r): return r["ok"]) else 1)
 		return
@@ -163,19 +166,19 @@ func _suite(t, args: Array = []) -> void:
 	notes.append_array(t.notes)
 
 
-## Schalter für Teilläufe: --abschnitte=von-bis · --stand=datei.json[,datei2.json] (Zwischenstand: fertige Abschnitte werden übernommen, die
-## erste Datei wird fortgeschrieben) · --kennung=text (nur Zwischenstände mit derselben Kennung gelten) · --nur-bericht
+## Schalter für Teilläufe: --abschnitte=von-bis · --stand=datei.json#kennung[,datei2.json#kennung2] (Zwischenstände: fertige Abschnitte werden
+## übernommen, aber nur, wenn die Kennung passt – sie steht für den geprüften Code; die erste Datei wird fortgeschrieben) · --nur-bericht · --liste
 func _options() -> Dictionary:
-	var o := {"von": 1, "bis": 9999, "stand": [], "kennung": "", "nur_bericht": false}
+	var o := {"von": 1, "bis": 9999, "stand": [], "nur_bericht": false}
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--abschnitte="):
 			var v := a.substr(13).split("-")
 			o["von"] = int(v[0])
 			o["bis"] = int(v[1]) if v.size() > 1 else int(v[0])
 		elif a.begins_with("--stand="):
-			o["stand"] = Array(a.substr(8).split(","))
-		elif a.begins_with("--kennung="):
-			o["kennung"] = a.substr(10)
+			for t in a.substr(8).split(","):
+				var q := t.split("#")
+				(o["stand"] as Array).append([q[0], q[1] if q.size() > 1 else ""])
 		elif a == "--nur-bericht":
 			o["nur_bericht"] = true
 		elif a == "--liste":

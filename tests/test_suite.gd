@@ -8,6 +8,21 @@ var notes: Array = []     # Messwerte, z. B. Zeitschrittvergleich
 var _sims: Array = []
 
 
+## Stoffe je Version – strenge Liste: ein neuer Stoff fällt hier auf, bis er eingetragen ist.
+const MATERIALS := {
+	"bis 1.7": ["blackstone", "ceramic", "clay", "copper", "deepstone", "gravel", "limestone", "ore_rock", "plant_fiber", "plant_tissue", "sand", "soil", "stone", "water", "wood"],
+	"1.8": ["flint"],
+}
+
+
+static func _material_ids() -> Array:
+	var out: Array = []
+	for v in MATERIALS:
+		out.append_array(MATERIALS[v])
+	out.sort()
+	return out
+
+
 func run_all() -> Array:
 	results.clear()
 	notes.clear()
@@ -65,7 +80,7 @@ static func _rel(a: float, b: float) -> float:
 # 1 ──────────────────────────────────────────────
 func _test_materials_valid() -> void:
 	var s := _sim()
-	_check("1 Materialdefinitionen laden und validieren", s.is_ready() and s.materials.ids() == ["blackstone", "ceramic", "clay", "copper", "deepstone", "gravel", "limestone", "ore_rock", "plant_fiber", "plant_tissue", "sand", "soil", "stone", "water", "wood"],
+	_check("1 Materialdefinitionen laden und validieren", s.is_ready() and s.materials.ids() == _material_ids(),
 		"IDs: %s Fehler: %s" % [s.materials.ids(), s.init_errors])
 	var cu := s.materials.get_material("copper")
 	_check("1 Kupfer: Schmelzmodell vorhanden", cu != null and cu.has_melting() and is_equal_approx(cu.melting_point, 1357.77))
