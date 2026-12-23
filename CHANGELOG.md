@@ -1,9 +1,10 @@
 # Changelog
 
-## Alpha 1.8 – Steinzeit I: Steinbearbeitung, Fasern, Werfen, Leiter (in Arbeit)
+## Alpha 1.8 – Steinzeit I: Steinbearbeitung, Fasern, Werfen, Leiter (23.12.2026)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.8`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_8.md`;
 Fachdokumente `docs/tools_and_construction.md` (Abschnitt 1.8), `docs/experimentation.md` (Problemlöse-Schleife),
 `docs/inventions_catalog.md` (Chronik, Ideenkatalog).
+- **Abnahme und Lieferung:** Start 3 Wesen, 9 nach dem ersten Spieljahr, 18 nach dem zweiten (15 Geburten, keine Toten), mittlerer Hunger am Ende 0,47, Vorrat am Ende 1.927 kJ. Eigene Entdeckungen in zwei Spieljahren: ein Eintrag in der Chronik (Tragekorb (Tag 14,8)). Diese Karte hat keine Gesteinsschichten und damit keinen Feuerstein; Steinwerkzeuge können dort nicht entstehen. Tests 1.419/1.419 (3.179,9 s) auf Godot 4.7.2, 1.419/1.419 (3.230,5 s) auf 4.5, Szenen 10/10, Python 40/40. Leitlinie +87 (geplant +92, der Rest hängt an Leder, Sehnen und Knochen, 1.9). Versionsvergleich `reports/versionsvergleiche/versionsvergleich_alpha-1.7_zu_alpha-1.8.md`.
 - **Neu:** Feuerstein als eigenes Material (`data/materials/flint.json`, muscheliger Bruch; Werte als Annahmen), Funde im Kalkstein.
 - **Neu:** Abschlagen (`KnappingSystem`, Handlung `knap`): Kantenwinkel, Kraft, Schlagpunkt und Gefüge entscheiden; Abschlag mit
   Masse, Maßen und Kanten, Kernstein mit Narben, ein Kern ist irgendwann abgebaut; Retusche ändert die Kante, Absplisse werden
@@ -43,6 +44,8 @@ Fachdokumente `docs/tools_and_construction.md` (Abschnitt 1.8), `docs/experiment
   je Version (`MATERIALS`) und enthält neu den Feuerstein; verglichen wird weiter die vollständige Liste. `tests/test_world.gd` „Erde (soil)“
   nimmt die Anzahl der Stoffe aus derselben Liste (vorher fest 15). `tests/test_terrain.gd` A12 vergleicht den Stoff der Funde mit ihrer
   Definition in `geology.json` (vorher standen die Namen in der Prüfung; Feuerstein war bis 1.7 Modellmaterial Stein).
+- **Geänderte Prüfung:** `tools/tests/test_leitlinie.py` – der Faustkeil gehört jetzt zu „heute im Spiel“ (vorher geplant für 1.8); Alpha-Plan und Lücken-Gruppen der
+  Leitlinie enthalten die spielbaren Verfahren nicht mehr.
 - **Werkzeug:** `tests/run_tests.gd` ist in Abschnitte gegliedert (gleiche Prüfungen, gleiche Reihenfolge, gleicher Bericht). Ein Abschnitt lässt
   sich allein rechnen (`--abschnitte=5-5`), ein abgebrochener Lauf fortsetzen (`--stand=datei#kennung`, `--nur-bericht`); ein Teillauf
   meldet sich als „TEILLAUF“ und schreibt keinen Bericht.

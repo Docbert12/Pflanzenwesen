@@ -1,6 +1,6 @@
 # Roadmap Alpha 1.x – Pflanzenwesen
 
-**Stand:** 23.12.2026 · Ausgangsversion **v0.6.1** (Prompt 6B) · geliefert **Alpha 1.1 – 1.7** · als Nächstes 1.8 … 1.20 (D20; 1.8–1.14 sind auf ihren Arbeitszweigen gebaut) · Plan bis **Alpha 1.33** (D19, Bauvorlage `docs/planung_alpha_1_24_bis_1_33.md`) · Dauerlauf bleibt angehalten (D10)
+**Stand:** 23.12.2026 · Ausgangsversion **v0.6.1** (Prompt 6B) · geliefert **Alpha 1.1 – 1.8** · als Nächstes 1.9 … 1.20 (D20; 1.9–1.14 sind auf ihren Arbeitszweigen gebaut) · Plan bis **Alpha 1.33** (D19, Bauvorlage `docs/planung_alpha_1_24_bis_1_33.md`) · Dauerlauf bleibt angehalten (D10)
 **Status:** verbindlicher Plan; Reihenfolge und Zuschnitt dürfen sich nur mit Begründung ändern (Änderungsprotokoll am Ende).
 
 Dieses Dokument ist zusammen mit `docs/HANDOVER.md` das Gedächtnis des Projekts für alle weiteren Versionen. Wer an Pflanzenwesen weiterarbeitet, liest **zuerst HANDOVER, dann dieses Dokument**, dann den Abschnitt der anstehenden Version und die dort genannten Prompt-Texte. Kein Wissen darf nur im Chat stehen. Was hier fehlt, gilt als nicht beschlossen.
@@ -1065,7 +1065,7 @@ Die Schleife ist eine **Option im einzigen Entscheider** (`DecisionSystem`), kei
 | 1.5.1 | **geliefert** | 23.12.2026 | f52be95 | 1.205/1.205 (3.305,4 s) auf Godot 4.7.2, 1.205/1.205 (3.331,9 s) auf 4.5; Lichtung bitgleich zu 1.5; essbare Wildpflanzen, Fischen, Sammeln und Lagern; ein Spieljahr mit 50 Wesen: „Lichtung im Jahreslauf“ 50/50, „Seenland“ 50/50; Leitlinie +0 |
 | 1.6 | **geliefert** | 23.12.2026 | b4ac3c8 | 1.246/1.246 (3.111,3 s) auf Godot 4.7.2, 1.246/1.246 (2.854,8 s) auf 4.5; Lichtung bitgleich; Start mit 3 Wesen (D21), Lebensbaum, Nachwuchs, Wurzelbeet, Abstammung, Gründungsprojekt; auf „Lichtung im Jahreslauf“ werden aus 3 Wesen in zwei Spieljahren 16, niemand stirbt (ein Lauf); offen: Gründung bei Grenze 50 (Frage an den Nutzer) |
 | 1.7 | **geliefert** | 23.12.2026 | 047ea24 | 1.331/1.331 (3.437,3 s) auf Godot 4.7.2, 1.331/1.331 (2.941,9 s) auf 4.5; Lichtung bitgleich; zehn Merkmale, Mutationen, Merkmalsaufnahme über das Wurzelbeet; Anderssein und Fremdteile (D22); auf „Lichtung im Jahreslauf“ werden aus 3 Wesen in zwei Spieljahren 17, keine Toten (ein Lauf) |
-| 1.8 | geplant | – | – | – |
+| 1.8 | **geliefert** | 23.12.2026 | COMMIT18 | 1.419/1.419 (3.179,9 s) auf Godot 4.7.2, 1.419/1.419 (3.230,5 s) auf 4.5; Lichtung bitgleich; Steinbearbeitung, Abtrag, Fasern, Werfen, Farbe, Klang, Problemlöse-Schleife, Chronik, Ideenkatalog, Leiter (D16); auf „Lichtung im Jahreslauf“ werden aus 3 Wesen in zwei Spieljahren 18, keine Toten (ein Lauf), ein Eintrag in der Chronik |
 | 1.9 | geplant | – | – | – |
 | 1.10 | geplant | – | – | – |
 | 1.11 | geplant | – | – | – |
@@ -1151,3 +1151,4 @@ Diese Punkte hat Claude nach D1 entschieden. Sie sind keine offenen Fragen; der 
 | 23.12.2026 | **Alpha 1.5.1 geliefert** (AP0–AP5 im Chat). Abnahme mit 50 Wesen über ein Spieljahr auf zwei Karten; Beobachtungsläufe können seitdem mit Zwischenstand fortgesetzt werden. Für 1.9 festgelegt: Raubtiere lernen, dass Wesen kein Fleisch geben, und haben ihr Revier beim Start mindestens 50 m vom Lebensbaum (Plan 1.9, T21). | D17, D20, D21 |
 | 23.12.2026 | **Alpha 1.6 geliefert.** Abweichung vom Entwurf: Bevölkerungsgrenze 50 statt 80 (D21); zusätzlich Stickstoffkreislauf der Nahrung (L11), ohne den die Bevölkerung nicht wuchs. Offen: 50 Opfer für einen weiteren Baum bei höchstens 50 Wesen. | D20, D21 |
 | 23.12.2026 | **Alpha 1.7 geliefert.** Während der Abnahme eingeschoben: Anderssein mit Bewunderung und Abscheu, Stein, Kupfer und Holz im Körper (D22). Neu entschieden und auf 1.9 und 1.14 verteilt: Kupfer im Lebensbaum, Einfluss, eigene Linie, Opferung, Rückkehr zum Ursprung (D23). | D20, D21, D22, D23 |
+| 23.12.2026 | **Alpha 1.8 geliefert.** Mehrstöckige Wegsuche (Tunnel) nach 1.15 verschoben, keine Strickleiter. Feuerstein als Einbau und sichtbare Körperbemalung kamen aus D22 dazu. Der Testlauf ist jetzt in Abschnitte gegliedert und lässt sich nach einem Abbruch fortsetzen. | D16, D20, D22 |
