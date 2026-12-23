@@ -1,8 +1,9 @@
 # Changelog
 
-## Alpha 1.7 – Vererbung und Mutationen (in Arbeit)
+## Alpha 1.7 – Vererbung und Mutationen (23.12.2026)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.7`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_7.md`;
 Fachdokument `docs/inheritance_and_mutations.md`.
+- **Abnahme und Lieferung:** Start 3 Wesen, 9 nach dem ersten Spieljahr, 17 nach dem zweiten (14 Geburten, keine Toten), mittlerer Hunger am Ende 0,47, Vorrat am Ende 2.279 kJ. Haltungen im Lauf: höchstens 15 Wesen mit Bewunderung und 3 mit Abscheu gleichzeitig, bis zu 46 bemerkte Besonderheiten. Tests 1.331/1.331 (3.437,3 s) auf Godot 4.7.2, 1.331/1.331 (2.941,9 s) auf 4.5, Szenen 10/10, Python 40/40. Leitlinie +0. Versionsvergleich `reports/versionsvergleiche/versionsvergleich_alpha-1.6_zu_alpha-1.7.md`.
 - **Neu:** Merkmale in `data/config/genetics.json` (Gen, Bereich, Struktur, Teiltypen, Wirkung, Kosten, Sichtbarkeit, Status);
   Erblichkeit und Mutationschance aus der Excel (`genetics`), sonst als Annahme gekennzeichnet. Arm-Anzahl wird mit Grund als
   „nicht unterstützt“ geführt. Statt der undefinierten Angabe „20+ / 20−“ eine symmetrische Normalverteilung (σ = 0,15 × Bereich).

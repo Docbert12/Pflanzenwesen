@@ -591,3 +591,18 @@ Details: `docs/plan_alpha_1_6.md` (L1–L11), `docs/reproduction_and_trees.md`, 
 | Stickstoffkreislauf | `scripts/ecology/nutrient_return.gd` | gegessener und verdorbener Stickstoff zurück in den Boden |
 | Vergeblicher Gang | `BasicBehavior.walk_in_vain` | verwirft Nahrung knapp außer Reichweite |
 | Prüflinge | `tests/test_save_fixtures.gd` | echte Spielstände je Vorversion ab 1.5.1 |
+
+
+# Ergänzungen aus Alpha 1.7 – Vererbung und Mutationen
+
+Details: `docs/plan_alpha_1_7.md` (G1–G18), `docs/inheritance_and_mutations.md`, `docs/appearance_and_regard.md`.
+
+| Teil | Datei | Aufgabe |
+|---|---|---|
+| Merkmale | `scripts/biology/trait_definition.gd`, `genome.gd`, `data/config/genetics.json` | Gen, Bereich, Wirkung, Kosten, Status je Merkmal; Bauplan aus Genen |
+| Vererbung, Mutation | `inheritance_system.gd`, `mutation_system.gd` | Kombination aus Grundbauplan, Streuung, aufgenommenen Merkmalen; Prüfung vor der Geburt |
+| Merkmalsaufnahme | `actions/implementations/deposit_part_action.gd`, `LifeTreeModule.take_part` | Körperteil eines toten Wesens ins Wurzelbeet |
+| Anderssein | `scripts/mind/appearance_system.gd` | Gewohnheitsbild, Auffälligkeit, Haltung in `RelationshipStore.rel[id].regard`, Selbstbild; aus `Perception.scan` |
+| Zeigen, Abstand | `show_regard_action.gd`, Optionen im `DecisionSystem` | Staunen, Bewunderung, Abscheu; drei Gesten im `CreatureAnimator` |
+| Fremdteile | `BodyPlan.attach_inlay`, `scripts/biology/body_inlay.gd` | Einlage in einem Körperteil, Schutz und Verschleiß über `Health.damage_part(…, mechanical)`; Masse bleibt als Stück erhalten |
+| Lebendes Gewebe | `Creature.living_kg()` | Grundumsatz, Speicher und Kraft nur aus lebendem Gewebe; Bewegung aus der ganzen Masse |

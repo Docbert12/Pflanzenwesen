@@ -30,7 +30,10 @@ for pi, (ax, (t, unit, f)) in enumerate(zip(axs, panels)):
         ys = f(rows)
         ax.plot(val(rows, "tag"), ys, color=COL[i], lw=2.2, drawstyle="steps-post" if pi == 0 else "default", label=n)
         if pi == 0:
-            ax.annotate("%d" % ys[-1], (val(rows, "tag")[-1], ys[-1]), xytext=(6, 0), textcoords="offset points", va="center", color=COL[i], fontweight="bold")
+            # dicht beieinander liegende Endwerte auseinanderziehen, damit die Zahlen lesbar bleiben
+            near = [f(r)[-1] for j, (_, r) in enumerate(data) if j != i and abs(f(r)[-1] - ys[-1]) < 2]
+            dy = 0 if not near else (7 if ys[-1] > max(near) or (ys[-1] == max(near) and i == 0) else -7)
+            ax.annotate("%d" % ys[-1], (val(rows, "tag")[-1], ys[-1]), xytext=(6, dy), textcoords="offset points", va="center", color=COL[i], fontweight="bold")
     ax.set_title(t, loc="left", fontsize=12.5, color=TXT, pad=22 if pi == 0 else 6)
     ax.set_ylabel(unit); ax.set_ylim(bottom=0); ax.set_xlim(0, end); ax.grid(axis="y", color="#e6e6e6", lw=0.8)
     for s in ("top", "right"):

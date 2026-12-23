@@ -78,7 +78,7 @@ Ausgangsstand ist **Alpha 1.6** (Lebensbaum, Wurzelbeet, Keimlinge, Abstammung, 
 | AP3 | Merkmalsaufnahme, Wirkungen in Stoffwechsel/Gesundheit/Entwicklung | erledigt |
 | AP4 | Ansichten, Bild, Speichern, Doku | erledigt |
 | AP6 | Anderssein und Fremdteile (D22), vor der Lieferung eingeschoben | erledigt |
-| AP5 | Lieferung | offen |
+| AP5 | Lieferung: Beobachtungslauf über zwei Spieljahre (3 → 17 Wesen, keine Toten, ein Lauf; `docs/test_reports/alpha17_zwei_jahre.csv`, `docs/bilder/alpha17_bevoelkerung.png`), Gesamtläufe 1.331/1.331 auf Godot 4.7.2 und 4.5, Szenen 10/10, Python 40/40 | **erledigt** (23.12.2026) |
 
 ## 5. Offene Punkte
 | Nr | Punkt | Wohin |

@@ -1,6 +1,21 @@
-# Implementierungsstand (Alpha 1.6; darunter Alpha 1.5.1, darunter Alpha 1.5, darunter Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
+# Implementierungsstand (Alpha 1.7; darunter Alpha 1.6, darunter Alpha 1.5.1, darunter Alpha 1.5, darunter Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
 
 Statuswerte: **fertig + getestet** · **fertig, Sichtprüfung** · **teilweise** · **nicht implementiert (bewusst)**
+
+## Alpha 1.7 – Vererbung und Mutationen (23.12.2026)
+Aufgabenliste mit Nachweis: `docs/plan_alpha_1_7.md` Abschnitt 3. Prüfungen in `tests/test_inheritance.gd`, `tests/test_appearance.gd`.
+
+| Bereich | Stand |
+|---|---|
+| Vererbung mit zehn Merkmalen, Nutzen und Kosten | fertig + getestet |
+| Mutationen, Prüfung des Bauplans vor der Geburt | fertig + getestet |
+| Merkmalsaufnahme über das Wurzelbeet (Wesen) | fertig + getestet |
+| Zusätzliche Arme | nicht unterstützt, mit Grund gekennzeichnet |
+| Anderssein, Bewunderung, Abscheu, Gewöhnung, Selbstbild | fertig + getestet; Häufigkeit im Spiel ist ein Messwert |
+| Stein, Kupfer, Holz im Körper | fertig + getestet; Werte sind Annahmen |
+| Tierteile, Kupfer im Lebensbaum, Opferung | nicht in 1.7 (Alpha 1.9 und 1.14, D22, D23) |
+| Bevölkerungsverlauf | Messwert: 3 → 17 Wesen in zwei Spieljahren, keine Toten (ein Lauf) |
+| Grafikkarte, Windows, Bedienung von Hand | nicht verifiziert |
 
 ## Alpha 1.6 – Lebensbaum und Nachwuchs (23.12.2026)
 Aufgabenliste mit Nachweis: `docs/plan_alpha_1_6.md` Abschnitt 3. Prüfungen in `tests/test_life_tree.gd` (`TestLifeTree`).
