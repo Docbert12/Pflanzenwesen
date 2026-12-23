@@ -51,7 +51,11 @@
       "food_taken_seen": 0.08,
       "raise_arms_seen": 0.12,
       "other_help_seen": 0.25,
-      "material_appeared": 0.35
+      "material_appeared": 0.35,
+      "regard_to_me": 0.35,
+      "regard_seen": 0.1,
+      "body_changed_me": 0.6,
+      "body_changed_seen": 0.35
     }
   },
   "beliefs": {
@@ -228,5 +232,102 @@
     "trust_contradict_weight": 0.4,
     "trust_error_weight": 0.4,
     "trust_outdated_weight": 0.0
+  },
+  "appearance": {
+    "_note": "Alpha 1.7 (Entscheidung D22): Anderssein fällt auf und wird zu Bewunderung, Abscheu oder Gewöhnung (AppearanceSystem, docs/appearance_and_regard.md). SPIELPARAMETER, alle Annahmen (unverified). Keine Zeile bewertet ein Merkmal: min_dev ist die kleinste Abweichung, die überhaupt zählt, weight, wie stark sie ins Auge fällt.",
+    "unverified": true,
+    "interval_s": 3.0,
+    "horizon_s": 1200.0,
+    "prior_s": 600.0,
+    "sure_from_s": 30.0,
+    "sure_full_s": 180.0,
+    "z_low": 1.5,
+    "z_high": 4.0,
+    "rare_low": 0.05,
+    "rare_high": 0.4,
+    "features": {
+      "groesse": {
+        "min_dev": 0.05,
+        "weight": 0.8,
+        "high": "ungewohnt groß",
+        "low": "ungewohnt klein"
+      },
+      "beine": {
+        "min_dev": 0.02,
+        "weight": 0.5,
+        "high": "ungewohnt lange Beine",
+        "low": "ungewohnt kurze Beine"
+      },
+      "blattzahl": {
+        "min_dev": 0.7,
+        "weight": 0.5,
+        "high": "viele Kopfblätter",
+        "low": "wenige Kopfblätter"
+      },
+      "blattgroesse": {
+        "min_dev": 0.02,
+        "weight": 0.6,
+        "high": "ungewohnt große Blätter",
+        "low": "ungewohnt kleine Blätter"
+      },
+      "skin": {
+        "min_dev": 0.04,
+        "weight": 0.7,
+        "high": "ungewohnte Hautfarbe"
+      },
+      "leaf": {
+        "min_dev": 0.05,
+        "weight": 0.5,
+        "high": "ungewohnte Blattfarbe"
+      },
+      "shape": {
+        "weight": 0.25,
+        "high": "ungewohnte Blattform"
+      }
+    },
+    "foreign_full_area": 0.06,
+    "foreign_min": 0.5,
+    "places": {
+      "brust": "Brust",
+      "stirn": "Stirn",
+      "arm_l": "Arm",
+      "arm_r": "Arm",
+      "bein_l": "Bein",
+      "bein_r": "Bein",
+      "unterarm_l": "Unterarm",
+      "unterarm_r": "Unterarm",
+      "koerper": "Körper"
+    },
+    "notice": 0.3,
+    "category_from": 0.25,
+    "category_until": 0.18,
+    "open_weight": 1.2,
+    "mood_weight": 0.4,
+    "gain": 2.0,
+    "settle_s": 15.0,
+    "habit_s": 900.0,
+    "habit_floor": 0.2,
+    "experience_weight": 1.5,
+    "experience_k": 2.0,
+    "social_weight": 0.15,
+    "social_max": 0.35,
+    "esteem_gain": 0.3,
+    "esteem_s": 1800.0,
+    "esteem_weight": 0.5,
+    "show_utility": 0.6,
+    "wonder_utility": 0.45,
+    "show_range_m": 6.0,
+    "show_duration_s": 2.5,
+    "show_energy_w": 3.0,
+    "show_visibility_m": 8.0,
+    "show_cooldown_s": 60.0,
+    "show_pair_cooldown_s": 300.0,
+    "avoid_utility": 0.5,
+    "avoid_range_m": 3.0,
+    "avoid_step_m": 3.5,
+    "avoid_cooldown_s": 30.0,
+    "approach_weight": 0.2,
+    "help_weight": 0.25,
+    "ask_weight": 0.2
   }
 }

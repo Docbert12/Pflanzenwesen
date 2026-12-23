@@ -36,6 +36,13 @@ Ausgangsstand ist **Alpha 1.6** (Lebensbaum, Wurzelbeet, Keimlinge, Abstammung, 
 | G9 | **Entwicklermodus:** `LifeTreeModule.force_mutation(Merkmal)` – nächster Keim mutiert dieses Merkmal, Ereignis „warning“ und Abstammung „ENTWICKLERMODUS“; keine Strahlung | Prompt 7 §10 |
 | G10 | **Spielstand:** keine Formatänderung; Baum-Datensatz bekommt `base_genes`, `traits`; Keim-Plätze tragen Gene, Quellen, Mutationen; Migration 1.6 → 1.7: Bäume ohne Grundbauplan erhalten den eines neuen Spiels | Prompt 7 §17 |
 | G11 | **Importer** bildet jede Excel-Zeile `genetics` auf das Spielmerkmal ab (`game_trait`, `game_gene`) oder warnt | Prompt 7 §5 „Importer erweitern“ |
+| G12 | **D22 kommt in 1.7** (Wunsch des Nutzers vom 23.12.2026, 11:49, während der Abnahme): Anderssein und Fremdteile aus Stein, Kupfer, Holz. Tierteile → 1.9, selbst einbauen → 1.14 | 1.7 ist die Version der sichtbaren Unterschiede; vor 1.9 gibt es keine Tiere |
+| G13 | **Keine eingebaute Bewertung:** Merkmale haben Auffälligkeit, aber kein Vorzeichen; die Richtung kommt nur vom Betrachter (Neugier − Vorsicht, Hunger) und aus Erfahrungen | Prompt 4 §4, 7 §11, 10 §2 und §10 |
+| G14 | **„Anders“ = anders als das, was dieses Wesen gesehen hat** (gleitendes Gewohnheitsbild) statt fester Norm; häufig Gewordenes ist normal | sonst wäre eine Norm eingebaut |
+| G15 | **Haltung getrennt vom Vertrauen**, gespeichert in der vorhandenen Beziehung (`RelationshipStore`), Verhalten nur als Optionen des `DecisionSystem` | keine zweite Beziehungsverwaltung, kein zweiter Entscheider |
+| G16 | **Fremdteile leben nicht:** Grundumsatz, Speicher und Kraft nur aus lebendem Gewebe; gilt auch für Prothesen. Ältere Spielstände werden umgerechnet | ein Kupferteil machte sonst hungrig, weil der Speicher mitwuchs |
+| G17 | **Schutz aus Materialdaten** (Härte, Bruchverhalten), nur gegen mechanischen Schaden; Teile zerbrechen und fallen als Stück ab | kein Materialname entscheidet; Masse bleibt erhalten |
+| G18 | Profil „statisch“: nur Fremdteile fallen auf; ohne Fremdteile tut das System nichts | Gleichheitsnachweis „Lichtung“ |
 
 ## 3. Aufgabenliste mit Nachweis
 
@@ -53,6 +60,14 @@ Ausgangsstand ist **Alpha 1.6** (Lebensbaum, Wurzelbeet, Keimlinge, Abstammung, 
 | V10 | Vergleichsansicht (§16), Abstammung mit Merkmalen und Mutationen (§13) | **erledigt** – Baumfenster (B); Bedienung von Hand nicht verifiziert | `TreeInspector.compare_text` | AP4 |
 | V11 | Sichtbare Unterschiede in `CreatureView`/Animator, Bild | **erledigt**: 7 sichtbare Merkmale an ihren Grenzen in den gebauten Netzen gemessen, 8 Bewegungen je Variante ohne Ablehnung | `_t10_view_and_animation` (10 Prüfungen), Bild `docs/bilder/alpha17_merkmale.png` (`tools/capture_inheritance.gd`) | AP4 |
 | V12 | Wissen der Wesen: nur Wahrgenommenes (keine Gene) | **erledigt** (Wesen lesen keine Gene; `inspect_tree` zeigt nur sichtbare Keimlinge) | Durchsicht des Codes, keine eigene Prüfung | AP4 |
+| V13 | Keine eingebaute Bewertung; „Lichtung“ unverändert | **erledigt**: 400 Betrachter, 128 Bewunderung, 144 Abscheu, 128 ohne Haltung, Mittel −0,010 | `TestAppearance._t01_no_rating`, `_t11_lichtung`, Prüfsummen | AP6 |
+| V14 | Gewohnheitsbild, Gewöhnung, Neugeborene ohne Vorurteil | **erledigt** | `_t02_norm` | AP6 |
+| V15 | Nur Sichtbares | **erledigt** | `_t03_visible_only` | AP6 |
+| V16 | Teile einbauen und ausbauen (Göttermenü), Masse, Kosten | **erledigt** | `_t04_build_in`, Szenentest in `run_tests.gd` | AP6 |
+| V17 | Schutz, Abnutzung, Bruch | **erledigt** | `_t05_shield` | AP6 |
+| V18 | Nicht vererbt, nie Biomasse | **erledigt** – dabei behoben: Metall an einem ins Beet gegebenen Teil verschwand | `_t06_not_inherited` | AP6 |
+| V19 | Zwei Charaktere, ein Anblick; Gesten von selbst; Selbstwahrnehmung; keine Gewalt | **erledigt** | `_t07_two_characters`, Bild `alpha17_anderssein.png` (gestellt) | AP6 |
+| V20 | Erfahrung überwiegt, Einfluss anderer nach Vertrauen, Selbstbild, Bedürfnisse zuerst | **erledigt** | `_t08_experience`, `_t09_social_and_self`, `_t10_needs_first` | AP6 |
 
 ## 4. Arbeitspakete
 | AP | Inhalt | Stand |
@@ -62,6 +77,7 @@ Ausgangsstand ist **Alpha 1.6** (Lebensbaum, Wurzelbeet, Keimlinge, Abstammung, 
 | AP2 | Mutation, Entwicklermodus, ungültige Baupläne | erledigt |
 | AP3 | Merkmalsaufnahme, Wirkungen in Stoffwechsel/Gesundheit/Entwicklung | erledigt |
 | AP4 | Ansichten, Bild, Speichern, Doku | erledigt |
+| AP6 | Anderssein und Fremdteile (D22), vor der Lieferung eingeschoben | erledigt |
 | AP5 | Lieferung | offen |
 
 ## 5. Offene Punkte
@@ -70,3 +86,6 @@ Ausgangsstand ist **Alpha 1.6** (Lebensbaum, Wurzelbeet, Keimlinge, Abstammung, 
 | O1 | Wasserbedarf größerer Blätter (Roadmap-Beispiel) – kein Wasserhaushalt der Wesen | später (Plan 1.3 P2) |
 | O2 | Tiere als Merkmalsquelle (Herkunft `source` ist frei beschreibbar vorbereitet) | 1.9 |
 | O3 | Befund aus V11, älter als 1.7: Durch das Runden auf ganze Voxel stehen die Fußsohlen in der Darstellung bis etwa 3 cm über dem Boden (40 Startkörper: 10–32 mm) – reine Anzeige | 1.23 (Grafik und Animation) |
+| O4 | Haltungen zu Merkmalsgruppen; Gespräche über das Aussehen; Wesen bauen Teile selbst ein | 1.14 |
+| O5 | Tierteile als Einbau und Merkmalsquelle (D22 c) | 1.9 |
+| O6 | Wärmeleitung von Metall am Körper bei Kälte und Hitze | später, nicht zugeordnet |

@@ -20,9 +20,24 @@ func damage_of(pid: String) -> float:
 var toughness: float = 1.0
 
 
-func damage_part(plan: BodyPlan, pid: String, amount: float, cause: String, t: float) -> Dictionary:
+## Alpha 1.7 (D22): mechanical = Stoß, Schlag, Einsturz – dann fängt eine Einlage im Teil einen Anteil (shield) ab und nutzt
+## sich dabei ab (wear); bei 1 zerbricht sie und fällt ab (Ergebnis "broken"). Gift, Hitze und Mangel schirmt sie nicht ab.
+func damage_part(plan: BodyPlan, pid: String, amount: float, cause: String, t: float, mechanical: bool = false) -> Dictionary:
 	if not plan.parts.has(pid) or not plan.is_present(pid):
 		return {"ok": false, "removed": [], "message": "Teil '%s' nicht vorhanden." % pid}
+	var absorbed := 0.0
+	var broken: Array = []
+	if mechanical and amount > 0.0:
+		var inl := plan.inlay_on(pid)
+		if inl != "":
+			var q: Dictionary = plan.parts[inl]
+			absorbed = amount * float(q.get("shield", 0.0))
+			amount -= absorbed
+			part_damage[inl] = clampf(damage_of(inl) + absorbed * float(q.get("wear", 1.0)), 0.0, 1.0)
+			if float(part_damage[inl]) >= 1.0:
+				plan.remove_part(inl, "zerbrochen (%s)" % cause)
+				part_damage.erase(inl)
+				broken.append(inl)
 	if toughness != 1.0 and amount > 0.0:
 		amount /= toughness           # Alpha 1.7: Merkmal „Widerstandsfähigkeit“
 	var d := clampf(damage_of(pid) + amount, 0.0, 1.0)
@@ -34,7 +49,7 @@ func damage_part(plan: BodyPlan, pid: String, amount: float, cause: String, t: f
 	if d >= 1.0 and plan.parts[pid]["parent"] != "" and pid != "head":
 		var r := plan.remove_part(pid, "Verlust durch Schaden (%s)" % cause)
 		removed = r.get("removed", [])
-	return {"ok": true, "removed": removed, "damage": d}
+	return {"ok": true, "removed": removed, "damage": d, "absorbed": absorbed, "broken": broken}
 
 
 func vitality() -> float:

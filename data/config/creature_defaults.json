@@ -22,5 +22,23 @@
     "arm_upper": 0.17, "arm_lower": 0.16, "hand": 0.065,
     "limb_thickness": 0.07, "leaf_length": 0.20
   },
-  "materials": {"body": "plant_tissue", "prosthesis_options": ["wood", "copper"]}
+  "materials": {"body": "plant_tissue", "prosthesis_options": ["wood", "copper"]},
+  "inlays": {
+    "_note": "Alpha 1.7 (Entscheidung D22): Fremdmaterial, das in einen vorhandenen Körperteil eingebaut wird. SPIELPARAMETER (Annahmen, unverified). Schutz = Härte (Materialdaten, 0–10) / 10 × shield_per_hardness, höchstens shield_max, nur gegen mechanischen Schaden; dabei nutzt sich das Teil mit wear_by_fracture ab. Masse = Dichte × Formvolumen. Maße und Anschluss je Stelle als Anteil der Maße des Körperteils (size: Breite, Länge; attach: x, y, z).",
+    "unverified": true,
+    "materials": ["stone", "copper", "wood", "flint"],
+    "thickness_m": 0.03,
+    "shield_per_hardness": 1.0,
+    "shield_max": 0.7,
+    "wear_by_fracture": {"brittle": 1.0, "fibrous": 0.5, "ductile": 0.1, "soft": 1.5, "not_applicable": 1.0},
+    "max_ratio": 0.6,
+    "slots": {
+      "brust": {"label": "Brust", "parent": "torso", "shape": "box", "size": [0.62, 0.5], "attach": [0.0, 0.27, 0.46]},
+      "stirn": {"label": "Stirn", "parent": "head", "shape": "box", "size": [0.46, 0.16], "attach": [0.0, 0.75, 0.36]},
+      "arm_l": {"label": "linker Oberarm", "parent": "arm_l_upper", "shape": "ring", "size": [1.25, 0.55], "attach": [0.0, 0.22, 0.0]},
+      "arm_r": {"label": "rechter Oberarm", "parent": "arm_r_upper", "shape": "ring", "size": [1.25, 0.55], "attach": [0.0, 0.22, 0.0]},
+      "bein_l": {"label": "linker Oberschenkel", "parent": "leg_l_upper", "shape": "ring", "size": [1.25, 0.5], "attach": [0.0, 0.3, 0.0]},
+      "bein_r": {"label": "rechter Oberschenkel", "parent": "leg_r_upper", "shape": "ring", "size": [1.25, 0.5], "attach": [0.0, 0.3, 0.0]}
+    }
+  }
 }

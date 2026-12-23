@@ -65,7 +65,8 @@ static func build(cr: Creature, ctx: LifeContext, kind: String, request_id: int,
 	for oid in cr.relations.rel:
 		var r: Dictionary = cr.relations.rel[oid]
 		rels.append({"id": int(oid), "vertrauen": snappedf(cr.relations.trust(oid), 0.01), "vertrautheit": snappedf(float(r["familiarity"]), 0.01),
-			"hilfe_erhalten": int(r["help_received"]), "ablehnungen": int(r["declines"])})
+			"hilfe_erhalten": int(r["help_received"]), "ablehnungen": int(r["declines"])}.merged(
+				{"auffaellig": (r["regard"]["why"] as Array).duplicate(), "haltung": AppearanceSystem.label(str(r["regard"]["cat"]))} if r.has("regard") else {}))
 	rels.sort_custom(func(a, b): return float(a["vertrautheit"]) > float(b["vertrautheit"]))
 	c["beziehungen"] = rels.slice(0, 4)
 	# Gehörtes – nur strukturiert, nie fremder Freitext

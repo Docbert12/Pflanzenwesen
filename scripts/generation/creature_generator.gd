@@ -170,7 +170,7 @@ static func part_grid(p: Dictionary, v: float, leaf_shape: String) -> Dictionary
 						inside = not (w > 0.2 and q > 0.45) and not (w < -0.6 and absf(u) > 0.8 and q > 0.6)
 					"ellipsoid":
 						inside = u * u + w * w + q * q <= 1.0
-					"cylinder":
+					"cylinder", "ring":        # Reif: innen steckt das Glied, die Bohrung ist nie zu sehen
 						inside = u * u + q * q <= 1.05
 					"leaf":
 						var f := (y + 0.5) / ny          # 0 Stiel … 1 Spitze
@@ -272,13 +272,21 @@ static func part_colors(p: Dictionary, genes: Dictionary, materials: MaterialReg
 	c[C_DARK] = base.darkened(0.72) if p["type"] != "leaf" else base.darkened(0.3)
 	c[C_LIGHT] = Color(0.95, 0.97, 0.9)
 	c[C_ACCENT] = base.darkened(0.14)
+	if genes.has("paint") and p["material_id"] == "plant_tissue":
+		# Alpha 1.8: Bemalung mit Farbpulver – Streifen auf dem Rumpf, deckend auf Oberarmen und Oberschenkeln
+		var pc := Color.html(str(genes["paint"]))
+		match p["type"]:
+			"torso":
+				c[C_ACCENT] = pc
+			"arm_upper", "leg_upper":
+				c[C_BASE] = base.lerp(pc, 0.8)
 	return c
 
 
 static func part_mesh(p: Dictionary, genes: Dictionary, materials: MaterialRegistry, v: float) -> Dictionary:
 	var leaf_shape := str(genes.get("leaf_shape", "rund"))
 	var colors := part_colors(p, genes, materials)
-	var key := "%s|%s|%s|%s|%s|%s|%.4f" % [p["shape"], p["type"], str(p["size"]), leaf_shape, colors[C_BASE].to_html(), p["extent"], v]
+	var key := "%s|%s|%s|%s|%s|%s|%.4f" % [p["shape"], p["type"], str(p["size"]), leaf_shape, colors[C_BASE].to_html(), str(p["extent"]) + str(genes.get("paint", "")), v]
 	if _mesh_cache.has(key):
 		return _mesh_cache[key]
 	var g := part_grid(p, v, leaf_shape)

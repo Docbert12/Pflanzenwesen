@@ -108,9 +108,10 @@ static func throw(ctx: LifeContext, cr: Creature, target: Vector3, target_id: in
 		if victim.alive:
 			var dmg := e_imp * float(c.get("damage_per_j", 0.01)) * (float(c.get("spear_factor", 3.0)) if pointed else 1.0)
 			var part := "torso" if victim.plan.is_present("torso") else str(victim.plan.parts.keys()[0])
-			victim.health.damage_part(victim.plan, part, dmg, "Wurf von #%d" % cr.id, ctx.now())
+			var dr: Dictionary = victim.health.damage_part(victim.plan, part, dmg, "Wurf von #%d" % cr.id, ctx.now(), true)      # D22: eine Einlage fängt ab
+			BodyInlay.drop_broken(ctx, victim, dr.get("broken", []))
 			victim.refresh_body(ctx)
-			res["damage"] = dmg
+			res["damage"] = dmg - float(dr.get("absorbed", 0.0))
 	ctx.publish({"type": "object_thrown", "actor": cr.id, "target": hit, "position": land,
 		"consequences": {"object": top, "hit": hit, "impact_j": snappedf(e_imp, 0.01), "flight_s": snappedf(t, 0.01), "distance_m": snappedf(Vector2(land.x - start.x, land.z - start.z).length(), 0.01)},
 		"visibility_m": 12.0}, "warning" if hit != 0 and ctx.creatures.has(hit) else "info")

@@ -314,6 +314,12 @@ func tree_near(pos: Vector3, reach: float) -> LifeTree:
 
 ## Nimmt einen biologischen Teil eines toten Wesens ins Beet: Teil (mit Anhängen) vom Körper entfernen, Masse als Biomasse
 ## verarbeiten, Merkmale des Teiltyps (genetics.json → part_types) mit Quelle in den Merkmalsvorrat des Baums.
+## Geburtszeit eines Jungwesens [s]; −1 = Startbevölkerung oder unbekannt (Alpha 1.7, D22).
+func born_t(cid: int) -> float:
+	var r: Dictionary = lineage.records.get(cid, {})
+	return float(r["born_t"]) if int(r.get("generation", 0)) > 0 else -1.0
+
+
 func take_part(t: LifeTree, corpse: Creature, pid: String) -> Dictionary:
 	var gcfg: Dictionary = life.db.config("genetics")
 	var uc: Dictionary = gcfg.get("uptake", {})
@@ -332,7 +338,10 @@ func take_part(t: LifeTree, corpse: Creature, pid: String) -> Dictionary:
 		if DepositPartAction.is_biological(plan, q):
 			mass += plan.part_mass(q, ctx.sim.materials)
 			types[str(plan.parts[q]["type"])] = true
+	var foreign: Array = ids.filter(func(q): return str(plan.parts[q]["type"]) in BodyPlan.FOREIGN_TYPES)
 	plan.remove_part(pid, "ins Wurzelbeet gegeben")
+	for q in foreign:        # Alpha 1.7 (D22): Stein und Metall am Teil werden nie Biomasse – sie bleiben als Stück liegen
+		BodyInlay.drop(ctx, corpse, str(q), "ausgebaut:%d" % corpse.id)
 	corpse.refresh_body(ctx)
 	var dm := mass * float(uc.get("dm_frac", 0.25))
 	var n := dm * float(uc.get("n_frac_of_dm", 0.03))

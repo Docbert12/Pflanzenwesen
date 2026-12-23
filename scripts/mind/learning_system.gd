@@ -49,6 +49,10 @@ static func significance(cr: Creature, obs: Observation, ctx: LifeContext) -> fl
 			base = float(s.get("raise_arms_seen", 0.12))
 		"food_offered":
 			base = 0.15 if obs.target_id == cr.id else 0.06
+		"regard_shown":
+			base = float(s.get("regard_to_me", 0.35)) if obs.target_id == cr.id else float(s.get("regard_seen", 0.1))     # Alpha 1.7 (D22)
+		"body_built_in", "body_taken_out":
+			base = float(s.get("body_changed_me", 0.6)) if obs.target_id == cr.id else float(s.get("body_changed_seen", 0.35))
 		_:
 			base = 0.05
 	if obs.involves(cr.id):
@@ -127,6 +131,8 @@ static func on_observation(cr: Creature, obs: Observation, ctx: LifeContext) -> 
 				po.append({"type": "raise_arms", "actor": obs.actor_id, "t": now, "credited": false})
 				while po.size() > int(ctx.m("learning").get("pending_max", 12)):
 					po.pop_front()
+		"regard_shown":
+			AppearanceSystem.on_shown(cr, obs, ctx)
 		"death":
 			if obs.actor_id != 0 and cr.relations.rel.has(obs.actor_id):
 				cr.relations.rel[obs.actor_id]["seen_dead"] = true

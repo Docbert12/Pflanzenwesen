@@ -675,6 +675,21 @@ func _t14_expression() -> void:
 		rp.get("ok", false) and absf(stone.mass_kg - m_stone - 0.001) < 1e-12 and absf(pk - powder.mass_kg - 0.001) < 1e-12 and int(ctx.observation_stats.get("observations", 0)) > obs0)
 	var rb := ExpressionSystem.paint(ctx, cr, powder, null, cr, 0.0005)
 	_check("E2 Farbe auf den eigenen Körper: Farbschicht %s am Wesen; keine eingebaute Bedeutung" % str(cr.social.get("paint", {})), rb.get("ok", false) and not (cr.social.get("paint", {}) as Dictionary).is_empty())
+	# Bemalung ist sichtbar, überlebt Speichern und Laden und fällt anderen auf (Zusatz aus D22); die Gene bleiben
+	var v0 := CreatureGenerator.build_view(watcher.plan, ctx.sim.materials, 0.02)
+	var v1 := CreatureGenerator.build_view(cr.plan, ctx.sim.materials, 0.02)
+	var bare := CreatureGenerator.build_view(Genome.build_plan(cr.base_genes, cr.plan_seed, db), ctx.sim.materials, 0.02)
+	var red := Color.html(str(powder.lithic.get("color", ""))) if ctx.material_pieces.has(powder.id) else Color.html("#A64B2A")
+	var stripes := 0
+	for col in (v1.meshes["torso"] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray:
+		if absf(col.r - red.r) + absf(col.g - red.g) + absf(col.b - red.b) < 0.02:
+			stripes += 1
+	var back: Creature = Creature.from_dict(JSON.parse_string(JSON.stringify(cr.to_dict())), ctx.sim.materials)["creature"]
+	var ds := AppearanceSystem.distinct(AppearanceSystem.new_looks(600.0), AppearanceSystem.look(cr, ctx), false, ctx.m("appearance"), ctx.sim.materials)
+	_check("E2 Bemalung sichtbar (%d Eckpunkte in Ocker auf dem Rumpf), bleibt nach Speichern/Laden (%s), fällt auf (%.2f: %s), Gene unverändert" % [stripes, back.paint_color(), float(ds["d"]), ", ".join(ds["why"])],
+		stripes > 50 and back.paint_color() == cr.paint_color() and cr.paint_color() != "" and float(ds["d"]) > 0.9 and str(ds["why"][0]).begins_with("Bemalung") and not cr.base_genes.has("paint") and not cr.plan.genes.has("paint"))
+	for vw in [v0, v1, bare]:
+		vw.free()
 	# Klang
 	var stick := _rod(ctx, "wood", 0.4, 0.025, cr.position)
 	ToolUseSystem.hold(ctx, cr, stick.id, "one")

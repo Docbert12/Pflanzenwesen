@@ -73,6 +73,10 @@ Der Bauplan entsteht aus den Genen über den bestehenden Generator (`Genome.buil
 und Blattform ändern Geometrie, Masse und Fähigkeiten; `CreatureView` und Animator bauen aus dem Bauplan. Messung in der
 Simulation (`TestInheritance._t09_measured`, 120 s): Blattgröße 1,4 bindet 706 statt 360 J Licht, Blattpflege × 1,96.
 
+**An den gebauten Netzen gemessen** (`TestInheritance._t10_view_and_animation`, Bild `docs/bilder/alpha17_merkmale.png`): alle sieben
+sichtbaren Merkmale an ihren Grenzen, acht Bewegungen je Variante. **Soziale Folgen** hat ein ungewohntes Aussehen über Wahrnehmung,
+Charakter und Erfahrung der Betrachter (D22, `docs/appearance_and_regard.md`).
+
 ## 7. Abstammung und Wissen (Prompt 7 §13, §16)
 Die Abstammung (`LineageRegistry`) speichert je Jungwesen Ursprungsbaum, Generation, Merkmalsquellen und Mutationen; spätere
 Körperänderungen (z. B. Teil ins Beet gegeben) als `changes`. Das Baumfenster (Taste B) zeigt Grundbauplan, aufgenommene Merkmale,
