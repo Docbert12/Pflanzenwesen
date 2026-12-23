@@ -503,14 +503,13 @@ func _t11_out_of_reach() -> void:
 	var stand := ctx.nav.col_center(c + Vector2i(1, 1))
 	cr.position = Vector3(stand.x - 0.087, g0, stand.z + 0.155)
 	cr.food_memory = {it.id: {"pos": [it.position.x, it.position.y, it.position.z], "available_kg": it.mass_kg, "seen_t": ctx.now(), "kind": "item"}}
-	cr.next_perception_t = 1.0e9         # nur diese eine Nahrung kennt das Wesen
 	var tries := 0
 	var why := ""
 	while tries < 20 and not cr.unreachable.has(it.id):
-		var r := BasicBehavior.pursue_food(cr, ctx, "eat")
+		var r := BasicBehavior.pursue_food(cr, ctx, "eat")      # das Wesen kennt nur diese eine Nahrung (food_memory unten)
 		why = str(r["reason"])
 		tries += 1
 		_run(life, 0.5)
-		cr.food_memory[it.id] = {"pos": [it.position.x, it.position.y, it.position.z], "available_kg": it.mass_kg, "seen_t": ctx.now(), "kind": "item"}
+		cr.food_memory = {it.id: {"pos": [it.position.x, it.position.y, it.position.z], "available_kg": it.mass_kg, "seen_t": ctx.now(), "kind": "item"}}
 	_check("Nahrung %.2f m entfernt und nicht erreichbar (Reichweite 1,1 m): nach %d Versuchen verworfen statt endlos gewählt (%s)" % [ctx.distance_xz(cr.position, it.position), tries, why],
 		cr.unreachable.has(it.id) and tries >= 2 and tries <= 3 and BasicBehavior.choose_food(cr, ctx) != it.id and why.contains("nicht erreichbar"))
