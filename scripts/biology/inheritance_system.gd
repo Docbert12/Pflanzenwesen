@@ -29,11 +29,13 @@ static func compose(tree, seed_v: int, ctx: LifeContext, forced_mutation: String
 				genes[g] = t["default"]
 			# aufgenommene Merkmale des Baums
 			var avail: Array = []
+			var fresh := 0.0
 			if tree != null:
 				for a in tree.traits:
 					if str(a["trait"]) == tid:
 						avail.append(a)
-			if not avail.is_empty() and rng.randf() < float(ic.get("trait_weight", 0.35)):
+						fresh = maxf(fresh, float(a.get("strength", 1.0)))      # Alpha 1.9 (D23 a): verblassende Tiermerkmale kommen seltener durch
+			if not avail.is_empty() and rng.randf() < float(ic.get("trait_weight", 0.35)) * fresh:
 				var pick: Dictionary = avail[rng.randi_range(0, avail.size() - 1)]
 				genes[g] = pick["value"]
 				sources.append({"trait": tid, "from": str(pick["source"])})

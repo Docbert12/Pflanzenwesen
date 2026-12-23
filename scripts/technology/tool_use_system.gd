@@ -64,11 +64,11 @@ static func hand_position(cr: Creature) -> Vector3:
 
 
 static func carry_limit_kg(cr: Creature, ctx: LifeContext) -> float:
-	return float(cfg(ctx, "hands").get("carry_kg_per_body_kg", 0.15)) * cr.mass_kg * float(cr.caps.get("grasp", 0.0))
+	return float(cfg(ctx, "hands").get("carry_kg_per_body_kg", 0.15)) * cr.living_kg() * float(cr.caps.get("grasp", 0.0))
 
 
 static func swing_limit_kg(cr: Creature, ctx: LifeContext) -> float:
-	return float(cfg(ctx, "hands").get("swing_kg_per_body_kg", 0.07)) * cr.mass_kg * float(cr.caps.get("grasp", 0.0))
+	return float(cfg(ctx, "hands").get("swing_kg_per_body_kg", 0.07)) * cr.living_kg() * float(cr.caps.get("grasp", 0.0))
 
 
 static func free_hands(cr: Creature) -> int:
@@ -91,7 +91,7 @@ static func carry_limit_two_kg(cr: Creature, ctx: LifeContext) -> float:
 	var g := 0.0
 	for s in cr.caps.get("grasp_by_side", {}):
 		g += maxf(0.0, float(cr.caps["grasp_by_side"][s]))
-	return float(cfg(ctx, "hands").get("carry_kg_per_body_kg", 0.15)) * cr.mass_kg * g
+	return float(cfg(ctx, "hands").get("carry_kg_per_body_kg", 0.15)) * cr.living_kg() * g
 
 
 ## Prompt 6B: Aufnehmen zum TRAGEN. Wie check_grasp, aber ein Stück, das für eine Hand zu schwer ist,
@@ -289,7 +289,7 @@ static func swing(ctx: LifeContext, cr: Creature, top_id: int) -> Dictionary:
 	var r := arm_length_m(cr)
 	var mh := hand_mass_kg(cr, ctx)
 	var grasp := float(cr.caps.get("grasp", 0.0))
-	var e_body := float(sc.get("body_work_j_per_kg_body", 0.5)) * cr.mass_kg * grasp
+	var e_body := float(sc.get("body_work_j_per_kg_body", 0.5)) * cr.living_kg() * grasp
 	var inertia := mh * r * r
 	var head_i := 0.0
 	var head_d := r

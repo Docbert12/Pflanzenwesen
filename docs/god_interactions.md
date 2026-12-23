@@ -22,6 +22,9 @@ Dateien:
    | **Nahrung schenken** | Beeren (N001) oder Pilz (N002), 0,05–1,0 kg |
    | **Material platzieren** | Stein, Holz, Kupfer oder **Pflanzenfasern** (seit 0.6.0). Formen: Würfel mit 12 cm Kante (Stein, Holz, Kupfer), kleiner Block 5 cm (Stein, Kupfer), Stab 40 cm × 2,5 cm (Holz, Kupfer), Faserbündel (Pflanzenfasern). Die Masse ist Dichte × Volumen, ein Kupferwürfel z. B. 15,5 kg. Ein Stück liegt bei Umgebungstemperatur. |
    | **Verletzung heilen** | bis zu 0,1–1,0 Schadensanteil |
+   | **Teil in ein Wesen einbauen** (Alpha 1.7, D22) | Stein, Kupfer oder Holz an Brust, Stirn, Oberarmen, Oberschenkeln; Prothese für einen fehlenden Unterarm. Die Vorschau nennt Masse, Nutzen und Kosten. Wirkt immer auf das ausgewählte Wesen (`docs/appearance_and_regard.md`) |
+   | **Eingebautes Teil ausbauen** (Alpha 1.7) | dieselben Stellen; das Teil liegt danach als Stück neben dem Wesen |
+   | **Metall oder Stein in den Lebensbaum geben** (Alpha 1.9, D23) | Kupfer, Stein oder Feuerstein, 0,5–30 kg, für den nächsten Lebensbaum; er baut es in neue Keime ein, solange der Vorrat reicht (`docs/reproduction_and_trees.md`) |
 
 3. **Ziel** wählen:
    - „beim ausgewählten Wesen“: Das Wesen vorher anklicken; die Gabe erscheint 0,55 m vor ihm. Heilen gilt immer dem ausgewählten Wesen.

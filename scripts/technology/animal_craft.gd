@@ -196,12 +196,21 @@ static func body_temp_c(ctx: LifeContext, cr: Creature, air_c: float) -> float:
 	var a: Assembly = ctx.assemblies.get(gid, null)
 	if a == null or a.carrier_id != cr.id:
 		cr.tech.erase("worn")
+		cr.refresh_body(ctx)
 		return air_c
 	var g := garment_info(ctx, gid, cr)
 	if g.is_empty():
 		return air_c
-	var q: float = cr.metabolism.last_power.get("basal_w", float(ctx.c("metabolism").get("basal_w_per_kg", 1.0)) * cr.mass_kg) / body_area_m2(cr)
+	var q: float = cr.metabolism.last_power.get("basal_w", float(ctx.c("metabolism").get("basal_w_per_kg", 1.0)) * cr.living_kg()) / body_area_m2(cr)
 	return air_c + float(g["insulation"]) * q * float(g["coverage"]) * float(cfg(ctx).get("warmth_factor", 1.0))
+
+
+## Farbe der getragenen Körperhülle aus ihrem Material ("" = keine).
+static func worn_color(ctx: LifeContext, cr: Creature) -> String:
+	var a: Assembly = ctx.assemblies.get(int(cr.tech.get("worn", 0)), null)
+	if a == null or a.carrier_id != cr.id or not ctx.sim.materials.has_material("hide"):
+		return ""
+	return ctx.sim.materials.get_material("hide").color.to_html(false)
 
 
 ## Anziehen: die Körperhülle wird vom Wesen getragen (Träger = Wesen, keine Hand belegt).
@@ -214,6 +223,7 @@ static func wear(ctx: LifeContext, cr: Creature, assembly_id: int) -> Dictionary
 		return {"ok": false, "message": "wird von #%d getragen" % a.carrier_id}
 	ConstructionSystem.set_carrier(ctx, assembly_id, cr.id)
 	cr.tech["worn"] = assembly_id
+	cr.refresh_body(ctx)          # die Hülle ist am Körper zu sehen und fällt anderen auf (D22)
 	ConstructionSystem.sync_positions(ctx)
 	ctx.publish({"type": "garment_worn", "actor": cr.id, "target": assembly_id, "position": cr.position, "consequences": g, "visibility_m": 6.0})
 	return {"ok": true, "message": "trägt Körperhülle #%d (deckt %.0f %%)" % [assembly_id, float(g["coverage"]) * 100.0]}

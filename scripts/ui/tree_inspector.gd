@@ -85,7 +85,15 @@ static func tree_text(life: LifeSimulation) -> String:
 		else:
 			for a in tr.traits.slice(maxi(0, tr.traits.size() - 6)):
 				var av = a["value"]
-				L.append("    aufgenommen: %s = %s aus %s" % [str(defs.get(str(a["trait"]), {}).get("name", a["trait"])), _num(float(av)) if av is float else str(av), str(a["source"])])
+				var fade := "" if float(a.get("strength", 1.0)) >= 0.999 else " – verblasst (%s %%)" % _num(100.0 * float(a["strength"]), 0)
+				L.append("    aufgenommen: %s = %s aus %s%s" % [str(defs.get(str(a["trait"]), {}).get("name", a["trait"])), _num(float(av)) if av is float else str(av), str(a["source"]), fade])
+		if not tr.mineral_in.is_empty():
+			var mats: MaterialRegistry = life.sim.materials
+			var none := "nichts"
+			var stock := TreeMinerals.text(tr.minerals, mats)
+			var res := TreeMinerals.text(TreeMinerals.reserved(tr), mats)
+			var done := TreeMinerals.text(tr.mineral_out, mats)
+			L.append("    Metall und Stein (D23): Vorrat %s · für Keimlinge zurückgelegt %s · in Jungwesen eingebaut %s" % [stock if stock != "" else none, res if res != "" else none, done if done != "" else none])
 		if int(tr.book.get("nonviable", 0.0)) > 0:
 			L.append("    nicht lebensfähige Baupläne (kein Keim gestartet): %d" % int(tr.book["nonviable"]))
 	if tm.forced_mutation != "":

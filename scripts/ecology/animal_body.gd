@@ -13,13 +13,13 @@ static func length_m(sd: Dictionary, size: float, genes: Dictionary) -> float:
 	return float(sd.get("size_cm", 100.0)) / 100.0 * size * float(genes.get("size_factor", 1.0))
 
 
-static func build(species_key: String, sp: Dictionary, sd: Dictionary, size: float, genes: Dictionary, seed: int) -> BodyPlan:
+## pr = Proportionen der Art (AnimalSystem.proportions: Körperbau aus animals.json, von der Art überschrieben).
+static func build(species_key: String, pr: Dictionary, sd: Dictionary, size: float, genes: Dictionary, seed: int) -> BodyPlan:
 	var bp := BodyPlan.new()
 	bp.species_id = str(sd.get("excel", species_key))
 	bp.plan_seed = seed
 	bp.genes = genes.duplicate(true)
 	var L := length_m(sd, size, genes)
-	var pr: Dictionary = sp.get("proportions", {})
 	var tl := L * float(pr.get("torso_len", 0.5))
 	var tw := L * float(pr.get("torso_w", 0.22))
 	var th := L * float(pr.get("torso_h", 0.24))

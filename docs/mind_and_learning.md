@@ -209,3 +209,6 @@ Das ist eine neutrale Ausdruckshandlung mit der Bezeichnung „Arme heben“ und
 - **Überzeugungen:** Im Beobachtungsfenster unter **VERMUTUNG** steht die Hypothese, z. B. „Nach eigenem „Arme heben“ folgte ein auffälliges Ereignis“, mit Häufigkeit, Konfidenz, Zahl der Belege dafür und dagegen und dem erlebten Wert.
 - **Entscheidungen:** Unter **ENTSCHEIDUNG** erscheint die Option `repeat:raise_arms` mit dem Beitrag „erwartung“. Ist sie gewählt, steht im Zustand „Wiederholt …: erlebte Häufigkeit danach 87 % gegenüber allgemein 46 %, Konfidenz 0,58 …“.
 - **Deutungen:** „Wahrgenommene Eingriffe“ zeigt die eigene Deutung jedes gesehenen Eingriffs, z. B. „Zeitlich nach eigener Handlung: „Arme heben“ (Δt 0,5 s, Gewicht 0,92). Zeitliche Folge, keine bewiesene Ursache.“
+
+## Anderssein: Bewunderung und Abscheu (Alpha 1.7, D22)
+Wesen vergleichen das sichtbare Aussehen anderer mit dem, was sie gewohnt sind, und entwickeln eine **Haltung** (−1 Abscheu … +1 Bewunderung), getrennt vom Vertrauen. Kein Merkmal hat eine eingebaute Bewertung. Alles dazu: `docs/appearance_and_regard.md`. Im Beobachtungsfenster stehen „Fällt ihm auf“ (mit allen Beiträgen) und „Selbstbild“.
