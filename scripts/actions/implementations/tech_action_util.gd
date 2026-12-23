@@ -22,6 +22,8 @@ static func check_reach(ctx: LifeContext, cr: Creature, id: int) -> ActionResult
 	var d := ctx.distance_xz(cr.position, p)
 	if d > reach_m(ctx):
 		return ActionResult.fail("out_of_reach", "#%d außer Reichweite (%.1f m > %.1f m)." % [id, d, reach_m(ctx)])
+	if ctx.nav != null and ctx.nav.decks != null and not ctx.nav.decks.is_empty() and absf((p as Vector3).y - cr.position.y) > 1.6:
+		return ActionResult.fail("out_of_reach", "#%d liegt in einer anderen Etage (%.1f m Höhenunterschied)." % [id, absf((p as Vector3).y - cr.position.y)])   # Alpha 1.15
 	return ActionResult.success()
 
 

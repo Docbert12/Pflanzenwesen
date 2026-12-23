@@ -34,6 +34,11 @@ func actor_kind() -> String:
 	return "animal"
 
 
+## Alpha 1.15: Höhe über dem Boden [m] – ob ein Tier in einen Gang passt.
+func body_height_m() -> float:
+	return AnimalBody.height_m(plan) * 1.15 if plan != null else 0.5
+
+
 func species_def(ctx: LifeContext) -> Dictionary:
 	return ctx.animals_sys.species(species_id) if ctx.animals_sys != null else {}
 

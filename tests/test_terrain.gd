@@ -2051,7 +2051,15 @@ func _t11_navigation() -> void:
 	var pm2 := nav.find_path(s_from, s_to, 0.0, "mittel")
 	var pk2 := nav.find_path(s_from, s_to, 0.0, "klein")
 	var tunnel_free := ta.type_at(Vector3i(g1, h, wz)) == 0 and ta.type_at(Vector3i(g1, h + 1, wz)) == 0
-	_check("A9/E13 Tunnel: über der schmalen Lücke liegt eine Decke, darunter ein Gang 1 × 2 Blöcke – kein Körper geht hindurch (eine Oberfläche je Spalte: die Standhöhe der Spalte ist die Decke); „mittel“ und „klein“ nehmen die breite Lücke",
+	# Alpha 1.15 (V20): die Oberflächensuche (find_path) bleibt bei einer Standhöhe je Spalte; die Suche mit Höhe (find_path_at, so gehen
+	# die Wesen) führt über die Etagen durch den Gang.
+	var at_a := Vector3((s_from.x + 0.5) * cs, float(h) * cs, (s_from.y + 0.5) * cs)
+	var at_b := Vector3((s_to.x + 0.5) * cs, float(h) * cs, (s_to.y + 0.5) * cs)
+	var pd2 := nav.find_path_at(at_a, at_b, 0.0, 2)
+	var pd3 := nav.find_path_at(at_a, at_b, 0.0, 3)
+	_check("A9/V20 Tunnel: Gang 1 × 2 Blöcke unter einer Decke – ein Körper von 2 Blöcken geht hindurch, einer von 3 Blöcken nimmt die breite Lücke",
+		pd2["ok"] and _has_col(pd2["path"], Vector2i(g1, wz)) and pd3["ok"] and not _has_col(pd3["path"], Vector2i(g1, wz)), "%s, %s" % [pd2["code"], pd3["code"]])
+	_check("A9/E13 Oberflächensuche am Tunnel: über der schmalen Lücke liegt eine Decke – ohne Etagen ist die Standhöhe der Spalte die Decke; „mittel“ und „klein“ nehmen die breite Lücke",
 		tunnel_free and nav.ground[g1 + nav.w * wz] == h + 3 and pm2["ok"] and pk2["ok"] and not _has_col(pm2["path"], Vector2i(g1, wz)) and not _has_col(pk2["path"], Vector2i(g1, wz))
 		and (_has_col(pm2["path"], Vector2i(g2, wz)) or _has_col(pm2["path"], Vector2i(g2 + 1, wz))),
 		"mittel %s, klein %s (%s), Standhöhe der Tunnelspalte %d (Fläche %d)" % [pm2["code"], pk2["code"], pk2["reason"], nav.ground[g1 + nav.w * wz], h])

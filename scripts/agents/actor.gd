@@ -21,6 +21,7 @@ var last_result: Dictionary = {}
 var path: Array = []
 var path_i: int = 0
 var path_target = null
+var path_floors := PackedInt32Array()   # Alpha 1.15: Standhöhe [Zellen] je Wegpunkt; leer = Oberfläche
 var moving: bool = false
 var tick_moved_m: float = 0.0
 var speed_now: float = 0.0
@@ -46,6 +47,16 @@ func refresh_body(_ctx: LifeContext) -> void:
 
 func speed_m_s(_ctx: LifeContext) -> float:
 	return 0.0
+
+
+## Alpha 1.15: Körperhöhe [m] (Gänge: lichte Höhe). Unterklassen geben die wirkliche Höhe an.
+func body_height_m() -> float:
+	return 0.9
+
+
+## Körperhöhe in Zellen der Kantenlänge cell: so viel Luft braucht der Körper in einem Gang.
+func body_cells(cell: float) -> int:
+	return maxi(1, int(ceil((body_height_m() - 0.1) / maxf(0.01, cell))))
 
 
 func on_action_finished(_a: GameAction, _ctx: LifeContext) -> void:

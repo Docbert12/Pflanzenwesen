@@ -6,8 +6,9 @@ extends RefCounted
 ## Die Höhe folgt dem Boden der aktuellen Spalte (geglättet). Animationen verändern die Position nie.
 ## Einfache Ausweichregel: Abstoßung von Wesen im Radius avoid_radius_m, nur in begehbare Spalten.
 
-static func assign_path(cr: Actor, path: Array, final_target: Vector3, _ctx: LifeContext) -> void:
+static func assign_path(cr: Actor, path: Array, final_target: Vector3, _ctx: LifeContext, floors: PackedInt32Array = PackedInt32Array()) -> void:
 	cr.path = path
+	cr.path_floors = floors   # Alpha 1.15: Standhöhen unter Tage (leer = Oberfläche)
 	cr.path_i = 0
 	cr.path_target = final_target
 	cr.moving = path.size() > 0
@@ -15,6 +16,7 @@ static func assign_path(cr: Actor, path: Array, final_target: Vector3, _ctx: Lif
 
 static func stop(cr: Actor) -> void:
 	cr.path = []
+	cr.path_floors = PackedInt32Array()
 	cr.path_i = 0
 	cr.moving = false
 	cr.speed_now = 0.0
@@ -31,10 +33,17 @@ static func step(cr: Actor, ctx: LifeContext, dt: float) -> Dictionary:
 		return res
 	var remaining := speed * dt
 	var moved := 0.0
+	var deck := not cr.path_floors.is_empty()   # Alpha 1.15: Weg mit Standhöhen (Gang)
+	var need := cr.body_cells(nav.cell) if deck else 0
 	while remaining > 1e-6 and cr.path_i < cr.path.size():
 		var col: Vector2i = cr.path[cr.path_i]
 		var cur := nav.world_to_col(cr.position)
-		if col != cur:
+		if col != cur and deck:
+			if not nav.decks.can_pass(cur, nav.decks.floor_at(cur, cr.position.y), col, cr.path_floors[cr.path_i], need):
+				res["blocked"] = true
+				res["reason"] = "kein Durchgang zwischen %s und %s" % [str(cur), str(col)]
+				break
+		elif col != cur:
 			if not nav.is_walkable(col):
 				res["blocked"] = true
 				res["reason"] = "Spalte %s: %s" % [str(col), nav.why_not_walkable(col)]
@@ -44,7 +53,7 @@ static func step(cr: Actor, ctx: LifeContext, dt: float) -> Dictionary:
 				res["reason"] = "Stufe zu hoch zwischen %s und %s" % [str(cur), str(col)]
 				break
 		# Alpha 1.8: über eine Leiter klettern – erst die Höhe überwinden (langsam), dann hinübertreten
-		if col != cur and not nav.links.is_empty() and nav.has_link(cur, col):
+		if col != cur and not nav.links.is_empty() and nav.has_link(cur, col) and (not deck or cr.path_floors[cr.path_i] == nav.ground[col.x + nav.w * col.y]):
 			var gy2 := nav.ground_y(col)
 			if gy2 > cr.position.y + 0.05:     # hinauf: erst klettern, dann hinübertreten (hinab: erst hinüber, dann langsam hinunter)
 				var climb := float(ctx.c("locomotion").get("ladder_climb_m_s", 0.3)) * speed / maxf(0.01, float(ctx.c("locomotion").get("base_speed_m_s", 1.0)))
@@ -56,6 +65,8 @@ static func step(cr: Actor, ctx: LifeContext, dt: float) -> Dictionary:
 				remaining = 0.0
 				break
 		var tp := nav.col_center(col)
+		if deck:
+			tp.y = float(cr.path_floors[cr.path_i]) * nav.cell
 		if cr.path_i == cr.path.size() - 1 and cr.path_target != null and nav.world_to_col(cr.path_target) == col:
 			tp = Vector3(cr.path_target.x, tp.y, cr.path_target.z)
 		var to := Vector2(tp.x - cr.position.x, tp.z - cr.position.z)
@@ -79,7 +90,7 @@ static func step(cr: Actor, ctx: LifeContext, dt: float) -> Dictionary:
 	_avoid(cr, ctx, dt)
 	if not res.has("climbing"):
 		var here := nav.world_to_col(cr.position)
-		var gy := nav.ground_y(here)
+		var gy := nav.stand_y(here, cr.position.y)
 		if not nav.links.is_empty() and nav.links.has(here.x + nav.w * here.y) and cr.position.y - gy > 0.3:
 			# an einer Leiter hinunter: mit Klettergeschwindigkeit statt zu fallen
 			cr.position.y = move_toward(cr.position.y, gy, float(ctx.c("locomotion").get("ladder_climb_m_s", 0.3)) * dt)
@@ -111,5 +122,12 @@ static func _avoid(cr: Actor, ctx: LifeContext, dt: float) -> void:
 	var off := push.limit_length(0.6 * dt)
 	var np := cr.position + Vector3(off.x, 0, off.y)
 	var nc := ctx.nav.world_to_col(np)
+	var hc := ctx.nav.world_to_col(cr.position)
+	if ctx.nav.under_roof(hc, cr.position.y) or ctx.nav.under_roof(nc, cr.position.y):
+		# Alpha 1.15: im Gang nur dorthin ausweichen, wo der Körper auf gleicher Höhe hinpasst
+		var dk: NavDecks = ctx.nav.decks
+		if nc == hc or dk.can_pass(hc, dk.floor_at(hc, cr.position.y), nc, dk.floor_at(nc, cr.position.y), cr.body_cells(ctx.nav.cell)):
+			cr.position = np
+		return
 	if ctx.nav.is_walkable(nc) and ctx.nav.can_step(ctx.nav.world_to_col(cr.position), nc):
 		cr.position = np

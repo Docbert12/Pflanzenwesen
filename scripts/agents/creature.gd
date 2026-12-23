@@ -60,6 +60,11 @@ func actor_kind() -> String:
 
 
 ## Fest je Wesen (aus dem Körper-Startwert): darf dieses Wesen überhaupt Modellvorschläge erhalten?
+## Alpha 1.15: Körperhöhe [m] aus dem Bauplan (Gänge brauchen so viel lichte Höhe).
+func body_height_m() -> float:
+	return float(plan.genes.get("height_m", 0.85)) if plan != null else 0.85
+
+
 func ai_eligible(share: float) -> bool:
 	var h := hash(plan_seed * 7919 + 13) % 1000
 	return float(h) / 1000.0 < share

@@ -14,7 +14,10 @@ extends RefCounted
 ##   (ein Block tief – aus der kommt jeder wieder heraus) und stampft es in die Wandzellen.
 ##
 ## Grenzen: Gräbt nur, was die Reichweite erlaubt (höchstens 3 Blöcke unter dem Standplatz, 1,25 m darüber);
-## Felsen nur mit einem Werkzeug, das hart genug ist. Kein Planer für Gänge (eine Oberfläche je Spalte, E13).
+## Felsen nur mit einem Werkzeug, das hart genug ist.
+## - **Stollen** (Alpha 1.15, V20): ein Gang von einer Spalte Breite in den Hang, waagerecht oder als Treppe, so hoch wie das Wesen;
+##   das Wesen geht im Gang mit. Decken aus Sand und Kies halten nicht (kein Stollen), Decken aus Erde und Ton dort, wo eine
+##   Seitenwand fehlt, nur mit Holzstütze; Fels trägt.
 
 const DIRS := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
 
@@ -267,3 +270,101 @@ static func wall_plan(ctx: LifeContext, cr: Creature, tool: int, cells_n: int) -
 		return {"ok": true, "steps": steps, "wall": wall, "borrow": borrow, "material": mat, "dir": [f.x, f.y],
 			"message": "Erdwall aus %d Zellen %s, Material aus einer Grube dahinter" % [wall.size(), ctx.sim.materials.get_material(mat).display_name if ctx.sim.materials.get_material(mat) != null else mat]}
 	return {"ok": false, "steps": [], "message": "kein Platz für einen Erdwall (%s)" % why}
+
+
+# ── Stollen (Alpha 1.15) ─────────────────────────
+
+## Gang ab Spalte from (Standhöhe g) in Richtung dir über höchstens length Spalten; slope: Stufe je Spalte (−1, 0, +1);
+## need: Körperhöhe in Zellen. until_open: endet, sobald der Gang ins Freie kommt (Ausbruch).
+## Rückgabe {ok, steps, cells, end: {col, floor}, open, message}; steps: dig {cell, stand, floor}, prop {cell, stand, floor}, goto {col, floor}
+static func tunnel_plan(ctx: LifeContext, cr: Creature, from: Vector2i, g: int, dir: Vector2i, length: int, slope: int, need: int, tool: int, until_open: bool = false) -> Dictionary:
+	var nav := ctx.nav
+	var ta := ctx.terrain
+	var ew: EarthworksSystem = ctx.earthworks
+	var side := Vector2i(-dir.y, dir.x)
+	var steps: Array = []
+	var cells: Array = []
+	var prev := from
+	var pg := g
+	var open := false
+	var no := func(m: String) -> Dictionary: return {"ok": false, "steps": [], "cells": [], "open": false, "message": m}
+	for k in range(1, length + 1):
+		var col: Vector2i = from + dir * k
+		var f := g + slope * k
+		if not nav.in_bounds(col) or nav.blocked[col.x + nav.w * col.y] == 1:
+			return no.call("Rand der Karte oder Lebensbaum im Weg")
+		var top := nav.ground[col.x + nav.w * col.y]
+		if top <= f + 0 or (top - pg <= nav.max_up and top <= f + 1):
+			open = true                       # der Gang trifft auf die Oberfläche
+			steps.append({"op": "goto", "col": [col.x, col.y], "floor": top})
+			prev = col
+			pg = top
+			break
+		if nav.world.water.depth_m(col.x + nav.w * col.y) > 0.0 and top - (f + need) < 3:
+			return no.call("unter dem Wasser zu wenig Gestein")
+		if f < 2 or not ta.is_solid(Vector3i(col.x, f - 1, col.y)):
+			return no.call("kein Boden unter dem Gang")
+		var roof := Vector3i(col.x, f + need, col.y)
+		var clear_top := f + need
+		if slope > 0:
+			clear_top = f + need              # beim Hinaufsteigen braucht der Schritt davor die Höhe schon (prev: pg + need + 1)
+		for y in range(clear_top - 1, f - 1, -1):
+			var cell := Vector3i(col.x, y, col.y)
+			if not ta.is_solid(cell):
+				continue
+			if not diggable(ctx, cr, tool, cell):
+				return no.call("%s lässt sich mit diesem Werkzeug nicht lösen" % ta.type_name(ta.type_at(cell)))
+			if not reachable(ctx, prev, pg, cell):
+				return no.call("außer Reichweite")
+			steps.append({"op": "dig", "cell": [cell.x, cell.y, cell.z], "stand": [prev.x, prev.y], "floor": pg})
+			cells.append([cell.x, cell.y, cell.z])
+		if slope > 0:
+			# über dem vorigen Standplatz einen Block höher räumen, damit der Körper die Stufe hinaufkommt
+			var over := Vector3i(prev.x, pg + need, prev.y)
+			if ta.is_solid(over) and not [over.x, over.y, over.z] in cells:
+				if not diggable(ctx, cr, tool, over) or not reachable(ctx, prev, pg, over):
+					return no.call("über der Stufe nicht zu lösen")
+				steps.append({"op": "dig", "cell": [over.x, over.y, over.z], "stand": [prev.x, prev.y], "floor": pg})
+				cells.append([over.x, over.y, over.z])
+		if ta.is_solid(roof):
+			var rt := ta.type_at(roof)
+			if ew.stability.is_roofable(rt):
+				if int(ew.stability._overhang[rt]) <= 0:
+					return no.call("eine Decke aus %s hält nicht" % ta.type_name(rt))
+				var held := false
+				for sd in [side, -side]:
+					var w := Vector3i(col.x + sd.x, roof.y, col.y + sd.y)
+					if ta.is_solid(w) and (not ew.stability.is_roofable(ta.type_at(w)) or ta.is_solid(w + Vector3i(0, -1, 0))):
+						held = true
+				if not held:
+					steps.append({"op": "prop", "cell": [col.x, f, col.y], "stand": [prev.x, prev.y], "floor": pg, "gap": need})
+		steps.append({"op": "goto", "col": [col.x, col.y], "floor": f})
+		prev = col
+		pg = f
+	if until_open and not open:
+		return no.call("in %d Spalten kein Ausgang" % length)
+	if cells.is_empty():
+		return no.call("hier ist nichts zu graben")
+	return {"ok": true, "steps": steps, "cells": cells, "open": open, "end": {"col": [prev.x, prev.y], "floor": pg}, "dir": [dir.x, dir.y],
+		"message": "Stollen %s, %d Spalten, %d Blöcke%s" % ["waagerecht" if slope == 0 else ("aufwärts" if slope > 0 else "abwärts"), length, cells.size(), ", ins Freie" if open else ""]}
+
+
+## Ausweg aus einem verschütteten Gang: der kürzeste Stollen ins Freie (vier Richtungen, waagerecht oder als Treppe aufwärts).
+static func breakout_plan(ctx: LifeContext, cr: Creature, tool: int, max_cols: int = 14) -> Dictionary:
+	var nav := ctx.nav
+	var c := nav.world_to_col(cr.position)
+	var g := nav.decks.floor_at(c, cr.position.y)
+	var need := cr.body_cells(nav.cell)
+	var best := {}
+	var why := ""
+	for d in DIRS:
+		for sl in [0, 1]:
+			var r := tunnel_plan(ctx, cr, c, g, d, max_cols, sl, need, tool, true)
+			if not r["ok"]:
+				why = str(r["message"])
+				continue
+			if best.is_empty() or (r["cells"] as Array).size() < (best["cells"] as Array).size():
+				best = r
+	if best.is_empty():
+		return {"ok": false, "steps": [], "cells": [], "message": "kein Ausbruch planbar (%s)" % why}
+	return best

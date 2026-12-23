@@ -313,6 +313,7 @@ static func load_into(life, r: Dictionary) -> Dictionary:
 		w.mark_all_dirty()
 		w.flush_rebuilds()
 		life.ctx.nav.setup(w, life.ctx.cfg, life.footprint)
+		life.ctx.nav.decks.rebuild_chunks(chunks.keys().map(func(k): return parse_key(str(k))), cd)   # Alpha 1.15: Gänge im Spielstand
 	if not streamed_save and w.data.hash_sha256() != str(r.get("current_hash", w.data.hash_sha256())):
 		return {"ok": false, "code": "invalid", "message": "Gelände nach Anwendung der Änderungen inkonsistent."}
 	var water := Marshalls.base64_to_raw(str(r["water_b64"])).to_float64_array()

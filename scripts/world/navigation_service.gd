@@ -27,6 +27,8 @@ extends RefCounted
 ## Standhöhe der Spalte sofort; ein Wesen, dessen nächster Schritt dadurch unmöglich wird, plant neu (MoveToAction).
 ## **Eine Oberfläche je Spalte (Plan 1.4, E13):** Gänge unter einer Decke (Tunnel) sind für keinen Körper begehbar;
 ## Treppen sind Folgen von Stufen mit höchstens max_step_up Blöcken. Mehrstöckige Wege kommen mit der Leiter (1.8).
+## **Seit Alpha 1.15 (Plan V20): Etagen** – Spalten mit Luft unter einer Decke haben zusätzliche Standhöhen (NavDecks). Gesucht wird
+## darüber nur, wenn Start oder Ziel unter Tage liegen oder die Oberfläche keinen Weg hat (find_path_at); ohne Gänge unverändert.
 
 var world: VoxelWorld
 var w: int
@@ -63,6 +65,7 @@ var cluster_cols: int = 16
 var size_classes: Dictionary = {}
 var symmetric_diag: bool = false   # AP7: Ecken einer Diagonale auch zum Ziel hin prüfen (nur hierarchisch)
 var hier: Dictionary = {}   # Klasse -> NavClusters (bei Bedarf)
+var decks: NavDecks = null   # Alpha 1.15: Etagen (Stollen, Tunnel); leer, solange niemand unter Tage gräbt
 
 
 func setup(p_world: VoxelWorld, life_cfg: Dictionary, blocked_cols: Dictionary) -> void:
@@ -87,6 +90,7 @@ func setup(p_world: VoxelWorld, life_cfg: Dictionary, blocked_cols: Dictionary) 
 	for z in d:
 		for x in w:
 			ground[x + w * z] = world.data.column_top(x, z, world.palette.solid)
+	decks = NavDecks.new(self)
 	# Alpha 1.2 (AP6): hierarchische Suche und Körpergrößenklassen
 	hcfg = HIER_DEFAULTS.duplicate()
 	var hc: Dictionary = nc.get("hierarchical", {})
@@ -163,6 +167,8 @@ func on_terrain_changed(c: Vector3i) -> void:
 	if c.x < 0 or c.z < 0 or c.x >= w or c.z >= d:
 		return
 	ground[c.x + w * c.z] = world.data.column_top(c.x, c.z, world.palette.solid)
+	if decks != null:
+		decks.on_changed(c)   # Alpha 1.15
 	version += 1
 	stats["column_updates"] += 1
 	for cname in hier:
@@ -190,6 +196,18 @@ func world_to_col(p: Vector3) -> Vector2i:
 
 func ground_y(c: Vector2i) -> float:
 	return ground[c.x + w * c.y] * cell
+
+
+## Alpha 1.15: Standhöhe [m] eines Körpers in Höhe y in Spalte c – unter Tage der Boden des Gangs, sonst die Oberfläche.
+func stand_y(c: Vector2i, y: float) -> float:
+	if decks == null or decks.floors.is_empty():
+		return ground_y(c)
+	return float(decks.floor_at(c, y)) * cell
+
+
+## Alpha 1.15: Steht ein Körper in Höhe y in Spalte c unter einer Decke?
+func under_roof(c: Vector2i, y: float) -> bool:
+	return decks != null and not decks.floors.is_empty() and decks.floor_at(c, y) != ground[c.x + w * c.y]
 
 
 func col_center(c: Vector2i) -> Vector3:
@@ -296,6 +314,35 @@ func find_path(from: Vector2i, to: Vector2i, arrive_radius_m: float = 0.0, size_
 	if not hierarchical and size_class == "mittel":
 		return _find_path_flat(from, to, arrive_radius_m)
 	return _find_path_h(from, to, arrive_radius_m, size_class)
+
+
+## Alpha 1.15: Wegsuche zwischen zwei Orten mit Höhe. Ohne Gänge genau find_path. Mit Gängen: liegt Start oder Ziel unter
+## Tage oder hat die Oberfläche keinen Weg, wird über die Etagen gesucht (NavDecks). need: Körperhöhe in Zellen.
+## Ergebnis wie find_path, dazu "floors": Standhöhe [Zellen] je Wegpunkt (leer = alles Oberfläche).
+func find_path_at(from: Vector3, to: Vector3, arrive_radius_m: float, need: int) -> Dictionary:
+	var fc := world_to_col(from)
+	var tc := world_to_col(to)
+	if decks == null or decks.floors.is_empty() or not in_bounds(fc) or not in_bounds(tc):
+		return find_path(fc, tc, arrive_radius_m)
+	var fg := decks.floor_at(fc, from.y)
+	var tg := decks.floor_at(tc, to.y)
+	var t_top := ground[tc.x + w * tc.y]
+	if tg != t_top and absf(float(tg) * cell - to.y) > 0.6:
+		tg = t_top   # Zielhöhe passt zu keinem Gang: gemeint ist die Oberfläche
+	if fg == ground[fc.x + w * fc.y] and tg == t_top and not decks.between(fc, tc):
+		var r := find_path(fc, tc, arrive_radius_m)
+		if r["ok"]:
+			return r
+		var q0 := decks.find(fc, fg, tc, tg, maxf(arrive_radius_m, cell * 1.5) if not is_walkable(tc) else arrive_radius_m, need)
+		return q0 if q0["ok"] else r   # auch unter Tage kein Weg: der Grund der Oberflächensuche
+	var rd := arrive_radius_m
+	if tg == t_top and not is_walkable(tc):
+		rd = maxf(rd, cell * 1.5)
+	stats["requests"] += 1
+	var q := decks.find(fc, fg, tc, tg, rd, need)
+	stats["expansions"] += int(q["expansions"])
+	stats["found" if q["ok"] else "failed"] += 1
+	return q
 
 
 ## Feine A*-Suche über alle Spalten wie bis Alpha 1.1 (Karte „Lichtung“, unverändert).
