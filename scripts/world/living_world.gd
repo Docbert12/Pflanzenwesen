@@ -90,6 +90,8 @@ var _map: OverviewMap                # Alpha 1.2 (AP10): Übersichtskarte (M)
 var _eco_panel: EcologyPanel          # Alpha 1.5 (AP10): Ökosystem-Übersicht und Pflanzeninspektor (P)
 var _animal_panel: AnimalPanel        # Alpha 1.9: Tierinspektor und Artenübersicht (L)
 var _tree_panel: TreeInspector         # Alpha 1.6: Baumfenster (B)
+var _window_btn: MenuButton            # Alpha 1.9: Menü „Fenster“ in der Kopfzeile
+var _window_calls: Array = []
 var _chronicle_panel: ChroniclePanel   # Alpha 1.8: Erfindungs-Chronik und Ideenkatalog (J)
 var plant_views: PlantViews           # Alpha 1.5 (AP10): Pflanzen in Sichtweite, Größe nach Stufe, Farbe nach Phase
 var animal_views: AnimalViews         # Alpha 1.9: Tiere und Kadaver
@@ -1134,6 +1136,12 @@ func _dev(op: String, material_id: String = "wood") -> void:
 	_refresh_ui()
 
 
+## Eintrag im Menü „Fenster“ (Alpha 1.9).
+func _window(text: String, cb: Callable) -> void:
+	_window_btn.get_popup().add_item(text, _window_calls.size())
+	_window_calls.append(cb)
+
+
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -1161,15 +1169,23 @@ func _build_ui() -> void:
 		life.ctx.dev_mode = not life.ctx.dev_mode
 		_dev_panel.visible = life.ctx.dev_mode)
 	_god_btn = Nav.button(hb, "Göttermenü (G)", toggle_god_menu)
-	Nav.button(hb, "Vergleich (V)", toggle_compare)
-	Nav.button(hb, "KI (K)", toggle_ai_panel)
-	Nav.button(hb, "Gespräche (C)", toggle_conversations)
-	Nav.button(hb, "Versuche (E)", func(): _exp.visible = not _exp.visible; _refresh_ui())
-	Nav.button(hb, "Wissen (W)", func(): _know.visible = not _know.visible; _refresh_ui())
 	Nav.button(hb, "Karte (M)", toggle_map)
-	Nav.button(hb, "Pflanzen (P)", toggle_ecology)
-	Nav.button(hb, "Tiere (L)", toggle_animals)
-	Nav.button(hb, "Baum (B)", toggle_tree_panel)
+	# Alpha 1.9: Die Fenster stehen in einem Menü – als einzelne Schaltflächen passten sie nicht mehr auf 1600 px. Die Tasten sind dieselben.
+	_window_btn = MenuButton.new()
+	_window_btn.text = "Fenster ▾"
+	_window_btn.flat = false
+	_window_btn.focus_mode = Control.FOCUS_NONE
+	hb.add_child(_window_btn)
+	_window_btn.get_popup().id_pressed.connect(func(i: int): (_window_calls[i] as Callable).call())
+	_window("Vergleich (V)", toggle_compare)
+	_window("KI (K)", toggle_ai_panel)
+	_window("Gespräche (C)", toggle_conversations)
+	_window("Versuche (E)", func(): _exp.visible = not _exp.visible; _refresh_ui())
+	_window("Wissen (W)", func(): _know.visible = not _know.visible; _refresh_ui())
+	_window("Pflanzen (P)", toggle_ecology)
+	_window("Tiere (L)", toggle_animals)
+	_window("Lebensbaum (B)", toggle_tree_panel)
+	_window("Chronik der Erfindungen (J)", toggle_chronicle)
 	_top_label = Nav.label(top_rows, "", 14, false)
 	# Population links
 	_population = PopulationPanel.new()
