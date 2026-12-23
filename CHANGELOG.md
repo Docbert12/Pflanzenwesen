@@ -39,6 +39,7 @@ Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/bu
   Feuerstein im Wurzelbeet werden ein eigener Vorrat des Baums (nie Biomasse, nie ein Gen); er baut daraus Platten in jeden neuen
   Keim, solange der Vorrat reicht, danach kommen wieder normale Wesen. Neuer Eingriff „Metall oder Stein in den Lebensbaum geben“.
   Aufgenommene Tiermerkmale **verblassen**, wenn kein lebendes Wesen sie mehr trägt.
+- **Neu (D23):** Trägt fast jedes gesehene Wesen dasselbe Fremdmaterial, fällt auf, wer es nicht trägt („ohne Kupfer“).
 - **Behoben:** Eigene Körperproportionen einer Tierart in `animals.json` wirkten nie (`AnimalBody.build` suchte sie eine Ebene zu tief;
   die Vorgabe stimmte zufällig mit den Ersatzwerten im Code überein, gemessene Werte ändern sich also nicht). Gefunden durch die Hörner der Waldkuh.
 - **Behoben (gefunden durch die neue Prüfung Z17):** Ein Spielstand, in dem ein Wesen eine Körperhülle trug, ließ sich nicht laden („Träger
