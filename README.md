@@ -1,6 +1,15 @@
 # Pflanzenwesen – 3D-Voxel-Zivilisationssimulation
 
-**Stand: Alpha 1.5.1 – Nahrung reicht** (23.12.2026). Enthält alles aus Alpha 1.5 und älter; neu: essbare Wildpflanzen, Fischen, Sammeln und Lagern. Plan aller Versionen bis Alpha 1.33 (Steinzeit bis Zukunft): `docs/ROADMAP_ALPHA.md`, Bauvorlage für 1.24–1.33: `docs/planung_alpha_1_24_bis_1_33.md`. Gebaut im Chat (Entscheidung D11), ohne automatischen Dauerlauf.
+**Stand: Alpha 1.6 – Lebensbaum und Nachwuchs** (23.12.2026). Enthält alles aus Alpha 1.5.1 und älter; neu: Neue Spiele beginnen mit 3 Wesen, der Lebensbaum bringt Nachwuchs hervor. Plan aller Versionen bis Alpha 1.33 (Steinzeit bis Zukunft): `docs/ROADMAP_ALPHA.md`, Bauvorlage für 1.24–1.33: `docs/planung_alpha_1_24_bis_1_33.md`. Gebaut im Chat (Entscheidung D11), ohne automatischen Dauerlauf.
+
+**Neu in Alpha 1.6** (Modelle und Grenzen: `docs/reproduction_and_trees.md`, Nachweise: `docs/plan_alpha_1_6.md`, Bild: `docs/bilder/alpha16_bevoelkerung.png`):
+- **Start mit 3 Wesen (dein D21):** Auf allen Karten mit Jahreslauf beginnt ein neues Spiel mit 3 Wesen (im Dialog 1 bis 50 wählbar). Mehr werden es nur durch Nachwuchs, höchstens 50. Die „Lichtung“ behält 50.
+- **Der Lebensbaum lebt:** Er sammelt Biomasse aus Licht und Stickstoff aus dem Boden. Daraus wachsen Keimlinge sichtbar heran, bis ein Jungwesen entsteht – ohne geerbtes Wissen.
+- **Wurzelbeet:** Satte Wesen bringen Nahrung zum Baum, wenn ein Keimling wartet.
+- **Baumfenster (Taste B)** mit Vorrat, Keimlingen, Abstammung und dem Grund, wenn gerade kein Nachwuchs entsteht.
+- **Gemessen:** auf „Lichtung im Jahreslauf“ werden aus 3 Wesen in zwei Spieljahren 16, niemand stirbt (ein Lauf).
+- **Stickstoffkreislauf:** Was gegessen wird oder verdirbt, düngt den Boden wieder.
+- **Bekannt und offen:** Ein weiterer Lebensbaum braucht nach Prompt 7 genau 50 Opfer – bei höchstens 50 Wesen wäre das die ganze Bevölkerung (Frage an dich). Grafikkarte, Windows und Bedienung von Hand sind nicht verifiziert.
 
 **Neu in Alpha 1.5.1** (Nachweise: `docs/plan_alpha_1_5_1.md`, Modelle: `docs/ecology.md` Abschnitte 4b und 12–14, Bilder: `docs/bilder/alpha151_*.png`):
 - **Die Nahrung reicht:** Im Beobachtungslauf über ein ganzes Spieljahr leben von 50 Wesen am Ende 50 auf „Lichtung im Jahreslauf“ und 50 auf „Seenland“ (in Alpha 1.5 waren auf der Lichtung am Tag 6 alle verhungert).

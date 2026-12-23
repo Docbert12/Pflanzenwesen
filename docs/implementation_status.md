@@ -1,6 +1,20 @@
-# Implementierungsstand (Alpha 1.5.1; darunter Alpha 1.5, darunter Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
+# Implementierungsstand (Alpha 1.6; darunter Alpha 1.5.1, darunter Alpha 1.5, darunter Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
 
 Statuswerte: **fertig + getestet** · **fertig, Sichtprüfung** · **teilweise** · **nicht implementiert (bewusst)**
+
+## Alpha 1.6 – Lebensbaum und Nachwuchs (23.12.2026)
+Aufgabenliste mit Nachweis: `docs/plan_alpha_1_6.md` Abschnitt 3. Prüfungen in `tests/test_life_tree.gd` (`TestLifeTree`).
+
+| Bereich | Stand |
+|---|---|
+| Baum mit Vorrat, Wurzelraum, Wurzelbeet, Bilanz | fertig + getestet |
+| Nachwuchs in Phasen, Jugendzeit, Abstammung, Grenze 50 | fertig + getestet |
+| Start mit 3 Wesen, Wahl im Dialog | fertig + getestet |
+| Stickstoffkreislauf der Nahrung | fertig + getestet (vereinfacht, siehe Fachdokument) |
+| Gründungsprojekt weiterer Lebensbaum | fertig + getestet über die gekennzeichnete Testausführung; im Spiel mit Grenze 50 praktisch nicht erreichbar |
+| Bevölkerungsverlauf | Messwert: auf „Lichtung im Jahreslauf“ werden aus 3 Wesen in zwei Spieljahren 16, niemand stirbt (ein Lauf) |
+| Vererbung, Mutation | nicht implementiert (Alpha 1.7) |
+| Grafikkarte, Windows, Bedienung von Hand | nicht verifiziert |
 
 ## Alpha 1.5.1 – Nahrung reicht (23.12.2026)
 Aufgabenliste mit Nachweis: `docs/plan_alpha_1_5_1.md` Abschnitt 3. Prüfungen in `tests/test_food_supply.gd` (`TestFoodSupply`).

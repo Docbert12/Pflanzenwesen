@@ -1,5 +1,5 @@
 Pflanzenwesen – Testbericht
-Godot 4.7.2-stable (official) · Linux · 2026-12-23T04:27:20
+Godot 4.7.2-stable (official) · Linux · 2026-12-23T07:45:31
 PASS 1 Materialdefinitionen laden und validieren | IDs: ["blackstone", "ceramic", "clay", "copper", "deepstone", "gravel", "limestone", "ore_rock", "plant_fiber", "plant_tissue", "sand", "soil", "stone", "water", "wood"] Fehler: []
 PASS 1 Kupfer: Schmelzmodell vorhanden
 PASS 1 Holz: kein erfundener Schmelzpunkt
@@ -313,7 +313,7 @@ PASS [KI/SIMULIERT] Migration 2 → 3: Simulation läuft danach weiter
 PASS [KI/SIMULIERT] Migration verweigert Format-2-Stände mit veränderten Definitionen | Der Spielstand (Format 2) wurde mit veränderten Definitionen gespeichert, nicht mit denen von v0.4.0. Eine Migration ist dafür nicht vorgesehen.
 PASS [KI/SIMULIERT] Ohne Ollama (ausgeschaltet): Welt läuft, keine Anfragen, lokale Gespräche möglich | Gespräche lokal: 0
 PASS [KI/SIMULIERT] Kein Dienst erreichbar (echter HTTP-Weg, Port geschlossen): verständliche Diagnose, Welt läuft lokal weiter, keine Anfragen | Ollama nicht erreichbar unter http://127.0.0.1:9: Verbindung abgelehnt (Dienst läuft nicht oder falscher Port). Läuft Ollama (Ollama-App bzw. „ollama serve“)?
-PASS [KI/SIMULIERT] 50 Wesen mit Ratenbegrenzung (SIMULIERT, 180 s): höchstens 8 Anfragen/min, Abstand je Wesen, Warteschlange begrenzt, Welt konsistent | gesendet 24, Anlässe { "talk": 23, "hard_choice": 8 }, KI-fähig 25/50, max. Warteschlange 7, 35.2 s Rechenzeit
+PASS [KI/SIMULIERT] 50 Wesen mit Ratenbegrenzung (SIMULIERT, 180 s): höchstens 8 Anfragen/min, Abstand je Wesen, Warteschlange begrenzt, Welt konsistent | gesendet 24, Anlässe { "talk": 23, "hard_choice": 8 }, KI-fähig 25/50, max. Warteschlange 7, 35.0 s Rechenzeit
 PASS [KI/SIMULIERT] HTTP-Weg gegen lokale ATTRAPPE (Python, kein Ollama): Version, Modelliste, strukturierte Chat-Antwort über echten HTTP-Transport | Ollama 0.0.0-ATTRAPPE, Modell „attrappe:klein“. | angenommen | Plan mit 3 Schritten angenommen (Unsicherheit 0.30).
 PASS [Technik] (1) „Hammer“-Name ändert nichts: identische Bewertung mit anderem Namen
 PASS [Technik] (1) Weicher Kopf: als Schlagwerkzeug für Kupfer ungeeignet, Steinkopf geeignet | Stauchung/Schlag: „Hammer“ 0.00320, Steinkopf 0.01060
@@ -440,10 +440,10 @@ PASS [Arbeit] Migration 4 → 5 (normales Spiel): danach im Format 5 gespeichert
 PASS [Arbeit] Migration 4 → 5 (Testwerkstatt, echter Spielstand v0.6.0): lädt, Original gesichert, Spawner nicht aufgerufen | Geladen (Simulationszeit 21.0 s, 2 Wesen). Spielstand aus v0.6.1; Abschnitte angehoben: sim.zones: kein Abschnitt im Spielstand – Startzustand, time.sky: kein Abschnitt im Spielstand – Startzustand, w
 PASS [Arbeit] Migration 4 → 5 (Testwerkstatt): Stücke, Masse, Verbünde und Wesen unverändert; Halten einhändig; kein Lager, keine Baustelle, keine Kette | 15 Stücke, 2.7446 kg, 2 Verbünde, 2 Wesen
 PASS [Arbeit] Migration 4 → 5 (Testwerkstatt): danach im Format 5 gespeichert und unverändert wieder geladen; Audit leer |  []
-PASS [Module] Vorhandene Systeme sind als Module angemeldet; Reihenfolge aus Abhängigkeiten = Taktreihenfolge bis v0.6.1 | ["core", "sim.zones", "time.sky", "world.climate", "actors", "actions", "technology.tools", "life", "mind.perception", "technology.perception", "settlement", "mind.decision", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "mind.sky", "world.water", "world.terrain", "ecology.plants", "ecology.fish"]
-PASS [Module] Akteur-Module bilden EINE Gruppe (Körper → Wahrnehmung → Entscheidung je Wesen) | ["core+sim.zones+time.sky+world.climate+actors+actions+technology.tools", "A:life+mind.perception+technology.perception+settlement+mind.decision", "social+god+technology+work+communication+ecology.food+mind.exploration+mind.sky+world.water+world.terrain+ecology.plants+ecology.fish"]
+PASS [Module] Vorhandene Systeme sind als Module angemeldet; Reihenfolge aus Abhängigkeiten = Taktreihenfolge bis v0.6.1 | ["core", "sim.zones", "time.sky", "world.climate", "actors", "actions", "technology.tools", "life", "mind.perception", "technology.perception", "settlement", "mind.decision", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "mind.sky", "world.water", "world.terrain", "ecology.plants", "ecology.fish", "bio.tree"]
+PASS [Module] Akteur-Module bilden EINE Gruppe (Körper → Wahrnehmung → Entscheidung je Wesen) | ["core+sim.zones+time.sky+world.climate+actors+actions+technology.tools", "A:life+mind.perception+technology.perception+settlement+mind.decision", "social+god+technology+work+communication+ecology.food+mind.exploration+mind.sky+world.water+world.terrain+ecology.plants+ecology.fish+bio.tree"]
 PASS [Module] Jedes Modul hat eindeutige ID und deutschen Titel
-PASS [Module] Neues Modul wird über Abhängigkeiten eingeordnet, ohne bestehende Reihenfolge zu ändern | ["core", "sim.zones", "time.sky", "world.climate", "actors", "actions", "technology.tools", "life", "mind.perception", "technology.perception", "settlement", "mind.decision", "probe.akteur", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "mind.sky", "world.water", "world.terrain", "ecology.plants", "ecology.fish", "probe.a", "probe.b"]
+PASS [Module] Neues Modul wird über Abhängigkeiten eingeordnet, ohne bestehende Reihenfolge zu ändern | ["core", "sim.zones", "time.sky", "world.climate", "actors", "actions", "technology.tools", "life", "mind.perception", "technology.perception", "settlement", "mind.decision", "probe.akteur", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "mind.sky", "world.water", "world.terrain", "ecology.plants", "ecology.fish", "bio.tree", "probe.a", "probe.b"]
 PASS [Module] Zusätzliche Module laufen im selben Simulationspfad (60 Takte; Akteur-Modul je lebendem Wesen) | a 60, b 60, Akteur 3000 bei 50 Wesen
 PASS [Module] Pause: kein Modul tickt, Simulationszeit steht
 PASS [Module] Zyklische Abhängigkeit wird als Fehler erkannt (keine Reihenfolge, nichts läuft) | ["Zyklische Abhängigkeit zwischen Modulen: a, b, c"]
@@ -468,8 +468,8 @@ PASS [Module] Nicht-quadratische Karte 48 × 32 × 80 Zellen: neues Spiel mit 50
 PASS [Module] Navigation, Wasser und Chunks folgen der Kartengröße (48 × 80 Spalten, 3 × 5 Chunks) | Wasser 62.5 m³, Chunks 15
 PASS [Module] 60 s auf der schmalen Karte: alle Wesen und Nahrungsquellen in der Karte, Wegsuche ohne Fehlschlag, Prüfung ohne Befund | Wegsuchen { "requests": 289, "found": 289, "failed": 0, "expansions": 6043, "column_updates": 0, "hier_requests": 0, "hier_found": 0, "abstract_expansions": 0 }, Audit []
 PASS [Module] Spielstand der schmalen Karte: Vorlage im Spielstand, lädt in derselben Größe | Geladen (Simulationszeit 60.0 s, 50 Wesen).
-PASS [Module] Format 6: Kopf + Abschnitt je Modul (jeder mit Version) + Region; Formatversion 6 in Kopfzeile und Datei | Abschnitte ["actions", "actors", "communication", "core", "ecology.fish", "ecology.food", "ecology.plants", "god", "mind.exploration", "mind.sky", "settlement", "sim.zones", "social", "technology", "time.sky", "work", "world.climate", "world.terrain"]
-PASS [Module] Abschnitte gehören den Modulen mit Zustand; Module ohne Zustand (Werkzeuggebrauch, Wahrnehmung, Entscheidung) schreiben keinen | ["actions", "actors", "communication", "core", "ecology.fish", "ecology.food", "ecology.plants", "god", "mind.exploration", "mind.sky", "settlement", "sim.zones", "social", "technology", "time.sky", "work", "world.climate", "world.terrain"]
+PASS [Module] Format 6: Kopf + Abschnitt je Modul (jeder mit Version) + Region; Formatversion 6 in Kopfzeile und Datei | Abschnitte ["actions", "actors", "bio.tree", "communication", "core", "ecology.fish", "ecology.food", "ecology.plants", "god", "mind.exploration", "mind.sky", "settlement", "sim.zones", "social", "technology", "time.sky", "work", "world.climate", "world.terrain"]
+PASS [Module] Abschnitte gehören den Modulen mit Zustand; Module ohne Zustand (Werkzeuggebrauch, Wahrnehmung, Entscheidung) schreiben keinen | ["actions", "actors", "bio.tree", "communication", "core", "ecology.fish", "ecology.food", "ecology.plants", "god", "mind.exploration", "mind.sky", "settlement", "sim.zones", "social", "technology", "time.sky", "work", "world.climate", "world.terrain"]
 PASS [Module] Rundlauf: Speichern → Laden in frische Welt | Geladen (Simulationszeit 22.0 s, 50 Wesen).[]
 PASS [Module] Rundlauf: jeder Modulabschnitt nach dem Laden inhaltlich identisch (bis auf kontrolliert abgebrochene Handlungen) | []
 PASS [Module] Rundlauf: Region identisch (Vorlage, Startwert, Geländeprüfsummen, 2 geänderte Zellen als Chunk-Deltas, Wasser)
@@ -503,13 +503,13 @@ PASS [Module] Abschnitt älterer Version wird beim Laden vom Modul angehoben (1 
 PASS [Module] Spielstand ohne Abschnitt eines neuen (optionalen) Moduls lädt mit dessen Startzustand | Geladen (Simulationszeit 1.0 s, 50 Wesen).
 PASS [Module] Abschnitt ohne gültige Version wird abgewiesen
 PASS [Module] Kein Skript außerhalb der Welt-Schicht (scripts/world) greift direkt auf VoxelData zu – nur über WorldAccess | []
-PASS [Module] Zeitmessung je Modul: jedes Modul 300 Takte gemessen, Anteile ergeben 100 %, Summe ≤ gemessene Taktzeit | Module 3.277 ms, Takt 3.952 ms
+PASS [Module] Zeitmessung je Modul: jedes Modul 300 Takte gemessen, Anteile ergeben 100 %, Summe ≤ gemessene Taktzeit | Module 4.634 ms, Takt 5.586 ms
 PASS [Module] Messwerte je Modul: Akteure 50, Nahrungsquellen > 0, Kern zählt Entitäten | { "wesen": 50, "lebend": 50, "wegsuchen": 45, "wegknoten": 1115 }
 PASS [Module] Zeitmessung abschaltbar (keine Messung, Simulation läuft unverändert weiter)
 PASS [Module] Kartenvorlagen gehören zu den Spieldefinitionen (Fingerabdruck)
-PASS [Module] Versionsschema Alpha: project.godot „alpha-1.N“, Anzeige „Alpha 1.N“ | alpha-1.5.1
+PASS [Module] Versionsschema Alpha: project.godot „alpha-1.N“, Anzeige „Alpha 1.N“ | alpha-1.6
 PASS [Module] Ausgelieferte Definitionen v0.6.1 (echter Prüfling) sind als ladbare Vorversion eingetragen
-PASS [Module] Ausgelieferte Definitionen dieser Version sind eingetragen (SaveSchema.SHIPPED_DEFINITIONS) | aktuell 0496893faa55b4187b60623511cc07dbf28927e06f8b2f2f845687a78c8e4964 → 'alpha-1.5.1'
+PASS [Module] Ausgelieferte Definitionen dieser Version sind eingetragen (SaveSchema.SHIPPED_DEFINITIONS) | aktuell 6999af56c747f1e96e84e224f3b7836136a5554fb2fbc100f25e6de1ae296f23 → 'alpha-1.6'
 PASS [Module] Spielstand mit unbekannten (veränderten) Definitionen wird weiterhin abgewiesen
 PASS [Große Welt] A5 Spielstand Alpha 1.1 (normales Spiel, echter Prüfling Format 6): lädt; bei Migration Original unverändert gesichert; Spawner nicht aufgerufen | Geladen (Simulationszeit 90.0 s, 50 Wesen). Spielstand aus alpha-1.1; Abschnitte angehoben: sim.zones: kein Abschnitt im Spielstand – Startzustand, time.sky: kein Abschnitt im Spielstand – Startzustand, world.climate: ke
 PASS [Große Welt] A5 Spielstand Alpha 1.1 (normales Spiel): Wesen, Nahrung, Gegenstände, Verbünde, Lager, Bauwerke, Versuche, Gespräche, Eingriffe inhaltlich unverändert | []
@@ -590,32 +590,32 @@ PASS [Große Welt] M1c Neues Spiel auf großer Landschaft: Streaming aktiv, Star
 PASS [Große Welt] M1d WorldAccess: ferne Spalte ist nicht geladen, hat aber eine Oberfläche (Generatorhöhe) | (3, 0, 3)
 PASS [Große Welt] M1c Änderung in entladenem Gebiet lädt die Spalte vorher (einziger Schreibweg WorldAccess) | { "ok": true, "message": "", "detached": 0, "large_kept": 0 }
 PASS [Große Welt] A3/A4-Vorstufe Speichern erfasst zurückgelegte Änderungen ohne Laden: Region zellgenau (1 geänderte Zelle, Generator + Änderungen = Welt vor dem Entladen) | 1 Zellen, zurückgelegt 1
-PASS [Große Welt] M1c Simulation mit Streaming um die Akteure (3 s, 50 Wesen leben) | 50 leben, { "loads": 89, "unloads": 1, "stashed": 1, "restored": 0, "updates": 4, "load_ms": 595.234, "last_update_ms": 2.22, "max_load_ms": 10.074, "gen_submitted": 0, "gen_installed": 0, "gen_discarded": 0, "gen_job_ms": 0.0, "max_gen_job_ms": 0.0, "install_ms": 0.0, "max_install_ms": 0.0, "columns": 144, "loaded_columns": 88, "stash": 1, "gen_in_flight": 0, "gen_ready": 0 }
+PASS [Große Welt] M1c Simulation mit Streaming um die Akteure (3 s, 50 Wesen leben) | 50 leben, { "loads": 89, "unloads": 1, "stashed": 1, "restored": 0, "updates": 4, "load_ms": 868.074, "last_update_ms": 3.379, "max_load_ms": 17.482, "gen_submitted": 0, "gen_installed": 0, "gen_discarded": 0, "gen_job_ms": 0.0, "max_gen_job_ms": 0.0, "install_ms": 0.0, "max_install_ms": 0.0, "columns": 144, "loaded_columns": 88, "stash": 1, "gen_in_flight": 0, "gen_ready": 0 }
 PASS [Große Welt] E1/E3 Karte „Lichtung“: kein Streaming, alles geladen
 PASS [Große Welt] M6a Lichtung: Netzauftrag aus Schnappschuss = Netzbau im Hauptthread (Ecken, Rand, Mitte) | 2620 Flächen
 PASS [Große Welt] E1/E3 Lichtung: keine Darstellungs-Chunks gestreamt, alle 16 angelegt und gebaut
 PASS [Große Welt] M6a Landschaft: Netzauftrag = Hauptthread, auch über ungeladenen Spalten (Säulenprofil) | 2428 Flächen
 PASS [Große Welt] M6b Gestreamte Welt: nur Darstellungs-Chunks im Sichtbereich (48 m) angelegt, alle gebaut | 176 von 288
-PASS [Große Welt] M6b Budget je Bild: höchstens max_commits_per_frame Übergaben, höchstens max_jobs_in_flight Aufträge | Übergaben ≤ 2, Aufträge ≤ 4
-PASS [Große Welt] M6a Aufträge liefen im WorkerThreadPool und wurden alle übergeben | { "created": 202, "freed": 172, "submitted": 13, "completed": 13, "committed": 13, "discarded": 0, "job_ms": 157.895, "max_job_ms": 15.661, "max_commit_ms": 2.052, "last_tick_ms": 2.147, "max_tick_ms": 25.36, "skipped_air": 13, "chunks": 30, "in_flight": 0, "dirty": 0, "ready": 0 }
+PASS [Große Welt] M6b Budget je Bild: höchstens max_commits_per_frame Übergaben, höchstens max_jobs_in_flight Aufträge | Übergaben ≤ 1, Aufträge ≤ 4
+PASS [Große Welt] M6a Aufträge liefen im WorkerThreadPool und wurden alle übergeben | { "created": 202, "freed": 172, "submitted": 13, "completed": 13, "committed": 13, "discarded": 0, "job_ms": 150.138, "max_job_ms": 13.505, "max_commit_ms": 2.207, "last_tick_ms": 2.328, "max_tick_ms": 24.558, "skipped_air": 13, "chunks": 30, "in_flight": 0, "dirty": 0, "ready": 0 }
 PASS [Große Welt] M6b Ferne Chunks freigegeben, nur der neue Sichtbereich (20 m + Hysterese) bleibt | 30 Chunks
 PASS [Große Welt] M6a Übergebene Netze = Netzbau im Hauptthread (Flächen jedes Chunks)
 PASS [Große Welt] M6b Priorität: Übergaben in aufsteigendem Abstand (nah zuerst), Rückfall ohne Threads gleich | 8 Übergaben
 PASS [Große Welt] A9 Änderung an der Chunkgrenze: Chunk und Nachbar neu gebaut (im Hintergrund), Netz aktuell | true, Übergaben +3
-PASS [Große Welt] M6b Chunk freigegeben, während sein Auftrag lief: Ergebnis verworfen, Rest fertig | { "created": 190, "freed": 180, "submitted": 7, "completed": 7, "committed": 5, "discarded": 2, "job_ms": 61.394, "max_job_ms": 16.566, "max_commit_ms": 1.406, "last_tick_ms": 1.386, "max_tick_ms": 16.394, "skipped_air": 7, "chunks": 10, "in_flight": 0, "dirty": 0, "ready": 0 }
+PASS [Große Welt] M6b Chunk freigegeben, während sein Auftrag lief: Ergebnis verworfen, Rest fertig | { "created": 190, "freed": 180, "submitted": 7, "completed": 7, "committed": 5, "discarded": 2, "job_ms": 64.812, "max_job_ms": 17.091, "max_commit_ms": 1.5, "last_tick_ms": 1.543, "max_tick_ms": 16.542, "skipped_air": 7, "chunks": 10, "in_flight": 0, "dirty": 0, "ready": 0 }
 PASS [Große Welt] W5 Leere Bereiche erkannt ohne Kopie (geladen und ungeladen): nie fälschlich leer | 150 von 300 Quadern leer, 93 Chunks übersprungen
 PASS [Große Welt] M6a Auftragsplan: eigene Rauschquellen, gleiche Spalten wie der Plan der Welt
 PASS [Große Welt] A8 Hintergrund-Erzeugung je Spalte = Erzeugung im Hauptthread (jede Spalte, zufällige Reihenfolge) | 40 homogen, 68 dicht
 PASS [Große Welt] W5 Übergabe erkennt homogene Chunks wie der Hauptthread (gleich viele homogene/dichte Chunks) | 40 / 40
 PASS [Große Welt] M6a Ungültige Ergebnisse werden abgewiesen (Spalte bleibt entladen)
 PASS [Große Welt] M6a Ungültige Ergebnisse werden abgewiesen (falsche Größe)
-PASS [Große Welt] M6b Hintergrund-Laden: höchstens max_loads_per_update Übergaben und max_gen_jobs_in_flight Aufträge je Aufruf | Übergaben ≤ 2, Aufträge ≤ 3, 250 Runden
+PASS [Große Welt] M6b Hintergrund-Laden: höchstens max_loads_per_update Übergaben und max_gen_jobs_in_flight Aufträge je Aufruf | Übergaben ≤ 2, Aufträge ≤ 3, 304 Runden
 PASS [Große Welt] A8 Hintergrund-Laden lädt dieselben Spalten mit demselben Inhalt wie das synchrone Laden | 28 Spalten
 PASS [Große Welt] A3 Hintergrund-Laden legt zurückgelegte Änderungen darüber
 PASS [Große Welt] M6b Spalte sofort gebraucht, während ihr Auftrag lief: synchron geladen, Ergebnis verworfen, Änderung bleibt | 4 Aufträge, 1 verworfen
 PASS [Große Welt] M6a Rückfall ohne Threads (gen_threaded = false): gleiche Spalten, gleicher Inhalt
 PASS [Große Welt] W5 Viele Lade-/Entladewechsel im Hintergrund: Pool begrenzt, Inhalt = Generator | Pool max 184320 Bytes (dicht 442368), 45 Übergaben
-PASS [Große Welt] M6a Spielwelt: ferne Ecke im Hintergrund geladen, Wesen leben weiter, Startgebiet der Akteure bleibt geladen | 12 Aufrufe, { "loads": 97, "unloads": 21, "stashed": 0, "restored": 0, "updates": 13, "load_ms": 586.318, "last_update_ms": 1.454, "max_load_ms": 9.93, "gen_submitted": 9, "gen_installed": 9, "gen_discarded": 0, "gen_job_ms": 70.481, "max_gen_job_ms": 10.047, "install_ms": 0.345, "max_install_ms": 0.114, "columns": 144, "loaded_columns": 76, "stash": 0, "gen_in_flight": 0, "gen_ready": 0 }
+PASS [Große Welt] M6a Spielwelt: ferne Ecke im Hintergrund geladen, Wesen leben weiter, Startgebiet der Akteure bleibt geladen | 11 Aufrufe, { "loads": 97, "unloads": 21, "stashed": 0, "restored": 0, "updates": 12, "load_ms": 603.394, "last_update_ms": 4.329, "max_load_ms": 10.36, "gen_submitted": 9, "gen_installed": 9, "gen_discarded": 0, "gen_job_ms": 57.406, "max_gen_job_ms": 11.149, "install_ms": 0.407, "max_install_ms": 0.132, "columns": 144, "loaded_columns": 76, "stash": 0, "gen_in_flight": 0, "gen_ready": 0 }
 PASS [Große Welt] M3/A1/W3 Standardkarte „Weite Landschaft“: 144 × 64 × 144 m (Vorlagendatei 48 m + 16 m tiefe Schichten), Grundfläche 20.736 m² = 20,25-fache der Lichtung (Seiten × √20 auf Chunkgrenzen), Generator landschaft_v1 | { "area_m2": 20736.0, "factor": 20.25, "size_m": (144.0, 64.0, 144.0), "size_cells": (288, 128, 288), "cell_size_m": 0.5, "cells": 10616832, "chunk_columns": 324, "chunks": 2592, "chunk_aligned": true }
 PASS [Große Welt] A2 Alle Kartenvorlagen: Zellen × Blockgröße = physische Größe in m (alle Achsen) | ["lichtung", "weite_landschaft", "insel", "waldtal", "seenland", "huegelland", "lichtung_jahreslauf", "pruefkarte_schmal", "tal_256", "experimentell_512"]
 PASS [Große Welt] M10a Neues-Spiel-Auswahl: Lichtung, Weite Landschaft, Waldtal, Seenland, Hügelland vor den Messvorlagen; Testkarte und 512 m nicht gelistet | ["lichtung", "weite_landschaft", "insel", "waldtal", "seenland", "huegelland", "lichtung_jahreslauf", "tal_256"]
@@ -623,11 +623,11 @@ PASS [Große Welt] M10a/E4 Waldtal, Seenland, Hügelland: gültig, gleiche Grö�
 PASS [Große Welt] E4 Landschaften sichtbar verschieden: Waldtal hat den meisten Wald, Seenland das meiste Wasser und Ufer, Hügelland den meisten Berg; alle Vorschauen verschieden | weite_landschaft: Wiese 31 % · Wald 27 % · Berg 18 % · Pilzwald 12 % · Seeufer 7 % · Wasser 5 %; waldtal: Wald 36 % · Wiese 19 % · Berg 13 % · Pilzwald 9 % · Seeufer 9 % · Wasser 15 %; seenland: Wiese 38 % · Seeufer 27 % · Wald 10 % · Pilzwald 7 % · Berg 0 % · Wasser 17 %; huegelland: Wald 32 % · Berg 31 % · Wiese 19 % · Pilzwald 11 % · Seeufer 3 % · Wasser 4 %; 
 PASS [Große Welt] M10a Vorschau reproduzierbar (gleicher Startwert → gleiches Bild), anderer Startwert → andere Landschaft
 PASS [Große Welt] M4 Messvorlagen „Tal 256 m“ (64-fache Fläche) und „experimentell 512 m“ (256-fach, nicht gelistet): gültig, auf Chunkgrenzen, nach der Standardkarte
-PASS [Große Welt] M3/A2 Neues Spiel „Weite Landschaft“: 50 Wesen im Startgebiet um den Lebensbaum, Welt 288 × 128 × 288 Zellen à 0,5 m = 144 × 64 × 144 m, gestreamt, Region speichert Größe und Generator | 50 Wesen, Baum (26.25, 33.0, 82.25), 10480 ms
+PASS [Große Welt] M3/A2 Neues Spiel „Weite Landschaft“: 50 Wesen im Startgebiet um den Lebensbaum, Welt 288 × 128 × 288 Zellen à 0,5 m = 144 × 64 × 144 m, gestreamt, Region speichert Größe und Generator | 50 Wesen, Baum (26.25, 33.0, 82.25), 11338 ms
 PASS [Große Welt] M10a Vorschau zeigt das Startgebiet der erzeugten Welt (gleiche Spalte wie der Lebensbaum) | (52, 164) / (52, 164)
 PASS [Große Welt] M3 Simulation auf der Standardkarte läuft (3 s, alle 50 Wesen am Leben) | 50 leben
-PASS [Große Welt] M11 Gestreamte Standardwelt hält keine dichte Kopie des Grundgeländes; Prüfsumme über das Säulenprofil | neues Spiel 12089 ms, 50 Wesen erzeugt.
-PASS [Große Welt] M11/A4 Spielstand enthält nur die geänderten Chunks (14 Zellen in 7 Darstellungs-Chunks, zurückgesetzte Zelle nicht dabei) | gespeichert 14.0 Zellen, Chunks ["1,2,0", "1,2,1", "17,2,0", "17,2,17", "2,2,0", "2,2,1", "8,2,11"]; Datei 2418 kB, Speichern 308 ms
+PASS [Große Welt] M11 Gestreamte Standardwelt hält keine dichte Kopie des Grundgeländes; Prüfsumme über das Säulenprofil | neues Spiel 13334 ms, 50 Wesen erzeugt.
+PASS [Große Welt] M11/A4 Spielstand enthält nur die geänderten Chunks (14 Zellen in 7 Darstellungs-Chunks, zurückgesetzte Zelle nicht dabei) | gespeichert 14.0 Zellen, Chunks ["1,2,0", "1,2,1", "17,2,0", "17,2,17", "2,2,0", "2,2,1", "8,2,11"]; Datei 2418 kB, Speichern 285 ms
 PASS [Große Welt] M11 Speichern lädt nichts nach: zurückgelegte Spalten bleiben entladen, keine dichte Kopie | zurückgelegt 2, geladen 140
 PASS [Große Welt] A4 Laden stellt jede geänderte Zelle wieder her (Standardkarte, auch zurückgelegte und an Chunkgrenzen) | Geladen (Simulationszeit 0.0 s, 50 Wesen). 
 PASS [Große Welt] A4 Gelände nach dem Laden = Gelände vor dem Speichern (Prüfsumme über alle Zellen) | 683e5c53dfe9cc54 / 683e5c53dfe9cc54
@@ -635,7 +635,7 @@ PASS [Große Welt] A4 Erneutes Speichern nach dem Laden liefert dieselben Änder
 PASS [Große Welt] A4 Geladene Standardwelt läuft weiter (1 s, 50 Wesen leben) | 50 leben
 PASS [Große Welt] W15 Region mit anderer Größe wird abgewiesen statt skaliert (alte Welten behalten ihre Größe) | Kartengröße weicht ab (gespeichert [576, 96, 576], Vorlage (288, 128, 288)).
 PASS [Große Welt] A4 Beschädigte Änderungen (Chunk außerhalb, falsche Prüfsumme, fehlende Prüfsummenart) werden abgewiesen | Chunk 99,0,0 liegt außerhalb der Welt. | Gelände nach Anwendung der Änderungen inkonsistent. | Die Prüfsummen der Region passen nicht zur Art der Welt (gestreamt: true).
-PASS [Große Welt] W15/A5 Spielstand aus Alpha 1.1 bleibt die Lichtung 64 × 32 × 64 (kein Streaming, keine Skalierung auf die neue Standardkarte) | Geladen (Simulationszeit 90.0 s, 50 Wesen). Spielstand aus alpha-1.1; Abschnitte angehoben: sim.zones: kein Abschnitt im Spielstand – Startzustand, time.sky: kein Abschnitt im Spielstand – Startzustand, world.climate: kein Abschnitt im Spielstand – Startzustand, mind.exploration: kein Abschnitt im Spielstand – Startzustand, mind.sky: kein Abschnitt im Spielstand – Startzustand, world.terrain: kein Abschnitt im Spielstand – Startzustand, ecology.plants: kein Abschnitt im Spielstand – Startzustand, ecology.fish: kein Abschnitt im Spielstand – Startzustand.
+PASS [Große Welt] W15/A5 Spielstand aus Alpha 1.1 bleibt die Lichtung 64 × 32 × 64 (kein Streaming, keine Skalierung auf die neue Standardkarte) | Geladen (Simulationszeit 90.0 s, 50 Wesen). Spielstand aus alpha-1.1; Abschnitte angehoben: sim.zones: kein Abschnitt im Spielstand – Startzustand, time.sky: kein Abschnitt im Spielstand – Startzustand, world.climate: kein Abschnitt im Spielstand – Startzustand, mind.exploration: kein Abschnitt im Spielstand – Startzustand, mind.sky: kein Abschnitt im Spielstand – Startzustand, world.terrain: kein Abschnitt im Spielstand – Startzustand, ecology.plants: kein Abschnitt im Spielstand – Startzustand, ecology.fish: kein Abschnitt im Spielstand – Startzustand, bio.tree: kein Abschnitt im Spielstand – Startzustand.
 PASS [Große Welt] M7/E3 Karte „Lichtung“ benutzt weiter die feine Suche ohne Wasserkosten (bitgleich zu Alpha 1.1) | hierarchisch false
 PASS [Große Welt] M7 Hierarchische Suche (Cluster 8 × 8) findet den Weg durch die schmale Lücke, gültig Schritt für Schritt, Kosten ≤ 1,2 × Optimum | ok, Verhältnis 1.090, 
 PASS [Große Welt] M7/W12 Körpergrößenklasse „groß“ (2 × 2 Spalten) meidet die 1-Spalten-Lücke und nimmt die breite Lücke | ok 
@@ -646,7 +646,7 @@ PASS [Große Welt] M7 Zwischenspeicher veraltet (Wasser ohne Meldung): kein ung�
 PASS [Große Welt] M7 Wegkosten Wasser: flaches Wasser (0,24 m) wird bei Wasserkosten umgangen, ohne Wasserkosten durchquert | mit 10 Schritten, ohne 10
 PASS [Große Welt] M7 Wasserkosten gelten auch in der hierarchischen Suche (weiter Weg um den Teich)
 PASS [Große Welt] M7 Wegkosten Steigung: eine Stufe wird bei hohen Steigungskosten umgangen, bei 0,5 je Stufe überschritten
-PASS [Große Welt] M7 Standardkarte: hierarchisch aktiv; quer über die Karte (≈ 86 m) scheitert die feine Suche am Knotenlimit, die hierarchische findet einen gültigen Weg ≤ 1,15 × Optimum | fein search_limit, kalt 556 ms, warm 26 ms, Verhältnis 1.033
+PASS [Große Welt] M7 Standardkarte: hierarchisch aktiv; quer über die Karte (≈ 86 m) scheitert die feine Suche am Knotenlimit, die hierarchische findet einen gültigen Weg ≤ 1,15 × Optimum | fein search_limit, kalt 898 ms, warm 43 ms, Verhältnis 1.033
 PASS [Große Welt] M7 Geländeänderung auf der Standardkarte (über WorldAccess) verwirft nur die Cluster um die Spalte, der Rest bleibt zwischengespeichert | verworfen 1, Innenkanten 45 → 40, Knoten 436 → 420, Boden 69 → 71, { "ok": true, "message": "", "detached": 0, "large_kept": 0 }
 PASS [Große Welt] M7 Nach der Änderung wieder ein gültiger Weg (betroffene Cluster bei Bedarf neu gebaut)
 PASS [Große Welt] Ü2 Wasser ist ein Modul im Simulationspfad (world.water nach ecology.food); VoxelWorld rechnet es nicht mehr selbst | Schritte 10 nach 1 s
@@ -655,10 +655,10 @@ PASS [Große Welt] Ü2 Kein doppelter Takt: _physics_process der Welt rechnet ke
 PASS [Große Welt] Ü2 Messwerte und Prüfung des Moduls (aktive Spalten, Menge; keine Befunde) | { "wasser_m3": 90.5, "aktive_spalten": 0, "spalten": 4096, "paare_letzter_schritt": 0, "schritte": 10, "max_aktiv": 277 }
 PASS [Große Welt] Ü2 Ausgegossenes Wasser (0,6 m) verläuft im Simulationspfad; Tiefengrenzen werden der Navigation gemeldet | Spalte (15, 8), Tiefe jetzt 0.013 m, Meldungen 10
 PASS [Große Welt] Ü2 Weltvorschau (ohne Lebenssimulation) rechnet das Wasser weiter in _physics_process
-PASS [Große Welt] Ü2 Aktive Spalten: 60 Schritte bitgleich zur Rechnung über alle Spalten, höchstens 1/4 der Paare | 438298 von 9918720 Paaren; Ø 5.25 ms statt 71.53 ms je Schritt
+PASS [Große Welt] Ü2 Aktive Spalten: 60 Schritte bitgleich zur Rechnung über alle Spalten, höchstens 1/4 der Paare | 438298 von 9918720 Paaren; Ø 9.52 ms statt 151.88 ms je Schritt
 PASS [Große Welt] Ü2 Standardkarte: Wasser fließt im Simulationspfad (Tests sehen Wasser), Erhaltung rel. < 1e-12 | bewegt 220.943 m³ in 3 s, aktiv 2739
 PASS [Große Welt] Ü2/A4 Laden mitten zwischen Wasserschritten: nach 2 s weiter dieselben Wassermengen wie ohne Unterbrechung (bitgleich) | 1425.875000 / 1425.875000 m³
-PASS [Große Welt] M8a Erkundungswissen ist ein Modul (mind.exploration nach ecology.food, vor world.water); Lichtung ohne Planungsgrenze | ["core", "sim.zones", "time.sky", "world.climate", "actors", "actions", "technology.tools", "life", "mind.perception", "technology.perception", "settlement", "mind.decision", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "mind.sky", "world.water", "world.terrain", "ecology.plants", "ecology.fish"]
+PASS [Große Welt] M8a Erkundungswissen ist ein Modul (mind.exploration nach ecology.food, vor world.water); Lichtung ohne Planungsgrenze | ["core", "sim.zones", "time.sky", "world.climate", "actors", "actions", "technology.tools", "life", "mind.perception", "technology.perception", "settlement", "mind.decision", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "mind.sky", "world.water", "world.terrain", "ecology.plants", "ecology.fish", "bio.tree"]
 PASS [Große Welt] M8a Lichtung: jedes Wesen hat seine Umgebung gesehen; Wesen in Sichtweite kennen den Lebensbaum als Ort | Lebensbaum bekannt: 50, { "wesen": 50, "gebiete": 16, "gebiet_m": 8.0, "gesehen_avg": 9.02, "bekannt_avg": 9.02, "orte_avg": 11.54, "planung_nur_bekanntes": false, "abgewiesen_ziel": 0, "abgewiesen_weg": 0, "randgaenge": 0, "nahrungsort_gaenge": 0 }
 PASS [Große Welt] M8a Spielstand: Abschnitt mind.exploration wird gespeichert und unverändert geladen (Gebiete, Orte, Zeiten) | Geladen (Simulationszeit 3.0 s, 50 Wesen).
 PASS [Große Welt] A5 Spielstand ohne Abschnitt (wie Alpha 1.1) lädt mit leerem Wissen; danach nehmen die Wesen ihre Umgebung neu auf | Geladen (Simulationszeit 3.0 s, 50 Wesen).
@@ -674,7 +674,7 @@ PASS [Große Welt] M8a Nach der Mitteilung ist das Gebiet ein erlaubtes Ziel
 PASS [Große Welt] M8a Nahrungsort bleibt nach Ablauf des Nahrungsgedächtnisses bekannt; Nahrungssuche geht dorthin; vor Ort nicht gesehen → vergessen | { "pos": (81.17, 6.5, 46.83), "kind": "nahrungsort", "area": (10, 5) }
 PASS [Große Welt] M8a Erkunden: nach 23 s kennen die Wesen mehr Gebiete als nach 3 s; Gänge an den Rand; alle 50 leben; keine Befunde | { "wesen": 50, "gebiete": 144, "gebiet_m": 8.0, "gesehen_avg": 15.16, "bekannt_avg": 15.18, "orte_avg": 12.84, "planung_nur_bekanntes": true, "abgewiesen_ziel": 2, "abgewiesen_weg": 2, "randgaenge": 36, "nahrungsort_gaenge": 0 }
 PASS [Große Welt] M8a Abschnitt der großen Karte: Speichern → Laden → Speichern gleich
-PASS [Große Welt] M9 Simulationszonen sind ein Modul (sim.zones nach core); Lichtung: keine Zonen, auch mit fernem Fokus alle 50 Wesen in Zone A | ["core", "sim.zones", "time.sky", "world.climate", "actors", "actions", "technology.tools", "life", "mind.perception", "technology.perception", "settlement", "mind.decision", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "mind.sky", "world.water", "world.terrain", "ecology.plants", "ecology.fish"] { "A": 50, "B": 0, "C": 0 }
+PASS [Große Welt] M9 Simulationszonen sind ein Modul (sim.zones nach core); Lichtung: keine Zonen, auch mit fernem Fokus alle 50 Wesen in Zone A | ["core", "sim.zones", "time.sky", "world.climate", "actors", "actions", "technology.tools", "life", "mind.perception", "technology.perception", "settlement", "mind.decision", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "mind.sky", "world.water", "world.terrain", "ecology.plants", "ecology.fish", "bio.tree"] { "A": 50, "B": 0, "C": 0 }
 PASS [Große Welt] M9 Lichtung: Abschnitt sim.zones ohne Einträge (optional, Version 1) | { "v": 1.0, "zones": { "active": false, "creatures": {  }, "raises": [] } }
 PASS [Große Welt] M9 Ohne Fokus (Simulationspfad, Tests, Werkzeuge) wirken keine Zonen: alle Wesen A, jedes Modul jedes Bild | { "aktiv": false, "zone_a": 50, "zone_b": 0, "zone_c": 0, "fokuspunkte": 0, "takt_b_hz": 4.0, "takt_c_hz": 1.0, "aufstiege": 0, "abstiege": 0, "nachgeholt": 0, "seltene_takte": 0, "ausgelassen": 0, "anhebungen": 0 }
 PASS [Große Welt] M9 Zonen nach Abstand zum Fokus: Mitte → alle A, 70 m → alle B, 170 m → alle C | { "A": 50, "B": 0, "C": 0 } { "A": 0, "B": 50, "C": 0 } { "A": 0, "B": 0, "C": 50 }
@@ -694,11 +694,11 @@ PASS [Große Welt] M10b Lichtung: Übersichtskarte 64 × 64 Bildpunkte, See blau
 PASS [Große Welt] M6c Fernsicht: nur mit Szenenbaum automatisch (Simulationspfad ohne), 12 × 12 Kacheln über die ganze Karte, keine Kollision | 144 Kacheln, 144 Netze, 0 Kollisionen
 PASS [Große Welt] M1d/M6c Fernsicht: Eckhöhen = Oberkante der Spalte (auch ungeladen aus dem Säulenprofil), Aufbau lädt nichts | 0 falsch, 16 ungeladen, geladen 88 → 88
 PASS [Große Welt] M6c Kachel ausgeblendet genau dort, wo alle Darstellungs-Chunks gebaut sind (Startgebiet), sonst sichtbar | 88 aus, 56 an
-PASS [Große Welt] M6c Sichtweite: Kacheln weiter als far_view_m von der Kamera sind ausgeblendet | { "built": 144, "rebuilt": 0, "build_ms": 45.916, "max_build_ms": 0.0, "visible": 0, "hidden_detail": 28, "hidden_range": 116, "tiles": 144, "dirty": 0, "step_cells": 2, "tile_cells": 16 }
+PASS [Große Welt] M6c Sichtweite: Kacheln weiter als far_view_m von der Kamera sind ausgeblendet | { "built": 144, "rebuilt": 0, "build_ms": 47.988, "max_build_ms": 0.0, "visible": 0, "hidden_detail": 28, "hidden_range": 116, "tiles": 144, "dirty": 0, "step_cells": 2, "tile_cells": 16 }
 PASS [Große Welt] M6c Kamerawechsel: neue Gegend genau dargestellt (Kachel aus), freigegebene Gegend wieder als Fernsicht (Kachel an) | 75 Kacheln zurück zur Fernsicht
 PASS [Große Welt] M6c Geländeänderung: betroffene Kachel neu gebaut, Fernsicht zeigt die neue Höhe | { "ok": true, "message": "", "detached": 0, "large_kept": 0 } 6.70 → 7.20
 PASS [Große Welt] M6c Neubau der Fernsicht mit Budget je Bild (4 von 10) | { "rebuilt": 4, "visible": 76 }
-PASS [Große Welt] M10b/E4 Übersichtskarte: 96 × 96 Bildpunkte, Biomfarben und Relief wie die Vorschau im Neues-Spiel-Dialog, Wasser blau | 7909/7909 gleich, 1265 Wasser, 157 ms
+PASS [Große Welt] M10b/E4 Übersichtskarte: 96 × 96 Bildpunkte, Biomfarben und Relief wie die Vorschau im Neues-Spiel-Dialog, Wasser blau | 7909/7909 gleich, 1265 Wasser, 158 ms
 PASS [Große Welt] M10b Karte ↔ Welt: Umrechnung hin und zurück, Höhe = Geländeoberfläche | (30.5, 40.5) → (30.5, 9.0, 40.5) → (30.5, 40.5)
 PASS [Große Welt] M10b/W16 Spielmodus: Lebensbaum, 50 Wesen, Kamera – keine Entwickleranzeigen (Chunks, Sichtbereich, Wissen der Wesen) | { "baum": 1, "wesen": 50, "kamera": 1 }
 PASS [Große Welt] W16 Entwicklermodus (getrennt): geladene Chunk-Spalten, Sichtbereich, Zone je Wesen, Wissen des ausgewählten Wesens | { "geladen": 89, "wissen": 13, "sicht": 1, "baum": 1, "wesen": 50, "kamera": 1 }
@@ -711,12 +711,12 @@ PASS [Große Welt] M5/E3 Lichtung (lichtung_v0, rechnet in Zellen) bekommt keine
 PASS [Große Welt] M5 Datei der Vorlage unverändert (Variante nur im Speicher)
 PASS [Große Welt] M5 Gleiche physische Karte bei 0,50 m und 0,25 m: beide Welten erzeugt, gleiche Größe in m, 8-fache Zellzahl | (64, 48, 64) / (128, 96, 128)
 PASS [Große Welt] M5 Gelände in Metern bei beiden Blockgrößen gleich (Oberkante Ø ≤ 0,35 m und höchstens 1 m Abweichung – Rundung auf ganze Zellen); Lebensbaum an derselben Stelle (≤ 1 m) | Ø 0.256 m, max 0.75 m, Baum (16.25, 7.0, 16.25) / (16.125, 7.0, 16.125)
-PASS [Große Welt] W4 Feineres Profil 0,25 m funktioniert: 50 Wesen leben und bewegen sich, Bilanzprüfung ohne Befund (bei 0,50 m ebenso) | [{ "ok": true, "ng": 1376, "sim": 1411, "moved": 32, "alive": 50, "audit": 0 }, { "ok": true, "ng": 4128, "sim": 1853, "moved": 31, "alive": 50, "audit": 0 }]
+PASS [Große Welt] W4 Feineres Profil 0,25 m funktioniert: 50 Wesen leben und bewegen sich, Bilanzprüfung ohne Befund (bei 0,50 m ebenso) | [{ "ok": true, "ng": 1423, "sim": 1677, "moved": 32, "alive": 50, "audit": 0 }, { "ok": true, "ng": 4518, "sim": 1888, "moved": 31, "alive": 50, "audit": 0 }]
 PASS [Große Welt] M12 Messszene: alle Messprofile und Messreihen gültig (Lichtung, Standardkarte 0,50/0,25 m, Tal 256 m, experimentell 512 m); unbekanntes Profil abgewiesen | []
 PASS [Große Welt] W17/A7 Bericht der Messszene: Hardware, Weltgröße, Sichtweite, aktive Chunks, Bildzeiten, Simulationszeiten, Speicher, Netz- und Kollisionsdauer; Grafik und Simulation getrennt; Blockgrößenvergleich mit Faktor | Pflanzenwesen – Leistungsprobe (Messszene, Alpha 1.2)
-Version alpha-1.5.1 · Godot 4.7.2-stable (official) · Linux · 2026-12-23T03:46:08
+Version alpha-1.6 · Godot 4.7.2-stable (official) · Linux · 2026-12-23T07:08:52
 Hardware: Prozessor Intel(R) Xeon(R) Processor @ 2.10GHz (2 Kerne) · Grafik keine (headless – Bildzeiten nicht aussagekräftig)
-Phasen: Start (Kamera am Lebensbaum) 15 s, Flug über die Karte (Streaming) 40 s, Übersicht (weit herausgezoomt, Drehung) 12 s (nach 3 s A
+Phasen: Start (Kamera am Lebensbaum) 15 s, Flug über die Karte (Streaming) 40 s, Übersicht (weit herausgezoomt, Drehung) 12 s (nach 3 s Auf
 PASS [Große Welt] AP11 Wassernetz in Kacheln (32 × 32 Spalten): Lichtung 4 Kacheln, jede nasse Spalte gezeichnet; unsichtbare Änderung (1 µm) zeichnet nichts neu, sichtbare (20 cm) nur die Kacheln um die Spalte; Ergebnis = vollständiges Neuzeichnen | Dreiecke 554 (nass 277), unsichtbar 0, sichtbar 1 Kacheln, teilweise 562 / vollständig 562
 PASS [Große Welt] A11 Dauerlauf 600 s mit 50 Wesen auf „Weite Landschaft“: keine Laufzeit-/Bilanzfehler, keine Reservierungen ohne Besitzer, alle 50 Wesen und alle Nahrungsquellen noch da | Wesen 50 → 50, Quellen 1434 → 1434; []
 PASS [Große Welt] A11 Dauerlauf Standardkarte: keine feststeckenden Handlungen (Zeitlimit greift), keine Dauerschleife von Fehlschlägen | festgesteckt 0 []; max. 10 Fehlschläge eines Wesens in den letzten 500 Ergebnissen
@@ -725,7 +725,7 @@ PASS [Große Welt] A6 Wesen leben auf der großen Karte: innerhalb der Karte, ni
 PASS [Große Welt] A6 Wesen handeln auf der großen Karte: haben gegessen, Nahrung reicht, mindestens 25 von 50 gehen ≥ 20 m, einige entfernen sich ≥ 16 m vom Start, Erkundungswissen wächst | gegessen 14.72 kg, Rest 399.4 kg; Weg ≥ 20 m: 34 Wesen, ≥ 16 m vom Start: 32 (weitestes 130.2 m); Gebiete gesehen Ø 0.0 → 59.8
 PASS [Große Welt] A6 Keine Einbahn-Fallen auf der Standardkarte nach dem Lauf (Bachböschung E21, Abstieg nur so tief wie Aufstieg E22): höchstens 0,1 % der erreichbaren Spalten | erreichbar 75126, zurück 76449, Fallen 0 []
 PASS [Große Welt] A11 Wasser auf der Standardkarte bleibt erhalten (Änderung der Gesamtmenge = gebuchter Nettozufluss des Wasserkreislaufs; ohne Wasserkreislauf Gesamtmenge gleich) | 2118.500000 → 2125.938838 m³, gebucht +7.438838 m³
-PASS [Große Welt] A11 Takt der Lebenssimulation auf der Standardkarte im Mittel unter einem Bild bei 60 Hz (16,7 ms; Zielwert 8 ms siehe Bericht) | Ø 14.10 ms, 99 % 57.49 ms, längster 3409.1 ms
+PASS [Große Welt] A11 Takt der Lebenssimulation auf der Standardkarte im Mittel unter einem Bild bei 60 Hz (16,7 ms; Zielwert 8 ms siehe Bericht) | Ø 10.45 ms, 99 % 41.92 ms, längster 3809.1 ms
 PASS [Zeit, Himmel, Klima] A1 Kalender: Vorgabe 4 Jahreszeiten × 8 Spieltage = 32 Tage je Jahr, Jahr = 19.200 s; Spielbeginn = Jahr 1, Frühling, Tag 1 | Jahr 1 · Frühling, Tag 1
 PASS [Zeit, Himmel, Klima] A1 Kalender: Tag → Jahreszeit → Jahr über 3 Jahre (96 Spieltage) lückenlos
 PASS [Zeit, Himmel, Klima] A1 Kalender: Reihenfolge Frühling, Sommer, Herbst, Winter; Wechsel der Jahreszeit und des Jahres um Mitternacht | ["Frühling", "Sommer", "Herbst", "Winter"] | Jahr 1 · Frühling, Tag 8 → Jahr 1 · Sommer, Tag 1 | Jahr 1 · Winter, Tag 8 → Jahr 2 · Frühling, Tag 1
@@ -845,7 +845,7 @@ PASS [Zeit, Himmel, Klima] M10b Im Spiel: als es nach den dunklen Wolken regnet,
 PASS [Zeit, Himmel, Klima] A7 Spielstand: die Aufzeichnungen der Himmelswahrnehmung stehen im Abschnitt „mind.sky“ und sind nach dem Laden gleich
 PASS [Zeit, Himmel, Klima] E1 „Lichtung“ (gleichmaessig): keine Himmelswahrnehmung, keine Vermutungen über Himmel und Wetter
 PASS [Zeit, Himmel, Klima] A9 Zeitraffer ändert nichts: 60 s Simulationszeit mit 10× (360 Bilder zu je 10 Schritten) und mit 5× ergeben genau denselben Zustand wie 3.600 einzelne Schritte – Wesen, Nahrung, Bilanzen, Wetter, Wasserkreislauf, Wassermenge, Wahrnehmung
-PASS [Zeit, Himmel, Klima] M2/X4 Zeitraffer, Prüfung je Modul: nach 60 s mit 10× melden alle 24 Module keine Unstimmigkeit; Energiebilanz jedes Wesens geht auf; Wasserkreislauf ohne Buchungsfehler; Gesamtprüfung ohne Befund
+PASS [Zeit, Himmel, Klima] M2/X4 Zeitraffer, Prüfung je Modul: nach 60 s mit 10× melden alle 25 Module keine Unstimmigkeit; Energiebilanz jedes Wesens geht auf; Wasserkreislauf ohne Buchungsfehler; Gesamtprüfung ohne Befund
 PASS [Zeit, Himmel, Klima] M2 Kommt der Rechner nicht mit (Rechenbudget 0 ms), rechnet der Zeitraffer weniger Schritte statt größerer: mindestens einer, die Zeit rückt um genau Schritte × 1/60 s vor | 1 Schritt(e)
 PASS [Zeit, Himmel, Klima] A9 Zeitraffer auf der „Lichtung“ (gleichmaessig): 20 s mit 5× = 1.200 einzelne Schritte (Zustand der Wesen gleich)
 PASS [Zeit, Himmel, Klima] M2 In der Pause rechnet der Zeitraffer nichts
@@ -856,12 +856,12 @@ PASS [Zeit, Himmel, Klima] M6 Das Hochwasser folgt dem Mond: ohne Sonnenanteil g
 PASS [Zeit, Himmel, Klima] M6 Prüfung der Gezeitenwerte: unbekannter Wert, negative Amplitude und cycle_s ≤ 0 werden abgewiesen; die gelieferten Werte sind gültig
 PASS [Zeit, Himmel, Klima] A4 Gezeiten nur mit Meer: von den gelieferten Karten hat nur „insel“ ein Meer; auf einer Karte ohne Meer (Lichtung im Jahreslauf, mit Mond) gibt es kein Gezeitengebiet, keine festgehaltenen Wasserspalten, keinen Eintrag im Spielstand und keine Anzeige | ["insel"]
 PASS [Zeit, Himmel, Klima] A4 Insel ohne Mond (Klimaprofil „gleichmaessig“): das Meer liegt ruhig auf Mittelwasser – keine Gezeiten | 50 Wesen erzeugt.
-PASS [Zeit, Himmel, Klima] D13 Karte „Insel“ (192 × 192 m): Meer an allen vier Kartenrändern, dazwischen Land (43 % der Fläche); der Lebensbaum steht außerhalb des Gezeitengebiets mindestens 2 m über Mittelwasser, kein Wesen beginnt im Wasser oder unter Mittelwasser | neues Spiel 18616 ms, Land 63911 Spalten, Rand im Meer true, Baum 2.50 m über Mittelwasser (Zelle (164, 73, 168) im Gezeitengebiet: false), Wesen 50, im Wasser gestartet: []
+PASS [Zeit, Himmel, Klima] D13 Karte „Insel“ (192 × 192 m): Meer an allen vier Kartenrändern, dazwischen Land (43 % der Fläche); der Lebensbaum steht außerhalb des Gezeitengebiets mindestens 2 m über Mittelwasser, kein Wesen beginnt im Wasser oder unter Mittelwasser | neues Spiel 23656 ms, Land 63911 Spalten, Rand im Meer true, Baum 2.50 m über Mittelwasser (Zelle (164, 73, 168) im Gezeitengebiet: false), Wesen 50, im Wasser gestartet: []
 PASS [Zeit, Himmel, Klima] M6 Gezeitengebiet der Insel: 83545 Spalten = tiefes Meer 65478 + Uferband 18067; das tiefe Meer ist auch beim tiefsten Niedrigwasser tiefer als jede Wattiefe der Navigation (mindestens 0.77 m > 0,5 m) und behält seine Wassermenge; genau das Gezeitengebiet ist im Wassermodell festgehalten
 PASS [Zeit, Himmel, Klima] M6 Schwellen des Uferbands (40 Stichproben): Schwelle ≥ Boden und unter dem höchsten Hochwasser; über Spalten, deren Boden nicht über der Schwelle liegt, führt ein Weg zum Kartenrand (dem offenen Meer)
 PASS [Zeit, Himmel, Klima] M6 Ebbe und Flut am Strand der Insel (Neumond, 6 → 12 Uhr, Pegel −0.73 → +0.73 m): überflutete Spalten des Uferbands steigen von 4604 auf 18067; jede Spalte steht genau auf Pegelhöhe, liegt trocken oder ist als Tümpel bis zu ihrer Schwelle gefüllt (3333 Tümpelstände geprüft) | { 0.25: 4604, 0.3: 4604, 0.375: 8054, 0.44: 18067, 0.5: 18067 }
 PASS [Zeit, Himmel, Klima] M6 Buchung und Navigation: der Wasserzuwachs im Band ist genau der gebuchte Zufluss aus dem offenen Meer; gemeldet werden genau die Spalten, deren Tiefe eine Wattiefe der Navigation ([0.1, 0.25, 0.5] m) kreuzt (29201 Meldungen)
-PASS [Zeit, Himmel, Klima] M6 Kosten: nach dem ersten Durchgang setzt jeder Simulationsschritt nur ein Stück des Uferbands (302 von 18067 Spalten, ein Durchgang je 1.0 s); das tiefe Meer kostet nichts – gemessen 0.132 ms je Schritt (Grenze 2 ms)
+PASS [Zeit, Himmel, Klima] M6 Kosten: nach dem ersten Durchgang setzt jeder Simulationsschritt nur ein Stück des Uferbands (302 von 18067 Spalten, ein Durchgang je 1.0 s); das tiefe Meer kostet nichts – gemessen 0.149 ms je Schritt (Grenze 2 ms)
 PASS [Zeit, Himmel, Klima] M6 Im Spiel (20 s auf der Insel): der Pegel ist genau der des Modells; das Uferband folgt ihm mit höchstens einem Durchgang Verzug (größte Abweichung 0.009 m, Grenze 0.032 m); das tiefe Meer bleibt unberührt und rechnet im Wassermodell nicht mit (0 aktive Spalten dort) | Pegel 33.4520 / Modell 33.4520
 PASS [Zeit, Himmel, Klima] M6 Wasserbilanz mit Meer: Änderung der Wassermenge = Wasserkreislauf + Austausch mit dem offenen Meer (Rest -0.000000002 m³); Buchung des Wasserkreislaufs ohne Fehler; Gesamtprüfung ohne Befund; 50 Wesen leben | []
 PASS [Zeit, Himmel, Klima] M6 Anzeige: „Flut (steigt) · Pegel −0,5 m“ – Flut heißt steigendes, Ebbe fallendes Wasser (Änderung 5.25 m je Spieltag, rechnerisch geprüft); die Übersicht links zeigt den Pegel
@@ -1001,15 +1001,15 @@ PASS [Gelände, Geologie] M10 Arbeitsfortschritt am Block: eine Zelle zu einem D
 Härte 0.5 · 175 kg je Block · abgegraben zu 33 % · Arbeit von #7 · Zelle 70/66/64 | Block: Luft
  · verdichtet zu 50 % · Arbeit von #7 · Zelle 72/67/64 | 
 PASS [Gelände, Geologie] M10 Lebenssimulation: Hinweis am Mauszeiger (Block unter dem Zeiger) und Balken für den Arbeitsfortschritt sind eingebaut (Aufnahme: docs/bilder/alpha14_oberflaeche.png)
-PASS [Gelände, Geologie] A15/Ü4 50 Wesen auf „Weite Landschaft“, davon 20 mit Erdarbeiten (60 s, 19 Zellen abgegraben, 11 verdichtet): Takt im Mittel 10.15 ms gegenüber 9.24 ms in derselben Welt ohne Erdarbeiten (Grenze 11.56 ms und unter 16,7 ms), Modul „Erdarbeiten“ 0.007 ms je Takt | ohne: Ø 9.24 ms, längster 332.6 ms – actions 2.31, world.water 2.01, life 0.91, mind.perception 0.56, mind.decision 0.16 | mit: Ø 10.15 ms, längster 330.9 ms – actions 2.66, world.water 1.90, life 0.90, mind.perception 0.59, technology.perception 0.48 | versucht 29, noch dabei 12, Rutschen/Einsturz 0
-PASS [Pflanzen, Pilze] Q1 Spielstand Alpha 1.4 (normales Spiel, echter Prüfling Format 6): lädt ohne Migration; Kartenvorlage und Version wie gespeichert, Abschnitt „world.terrain“ vorhanden | Geladen (Simulationszeit 90.0 s, 50 Wesen). Spielstand aus alpha-1.4; Abschnitte angehoben: ecology.plants: kein Abschnitt im Spielstand – Startzustand, ecology.fish: kein Abschnitt im Spielstand – Startzustand.
+PASS [Gelände, Geologie] A15/Ü4 50 Wesen auf „Weite Landschaft“, davon 20 mit Erdarbeiten (60 s, 19 Zellen abgegraben, 11 verdichtet): Takt im Mittel 13.60 ms gegenüber 11.03 ms in derselben Welt ohne Erdarbeiten (Grenze 13.79 ms und unter 16,7 ms), Modul „Erdarbeiten“ 0.010 ms je Takt | ohne: Ø 11.03 ms, längster 370.9 ms – actions 2.78, world.water 2.35, life 1.11, mind.perception 0.66, mind.decision 0.19 | mit: Ø 13.60 ms, längster 615.1 ms – actions 3.56, world.water 2.53, life 1.23, mind.perception 0.77, technology.perception 0.65 | versucht 29, noch dabei 12, Rutschen/Einsturz 0
+PASS [Pflanzen, Pilze] Q1 Spielstand Alpha 1.4 (normales Spiel, echter Prüfling Format 6): lädt ohne Migration; Kartenvorlage und Version wie gespeichert, Abschnitt „world.terrain“ vorhanden | Geladen (Simulationszeit 90.0 s, 50 Wesen). Spielstand aus alpha-1.4; Abschnitte angehoben: ecology.plants: kein Abschnitt im Spielstand – Startzustand, ecology.fish: kein Abschnitt im Spielstand – Startzustand, bio.tree
 PASS [Pflanzen, Pilze] Q1 Spielstand Alpha 1.4 (normales Spiel): geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Gespräche, Erdarbeiten; Arbeitsketten mit Schritten und Zustand)
 PASS [Pflanzen, Pilze] Q1 Spielstand Alpha 1.4 (normales Spiel): läuft 5 s weiter ohne Befund der Konsistenzprüfung
-PASS [Pflanzen, Pilze] Q1 Spielstand Alpha 1.4 (Weite Landschaft mit Blockeingriffen und laufendem Erdwall, echter Prüfling Format 6): lädt ohne Migration; Kartenvorlage und Version wie gespeichert, Abschnitt „world.terrain“ mit Arbeitsfortschritt | Geladen (Simulationszeit 60.0 s, 50 Wesen). Spielstand aus alpha-1.4; Abschnitte angehoben: ecology.plants: kein Abschnitt im Spielstand – Startzustand, ecology.fish: kein Abschnitt im Spielstand – Startzustand.
+PASS [Pflanzen, Pilze] Q1 Spielstand Alpha 1.4 (Weite Landschaft mit Blockeingriffen und laufendem Erdwall, echter Prüfling Format 6): lädt ohne Migration; Kartenvorlage und Version wie gespeichert, Abschnitt „world.terrain“ mit Arbeitsfortschritt | Geladen (Simulationszeit 60.0 s, 50 Wesen). Spielstand aus alpha-1.4; Abschnitte angehoben: ecology.plants: kein Abschnitt im Spielstand – Startzustand, ecology.fish: kein Abschnitt im Spielstand – Startzustand, bio.tree
 PASS [Pflanzen, Pilze] Q1 Spielstand Alpha 1.4 (Weite Landschaft mit Blockeingriffen und laufendem Erdwall): Region mit Generator-Version 2 (Geologie), Blockeingriffe in der Bilanz (1 entfernt, 1 gesetzt), die laufende Erdwall-Kette mit ihren Schritten ist wieder da | Version 2, Eingriffe { "removed": 1, "placed": 1, "kg_removed": { "soil": 175.0 }, "kg_placed": { "clay": 200.0 } }, Kette läuft
 PASS [Pflanzen, Pilze] Q1 Spielstand Alpha 1.4 (Weite Landschaft mit Blockeingriffen und laufendem Erdwall): geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Gespräche, Erdarbeiten; Arbeitsketten mit Schritten und Zustand)
 PASS [Pflanzen, Pilze] Q1 Spielstand Alpha 1.4 (Weite Landschaft mit Blockeingriffen und laufendem Erdwall): läuft 5 s weiter ohne Befund der Konsistenzprüfung
-PASS [Pflanzen, Pilze] Q1 Spielstand Alpha 1.4 (Insel mit Gezeiten, echter Prüfling Format 6): lädt ohne Migration; Kartenvorlage und Version wie gespeichert, Abschnitt „world.terrain“ vorhanden | Geladen (Simulationszeit 60.0 s, 50 Wesen). Spielstand aus alpha-1.4; Abschnitte angehoben: ecology.plants: kein Abschnitt im Spielstand – Startzustand, ecology.fish: kein Abschnitt im Spielstand – Startzustand.
+PASS [Pflanzen, Pilze] Q1 Spielstand Alpha 1.4 (Insel mit Gezeiten, echter Prüfling Format 6): lädt ohne Migration; Kartenvorlage und Version wie gespeichert, Abschnitt „world.terrain“ vorhanden | Geladen (Simulationszeit 60.0 s, 50 Wesen). Spielstand aus alpha-1.4; Abschnitte angehoben: ecology.plants: kein Abschnitt im Spielstand – Startzustand, ecology.fish: kein Abschnitt im Spielstand – Startzustand, bio.tree
 PASS [Pflanzen, Pilze] Q1 Spielstand Alpha 1.4 (Insel mit Gezeiten): geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Gespräche, Erdarbeiten; Arbeitsketten mit Schritten und Zustand)
 PASS [Pflanzen, Pilze] Q1 Spielstand Alpha 1.4 (Insel mit Gezeiten): läuft 5 s weiter ohne Befund der Konsistenzprüfung
 PASS [Pflanzen, Pilze] M1 Artentabelle data/config/ecology.json ist gültig (Formen, Verteilungen je Jahreszeit ergeben 1, jede Art gibt es in den Excel-Pflanzen) und als Annahme gekennzeichnet
@@ -1034,9 +1034,9 @@ PASS [Pflanzen, Pilze] M5 Zersetzung bei 15 °C und nassem Boden: nach einer Jah
 PASS [Pflanzen, Pilze] M5 Der Stickstoff der zersetzten Streu geht in den Boden (+ Eintrag aus der Luft − Auswaschung, beide gebucht); Stickstoffbilanz geschlossen | mineralisiert 0.03480369540903, Eintrag 0.008, Auswaschung 0.00399320482056
 PASS [Pflanzen, Pilze] M5 Zersetzung hängt an Wärme und Feuchte: gefrorener Boden (unter -2 °C) zersetzt nichts, trockener Boden langsamer als nasser (Faktor 0.15), 25 °C doppelt so schnell wie 15 °C (Q10 = 2) | kalt 0.0, trocken 0.23820896635099, nass 1.52260131142465, warm 2.90030795075229
 PASS [Pflanzen, Pilze] M2/M7 „Lichtung im Jahreslauf“ (Profil Kreislauf): jeder Standort des Generators ist ein Datensatz seiner Art (66), jede Nahrungsquelle gehört genau einer Pflanze bzw. einem Pilz (27 Sträucher, 18 Pilze, 919 Kräuter mit Ernteteil); Bodenraster 16 × 16 | Pflanzen 976, gebunden 964, Quellen 964
-PASS [Pflanzen, Pilze] A1/A4 In der Welt: Pflanzenschritte je Spielstunde, Konsistenzprüfung ohne Befund (Trockenmasse, Stickstoff, Nahrungsbilanz) | Schritte 4, [], { "profil": "kreislauf", "pflanzen": 976, "lebend": 976, "raster": 256, "schritte": 4, "pflanzen_tm_kg": 128.70815661715, "frucht_tm_kg": 99.3266249999993, "streu_tm_kg": 238.336819367456, "boden_n_kg": 7.64428722087296, "gebunden_kg": 0.0, "veratmet_kg": 0.0, "zersetzt_kg": 0.35068063254393, "geerntet_tm_kg": 0.0, "bilanzfehler_tm_kg": 0.0, "bilanzfehler_n_kg": -0.00000000000001 }
+PASS [Pflanzen, Pilze] A1/A4 In der Welt: Pflanzenschritte je Spielstunde, Konsistenzprüfung ohne Befund (Trockenmasse, Stickstoff, Nahrungsbilanz) | Schritte 4, [], { "profil": "kreislauf", "pflanzen": 976, "lebend": 976, "raster": 256, "schritte": 4, "pflanzen_tm_kg": 128.70815661715, "frucht_tm_kg": 99.3266249999993, "streu_tm_kg": 238.336819367456, "boden_n_kg": 7.6285696576075, "gebunden_kg": 0.0, "veratmet_kg": 0.0, "zersetzt_kg": 0.35068063254393, "geerntet_tm_kg": 0.0, "bilanzfehler_tm_kg": 0.0, "bilanzfehler_n_kg": -0.00000000000001 }
 PASS [Pflanzen, Pilze] A7 Speichern und Laden mitten im Wachstum (Welt): der geladene Spielstand rechnet zwei Spielstunden so weiter wie das Original – Pflanzen, Pilze, Boden, Buchungen, Nahrungsquellen gleich bis auf Rundung (relativ 1e-12) | Gespeichert: user://saves/_test_oeko_welt.json (Simulationszeit 101.0 s). Geladen (Simulationszeit 101.0 s, 0 Wesen).  
-PASS [Pflanzen, Pilze] E1 Spielstand Alpha 1.4 der Insel (Kreislauf-Karte, ohne Ökosystem-Abschnitt) lädt im Profil statisch und läuft so weiter, wie er gespeichert wurde (keine Pflanzendatensätze, keine Nahrung wächst) | Geladen (Simulationszeit 60.0 s, 50 Wesen). Spielstand aus alpha-1.4; Abschnitte angehoben: ecology.plants: kein Abschnitt im Spielstand – Startzustand, ecology.fish: kein Abschnitt im Spielstand – Startzustand.
+PASS [Pflanzen, Pilze] E1 Spielstand Alpha 1.4 der Insel (Kreislauf-Karte, ohne Ökosystem-Abschnitt) lädt im Profil statisch und läuft so weiter, wie er gespeichert wurde (keine Pflanzendatensätze, keine Nahrung wächst) | Geladen (Simulationszeit 60.0 s, 50 Wesen). Spielstand aus alpha-1.4; Abschnitte angehoben: ecology.plants: kein Abschnitt im Spielstand – Startzustand, ecology.fish: kein Abschnitt im Spielstand – Startzustand, bio.tree: kein Abschnitt im Spielstand – Startzustand.
 PASS [Pflanzen, Pilze] M5/E6 Pilz auf Streu (Herbst, 14 °C, feuchter Boden): das Myzel wächst aus der Streu seiner Umgebung (3 × 3 Zellen), bildet Fruchtkörper (= Nahrungsquelle), nichts wird aus der Luft gebunden; Anteil 45 % der aufgenommenen Streu wird Pilzmasse, der Rest veratmet | Myzel 0.237 → 0.382 kg, Fruchtkörper 0.328 kg, Streu aufgenommen 1.027 kg, Pilzatmung 0.585 kg, Fehler 0.00000000000001 / -0.0
 PASS [Pflanzen, Pilze] A2 Pilze brauchen Substrat: ohne Streu bildet das Myzel keine Fruchtkörper, die vorhandenen zerfallen, das Myzel schrumpft (nach 10 Spieltagen 64 %; es zehrt nur noch von eigenem abgestorbenem Myzel); Bilanzen geschlossen | Myzel 0.2374 → 0.1528 kg, Fruchtkörper 0.00093407620906 kg
 PASS [Pflanzen, Pilze] A2 Ein kleines Myzel ohne Streu verhungert (nach 4 Spieltagen; Ursache genannt), seine Masse wird Streu; Bilanz geschlossen | tot Myzel verhungert (keine Streu)
@@ -1142,18 +1142,18 @@ PASS [Pflanzen, Pilze] M11 Ausschalten: weitere Ergänzungen abgelehnt; die bish
 [color=#f2a600][b]Sandbox aus[/b][/color]: 5 Ergänzungen (Trockenmasse 0,706 kg, Stickstoff 10,5 g, als Zufuhr gebucht) · zuletzt: 0.2 kg Streu auf den Boden
 [i]Pflanze anklicken: Pflanzeninspektor. Taste P: Übersicht schließen.[/i]
 PASS [Pflanzen, Pilze] M11 Oberfläche: das Göttermenü führt die vier Sandbox-Ergänzungen mit Wahl der Art und Menge; der Schalter „Sandbox-Modus“ ist auf Kreislauf-Karten sichtbar und schaltet ausdrücklich | { "kind": "eco_seed", "position": (23.0, 0.0, 9.0), "target_id": 0, "species": "P007", "amount_kg": 0.005 }
-PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (normales Spiel, echter Prüfling Format 6): lädt ohne Migration; Kartenvorlage und Version wie gespeichert, Abschnitt „ecology.plants“ im Profil „statisch“ | Geladen (Simulationszeit 90.0 s, 50 Wesen). Spielstand aus alpha-1.5; Abschnitte angehoben: ecology.fish: kein Abschnitt im Spielstand – Startzustand.
+PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (normales Spiel, echter Prüfling Format 6): lädt ohne Migration; Kartenvorlage und Version wie gespeichert, Abschnitt „ecology.plants“ im Profil „statisch“ | Geladen (Simulationszeit 90.0 s, 50 Wesen). Spielstand aus alpha-1.5; Abschnitte angehoben: ecology.fish: kein Abschnitt im Spielstand – Startzustand, bio.tree: kein Abschnitt im Spielstand – Startzustand.
 PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (normales Spiel): geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Gespräche, Erdarbeiten)
 PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (normales Spiel): läuft 5 s weiter ohne Befund der Konsistenzprüfung
-PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (Lichtung im Jahreslauf mitten im Wachstum, echter Prüfling Format 6): lädt ohne Migration; Kartenvorlage und Version wie gespeichert, Abschnitt „ecology.plants“ im Profil „kreislauf“ | Geladen (Simulationszeit 60.0 s, 50 Wesen). Spielstand aus alpha-1.5; Abschnitte angehoben: ecology.fish: kein Abschnitt im Spielstand – Startzustand.
+PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (Lichtung im Jahreslauf mitten im Wachstum, echter Prüfling Format 6): lädt ohne Migration; Kartenvorlage und Version wie gespeichert, Abschnitt „ecology.plants“ im Profil „kreislauf“ | Geladen (Simulationszeit 60.0 s, 50 Wesen). Spielstand aus alpha-1.5; Abschnitte angehoben: ecology.fish: kein Abschnitt im Spielstand – Startzustand, bio.tree: kein Abschnitt im Spielstand – Startzustand.
 PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (Lichtung im Jahreslauf mitten im Wachstum): geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Gespräche, Erdarbeiten)
 PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (Lichtung im Jahreslauf mitten im Wachstum): Ökosystem geladen – Pflanzen wie gespeichert, lebende Trockenmasse gleich, beide Bilanzen geschlossen | Pflanzen 67/67, TM 46.185754/46.185754, Fehler -0.00000000000011/-0.00000000000001
 PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (Lichtung im Jahreslauf mitten im Wachstum): läuft 5 s weiter ohne Befund der Konsistenzprüfung
-PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (Weite Landschaft mit Blockeingriffen und laufendem Erdwall, echter Prüfling Format 6): lädt ohne Migration; Kartenvorlage und Version wie gespeichert, Abschnitt „ecology.plants“ im Profil „kreislauf“ | Geladen (Simulationszeit 60.0 s, 50 Wesen). Spielstand aus alpha-1.5; Abschnitte angehoben: ecology.fish: kein Abschnitt im Spielstand – Startzustand.
+PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (Weite Landschaft mit Blockeingriffen und laufendem Erdwall, echter Prüfling Format 6): lädt ohne Migration; Kartenvorlage und Version wie gespeichert, Abschnitt „ecology.plants“ im Profil „kreislauf“ | Geladen (Simulationszeit 60.0 s, 50 Wesen). Spielstand aus alpha-1.5; Abschnitte angehoben: ecology.fish: kein Abschnitt im Spielstand – Startzustand, bio.tree: kein Abschnitt im Spielstand – Startzustand.
 PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (Weite Landschaft mit Blockeingriffen und laufendem Erdwall): geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Gespräche, Erdarbeiten)
 PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (Weite Landschaft mit Blockeingriffen und laufendem Erdwall): Ökosystem geladen – Pflanzen wie gespeichert, lebende Trockenmasse gleich, beide Bilanzen geschlossen | Pflanzen 378/378, TM 204.902740/204.902740, Fehler 0.0/0.00000000000645
 PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (Weite Landschaft mit Blockeingriffen und laufendem Erdwall): läuft 5 s weiter ohne Befund der Konsistenzprüfung
-PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (Insel mit Gezeiten, echter Prüfling Format 6): lädt ohne Migration; Kartenvorlage und Version wie gespeichert, Abschnitt „ecology.plants“ im Profil „kreislauf“ | Geladen (Simulationszeit 60.0 s, 50 Wesen). Spielstand aus alpha-1.5; Abschnitte angehoben: ecology.fish: kein Abschnitt im Spielstand – Startzustand.
+PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (Insel mit Gezeiten, echter Prüfling Format 6): lädt ohne Migration; Kartenvorlage und Version wie gespeichert, Abschnitt „ecology.plants“ im Profil „kreislauf“ | Geladen (Simulationszeit 60.0 s, 50 Wesen). Spielstand aus alpha-1.5; Abschnitte angehoben: ecology.fish: kein Abschnitt im Spielstand – Startzustand, bio.tree: kein Abschnitt im Spielstand – Startzustand.
 PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (Insel mit Gezeiten): geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Gespräche, Erdarbeiten)
 PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (Insel mit Gezeiten): Ökosystem geladen – Pflanzen wie gespeichert, lebende Trockenmasse gleich, beide Bilanzen geschlossen | Pflanzen 366/366, TM 213.700361/213.700361, Fehler -0.00000000016553/0.00000000000446
 PASS [Nahrung reicht] Q1 Spielstand Alpha 1.5 (Insel mit Gezeiten): läuft 5 s weiter ohne Befund der Konsistenzprüfung
@@ -1169,22 +1169,62 @@ PASS [Nahrung reicht] B2 Fischbestand: wächst logistisch zur Tragfähigkeit (2 
 PASS [Nahrung reicht] B2 Handlung „fish“ am Ufer: nach 9 Versuch(en) ein Fang von 0.15 kg – reale Masse aus dem Bestand (6.65 → 6.50 kg), getragene Portion Fisch (F004), Nahrungsbilanz „gefangen“ geschlossen; Versuche und Fänge sind eigene Erfahrung | []
 PASS [Nahrung reicht] B2 Handlung „fish“ wird abgewiesen mit Portion in der Hand bzw. ohne Wasser in Reichweite
 PASS [Nahrung reicht] B2 Hungriges Wesen ohne bekannte Nahrung am See: der DecisionSystem bietet „fish“ an (einziger Entscheider) | ["search_food", "fish", "explore", "rest"]
-PASS [Nahrung reicht] B2 Speichern und Laden: Fischbestände, Buchungen und Erfahrung der Wesen wie gespeichert; Bilanz geschlossen | Geladen (Simulationszeit 30.0 s, 50 Wesen).
-PASS [Nahrung reicht] B3 Vorratsplatz: von einem Wesen beim Lebensbaum angelegt (Lager aus Prompt 6B mit kind „nahrung“, 120 kg Platz, 4.3 m vom Baum), nimmt keine Materialstücke an | Lager #1110 ist ein Vorrat für Nahrung.
-PASS [Nahrung reicht] B3 Option „Vorrat anlegen“ im Sommer: Wesen nicht hungrig, Vorrat unter dem Ziel, haltbare Nahrung (Körner (Wildgetreide)) bekannt | { "id": "store_food", "goal": "store_food", "u": 0.4258365465086, "parts": { "vorrat": 0.4258365465086 }, "source": 141 }
+PASS [Nahrung reicht] B2 Speichern und Laden: Fischbestände, Buchungen und Erfahrung der Wesen wie gespeichert; Bilanz geschlossen | Geladen (Simulationszeit 30.0 s, 3 Wesen).
+PASS [Nahrung reicht] B3 Vorratsplatz: von einem Wesen beim Lebensbaum angelegt (Lager aus Prompt 6B mit kind „nahrung“, 120 kg Platz, 4.3 m vom Baum), nimmt keine Materialstücke an | Lager #1063 ist ein Vorrat für Nahrung.
+PASS [Nahrung reicht] B3 Option „Vorrat anlegen“ im Sommer: Wesen nicht hungrig, Vorrat unter dem Ziel, haltbare Nahrung (Körner (Wildgetreide)) bekannt | { "id": "store_food", "goal": "store_food", "u": 0.67419297743526, "parts": { "vorrat": 0.67419297743526 }, "source": 141 }
 PASS [Nahrung reicht] B3 Aufnehmen mit Vorratsabsicht: die getragene Portion ist fürs Einlagern bestimmt; Option „Vorrat“ führt das Einlagern zu Ende | { "ok": true, "state": "sammelt", "reason": "nimmt Körner (Wildgetreide) für den Vorrat auf" }
-PASS [Nahrung reicht] B3 Einlagern: Portion (0.09 kg) liegt im Vorrat #1110 am Boden (Inhalt 1, 0.09 kg), nicht mehr getragen; Nahrungsbilanz geschlossen; Prüfung der Vorräte ohne Befund
+PASS [Nahrung reicht] B3 Einlagern: Portion (0.09 kg) liegt im Vorrat #1063 am Boden (Inhalt 1, 0.09 kg), nicht mehr getragen; Nahrungsbilanz geschlossen; Prüfung der Vorräte ohne Befund
 PASS [Nahrung reicht] B3 Verderb je Biotag und Nahrung: in einem Spieltag (11,4 Biotage) verliert F001 0.6 % (erwartet 0.6 %), Beeren 29 %; verdorben gebucht, Nahrungsbilanz geschlossen
 PASS [Nahrung reicht] B3 Hungriges Wesen ohne bekannte Nahrung kennt den Vorrat: Option „fetch_store“ (aus dem Vorrat essen) im Winter und Frühling (true), nicht in Sommer und Herbst (false), in Not (kritischer Hunger) immer (true) | ["search_food", "fish", "fetch_store", "explore", "rest"] | ["search_food", "fish", "explore", "rest"] | ["search_food", "fish", "fetch_store", "rest"]
-PASS [Nahrung reicht] B3 Speichern und Laden: Vorratsplatz mit Art „nahrung“ und eingelagerter Portion wie gespeichert; Prüfung ohne Befund | Geladen (Simulationszeit 0.0 s, 50 Wesen). 
+PASS [Nahrung reicht] B3 Speichern und Laden: Vorratsplatz mit Art „nahrung“ und eingelagerter Portion wie gespeichert; Prüfung ohne Befund | Geladen (Simulationszeit 0.0 s, 3 Wesen). 
 PASS [Nahrung reicht] B4 Kräfte sparen im Jahreslauf: hungriges Wesen ruht eher (Anteil „kräfte_sparen“ 0.34 an der Ruhe), Erkunden und Annäherung sind gedämpft
 PASS [Nahrung reicht] A7 Plan 1.5 O8: Speichern vor dem ersten gerechneten Abschnitt schreibt den leeren Nahbereich als "" (keine Meldung „Condition ret.is_empty()“); der Spielstand lädt und rechnet weiter ohne Befund |  
 PASS [Nahrung reicht] B4 Tragfähigkeit: Karte mit gemessenem Angebot für 20,5 Wesen startet mit 20 Wesen (Profil kreislauf); im Profil statisch und ohne Messung bleibt es bei 50 (Bedarf 221 kJ je Wesen und Jahr aus dem gemessenen Energiehaushalt)
-PASS [Nahrung reicht] B4 „Lichtung im Jahreslauf“: gemessenes Angebot 20680 kJ im Jahr trägt 93 Wesen → Startbevölkerung 50 (genau 50, Abnahme A1); Ereignis „carrying_capacity“ im neuen Spiel
+PASS [Nahrung reicht] B4 „Lichtung im Jahreslauf“: gemessenes Angebot 20680 kJ im Jahr trägt 93 Wesen (Ereignis „carrying_capacity“); seit Alpha 1.6 beginnt das neue Spiel nach Entscheidung D21 mit 3 Wesen (Ereignis „start_population“)
+PASS [Nahrung reicht] B4 Mit ausdrücklich fester Bevölkerung (Einstellung fixed_population) bleibt es bei der Tragfähigkeit: 50 Wesen (genau 50, Abnahme A1 von Alpha 1.5.1)
 PASS [Nahrung reicht] Die Beobachterliste des letzten Ereignisses wächst nicht mit der Spielzeit (nach 30 s 13 Einträge, höchstens so viele wie Wesen)
 PASS [Nahrung reicht] Gemerkte Sichtstrahlen geben bei allen 50 Wesen dasselbe Ergebnis wie neu gerechnete (0 abweichend; 100 von 100 Portionen am selben Ort gesehen)
 PASS [Nahrung reicht] Eine neue Wand (Augenhöhe 8.25 m) verdeckt die Portionen sofort: 100 → 0 gesehen
 PASS [Nahrung reicht] Die 40 nächsten Nahrungsquellen stimmen bei allen Wesen mit der einfachen Nachrechnung überein (0 abweichend)
+PASS [Lebensbaum] M1 Neues Spiel „Lichtung im Jahreslauf“: der Lebensbaum ist ein Datensatz mit Vorrat (2.0 kg TM, 0.060 kg N), Krone 27 m² über 9 Rasterzellen des Bodens, 3 Entwicklungsplätzen; genau 3 Wesen (Entscheidung D21, Ereignis „start_population“)
+PASS [Lebensbaum] M1 Zwei Spieltage: die Krone bindet Licht in den Vorrat (gebunden 0.31 kg TM), Stickstoff kommt aus dem Boden unter der Krone (0.1701 kg, in der Bilanz des Ökosystems als Abfuhr); Bilanz des Baums und beider Bilanzen des Ökosystems geschlossen | Baum -0.0/-0.0, Öko 0.0/-0.0
+PASS [Lebensbaum] L1 Karte „Lichtung“ (Profil statisch): Lebensbaum bleibt Weltobjekt wie bis 1.5.1 – kein Datensatz, kein Nachwuchs; Abschnitt nur {"tree_on": false}
+PASS [Lebensbaum] M2 Nachwuchs-Ablauf: Platz reserviert, Bauplan festgelegt, Gewebe je Phase aufgebaut (["keim", "spross", "jungwesen"]), dann freigegeben – kein sofortiger Körper; Vorrat sank (14.00 → 5.04 kg TM); Bilanz des Baums geschlossen (§18.2)
+PASS [Lebensbaum] A2 Masse und Ressourcen passen zusammen: Körper 11.71 kg × Trockenanteil 0.25 = 2.927 kg TM Gewebe; freigegeben 3.053 kg TM (Gewebe + Startenergie 0.125 kg TM)
+PASS [Lebensbaum] M3/A5 Jungwesen: neue ID, Geburtszeit, Ursprungsbaum 1, Generation 1 in der Abstammung; eigene Persönlichkeit; leerer Erfahrungsspeicher (keine fremden Erinnerungen, kein Wissen); Jugendzeit mit geringeren Fähigkeiten (Wachstum 0.60) | { "tree": 1, "generation": 1, "born_t": 0.0, "plan": "Grundbauplan des Baums (Startwert 1392706), Gewebe 2.93 kg TM", "sources": [], "changes": [], "name": "Wesen 51" }
+PASS [Lebensbaum] M3 Jugendzeit: nach 4 Spieltagen erwachsen (Wachstum 1), Fortbewegung 0.60 → 1.00
+PASS [Lebensbaum] A1 Die Startbevölkerung ist beim neuen Spiel 3 (D21); Nachwuchs zählt zusätzlich (4 Wesen)
+PASS [Lebensbaum] A3 Ressourcenmangel: ohne Vorrat pausiert der Keimling (pausiert: Biomasse fehlt, 76 Pausenstunden), das aufgebaute Gewebe bleibt (0.970 kg TM), nichts wird negativ, kein Wesen entsteht
+PASS [Lebensbaum] L5 Nachwuchs nur, wenn die Nahrung reicht: bei zu wenig Nahrung je Wesen startet kein Keim (Grund: Nahrung reicht nicht für mehr Wesen (170 kJ je Wesen, nötig 1000000000))
+PASS [Lebensbaum] A8 Bevölkerungsgrenze: beim Limit startet kein Keim, der technische Grund wird angezeigt (Bevölkerungsgrenze erreicht (50 lebende Wesen + 3 Keimlinge ≥ 50, technisches Entwicklungslimit)); kein Wesen wird gelöscht (3)
+PASS [Lebensbaum] M1/A4 Wurzelbeet: getragene Portion (0.10 kg) ins Beet gelegt – sie verlässt die Nahrungsbilanz („ins Beet“), existiert nicht mehr als Portion (nicht verdoppelt), ihre Trockenmasse (0.060 kg) wird verarbeitet; Nahrungsbilanz und Bilanz des Baums geschlossen
+PASS [Lebensbaum] M1 Verarbeitung: nach der Verarbeitungsdauer sind 80 % der Trockenmasse im Vorrat (+0.048 kg), 20 % Verlust gebucht; Bilanz geschlossen
+PASS [Lebensbaum] A4 Ungeeignete Stoffe werden nicht zu Biomasse: Wasser, Stein, Kupfer, Prothesen abgewiesen (nur biologische Nahrung)
+PASS [Lebensbaum] A6 Normale Todesfälle zählen nicht als Opfer (verhungertes Wesen abgewiesen, 0 Opfer)
+PASS [Lebensbaum] A6 49 Opfer erzeugen keinen Baum (fehlt: Opfer 49 von 50; Biomasse 0.0 von 20.0 kg; Stickstoff 0.00 von 0.50 kg)
+PASS [Lebensbaum] A6 Ein Opfer zählt höchstens einmal und nur für ein Projekt (zweimal derselbe abgewiesen: already_counted; für ein zweites Projekt abgewiesen: already_counted)
+PASS [Lebensbaum] A6 50 Opfer, aber fehlende Ressourcen verhindern die Gründung (fehlt: Biomasse 0.0 von 20.0 kg; Stickstoff 0.00 von 0.50 kg); das Projekt verlangt keine weiteren Opfer
+PASS [Lebensbaum] A6 50 Opfer plus Ressourcen und Standort erzeugen genau einen Baum (Baum 2, Vorrat 21.0 kg TM aus dem Projekt); eine zweite Ausführung erzeugt keinen weiteren; Bilanzen geschlossen; Testausführung im Ereignisprotokoll gekennzeichnet
+PASS [Lebensbaum] A6 Der neue Baum steht in der Welt: sein Stamm ist ein Hindernis für die Wegsuche; Baumfenster zeigt beide Bäume und das Projekt (gekennzeichnet als TEST)
+PASS [Lebensbaum] L7 Kein Verhalten wählt das Opfern (keine Option im DecisionSystem; nur ausdrückliche Handlung bzw. Testausführung)
+PASS [Lebensbaum] A7 Speichern und Laden mitten in einer Entwicklung: Vorräte, Keimlinge mit Bauplan und Wachstum, Beet, Buchungen, Abstammung und Gründungsprojekt mit gezähltem Opfer wie gespeichert; Laden erzeugt keine Wesen, zählt nichts doppelt (§17, §18.16) | Geladen (Simulationszeit 0.0 s, 3 Wesen). 
+PASS [Lebensbaum] §14 Versorgungstendenz: ein sattes Wesen sieht am Baum einen wartenden Keimling und bietet „feed_tree“ an (Nahrung ins Wurzelbeet bringen) | ["feed_tree", "collect_share", "explore", "rest"]
+PASS [Lebensbaum] D21 Startzahl wählbar: Wahl 5 → 5 Wesen (Ereignis „start_population“, gewählt true); Wahl 999 → 50 Wesen (höchstens Grenze 50 und Tragfähigkeit 50); die Wahl gilt nur einmal (danach -1); Prüfkarte „Lichtung“ unverändert 50 Wesen | { "map": "lichtung_jahreslauf", "requested": 50, "count": 5, "limit": 50, "reason": "D21", "chosen": true }
+PASS [Lebensbaum] L11 Gegessener und verdorbener Stickstoff kehrt in den Boden zurück: geerntet 0.00200 kg, zurück 0.00100 kg, noch in Nahrung 0.00100 kg; Stickstoffbilanz geschlossen (-0.00000000000001)
+PASS [Lebensbaum] L11 Vorrat „Stickstoff in geernteter Nahrung“ steht im Spielstand | Geladen (Simulationszeit 360.0 s, 3 Wesen).
+PASS [Lebensbaum] L11 Ein Schritt: 0,03 kg N in 3 kg Nahrung, alles gegessen oder verdorben → 0.0300 kg zurück, nur in Rasterzellen mit Wesen (daneben 0.000000 kg), Vorrat 0.000000 kg
+PASS [Lebensbaum] L11 Ohne Essen und Verderb kehrt nichts zurück
+PASS [Lebensbaum] L11 Wurzelraum: 26 Rasterzellen, darin alle 9 unter der Krone
+PASS [Lebensbaum] Nahrung 1.12 m entfernt und nicht erreichbar (Reichweite 1,1 m): nach 2 Versuchen verworfen statt endlos gewählt (Nahrung #990001: von hier nicht erreichbar (1.12 m, Reichweite 1.10 m))
+PASS [Prüflinge] Spielstand alpha-1.5.1, lichtung: lädt, Version und Karte wie gespeichert, kein neues Wesen erzeugt | Geladen (Simulationszeit 90.0 s, 50 Wesen). Spielstand aus alpha-1.5.1; Abschnitte angehoben: bio.tree: kein Abschnitt im Spielstand – Startzustand.
+PASS [Prüflinge] Spielstand alpha-1.5.1, lichtung: geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Erdarbeiten)
+PASS [Prüflinge] Spielstand alpha-1.5.1, lichtung: läuft 5 s weiter ohne Befund der Konsistenzprüfung
+PASS [Prüflinge] Spielstand alpha-1.5.1, lichtung_jahreslauf: lädt, Version und Karte wie gespeichert, kein neues Wesen erzeugt | Geladen (Simulationszeit 60.0 s, 50 Wesen). Spielstand aus alpha-1.5.1; Abschnitte angehoben: bio.tree: kein Abschnitt im Spielstand – Startzustand.
+PASS [Prüflinge] Spielstand alpha-1.5.1, lichtung_jahreslauf: geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Erdarbeiten)
+PASS [Prüflinge] Spielstand alpha-1.5.1, lichtung_jahreslauf: läuft 5 s weiter ohne Befund der Konsistenzprüfung
+PASS [Prüflinge] Spielstand alpha-1.5.1, seenland: lädt, Version und Karte wie gespeichert, kein neues Wesen erzeugt | Geladen (Simulationszeit 60.0 s, 50 Wesen). Spielstand aus alpha-1.5.1; Abschnitte angehoben: bio.tree: kein Abschnitt im Spielstand – Startzustand.
+PASS [Prüflinge] Spielstand alpha-1.5.1, seenland: geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Erdarbeiten)
+PASS [Prüflinge] Spielstand alpha-1.5.1, seenland: läuft 5 s weiter ohne Befund der Konsistenzprüfung
 PASS Physiklabor-Szene lädt
 PASS Labor initialisiert ohne Fehler | []
 PASS Labor enthält Testobjekte (erwartet 11) | Objekte 11, Körper 11
@@ -1207,51 +1247,52 @@ PASS C Heizung im Labor: Leistung · Simulationszeit seit Einschalten | zugefüh
 PASS Fehlerfall: Heizungsziel entfernt → Heizung meldet es, kein Absturz
 PASS Schnappschuss als reines JSON lesbar
 PASS Startbildschirm: Neues Spiel, Fortsetzen/Laden, Vorschau-/Testbereiche (inkl. Geistlabor), Beenden | ["Neues Spiel", "Fortsetzen / Laden", "Physiklabor", "Testwerkstatt (Testbereich)", "Testszene Werkzeugkette (Testbereich)", "Geistlabor (Testbereich)", "Weltvorschau", "Kreaturenvorschau", "Leistungsprobe (Messszene)", "Beenden"]
-PASS Startbildschirm (Alpha 1.1): zeigt „Alpha 1.N“; Neues-Spiel-Dialog mit Kartenwahl (Lichtung) und Startwert; ungültiger Startwert → Standardwert der Karte | Alpha 1.5.1 – Lebenssimulation | { "mode": "new", "map": "lichtung", "seed": 12345 }
+PASS Startbildschirm (Alpha 1.1): zeigt „Alpha 1.N“; Neues-Spiel-Dialog mit Kartenwahl (Lichtung) und Startwert; ungültiger Startwert → Standardwert der Karte | Alpha 1.6 – Lebenssimulation m | { "mode": "new", "map": "lichtung", "seed": 12345 }
 PASS Neues-Spiel-Dialog (Alpha 1.2): Waldtal, Seenland, Hügelland zur Wahl; „Weite Landschaft“ zeigt Größe (144 × 144 m, 20,25-fache Fläche) und eine Vorschau; Startwert ändert die Vorschau | ["Lichtung (klein, wie v0.6)", "Weite Landschaft (Standard, 20-fache Fläche)", "Insel", "Waldtal", "Seenland", "Hügelland", "Lichtung im Jahreslauf (klein)", "Messvorlage: Tal 256 m"] | 144 × 144 m = 20.736 m² (20,25-fache Fläche der Lichtung) · 64 m hoch · Zellen 0,50 m · 288 × 128 × 288 Zellen
+PASS Neues-Spiel-Dialog (Alpha 1.6, D21): Startwesen wählbar (Standard 3.0), Wahl 7 → Auftrag 7; Prüfkarte „Lichtung“ ohne Startzahl | { "mode": "new", "map": "weite_landschaft", "seed": 2026, "start_population": 3 } | { "mode": "new", "map": "weite_landschaft", "seed": 4711, "start_population": 7 }
 PASS Weltvorschau startet ohne Fehler
 PASS Weltbearbeitung aktualisiert die Kollision (Physik-Strahl) | Treffer y: 9.00 → 9.50 → 8.50 m (erwartet 9.00 / 9.50 / 8.50)
 PASS Welt zurücksetzen mit gleichem Startwert stellt Ursprungszustand her
 PASS Erneutes Zurücksetzen liefert identische Daten, keine doppelten Weltobjekte
 PASS Kreaturenvorschau startet mit einem Wesen
 PASS 10 Varianten nebeneinander
-PASS 50 Figuren erzeugt, alte Entitäten entfernt | Aufbau 397 ms
+PASS 50 Figuren erzeugt, alte Entitäten entfernt | Aufbau 630 ms
 PASS Vorschau: Konfiguration mit Prothese speichern und wiederherstellen
 PASS Lebenswelt: Neues Spiel startet ohne Fehler mit 50 Wesen und 50 Darstellungen | []
 PASS Lebenswelt (Alpha 1.1): Startmeldung nennt die Kartenvorlage; Leistungsanzeige kennt die Zeit je Modul | Neues Spiel: 50 Wesen erzeugt. Karte „Lichtung (klein, wie v0.6)“, Startwert 12345.
-PASS Lebenswelt: Simulation läuft im festen Physiktakt | 0.20 s → 4.18 s
+PASS Lebenswelt: Simulation läuft im festen Physiktakt | 0.18 s → 4.17 s
 PASS Gehanimation nur bei tatsächlicher Bewegung (move_to)
 PASS Beobachtungsfenster zeigt ausgewähltes Wesen aus Systemdaten
 PASS Populationsanzeige: lebend, gestorben, Nahrung, Zeit, Tagesphase
 PASS KI-Panel und Gesprächsansicht öffnen sich; Anzeige „AUS – Welt läuft lokal“, kein Dienst nötig | AUS – Welt läuft lokal
-PASS (11) Pause in der Szene: Zeit und Wesen stehen, Kamera/Oberfläche laufen weiter | t 4.483 → 4.483
+PASS (11) Pause in der Szene: Zeit und Wesen stehen, Kamera/Oberfläche laufen weiter | t 4.617 → 4.617
 PASS Entwicklermodus: Unterarm entfernt → Darstellung und Fähigkeiten aktualisiert | [ENTWICKLERMODUS] remove_forearm ausgeführt.
 PASS Göttermenü in der Szene: Gabe beim Wesen ausgeführt, bilanziert, sichtbar (Leuchten) | Eingriff #1 ausgeführt: Nahrung schenken. Wahrgenommen von 19 Wesen.
-PASS Göttermenü: Position per Klick (Strahl auf Gelände), Materialstück erscheint | Eingriff #2 ausgeführt: Material platzieren. Wahrgenommen von 19 Wesen.
+PASS Göttermenü: Position per Klick (Strahl auf Gelände), Materialstück erscheint | Eingriff #2 ausgeführt: Material platzieren. Wahrgenommen von 18 Wesen.
 PASS Vergleichsansicht zeigt zwei Wesen mit gerichteten Beziehungen
 PASS Beobachtungsfenster trennt Weltfakt, Beobachtung, Erinnerung, Vermutung, Entscheidung
-PASS Speichern aus der Szene | Gespeichert: user://saves/_test_szene.json (Simulationszeit 5.3 s).
+PASS Speichern aus der Szene | Gespeichert: user://saves/_test_szene.json (Simulationszeit 5.5 s).
 PASS (12) Laden über die Szene: gleiche Wesen, keine zusätzlichen, Spawner nicht aufgerufen | []
-PASS Keine Offline-Zeit beim Laden über die Szene | 5.2667 / 5.2667
+PASS Keine Offline-Zeit beim Laden über die Szene | 5.4667 / 5.4667
 PASS Körperveränderung übersteht Speichern/Laden (Darstellung)
 PASS Eingriffe und Materialstück überstehen Speichern/Laden (Szene)
 PASS (14) Beschädigter Spielstand: Szene meldet Fehler verständlich, keine Wesen erzeugt | ["Spielstand konnte nicht geladen werden:\nPrüfsumme stimmt nicht – die Datei ist beschädigt oder unvollständig."]
 PASS Große Welt (AP10): Spielszene startet auf „Weite Landschaft“ mit 50 Wesen, Fernsicht über die ganze Karte (18 × 18 Kacheln, ohne Kollision) | []
 PASS Große Welt: Kamera sieht bis zur Sichtweite der Fernsicht, Zoom weiter, Dunst am Horizont | far 252, Nebel 86–212 m
-PASS Große Welt: genaue Darstellung um die Kamera, ringsum Fernsicht (Kacheln teils ausgeblendet, teils sichtbar) | { "built": 324, "rebuilt": 0, "build_ms": 103.787, "max_build_ms": 0.0, "visible": 221, "hidden_detail": 103, "hidden_range": 0, "tiles": 324, "dirty": 0, "step_cells": 2, "tile_cells": 16 }
-PASS W16 Leistungsanzeige nennt geladene Chunk-Spalten, Darstellungs-Chunks, Fernsicht und Zonen |  Wasser 0.93 · Geist: Erkundungswissen 0.28 · Ökologie: Pflanzen und Pilze 0.15
+PASS Große Welt: genaue Darstellung um die Kamera, ringsum Fernsicht (Kacheln teils ausgeblendet, teils sichtbar) | { "built": 324, "rebuilt": 0, "build_ms": 115.278, "max_build_ms": 0.0, "visible": 221, "hidden_detail": 103, "hidden_range": 0, "tiles": 324, "dirty": 0, "step_cells": 2, "tile_cells": 16 }
+PASS W16 Leistungsanzeige nennt geladene Chunk-Spalten, Darstellungs-Chunks, Fernsicht und Zonen |  Wasser 0.98 · Geist: Erkundungswissen 0.28 · Ökologie: Pflanzen und Pilze 0.16
 
-PASS M10b Übersichtskarte (Taste M) öffnet sich: 144 × 144 Bildpunkte, Weltgröße 144 × 144 m = 20.736 m², Blockgröße | (144, 144) · 144 × 144 m = 20.736 m² (20,25-fache Fläche der Lichtung) · 64 m hoch · Blockgröße 0,50 m · 359 ms
+PASS M10b Übersichtskarte (Taste M) öffnet sich: 144 × 144 Bildpunkte, Weltgröße 144 × 144 m = 20.736 m², Blockgröße | (144, 144) · 144 × 144 m = 20.736 m² (20,25-fache Fläche der Lichtung) · 64 m hoch · Blockgröße 0,50 m · 389 ms
 PASS M10b Spielmodus: Karte zeigt Lebensbaum, Wesen und Kamera, keine Entwickleranzeigen | ["baum", "wesen", "kamera"]
 PASS M10b Klick auf die Karte: Kamera springt an die Stelle | (20.0, 38.5, 30.0) / (20.0, 37.5, 30.0)
 PASS W16 Entwicklermodus getrennt: Karte zeigt zusätzlich geladene Chunk-Spalten und Sichtbereich, beschriftet als ENTWICKLERANSICHT
 PASS M12 Startbildschirm: Eintrag „Leistungsprobe (Messszene)“ öffnet die Auswahl der Messreihen
 PASS M12 Messszene startet „lichtung“ mit 50 Wesen; Speichern ist abgeschaltet | []
-PASS M12 Messszene „lichtung“: drei Phasen mit Bildern und Simulationstakten gemessen, Kamera fährt über die Karte, Wesen leben, Prüfung ohne Befund | Phasen 3, Kamera bis 18 m, ["start 46 Bilder", "flug 153 Bilder", "uebersicht 39 Bilder"]
+PASS M12 Messszene „lichtung“: drei Phasen mit Bildern und Simulationstakten gemessen, Kamera fährt über die Karte, Wesen leben, Prüfung ohne Befund | Phasen 3, Kamera bis 18 m, ["start 43 Bilder", "flug 134 Bilder", "uebersicht 43 Bilder"]
 PASS M12 Messszene startet „weite_landschaft“ mit 50 Wesen; Speichern ist abgeschaltet | []
 PASS M12 Messszene „weite_landschaft“: drei Phasen mit Bildern und Simulationstakten gemessen, Kamera fährt über die Karte, Wesen leben, Prüfung ohne Befund | Phasen 3, Kamera bis 105 m, ["start 6 Bilder", "flug 16 Bilder", "uebersicht 5 Bilder"]
-PASS A7 Standardkarte im Flug: Darstellungs-Chunks und geladene Chunk-Spalten gemessen, Netze im Hintergrund gebaut und übergeben, Simulation getrennt gemessen | Chunks max 684, Spalten max 142, Übergaben 32, Takt Ø 11.00 ms
-PASS M12 Bericht user://benchmark_report.txt geschrieben: beide Profile, Hardware, Grafik und Simulation getrennt; kein Spielstand angelegt | 6061 Zeichen, Spielstände 0 → 0
+PASS A7 Standardkarte im Flug: Darstellungs-Chunks und geladene Chunk-Spalten gemessen, Netze im Hintergrund gebaut und übergeben, Simulation getrennt gemessen | Chunks max 676, Spalten max 142, Übergaben 32, Takt Ø 12.19 ms
+PASS M12 Bericht user://benchmark_report.txt geschrieben: beide Profile, Hardware, Grafik und Simulation getrennt; kein Spielstand angelegt | 6060 Zeichen, Spielstände 0 → 0
 PASS Werkstatt-Szene: startet mit 2 Testwesen, Testausrüstung, Heizung und Werkstattfeld | []
 PASS Werkstatt-Szene: jedes Weltobjekt (Stück oder Verbund) hat genau ein Modell aus dem Generator | 13 Modelle / 13 Objekte
 PASS Werkstatt-Szene: Verbund aus Stiel, Kopf und Fasern wird mit allen Teilen gezeichnet und am Griffpunkt der Hand gehalten | Teile gezeichnet 3, Halter #141, Abstand Griff 0.0000 m
@@ -1281,15 +1322,15 @@ Messwerte:
 - Heizen 1000 W mit Umgebungsverlust, dt=0.0167 s: T(60 s)=926.268090 K (Δ zu 1/120: -1.53e-3 K), Flüssiganteil(150 s)=0.893888 (Δ -4.74e-6)
 - Heizen 1000 W mit Umgebungsverlust, dt=0.0333 s: T(60 s)=926.265031 K (Δ zu 1/120: -4.59e-3 K), Flüssiganteil(150 s)=0.893878 (Δ -1.42e-5)
 - Welt: 64×32×64 Zellen à 0.50 m, Chunks (16, 32, 16), Startwert 12345 → SHA-256 b54f34964bfa264b…
-- Weltgenerierung inkl. Netz und Kollision aller 16 Chunks: 211 ms
+- Weltgenerierung inkl. Netz und Kollision aller 16 Chunks: 220 ms
 - Wasser (Startwert 12345): 90.500 m³ = 90337 kg; nach Kanalgrabung 600 Schritte: rel. Abweichung 3.14e-16
 - Lebensbaum 8 m (0,2-m-Voxel): Holz 5191 kg, Laub 971 kg (Laub-Füllanteil 2 %)
-- Einzelfigur: 17 Körperteile, 2239 Voxel à 20 mm, Masse 16.665 kg, Aufbau 10.2 ms
+- Einzelfigur: 17 Körperteile, 2239 Voxel à 20 mm, Masse 16.665 kg, Aufbau 11.4 ms
 - Prothesen (Startwert 1001): Holz 0.208 kg, Kupfer 2.793 kg (Excel I002 nennt 3,5 kg – im Spiel gilt Material · Volumen)
 - Neues Spiel: 50 Wesen, 45 Nahrungsquellen (36.1 kg), Baum belegt 9 Spalten, Schatten 108 Spalten
 - Speichern/Laden: Zustand bitgenau gleich
 - Laden: fortgesetzt 47; abgebrochen 1
-- Dauerlauf: 600 s Simulationszeit, 36000 Takte in 119.9 s Rechenzeit → 3.330 ms/Takt (max 16.02 ms); lebend 50, tot 0; Handlungen { "requested": 6803, "rejected": 15, "succeeded": 6711, "failed": 28, "cancelled": 0 }; Wegsuchen { "requests": 2892, "found": 2892, "failed": 0, "expansions": 76441, "column_updates": 0, "hier_requests": 0, "hier_found": 0, "abstract_expansions": 0 }
+- Dauerlauf: 600 s Simulationszeit, 36000 Takte in 125.2 s Rechenzeit → 3.477 ms/Takt (max 18.13 ms); lebend 50, tot 0; Handlungen { "requested": 6803, "rejected": 15, "succeeded": 6711, "failed": 28, "cancelled": 0 }; Wegsuchen { "requests": 2892, "found": 2892, "failed": 0, "expansions": 76441, "column_updates": 0, "hier_requests": 0, "hier_found": 0, "abstract_expansions": 0 }
 -   t=60 lebend 50, tot 0, Hunger Ø 0.48, Nahrung 35.3 kg, Handlungen 49
 -   t=120 lebend 50, tot 0, Hunger Ø 0.50, Nahrung 34.3 kg, Handlungen 50
 -   t=180 lebend 50, tot 0, Hunger Ø 0.48, Nahrung 32.1 kg, Handlungen 48
@@ -1334,7 +1375,7 @@ Messwerte:
 -   [G] ok G: Eingriffsprotokoll, Materialstücke, soziale Bitten und Bilanz identisch | []
 -   [G] ok G: gelernte Bewertung nach dem Laden gleich (Wiederholungsschätzung)
 -   [G] ok G: Konsistenzprüfung ohne Befund | []
-- 50-Wesen-Lauf mit SIMULIERTEM Dienst (1,5 s Antwortzeit, Echtzeit = Simulationszeit): gesendet 24, angenommen 23, abgelehnt 1, Anlässe { "talk": 23, "hard_choice": 8 }, Rechenzeit 35.2 s für 180 s.
+- 50-Wesen-Lauf mit SIMULIERTEM Dienst (1,5 s Antwortzeit, Echtzeit = Simulationszeit): gesendet 24, angenommen 23, abgelehnt 1, Anlässe { "talk": 23, "hard_choice": 8 }, Rechenzeit 35.0 s für 180 s.
 - HTTP-Attrappe ist KEIN Ollama: sie prüft nur den Netzwerkweg (Verbindung, Kopfzeilen, JSON-Antworten).
 - Technik: Stein in der Hand, 16 Schläge auf 20-mm-Kupferwürfel: ε = 0.0371 (Höhe 19.27 mm); bloße Hand 16 Schläge: ε = 0.0083
 - Technik: Umwicklung (erster Versuch, Geschick „none“) 0.0160 kg Fasern → Belastbarkeit 3.24 J/Schlag (Passung 100 %, Geschick 45 %)
@@ -1345,44 +1386,44 @@ Messwerte:
 - Nicht-quadratische Prüfkarte 48 × 32 × 80: 60 s mit 50 Wesen, Wegsuchen 289 (0 fehlgeschlagen), Wasser 62.5 m³
 - Spielstand Format 6 (50 Wesen, 22 s): 1053 kB, 10 Abschnitte, Region mit 2 geänderten Zellen in 2 Chunk(s)
 - Determinismus 30 s: Zustandsprüfsumme 6970b3222e4250eb…, Messwerte [{"lebend":50,"wegknoten":4695,"wegsuchen":201,"wesen":50},{"nahrung_kg":35.917,"portionen":2,"quellen":45},358,{"cancelled":0,"failed":1,"rejected":0,"requeste
-- Simulationszeit je Modul (50 Wesen, 5 s, ohne Grafik): Takt Ø 3.95 ms; größte Anteile: actions 1.260 ms (38 %), mind.perception 0.861 ms (26 %), life 0.641 ms (20 %), mind.decision 0.134 ms (4 %), mind.exploration 0.129 ms (4 %)
+- Simulationszeit je Modul (50 Wesen, 5 s, ohne Grafik): Takt Ø 5.59 ms; größte Anteile: actions 1.785 ms (39 %), mind.perception 1.272 ms (27 %), life 0.887 ms (19 %), mind.decision 0.180 ms (4 %), mind.exploration 0.171 ms (4 %)
 - AP1 Speicher-Chunks „Lichtung“: { "dense_equiv": 131072, "pool": 122880, "index": 256, "chunks": 32, "uniform": 2, "dense": 30, "unloaded": 0, "unloaded_columns": 0, "stash": 0, "stash_bytes": 0, "profile": 0, "chunk_dims": [16, 16, 16], "packed": 12236 }
-- AP2 landschaft_v1 96 × 24 × 96 m (0,5 m): Erzeugung 1240 ms, Biome { "Seeufer": 0.14713541666667, "Pilzwald": 0.14474826388889, "Wald": 0.36650933159722, "Berg": 0.14727105034722, "Wiese": 0.1943359375 }, 175 Pflanzen, 2152 Wasserspalten, 604 Bachspalten, Start { "x": 144, "z": 52, "h": 17, "radius_m": 4.5, "biome": 1, "root_r_cells": 4, "found": true, "near_water": true, "water_dist_m": 6.0 }
-- AP3a Streaming 48 × 24 × 48 m: 48 Spalten-Ladevorgänge, Ø 7.8 ms je Spalte (16 × 16 × 48 Zellen, Generator + Zurücklegen), max 9.6 ms; Speicher { "dense_equiv": 442368, "pool": 290816, "index": 864, "chunks": 108, "uniform": 37, "dense": 71, "unloaded": 0, "unloaded_columns": 0, "stash": 0, "stash_bytes": 0, "profile": 55296, "chunk_dims": [16, 16, 16] }
-- AP3a Spiel 96 × 24 × 96 m: { "loads": 89, "unloads": 1, "stashed": 1, "restored": 0, "updates": 4, "load_ms": 595.234, "last_update_ms": 2.22, "max_load_ms": 10.074, "gen_submitted": 0, "gen_installed": 0, "gen_discarded": 0, "gen_job_ms": 0.0, "max_gen_job_ms": 0.0, "install_ms": 0.0, "max_install_ms": 0.0, "columns": 144, "loaded_columns": 88, "stash": 1, "gen_in_flight": 0, "gen_ready": 0 }
-- AP3b Darstellung 96 × 24 × 96 m: { "created": 374, "freed": 194, "submitted": 108, "completed": 108, "committed": 108, "discarded": 0, "job_ms": 1537.746, "max_job_ms": 30.024, "max_commit_ms": 5.8, "last_tick_ms": 0.892, "max_tick_ms": 25.36, "skipped_air": 93, "chunks": 180, "in_flight": 0, "dirty": 0, "ready": 0 }
-- AP3c Spalte 16 × 16 × 48 Zellen: synchron Ø 7.23 ms im Hauptthread; im Hintergrund Auftrag Ø 6.47 ms (max 11.71), Übergabe im Hauptthread Ø 0.037 ms (max 0.133)
-- AP3c Spiel 96 × 24 × 96 m, ferne Ecke: { "loads": 97, "unloads": 21, "stashed": 0, "restored": 0, "updates": 13, "load_ms": 586.318, "last_update_ms": 1.454, "max_load_ms": 9.93, "gen_submitted": 9, "gen_installed": 9, "gen_discarded": 0, "gen_job_ms": 70.481, "max_gen_job_ms": 10.047, "install_ms": 0.345, "max_install_ms": 0.114, "columns": 144, "loaded_columns": 76, "stash": 0, "gen_in_flight": 0, "gen_ready": 0 }
+- AP2 landschaft_v1 96 × 24 × 96 m (0,5 m): Erzeugung 1243 ms, Biome { "Seeufer": 0.14713541666667, "Pilzwald": 0.14474826388889, "Wald": 0.36650933159722, "Berg": 0.14727105034722, "Wiese": 0.1943359375 }, 175 Pflanzen, 2152 Wasserspalten, 604 Bachspalten, Start { "x": 144, "z": 52, "h": 17, "radius_m": 4.5, "biome": 1, "root_r_cells": 4, "found": true, "near_water": true, "water_dist_m": 6.0 }
+- AP3a Streaming 48 × 24 × 48 m: 48 Spalten-Ladevorgänge, Ø 7.5 ms je Spalte (16 × 16 × 48 Zellen, Generator + Zurücklegen), max 8.8 ms; Speicher { "dense_equiv": 442368, "pool": 290816, "index": 864, "chunks": 108, "uniform": 37, "dense": 71, "unloaded": 0, "unloaded_columns": 0, "stash": 0, "stash_bytes": 0, "profile": 55296, "chunk_dims": [16, 16, 16] }
+- AP3a Spiel 96 × 24 × 96 m: { "loads": 89, "unloads": 1, "stashed": 1, "restored": 0, "updates": 4, "load_ms": 868.074, "last_update_ms": 3.379, "max_load_ms": 17.482, "gen_submitted": 0, "gen_installed": 0, "gen_discarded": 0, "gen_job_ms": 0.0, "max_gen_job_ms": 0.0, "install_ms": 0.0, "max_install_ms": 0.0, "columns": 144, "loaded_columns": 88, "stash": 1, "gen_in_flight": 0, "gen_ready": 0 }
+- AP3b Darstellung 96 × 24 × 96 m: { "created": 374, "freed": 194, "submitted": 108, "completed": 108, "committed": 108, "discarded": 0, "job_ms": 1594.921, "max_job_ms": 29.956, "max_commit_ms": 5.948, "last_tick_ms": 1.475, "max_tick_ms": 24.558, "skipped_air": 93, "chunks": 180, "in_flight": 0, "dirty": 0, "ready": 0 }
+- AP3c Spalte 16 × 16 × 48 Zellen: synchron Ø 7.53 ms im Hauptthread; im Hintergrund Auftrag Ø 6.51 ms (max 9.96), Übergabe im Hauptthread Ø 0.038 ms (max 0.175)
+- AP3c Spiel 96 × 24 × 96 m, ferne Ecke: { "loads": 97, "unloads": 21, "stashed": 0, "restored": 0, "updates": 12, "load_ms": 603.394, "last_update_ms": 4.329, "max_load_ms": 10.36, "gen_submitted": 9, "gen_installed": 9, "gen_discarded": 0, "gen_job_ms": 57.406, "max_gen_job_ms": 11.149, "install_ms": 0.407, "max_install_ms": 0.132, "columns": 144, "loaded_columns": 76, "stash": 0, "gen_in_flight": 0, "gen_ready": 0 }
 - AP4 Vorschau (Startwert der Vorlage): weite_landschaft: Wiese 31 % · Wald 27 % · Berg 18 % · Pilzwald 12 % · Seeufer 7 % · Wasser 5 %; waldtal: Wald 36 % · Wiese 19 % · Berg 13 % · Pilzwald 9 % · Seeufer 9 % · Wasser 15 %; seenland: Wiese 38 % · Seeufer 27 % · Wald 10 % · Pilzwald 7 % · Berg 0 % · Wasser 17 %; huegelland: Wald 32 % · Berg 31 % · Wiese 19 % · Pilzwald 11 % · Seeufer 3 % · Wasser 4 %; 
-- AP4 Neues Spiel „Weite Landschaft“ (headless, Arbeitsumgebung): 10480 ms; { "dense_equiv": 10616832, "pool": 2211840, "index": 20736, "chunks": 2592, "uniform": 356, "dense": 540, "unloaded": 1696, "unloaded_columns": 212, "stash": 0, "stash_bytes": 0, "profile": 497664, "chunk_dims": [16, 16, 16] }
-- AP5 Standardkarte: neues Spiel 12089 ms, Speichern 308 ms (2418 kB, 14 Zellen in 7 Chunks), Laden 11983 ms
-- AP6 Standardkarte (122,154) → (216,9): fein search_limit, hierarchisch kalt 556 ms, warm 26 ms, 154 Schritte, Verhältnis zum Optimum 1.033
-- AP7 Wasser Standardkarte (82.944 Spalten): aktive Spalten Ø 5.25 ms je Schritt, alle Spalten Ø 71.53 ms (60 Schritte)
+- AP4 Neues Spiel „Weite Landschaft“ (headless, Arbeitsumgebung): 11338 ms; { "dense_equiv": 10616832, "pool": 2211840, "index": 20736, "chunks": 2592, "uniform": 356, "dense": 540, "unloaded": 1696, "unloaded_columns": 212, "stash": 0, "stash_bytes": 0, "profile": 497664, "chunk_dims": [16, 16, 16] }
+- AP5 Standardkarte: neues Spiel 13334 ms, Speichern 285 ms (2418 kB, 14 Zellen in 7 Chunks), Laden 14553 ms
+- AP6 Standardkarte (122,154) → (216,9): fein search_limit, hierarchisch kalt 898 ms, warm 43 ms, 154 Schritte, Verhältnis zum Optimum 1.033
+- AP7 Wasser Standardkarte (82.944 Spalten): aktive Spalten Ø 9.52 ms je Schritt, alle Spalten Ø 151.88 ms (60 Schritte)
 - AP8 Erkundung (Landschaft 96 m, 23 s, 50 Wesen): gesehen Ø 15.2 von 144 Gebieten (nach 3 s Ø 11.5), Orte Ø 12.8, Randgänge 36, Nahrungsortgänge 0, abgewiesen Ziel 2 / Weg 2
 - AP9 Zonen (Landschaft 96 m, 50 Wesen): { "aktiv": true, "zone_a": 37, "zone_b": 13, "zone_c": 0, "fokuspunkte": 1, "takt_b_hz": 4.0, "takt_c_hz": 1.0, "aufstiege": 52, "abstiege": 115, "nachgeholt": 52, "seltene_takte": 520, "ausgelassen": 30775, "anhebungen": 0 }
-- AP10 Fernsicht Landschaft 96 m: 144 Kacheln à 16 Zellen, Raster 2 Zellen, Aufbau 54 ms
-- AP11 Blockgröße 32 × 24 × 32 m: 0,50 m neues Spiel 1376 ms, 5 s Simulation 1411 ms; 0,25 m neues Spiel 4128 ms, 5 s Simulation 1853 ms
-- Dauerlauf Standardkarte: neues Spiel 10752 ms; 600 s Simulationszeit, 36000 Takte in 507.5 s Rechenzeit → Ø 14.096 ms/Takt, 99 % 57.49 ms, längster 3409.1 ms; Wasser Ø 3.572 ms, Handlungen Ø 3.075 ms je Aufruf; lebend 50, tot 0; Wasser 2125.939 m³; Erkundung { "wesen": 50, "gebiete": 324, "gebiet_m": 8.0, "gesehen_avg": 59.84, "bekannt_avg": 59.84, "orte_avg": 47.28, "planung_nur_bekanntes": true, "abgewiesen_ziel": 0, "abgewiesen_weg": 70, "randgaenge": 550, "nahrungsort_gaenge": 1 }; Handlungen { "requested": 5714, "rejected": 0, "succeeded": 5505, "failed": 160, "cancelled": 0 }; Wegsuchen { "requests": 1442, "found": 1356, "failed": 86, "expansions": 426678, "column_updates": 0, "hier_requests": 494, "hier_found": 408, "abstract_expansions": 263475 }; Objekte +201, statischer Speicher +24.3 MB
--   t=60 lebend 50, tot 0, Hunger Ø 0.48, Nahrung 404.1 kg, Handlungen 50, geladene Spalten 121, Takt im Fenster Ø 11.92 ms
--   t=120 lebend 50, tot 0, Hunger Ø 0.50, Nahrung 410.1 kg, Handlungen 50, geladene Spalten 141, Takt im Fenster Ø 10.76 ms
--   t=180 lebend 50, tot 0, Hunger Ø 0.48, Nahrung 414.9 kg, Handlungen 50, geladene Spalten 169, Takt im Fenster Ø 10.40 ms
--   t=240 lebend 50, tot 0, Hunger Ø 0.46, Nahrung 418.2 kg, Handlungen 50, geladene Spalten 202, Takt im Fenster Ø 16.82 ms
--   t=300 lebend 50, tot 0, Hunger Ø 0.46, Nahrung 415.7 kg, Handlungen 49, geladene Spalten 245, Takt im Fenster Ø 17.43 ms
--   t=360 lebend 50, tot 0, Hunger Ø 0.47, Nahrung 411.6 kg, Handlungen 49, geladene Spalten 301, Takt im Fenster Ø 15.17 ms
--   t=420 lebend 50, tot 0, Hunger Ø 0.46, Nahrung 407.8 kg, Handlungen 49, geladene Spalten 324, Takt im Fenster Ø 14.62 ms
--   t=480 lebend 50, tot 0, Hunger Ø 0.46, Nahrung 404.9 kg, Handlungen 48, geladene Spalten 324, Takt im Fenster Ø 13.51 ms
--   t=540 lebend 50, tot 0, Hunger Ø 0.47, Nahrung 401.8 kg, Handlungen 49, geladene Spalten 324, Takt im Fenster Ø 14.53 ms
--   t=600 lebend 50, tot 0, Hunger Ø 0.49, Nahrung 399.4 kg, Handlungen 49, geladene Spalten 324, Takt im Fenster Ø 15.56 ms
+- AP10 Fernsicht Landschaft 96 m: 144 Kacheln à 16 Zellen, Raster 2 Zellen, Aufbau 57 ms
+- AP11 Blockgröße 32 × 24 × 32 m: 0,50 m neues Spiel 1423 ms, 5 s Simulation 1677 ms; 0,25 m neues Spiel 4518 ms, 5 s Simulation 1888 ms
+- Dauerlauf Standardkarte: neues Spiel 14827 ms; 600 s Simulationszeit, 36000 Takte in 376.3 s Rechenzeit → Ø 10.453 ms/Takt, 99 % 41.92 ms, längster 3809.1 ms; Wasser Ø 2.576 ms, Handlungen Ø 2.353 ms je Aufruf; lebend 50, tot 0; Wasser 2125.939 m³; Erkundung { "wesen": 50, "gebiete": 324, "gebiet_m": 8.0, "gesehen_avg": 59.84, "bekannt_avg": 59.84, "orte_avg": 47.28, "planung_nur_bekanntes": true, "abgewiesen_ziel": 0, "abgewiesen_weg": 70, "randgaenge": 550, "nahrungsort_gaenge": 1 }; Handlungen { "requested": 5714, "rejected": 0, "succeeded": 5505, "failed": 160, "cancelled": 0 }; Wegsuchen { "requests": 1442, "found": 1356, "failed": 86, "expansions": 426678, "column_updates": 0, "hier_requests": 494, "hier_found": 408, "abstract_expansions": 263475 }; Objekte +201, statischer Speicher +24.3 MB
+-   t=60 lebend 50, tot 0, Hunger Ø 0.48, Nahrung 404.1 kg, Handlungen 50, geladene Spalten 121, Takt im Fenster Ø 14.71 ms
+-   t=120 lebend 50, tot 0, Hunger Ø 0.50, Nahrung 410.1 kg, Handlungen 50, geladene Spalten 141, Takt im Fenster Ø 10.97 ms
+-   t=180 lebend 50, tot 0, Hunger Ø 0.48, Nahrung 414.9 kg, Handlungen 50, geladene Spalten 169, Takt im Fenster Ø 9.46 ms
+-   t=240 lebend 50, tot 0, Hunger Ø 0.46, Nahrung 418.2 kg, Handlungen 50, geladene Spalten 202, Takt im Fenster Ø 10.83 ms
+-   t=300 lebend 50, tot 0, Hunger Ø 0.46, Nahrung 415.7 kg, Handlungen 49, geladene Spalten 245, Takt im Fenster Ø 10.63 ms
+-   t=360 lebend 50, tot 0, Hunger Ø 0.47, Nahrung 411.6 kg, Handlungen 49, geladene Spalten 301, Takt im Fenster Ø 10.36 ms
+-   t=420 lebend 50, tot 0, Hunger Ø 0.46, Nahrung 407.8 kg, Handlungen 49, geladene Spalten 324, Takt im Fenster Ø 9.01 ms
+-   t=480 lebend 50, tot 0, Hunger Ø 0.46, Nahrung 404.9 kg, Handlungen 48, geladene Spalten 324, Takt im Fenster Ø 8.82 ms
+-   t=540 lebend 50, tot 0, Hunger Ø 0.47, Nahrung 401.8 kg, Handlungen 49, geladene Spalten 324, Takt im Fenster Ø 9.48 ms
+-   t=600 lebend 50, tot 0, Hunger Ø 0.49, Nahrung 399.4 kg, Handlungen 49, geladene Spalten 324, Takt im Fenster Ø 10.08 ms
 - AP2 Sonne auf 50° Breite: Tageslicht Sommer 16.15 h, Winter 7.85 h; Lichtsumme je Tag relativ zum bisherigen Tag: Sommer 154 %, Winter 30 %
 - AP2 Lichtenergie von 50 Wesen in 180 s ab Spielbeginn (07:12): Sommer 29065 J, Winter 1669 J (6 %)
 - AP4 Temperatur auf 50° Breite: Jahresmittel 10.0 °C, Tagesmittel 0.0 … 20.0 °C, Wasser 5.0 … 15.0 °C
 - AP5 Wetter (Strom 4711, 3 Jahre): klar 24 %, heiter 33 %, bewoelkt 24 %, regen 17 %, gewitter 3 %; Regenzeit 24 %; Regen 804 mm/Jahr, Schnee 59 mm/Jahr; 85 Blitze
 - AP6 Wasserkreislauf, Lichtung im Jahreslauf, 75 s Regen (Vorgabewerte): Niederschlag 12.288 m³, Bodenfeuchte 30.0 → 39.4 mm, Gewässer +1.339 m³
 - AP7 Wirkung der Temperatur, 150 s ab 07:12, klarer Himmel: Sommer 24.3 °C → Stoffwechselfaktor 1.34, Lichtenergie 26759 J; Winter 3.1 °C → Faktor 0.31, Lichtenergie 1594 J
-- Lastprobe Erdarbeiten (A15): ohne Ø 9.24 ms / längster 332.6 ms; mit 20 grabenden Wesen Ø 10.15 ms / längster 330.9 ms; Module mit: actions 2.66, world.water 1.90, life 0.90, mind.perception 0.59, technology.perception 0.48, mind.decision 0.20, mind.exploration 0.14, technology.tools 0.12
+- Lastprobe Erdarbeiten (A15): ohne Ø 11.03 ms / längster 370.9 ms; mit 20 grabenden Wesen Ø 13.60 ms / längster 615.1 ms; Module mit: actions 3.56, world.water 2.53, life 1.23, mind.perception 0.77, technology.perception 0.65, mind.decision 0.25, mind.exploration 0.19, technology.tools 0.16
 - Falltest: gemessene Fallzeiten [0.8, 0.8, 0.8, 0.8] s, erwartet 0.7755 s, Tick 0.0167 s
-- 50 Figuren (headless, ohne Grafik): Aufbau 397 ms, 795 Netze, 104092 Voxel
-- AP10 Spielszene „Weite Landschaft“ (headless): Start 10966 ms, Fernsicht 324 Kacheln Aufbau 104 ms, Übersichtskarte 144 × 144 Aufbau 359 ms
-- AP11 Messszene headless (verkürzt 5 %): Lichtung 32 m (Ausgang, ganz geladen): Flug Ø 13.1 ms je Bild (76 Bilder/s), 99 % 17.1 ms; Simulation Ø 4.06 ms je Takt | Weite Landschaft 144 m, Blockgröße 0,50 m (Standard): Flug Ø 132.6 ms je Bild (8 Bilder/s), 99 % 150.0 ms; Simulation Ø 11.00 ms je Takt
+- 50 Figuren (headless, ohne Grafik): Aufbau 630 ms, 795 Netze, 104092 Voxel
+- AP10 Spielszene „Weite Landschaft“ (headless): Start 13134 ms, Fernsicht 324 Kacheln Aufbau 115 ms, Übersichtskarte 144 × 144 Aufbau 389 ms
+- AP11 Messszene headless (verkürzt 5 %): Lichtung 32 m (Ausgang, ganz geladen): Flug Ø 15.0 ms je Bild (67 Bilder/s), 99 % 25.3 ms; Simulation Ø 4.37 ms je Takt | Weite Landschaft 144 m, Blockgröße 0,50 m (Standard): Flug Ø 132.9 ms je Bild (8 Bilder/s), 99 % 150.0 ms; Simulation Ø 12.19 ms je Takt
 
-ERGEBNIS: 1205 von 1205 bestanden (3305.4 s)
+ERGEBNIS: 1246 von 1246 bestanden (3111.3 s)

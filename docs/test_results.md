@@ -1,4 +1,4 @@
-# Testergebnisse (Alpha 1.5.1; darunter Alpha 1.5, Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 6B und älter)
+# Testergebnisse (Alpha 1.6; darunter Alpha 1.5.1, darunter Alpha 1.5, Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 6B und älter)
 
 Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.2026; Prompt 6: 22.11.2026; die Abschnitte zu Prompt 5 und Prompt 4 weiter unten sind vom 21.11. bzw. 19.11.2026. Protokolle liegen in `docs/test_reports/`.
 
@@ -19,6 +19,18 @@ Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.20
 - echte Grafikkarte;
 - Bedienung mit Maus und Tastatur von Hand. Die Szenentests rufen dieselben Funktionen auf, die auch die Knöpfe auslösen.
 - **echtes Ollama** (nicht erreichbar, kein Modell, keine GPU).
+
+## Gesamtergebnis (Alpha 1.6 – Lebensbaum und Nachwuchs, 23.12.2026)
+
+| Lauf | Godot 4.7.2 | Godot 4.5 |
+|---|---|---|
+| `tests/run_tests.gd` vollständig auf einer Kopie des Lieferstands | **1.246/1.246 (3.111,3 s)** | **1.246/1.246 (2.854,8 s)** |
+| Start aller Szenen (`tools/scene_smoke.gd`) | **10/10** | – |
+| Python-Tests (`tools/tests`) | **40/40** | – |
+| Prüfsummen „Lichtung“ | alle drei gleich den Sollwerten | – |
+
+**Beobachtungslauf über zwei Spieljahre** (`tools/oekologie_jahr.gd -- lichtung_jahreslauf 64 3 1/60`, Startwert 12345; `docs/test_reports/alpha16_zwei_jahre.csv`): Start 3 Wesen, 10 nach dem ersten Spieljahr, 16 nach dem zweiten (13 Geburten, keine Toten), mittlerer Hunger am Ende 0,50, Vorrat am Ende 2.505 kJ. Bilanzen geschlossen: Nahrung 3·10⁻¹¹ kg, Trockenmasse −2·10⁻¹⁰ kg, Stickstoff −5·10⁻¹³ kg; Konsistenzprüfung ohne Befund, keine Skriptfehler.
+**Vorläufer:** Der erste Lauf ohne Stickstoffrückgabe blieb bei 6 Wesen stehen (`alpha16_zwei_jahre_vor_l11.csv`); im zweiten verhungerte ein Jungwesen 1,12 m neben Nahrung – beides behoben. Nicht gemessen: Landschaftskarten über zwei Jahre.
 
 ## Gesamtergebnis (Alpha 1.5.1 – Nahrung reicht, 23.12.2026)
 
