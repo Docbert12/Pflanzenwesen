@@ -8,16 +8,16 @@ Erzeugt von `tools/leitlinie_je_version.py` aus `design/leitlinie/*.txt` und dem
 
 | Version | Inhalt | neu möglich | kumuliert | Anteil |
 |---|---|---|---|---|
-| heute im Spiel (bis Alpha 1.5) | heute im Spiel (v0.6.1 bis zur zuletzt gelieferten Alpha-Version) | 226 | 226 | 8,4 % |
-| Alpha 1.1 | Fundament: modulare Architektur, Speicherformat 6, Kartenvorlagen | 0 | 226 | 8,4 % |
-| Alpha 1.2 | Große Welt I: Chunk-Streaming, große Karte, Biome | 0 | 226 | 8,4 % |
-| Alpha 1.3 | Zeit, Himmel und Klima: Kalender, Jahreszeiten, Mond, Sterne, Wetter | 0 | 226 | 8,4 % |
-| Alpha 1.4 | Gelände und Geologie: Abbau, Bau, Einsturz, Gesteinsschichten, Ton, Erz | 0 | 226 | 8,4 % |
-| Alpha 1.5 | Ökosystem I: Pflanzen und Pilze | 0 | 226 | 8,4 % |
-| Alpha 1.6 | Lebensbaum und Nachwuchs (Prompt 7, Teil 1) | 0 | 226 | 8,4 % |
-| Alpha 1.7 | Vererbung und Mutationen (Prompt 7, Teil 2) | 0 | 226 | 8,4 % |
-| Alpha 1.8 | Steinwerkzeuge, Schneiden, Fasern, Werfen; Erfindungs-Chronik | 9 | 235 | 8,8 % |
-| Alpha 1.9 | Ökosystem II: Tiere, Jagd, tierische Werkstoffe | 45 | 280 | 10,4 % |
+| heute im Spiel (bis Alpha 1.5) | heute im Spiel (v0.6.1 bis zur zuletzt gelieferten Alpha-Version) | 265 | 265 | 9,9 % |
+| Alpha 1.1 | Fundament: modulare Architektur, Speicherformat 6, Kartenvorlagen | 0 | 265 | 9,9 % |
+| Alpha 1.2 | Große Welt I: Chunk-Streaming, große Karte, Biome | 0 | 265 | 9,9 % |
+| Alpha 1.3 | Zeit, Himmel und Klima: Kalender, Jahreszeiten, Mond, Sterne, Wetter | 0 | 265 | 9,9 % |
+| Alpha 1.4 | Gelände und Geologie: Abbau, Bau, Einsturz, Gesteinsschichten, Ton, Erz | 0 | 265 | 9,9 % |
+| Alpha 1.5 | Ökosystem I: Pflanzen und Pilze | 0 | 265 | 9,9 % |
+| Alpha 1.6 | Lebensbaum und Nachwuchs (Prompt 7, Teil 1) | 0 | 265 | 9,9 % |
+| Alpha 1.7 | Vererbung und Mutationen (Prompt 7, Teil 2) | 0 | 265 | 9,9 % |
+| Alpha 1.8 | Steinwerkzeuge, Schneiden, Fasern, Werfen; Erfindungs-Chronik | 10 | 275 | 10,3 % |
+| Alpha 1.9 | Ökosystem II: Tiere, Jagd, tierische Werkstoffe | 5 | 280 | 10,4 % |
 | Alpha 1.10 | Feuer: Verbrennung, Kochen, Licht, Wärme, Holzkohle | 40 | 320 | 11,9 % |
 | Alpha 1.11 | Zähmung, Zucht, Landwirtschaft, Haltbarmachen (Prompt 8, Teil 3) | 138 | 458 | 17,1 % |
 | Alpha 1.12 | Siedlungen und gemeinsames Bauen (Prompt 9), Hebel, Spinnen und Weben | 153 | 611 | 22,8 % |
@@ -51,19 +51,19 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 
 | Nr | Zeitalter | Erfindungen | heute | 1.8 | 1.11 | 1.13 | 1.16 | 1.21 | 1.24 | 1.25 | 1.26 | 1.27 | 1.28 | 1.29 | 1.30 | 1.31 | 1.32 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Tierwelt | 60 | 80 % | 80 % | 83 % | 85 % | 98 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 1 | Tierwelt | 60 | 82 % | 82 % | 83 % | 85 % | 98 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
 | 2 | Frühe Steinzeit | 54 | 85 % | 85 % | 87 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 3 | Altsteinzeit | 89 | 36 % | 36 % | 79 % | 84 % | 98 % | 99 % | 99 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 4 | Mittelsteinzeit | 69 | 41 % | 42 % | 72 % | 84 % | 97 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 5 | Jungsteinzeit / Steinzeit | 115 | 23 % | 24 % | 53 % | 90 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 6 | Kupferzeit | 79 | 19 % | 20 % | 44 % | 76 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 7 | Bronzezeit | 131 | 7 % | 8 % | 18 % | 44 % | 95 % | 98 % | 98 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 8 | Eisenzeit | 96 | 4 % | 5 % | 15 % | 33 % | 66 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 9 | Klassische Antike | 146 | 1 % | 1 % | 7 % | 23 % | 61 % | 84 % | 86 % | 88 % | 96 % | 99 % | 99 % | 100 % | 100 % | 100 % | 100 % |
+| 3 | Altsteinzeit | 89 | 51 % | 51 % | 79 % | 84 % | 98 % | 99 % | 99 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 4 | Mittelsteinzeit | 69 | 52 % | 54 % | 72 % | 84 % | 97 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 5 | Jungsteinzeit / Steinzeit | 115 | 29 % | 30 % | 53 % | 90 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 6 | Kupferzeit | 79 | 22 % | 23 % | 44 % | 76 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 7 | Bronzezeit | 131 | 9 % | 10 % | 18 % | 44 % | 95 % | 98 % | 98 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 8 | Eisenzeit | 96 | 4 % | 6 % | 15 % | 33 % | 66 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 9 | Klassische Antike | 146 | 3 % | 3 % | 7 % | 23 % | 61 % | 84 % | 86 % | 88 % | 96 % | 99 % | 99 % | 100 % | 100 % | 100 % | 100 % |
 | 10 | Spätantike | 63 | 3 % | 3 % | 13 % | 35 % | 79 % | 90 % | 92 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 11 | Frühmittelalter | 73 | 0 % | 1 % | 18 % | 32 % | 66 % | 79 % | 84 % | 89 % | 95 % | 95 % | 96 % | 97 % | 97 % | 97 % | 97 % |
-| 12 | Hochmittelalter | 101 | 2 % | 2 % | 9 % | 31 % | 63 % | 83 % | 87 % | 89 % | 98 % | 99 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 13 | Spätmittelalter | 97 | 0 % | 1 % | 10 % | 26 % | 62 % | 76 % | 87 % | 89 % | 94 % | 94 % | 96 % | 96 % | 96 % | 96 % | 96 % |
+| 11 | Frühmittelalter | 73 | 1 % | 3 % | 18 % | 32 % | 66 % | 79 % | 84 % | 89 % | 95 % | 95 % | 96 % | 97 % | 97 % | 97 % | 97 % |
+| 12 | Hochmittelalter | 101 | 3 % | 3 % | 9 % | 31 % | 63 % | 83 % | 87 % | 89 % | 98 % | 99 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 13 | Spätmittelalter | 97 | 1 % | 2 % | 10 % | 26 % | 62 % | 76 % | 87 % | 89 % | 94 % | 94 % | 96 % | 96 % | 96 % | 96 % | 96 % |
 | 14 | Renaissance | 101 | 1 % | 1 % | 2 % | 23 % | 50 % | 69 % | 89 % | 93 % | 97 % | 97 % | 97 % | 97 % | 97 % | 97 % | 97 % |
 | 15 | Zeitalter der Entdeckungen | 107 | 2 % | 2 % | 9 % | 22 % | 58 % | 71 % | 84 % | 85 % | 91 % | 92 % | 95 % | 97 % | 97 % | 97 % | 97 % |
 | 16 | Aufklärung | 132 | 2 % | 3 % | 7 % | 17 % | 46 % | 62 % | 77 % | 81 % | 91 % | 95 % | 98 % | 99 % | 99 % | 99 % | 99 % |
@@ -78,12 +78,13 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 
 ## 3. Grundlagen und Erfindungen je Version
 
-### heute im Spiel (bis Alpha 1.5) – heute im Spiel (v0.6.1 bis zur zuletzt gelieferten Alpha-Version) (226 neu)
+### heute im Spiel (bis Alpha 1.5) – heute im Spiel (v0.6.1 bis zur zuletzt gelieferten Alpha-Version) (265 neu)
 
 **1 Tierwelt**
 
 - Amboss-Stein – flacher Stein als feste Unterlage beim Aufschlagen · Verfahren: Fundstück unverändert nutzen, Schlagen · Materialien: Stein
 - Ast als Greifverlängerung – mit langem Ast hoch hängende Früchte herabziehen · Verfahren: Fundstück unverändert nutzen · Materialien: Holz, Nahrung (Früchte, Pflanzenteile)
+- Ast spannen und schnellen lassen – gebogener Ast schnellt zurück – erste Erfahrung elastischer Kraft · Verfahren: Elastische Energie speichern · Materialien: Holz
 - Baumstamm als Brücke – umgestürzten Stamm zum Überqueren eines Bachs nutzen · Verfahren: Fundstück unverändert nutzen · Materialien: Holz
 - Blatt als Schwamm – zerknüllte Blätter saugen Wasser aus Mulden auf · Verfahren: Fundstück unverändert nutzen · Materialien: Blätter/Pflanzengewebe, Wasser
 - Blatt als Schöpfgefäß – gefaltetes Blatt hält eine kleine Wassermenge · Verfahren: Fundstück unverändert nutzen · Materialien: Blätter/Pflanzengewebe, Wasser
@@ -182,19 +183,27 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 
 **3 Altsteinzeit**
 
+- Ahle – spitzer Dorn zum Vorstechen von Löchern · Verfahren: Schleifen/Polieren · Materialien: Knochen
 - Blattspitze – dünne, flächig retuschierte Spitze in Blattform · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
+- Bogenbohrer – Sehne eines Bogens dreht den Bohrstab schnell · Verfahren: Bohren, Elastische Energie speichern · Materialien: Holz, Schnur/Seil
 - Erzählen – Erlebnisse und Wissen als Geschichten weitergeben · Verfahren: Mitteilung/Signal · Materialien: —
 - Fallgrube – getarnte Grube fängt Tiere · Verfahren: Graben/Abbauen im Gelände · Materialien: Erde/Boden, Holz
 - Faustkeil – beidseitig flächig behauenes Allzweckgerät mit langer Schneide · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Feuersteinbergbau an der Oberfläche – Feuersteinknollen aus Kreide und Schotter graben · Verfahren: Graben/Abbauen im Gelände · Materialien: Feuerstein (Silex), Erde/Boden
+- Figur aus Stein oder Elfenbein – kleine geschnitzte Figuren · Verfahren: Schneiden/Schaben, Schleifen/Polieren · Materialien: Geweih/Horn, Stein
+- Fischfang mit der Hand – Fische in seichtem Wasser greifen · Verfahren: Fundstück unverändert nutzen · Materialien: Wasser, Tier (wild; Nutztier ab 1.11)
+- Genähte Kleidung – passgenau genähte Teile wärmen besser · Verfahren: Nähen, Körperhülle/Schutz · Materialien: Haut/Leder, Sehne/Darm
 - Gepflasterter Wohnplatz – flache Steine machen den Boden trocken · Verfahren: Einzelbau (Teile setzen), Verdichten · Materialien: Stein
 - Geschäftete Steinspitze – Steinspitze am Schaft festgebunden · Verfahren: Binden mit Fasern, Gezielt abschlagen/retuschieren · Materialien: Holz, Feuerstein (Silex), Pflanzenfaser
 - Handnegativ – Farbe um die aufgelegte Hand sprühen · Verfahren: Farbe und Pigment · Materialien: Ocker/Erdfarbe
+- Harpune – Spitze mit Widerhaken für die Jagd am Wasser · Verfahren: Schneiden/Schaben, Binden mit Fasern · Materialien: Geweih/Horn, Holz
 - Heilpflanzen – Rinden und Kräuter gegen Schmerzen und Entzündung · Verfahren: Wirkstoffe nutzen · Materialien: Blätter/Pflanzengewebe, Rinde/Bast
 - Holzspeer – gerader, angespitzter Speer aus einem Stamm · Verfahren: Schneiden/Schaben · Materialien: Holz, Feuerstein (Silex)
 - Jahreszeiten-Wanderung – Lager nach Jahreszeit an andere Orte verlegen · Verfahren: Beobachten und Ausprobieren · Materialien: Nahrung (Früchte, Pflanzenteile), Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
 - Klinge – langer, schmaler Abschlag mit parallelen Kanten · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Klingenkern – Kern, von dem viele Klingen nacheinander gelöst werden · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
+- Knochenflöte – Röhrenknochen mit Grifflöchern · Verfahren: Bohren, Klang erzeugen · Materialien: Knochen
+- Knochennadel mit Öhr – feine Nadel mit Öhr zum Nähen · Verfahren: Schleifen/Polieren, Bohren · Materialien: Knochen
 - Komplexe Lautsprache – viele Wörter für Dinge, Handlungen und Orte · Verfahren: Mitteilung/Signal · Materialien: —
 - Kratzer – steile Arbeitskante zum Abschaben von Häuten und Holz · Verfahren: Gezielt abschlagen/retuschieren, Schneiden/Schaben · Materialien: Feuerstein (Silex)
 - Levallois-Technik – Kern so vorbereiten, dass ein Abschlag mit geplanter Form entsteht · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
@@ -202,40 +211,52 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 - Ockerfarbe – Erdfarbe zerreiben und anrühren · Verfahren: Schlagen, Farbe und Pigment · Materialien: Ocker/Erdfarbe, Stein
 - Ockergewinnung – Erdfarbe an Fundstellen abbauen · Verfahren: Graben/Abbauen im Gelände, Aufsammeln und Tragen · Materialien: Ocker/Erdfarbe
 - Pflanzenkunde – essbare, giftige und heilende Pflanzen unterscheiden und weitergeben · Verfahren: Beobachten und Ausprobieren, Vorführen, Zusehen, Üben · Materialien: Blätter/Pflanzengewebe
+- Retuscheur aus Geweih – weiches Schlaggerät zum feinen Nacharbeiten von Kanten · Verfahren: Schlagen, Gezielt abschlagen/retuschieren · Materialien: Geweih/Horn
 - Rückenmesser – Klinge mit abgestumpftem Rücken, sicher zu greifen · Verfahren: Gezielt abschlagen/retuschieren, Schneiden/Schaben · Materialien: Feuerstein (Silex)
 - Schild aus Rinde – Rindenplatte fängt Stöße und Würfe ab · Verfahren: Binden mit Fasern · Materialien: Rinde/Bast, Holz
 - Schlafmatte aus Gras – geflochtene Halme als trockene Unterlage · Verfahren: Flechten · Materialien: Blätter/Pflanzengewebe
 - Schleppe – zwei Stangen mit Querholz schleifen Lasten über den Boden · Verfahren: Binden mit Fasern · Materialien: Holz, Schnur/Seil
 - Schnur aus Pflanzenfasern – verdrillte Fasern halten Zugkräfte aus · Verfahren: Schnur/Seil drehen · Materialien: Pflanzenfaser
+- Schuhwerk – Fußhülle gegen Kälte und Dornen · Verfahren: Nähen, Körperhülle/Schutz · Materialien: Haut/Leder, Sehne/Darm
 - Sonnenlauf beobachten – Tageslänge und Sonnenstand über das Jahr verfolgen · Verfahren: Beobachten und Ausprobieren · Materialien: Sonnenlicht, Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
 - Spalter – Faustkeil-Form mit breiter, gerader Schneide zum Spalten · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
+- Speerspitze aus Knochen – geschliffene Knochenspitze · Verfahren: Schleifen/Polieren · Materialien: Knochen
 - Steinbohrer – spitzes Gerät zum Lochen und Bohren · Verfahren: Gezielt abschlagen/retuschieren, Bohren · Materialien: Feuerstein (Silex)
 - Steinkeil – keilförmiges Stück überträgt Schlagkraft in einen Spalt · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Stein
 - Stichel – meißelartige Spitze zum Einritzen von Holz, Knochen und Geweih · Verfahren: Gezielt abschlagen/retuschieren, Schneiden/Schaben · Materialien: Feuerstein (Silex)
+- Tierspuren lesen – Spuren und Fährten deuten · Verfahren: Beobachten und Ausprobieren · Materialien: Erde/Boden, Tier (wild; Nutztier ab 1.11)
+- Tragebeutel – Beutel zum Tragen von Nahrung und Werkzeug · Verfahren: Nähen · Materialien: Haut/Leder, Schnur/Seil
 - Tragekorb – geflochtener Behälter für Sammelgut · Verfahren: Flechten · Materialien: Rinde/Bast, Pflanzenfaser
 - Tragestange – Last an einer Stange zu zweit tragen · Verfahren: Aufsammeln und Tragen · Materialien: Holz
 
 **4 Mittelsteinzeit**
 
+- Angelhaken – gebogener Haken an einer Schnur · Verfahren: Schleifen/Polieren, Bohren · Materialien: Knochen
 - Bastseil – starkes Seil aus Lindenbast · Verfahren: Schnur/Seil drehen · Materialien: Rinde/Bast
+- Bogensehne – zugfeste, gedrehte Sehne für den Bogen · Verfahren: Schnur/Seil drehen · Materialien: Sehne/Darm, Pflanzenfaser
 - Dechsel – quer geschäftete Klinge zum Aushöhlen von Holz · Verfahren: Binden mit Fasern, Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex), Holz
 - Felsbilder – Szenen mit Booten, Tieren, Menschen · Verfahren: Farbe und Pigment · Materialien: Ocker/Erdfarbe
 - Fischreuse – Korbfalle, in die Fische hinein-, aber nicht hinausfinden · Verfahren: Flechten · Materialien: Holz, Pflanzenfaser
 - Fischzaun – Zaun aus Pfählen leitet Fische in eine Falle · Verfahren: Einzelbau (Teile setzen), Flechten · Materialien: Holz
 - Geometrischer Mikrolith – Dreiecke und Trapeze, die sich beliebig kombinieren lassen · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
+- Geweihaxt – Axtkopf aus Geweih mit Stielloch · Verfahren: Bohren, Binden mit Fasern · Materialien: Geweih/Horn, Holz
 - Holzarten unterscheiden – Holzarten nach Härte, Biegsamkeit und Brennwert wählen · Verfahren: Beobachten und Ausprobieren · Materialien: Holz
 - Holzschale – ausgehöhltes Holz als Ess- und Vorratsgefäß · Verfahren: Schneiden/Schaben · Materialien: Holz
 - Holzvorrat für den Winter – großer, trockener Holzstapel · Verfahren: Aufsammeln und Tragen, Lagern · Materialien: Holz, Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
 - Kerbtechnik – Klinge an einer Kerbe gezielt brechen, um genormte Stücke zu erhalten · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Kernbeil – grobes Beil zum Fällen und Bearbeiten von Holz · Verfahren: Gezielt abschlagen/retuschieren, Binden mit Fasern · Materialien: Feuerstein (Silex), Holz
 - Korbflechterei – dichte Körbe für Vorräte · Verfahren: Flechten · Materialien: Pflanzenfaser, Holz
+- Köcher – Behälter für Pfeile · Verfahren: Nähen · Materialien: Haut/Leder, Rinde/Bast
+- Leister – Fischspeer mit mehreren Zinken · Verfahren: Binden mit Fasern · Materialien: Holz, Geweih/Horn
 - Mikrolith – sehr kleine, genormte Steinstücke als Einsätze für Spitzen und Schneiden · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Mörser und Stößel – Körner in einer Steinmulde zerstoßen · Verfahren: Schlagen, Schleifen/Polieren · Materialien: Stein
 - Netzsenker – gelochter Stein zieht das Netz nach unten · Verfahren: Bohren · Materialien: Stein
 - Paddel – flaches Blatt am Stiel treibt das Boot an · Verfahren: Schneiden/Schaben · Materialien: Holz
+- Pfeil und Bogen – gespannter Bogen speichert Energie und schießt Pfeile weit und genau · Verfahren: Elastische Energie speichern, Werfen/Schießen · Materialien: Holz, Schnur/Seil
 - Pfeilschaftglätter – Stein mit Rille glättet und richtet Pfeilschäfte · Verfahren: Schleifen/Polieren · Materialien: Sandstein/Schleifstein
 - Pfeilspitze – kleine, scharfe Spitze für Pfeile · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Querschneider – Pfeilspitze mit breiter Schneide statt Spitze · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
+- Rindenbehälter – genähte Gefäße aus Birkenrinde · Verfahren: Nähen, Flechten · Materialien: Rinde/Bast, Schnur/Seil
 - Scheibenbeil – Beil aus einem breiten Abschlag mit scharfer Querschneide · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Schlitten – Kufen tragen Lasten über Schnee und Gras · Verfahren: Binden mit Fasern · Materialien: Holz, Schnur/Seil
 - Schneeschuh – breite Sohle verhindert Einsinken · Verfahren: Flechten · Materialien: Holz, Schnur/Seil
@@ -244,6 +265,7 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 - Sonnenstand für Jahreszeiten – Aufgangspunkte der Sonne markieren Jahreszeiten · Verfahren: Beobachten und Ausprobieren · Materialien: Sonnenlicht, Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
 - Steinsortieren nach Farbe – Herkunft der Steine an Farbe und Struktur erkennen · Verfahren: Beobachten und Ausprobieren · Materialien: Feuerstein (Silex)
 - Vorratsgrube – ausgekleidete Grube hält Vorräte kühl und trocken · Verfahren: Graben/Abbauen im Gelände, Lagern · Materialien: Nahrung (Früchte, Pflanzenteile), Erde/Boden
+- Wissen über Wanderzeiten – Fisch- und Tierzüge werden vorhergesagt · Verfahren: Beobachten und Ausprobieren · Materialien: Tier (wild; Nutztier ab 1.11), Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
 - Zeichen auf Kieseln – bemalte Kiesel mit wiederkehrenden Mustern · Verfahren: Farbe und Pigment · Materialien: Stein, Ocker/Erdfarbe
 
 **5 Jungsteinzeit / Steinzeit**
@@ -252,22 +274,28 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 - Bohlenweg – Bohlen machen sumpfigen Boden begehbar · Verfahren: Einzelbau (Teile setzen), Verdichten · Materialien: Holz
 - Brett und Bohle – gespaltene und geglättete Bretter · Verfahren: Schlagen, Schneiden/Schaben · Materialien: Holz
 - Feuersteinsäge – gezähnte Klinge sägt Knochen und Holz · Verfahren: Gezielt abschlagen/retuschieren, Schneiden/Schaben · Materialien: Feuerstein (Silex), Holz
+- Geflochtener Umhang – Umhang aus Gras und Bast gegen Regen · Verfahren: Flechten, Körperhülle/Schutz · Materialien: Pflanzenfaser
 - Geflügelte Pfeilspitze – Widerhaken halten die Spitze im Ziel · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Geschliffenes Steinbeil – geschliffene Schneide bricht seltener und fällt Bäume schneller · Verfahren: Gezielt abschlagen/retuschieren, Schleifen/Polieren, Binden mit Fasern · Materialien: Stein, Holz
+- Geweihpicke – Geweihhacke lockert Kreide im Bergwerk · Verfahren: Schlagen, Graben/Abbauen im Gelände · Materialien: Geweih/Horn
 - Grabenwerk – Graben und Wall umschließen einen Platz · Verfahren: Graben/Abbauen im Gelände, Aufschütten/Wall bauen · Materialien: Erde/Boden
 - Grünstein-Abbau – zähes Gestein für Beile wird gezielt abgebaut · Verfahren: Graben/Abbauen im Gelände, Schlagen · Materialien: Stein
 - Hohlbohrung – Rohrbohrer mit Sand bohrt Löcher in Stein · Verfahren: Bohren · Materialien: Stein, Sand/Kies, Holz
 - Holzspaten – flaches Blatt zum Umgraben · Verfahren: Schneiden/Schaben, Graben/Abbauen im Gelände · Materialien: Holz
+- Kamm – Zinken entwirren Fasern und Haare · Verfahren: Schneiden/Schaben · Materialien: Knochen, Holz
 - Löffel aus Holz – geschnitzter Löffel · Verfahren: Schneiden/Schaben · Materialien: Holz
+- Mist als Dünger – Tiermist verbessert den Ackerboden · Verfahren: Kompostieren/Zersetzen · Materialien: Erde/Boden, Tier (wild; Nutztier ab 1.11)
 - Perlen aus Stein – geschliffene und gebohrte Steinperlen · Verfahren: Bohren, Schleifen/Polieren · Materialien: Stein
 - Reibmühle – Läuferstein auf flacher Unterlage mahlt Mehl · Verfahren: Schleifen/Polieren · Materialien: Stein
 - Rohstoffkarten im Gedächtnis – Wissen über Ton-, Stein- und Salzstellen wird weitergegeben · Verfahren: Beobachten und Ausprobieren, Vorführen, Zusehen, Üben · Materialien: —
+- Rückentragegestell – Gestell zum Tragen auf dem Rücken · Verfahren: Binden mit Fasern · Materialien: Holz, Haut/Leder
 - Saatkalender – Saat- und Erntezeiten nach Himmel und Wetter · Verfahren: Beobachten und Ausprobieren · Materialien: Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
 - Schattenstab – Schattenlänge eines Stabs zeigt Tageszeit · Verfahren: Beobachten und Ausprobieren · Materialien: Holz
 - Schleifplatte – Sandstein und Wasser schleifen Klingen · Verfahren: Schleifen/Polieren · Materialien: Sandstein/Schleifstein, Wasser
 - Schleuder – Schlaufe beschleunigt den Wurfstein · Verfahren: Werfen/Schießen · Materialien: Schnur/Seil, Stein
 - Sonnenobservatorium – Kreisgraben mit Toren zeigt Sonnenwenden an · Verfahren: Graben/Abbauen im Gelände, Beobachten und Ausprobieren · Materialien: Holz, Erde/Boden, Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
 - Spaltkeil aus Holz – Holzkeile spalten Stämme in Bretter · Verfahren: Schlagen · Materialien: Holz
+- Spielsteine – Spielsteine und Knöchelchen für Spiele · Verfahren: Beobachten und Ausprobieren · Materialien: Knochen, Stein
 - Spindel mit Wirtel – Schwunggewicht hält die Spindel gleichmäßig in Drehung · Verfahren: Schnur/Seil drehen · Materialien: Holz, Ton/Lehm
 - Steinaxt mit Schaftloch – gebohrtes Loch hält den Stiel sicher · Verfahren: Bohren, Schleifen/Polieren · Materialien: Stein, Holz
 - Steinkeule – durchbohrter Steinkopf auf einem Stiel · Verfahren: Bohren, Binden mit Fasern · Materialien: Stein, Holz
@@ -279,10 +307,12 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 **6 Kupferzeit**
 
 - Birkenporling als Heilmittel – Baumpilz gegen Darmparasiten mitgeführt · Verfahren: Wirkstoffe nutzen · Materialien: Blätter/Pflanzengewebe
+- Butter – Rahm schlagen trennt Fett von Buttermilch · Verfahren: Kalt verformen (Hämmern) · Materialien: Tier (wild; Nutztier ab 1.11)
 - Erz zerkleinern – Erz vor dem Schmelzen zerstoßen · Verfahren: Schlagen, Zerschlagen/Bruch · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Stein
 - Erzwissen – Farbe, Gewicht und Fundort von Erzen werden weitergegeben · Verfahren: Beobachten und Ausprobieren, Vorführen, Zusehen, Üben · Materialien: Erz (Kupfer-, Zinn-, Eisenerz)
 - Erzwäsche – leichtes Gestein im Wasser vom schweren Erz trennen · Verfahren: Aufsammeln und Tragen · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Wasser
 - Gediegenes Kupfer hämmern – reines Kupfer aus der Natur mit Steinen in Form schlagen · Verfahren: Kalt verformen (Hämmern) · Materialien: Kupfer, Stein
+- Holzschild – Schild aus Brettern mit Lederbespannung · Verfahren: Binden mit Fasern · Materialien: Holz, Haut/Leder
 - Kupferahle – gehämmerte Kupferspitze zum Lochen · Verfahren: Kalt verformen (Hämmern), Schleifen/Polieren · Materialien: Kupfer
 - Kupferblech treiben – Kupfer zu dünnem Blech schlagen · Verfahren: Kalt verformen (Hämmern) · Materialien: Kupfer
 - Kupfernadel – feine Nadel aus gehämmertem Draht · Verfahren: Kalt verformen (Hämmern), Schleifen/Polieren · Materialien: Kupfer
@@ -299,9 +329,12 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 - Belagerungsleiter – Leiter zum Übersteigen von Mauern · Verfahren: Binden mit Fasern · Materialien: Holz, Schnur/Seil
 - Brettspiel – Spielbrett mit Figuren und Regeln · Verfahren: Schneiden/Schaben · Materialien: Holz, Stein
 - Gepflasterte Straße – Steinpflaster für Lastwagen · Verfahren: Verdichten, Einzelbau (Teile setzen) · Materialien: Stein
+- Harfe – gespannte Saiten auf einem Rahmen · Verfahren: Klang erzeugen · Materialien: Holz, Sehne/Darm
 - Keilspaltung – trockene Holzkeile quellen und sprengen den Stein · Verfahren: Schlagen · Materialien: Stein, Holz, Wasser
+- Prothese aus Holz – Ersatz für einen fehlenden Zeh · Verfahren: Schneiden/Schaben, Binden mit Fasern · Materialien: Holz, Haut/Leder
 - Schminkpalette – Steinpalette zum Anreiben von Farbe · Verfahren: Schleifen/Polieren · Materialien: Stein
 - Schreibrohr – angeschnittenes Rohr als Feder · Verfahren: Schneiden/Schaben · Materialien: Blätter/Pflanzengewebe
+- Trommel mit Fell – gespanntes Fell auf einem Holzkörper · Verfahren: Klang erzeugen · Materialien: Holz, Haut/Leder
 - Wasserrinne aus Stein – Rinne führt Quellwasser in die Stadt · Verfahren: Schneiden/Schaben, Einzelbau (Teile setzen) · Materialien: Stein, Wasser
 - Zinnerz erkennen – schweres, dunkles Zinnerz in Flusssand und Gestein finden · Verfahren: Beobachten und Ausprobieren · Materialien: Erz (Kupfer-, Zinn-, Eisenerz)
 - Zweischalige Gussform – zwei Formhälften ergeben beidseitig geformte Güsse · Verfahren: Schleifen/Polieren · Materialien: Stein
@@ -315,17 +348,29 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 
 **9 Klassische Antike**
 
+- Bauchspanner-Bogen – Armbrust wird mit dem Körpergewicht gespannt · Verfahren: Elastische Energie speichern · Materialien: Holz, Geweih/Horn, Sehne/Darm
 - Erzaufbereitung mit Wasser – Waschtische trennen Erz nach Dichte · Verfahren: Aufsammeln und Tragen · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Wasser
+- Katapult – gespannte Bündel schleudern Steine · Verfahren: Elastische Energie speichern, Werfen/Schießen · Materialien: Holz, Sehne/Darm
+- Leier – Saiteninstrument mit Klangkörper · Verfahren: Klang erzeugen · Materialien: Holz, Sehne/Darm
 
 **10 Spätantike**
 
 - Schachspiel – Brettspiel mit Figuren unterschiedlicher Zugarten · Verfahren: Schneiden/Schaben · Materialien: Holz
 - Zeigerpflanzen für Erz – bestimmte Pflanzen wachsen auf erzhaltigem Boden · Verfahren: Beobachten und Ausprobieren · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Erz (Kupfer-, Zinn-, Eisenerz)
 
+**11 Frühmittelalter**
+
+- Dreschflegel – gelenkig verbundener Schlagstock drischt Getreide · Verfahren: Schlagen · Materialien: Holz, Haut/Leder
+
 **12 Hochmittelalter**
 
 - Holzschnitzaltar – geschnitzte Bilderwand · Verfahren: Schneiden/Schaben · Materialien: Holz
+- Langbogen – sehr langer Bogen aus einem Stück mit großer Reichweite · Verfahren: Elastische Energie speichern · Materialien: Holz, Schnur/Seil
 - Seedeich – Deiche schützen Land vor Sturmfluten · Verfahren: Aufschütten/Wall bauen, Verdichten · Materialien: Erde/Boden, Holz
+
+**13 Spätmittelalter**
+
+- Lederfeuereimer – genähte Eimer für die Löschkette · Verfahren: Nähen · Materialien: Haut/Leder, Wasser
 
 **14 Renaissance**
 
@@ -357,7 +402,7 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 
 - Kontinentalverschiebung – Kontinente bewegen sich langsam · Verfahren: Beobachten und Ausprobieren · Materialien: Stein, Gesteinsschichten, Fossilien, Erdbeben (Weltmodell)
 
-### Alpha 1.8 – Steinwerkzeuge, Schneiden, Fasern, Werfen; Erfindungs-Chronik (9 neu)
+### Alpha 1.8 – Steinwerkzeuge, Schneiden, Fasern, Werfen; Erfindungs-Chronik (10 neu)
 Neue Grundlagen – Verfahren: Grube/Tunnel mit Abstützung; Materialien: —.
 
 
@@ -379,6 +424,7 @@ Neue Grundlagen – Verfahren: Grube/Tunnel mit Abstützung; Materialien: —.
 
 **8 Eisenzeit**
 
+- Grubenentwässerung – Wasser wird in Ledersäcken aus der Grube getragen · Verfahren: Aufsammeln und Tragen, Grube/Tunnel mit Abstützung · Materialien: Holz, Haut/Leder, Wasser
 - Wassertunnel – in den Fels getriebener Tunnel führt Quellwasser · Verfahren: Grube/Tunnel mit Abstützung · Materialien: Stein, Wasser
 
 **9 Klassische Antike**
@@ -397,87 +443,23 @@ Neue Grundlagen – Verfahren: Grube/Tunnel mit Abstützung; Materialien: —.
 
 - Kanaltunnel – Kanal unterquert einen Berg · Verfahren: Grube/Tunnel mit Abstützung · Materialien: Stein, Wasser
 
-### Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe (45 neu)
-Neue Grundlagen – Verfahren: Nähen, Elastische Energie speichern, Körperhülle/Schutz; Materialien: Nutztier, Knochen, Geweih/Horn, Haut/Leder, Wolle/Fell, Sehne/Darm, Muschel/Schneckenhaus.
+### Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe (5 neu)
+Neue Grundlagen – Verfahren: —; Materialien: Wolle/Fell, Muschel/Schneckenhaus.
 
-
-**1 Tierwelt**
-
-- Ast spannen und schnellen lassen – gebogener Ast schnellt zurück – erste Erfahrung elastischer Kraft · Verfahren: Elastische Energie speichern · Materialien: Holz
 
 **3 Altsteinzeit**
 
-- Ahle – spitzer Dorn zum Vorstechen von Löchern · Verfahren: Schleifen/Polieren · Materialien: Knochen
-- Bogenbohrer – Sehne eines Bogens dreht den Bohrstab schnell · Verfahren: Bohren, Elastische Energie speichern · Materialien: Holz, Schnur/Seil
 - Fellkleidung – umgelegtes Fell schützt vor Kälte · Verfahren: Körperhülle/Schutz · Materialien: Wolle/Fell, Haut/Leder
-- Figur aus Stein oder Elfenbein – kleine geschnitzte Figuren · Verfahren: Schneiden/Schaben, Schleifen/Polieren · Materialien: Geweih/Horn, Stein
-- Fischfang mit der Hand – Fische in seichtem Wasser greifen · Verfahren: Fundstück unverändert nutzen · Materialien: Wasser, Nutztier
-- Genähte Kleidung – passgenau genähte Teile wärmen besser · Verfahren: Nähen, Körperhülle/Schutz · Materialien: Haut/Leder, Sehne/Darm
-- Harpune – Spitze mit Widerhaken für die Jagd am Wasser · Verfahren: Schneiden/Schaben, Binden mit Fasern · Materialien: Geweih/Horn, Holz
-- Knochenflöte – Röhrenknochen mit Grifflöchern · Verfahren: Bohren, Klang erzeugen · Materialien: Knochen
-- Knochennadel mit Öhr – feine Nadel mit Öhr zum Nähen · Verfahren: Schleifen/Polieren, Bohren · Materialien: Knochen
 - Perlenschmuck – gelochte Muscheln an einer Schnur · Verfahren: Bohren · Materialien: Muschel/Schneckenhaus, Schnur/Seil
-- Retuscheur aus Geweih – weiches Schlaggerät zum feinen Nacharbeiten von Kanten · Verfahren: Schlagen, Gezielt abschlagen/retuschieren · Materialien: Geweih/Horn
-- Schuhwerk – Fußhülle gegen Kälte und Dornen · Verfahren: Nähen, Körperhülle/Schutz · Materialien: Haut/Leder, Sehne/Darm
-- Speerspitze aus Knochen – geschliffene Knochenspitze · Verfahren: Schleifen/Polieren · Materialien: Knochen
-- Tierspuren lesen – Spuren und Fährten deuten · Verfahren: Beobachten und Ausprobieren · Materialien: Erde/Boden, Nutztier
-- Tragebeutel – Beutel zum Tragen von Nahrung und Werkzeug · Verfahren: Nähen · Materialien: Haut/Leder, Schnur/Seil
 
 **4 Mittelsteinzeit**
 
-- Angelhaken – gebogener Haken an einer Schnur · Verfahren: Schleifen/Polieren, Bohren · Materialien: Knochen
-- Bogensehne – zugfeste, gedrehte Sehne für den Bogen · Verfahren: Schnur/Seil drehen · Materialien: Sehne/Darm, Pflanzenfaser
-- Geweihaxt – Axtkopf aus Geweih mit Stielloch · Verfahren: Bohren, Binden mit Fasern · Materialien: Geweih/Horn, Holz
-- Köcher – Behälter für Pfeile · Verfahren: Nähen · Materialien: Haut/Leder, Rinde/Bast
-- Leister – Fischspeer mit mehreren Zinken · Verfahren: Binden mit Fasern · Materialien: Holz, Geweih/Horn
 - Muschelhaufen – Abfall an fester Stelle wächst zu Hügeln · Verfahren: Lagern · Materialien: Muschel/Schneckenhaus
 - Muschelsammeln – Muscheln an Küsten und Flüssen sammeln · Verfahren: Aufsammeln und Tragen · Materialien: Muschel/Schneckenhaus
-- Pfeil und Bogen – gespannter Bogen speichert Energie und schießt Pfeile weit und genau · Verfahren: Elastische Energie speichern, Werfen/Schießen · Materialien: Holz, Schnur/Seil
-- Rindenbehälter – genähte Gefäße aus Birkenrinde · Verfahren: Nähen, Flechten · Materialien: Rinde/Bast, Schnur/Seil
-- Wissen über Wanderzeiten – Fisch- und Tierzüge werden vorhergesagt · Verfahren: Beobachten und Ausprobieren · Materialien: Nutztier, Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
-
-**5 Jungsteinzeit / Steinzeit**
-
-- Geflochtener Umhang – Umhang aus Gras und Bast gegen Regen · Verfahren: Flechten, Körperhülle/Schutz · Materialien: Pflanzenfaser
-- Geweihpicke – Geweihhacke lockert Kreide im Bergwerk · Verfahren: Schlagen, Graben/Abbauen im Gelände · Materialien: Geweih/Horn
-- Kamm – Zinken entwirren Fasern und Haare · Verfahren: Schneiden/Schaben · Materialien: Knochen, Holz
-- Mist als Dünger – Tiermist verbessert den Ackerboden · Verfahren: Kompostieren/Zersetzen · Materialien: Erde/Boden, Nutztier
-- Rückentragegestell – Gestell zum Tragen auf dem Rücken · Verfahren: Binden mit Fasern · Materialien: Holz, Haut/Leder
-- Spielsteine – Spielsteine und Knöchelchen für Spiele · Verfahren: Beobachten und Ausprobieren · Materialien: Knochen, Stein
-
-**6 Kupferzeit**
-
-- Butter – Rahm schlagen trennt Fett von Buttermilch · Verfahren: Kalt verformen (Hämmern) · Materialien: Nutztier
-- Holzschild – Schild aus Brettern mit Lederbespannung · Verfahren: Binden mit Fasern · Materialien: Holz, Haut/Leder
-
-**7 Bronzezeit**
-
-- Harfe – gespannte Saiten auf einem Rahmen · Verfahren: Klang erzeugen · Materialien: Holz, Sehne/Darm
-- Prothese aus Holz – Ersatz für einen fehlenden Zeh · Verfahren: Schneiden/Schaben, Binden mit Fasern · Materialien: Holz, Haut/Leder
-- Trommel mit Fell – gespanntes Fell auf einem Holzkörper · Verfahren: Klang erzeugen · Materialien: Holz, Haut/Leder
 
 **8 Eisenzeit**
 
-- Grubenentwässerung – Wasser wird in Ledersäcken aus der Grube getragen · Verfahren: Aufsammeln und Tragen, Grube/Tunnel mit Abstützung · Materialien: Holz, Haut/Leder, Wasser
 - Satteldecke – Polster für das Reiten · Verfahren: Nähen · Materialien: Haut/Leder, Wolle/Fell
-
-**9 Klassische Antike**
-
-- Bauchspanner-Bogen – Armbrust wird mit dem Körpergewicht gespannt · Verfahren: Elastische Energie speichern · Materialien: Holz, Geweih/Horn, Sehne/Darm
-- Katapult – gespannte Bündel schleudern Steine · Verfahren: Elastische Energie speichern, Werfen/Schießen · Materialien: Holz, Sehne/Darm
-- Leier – Saiteninstrument mit Klangkörper · Verfahren: Klang erzeugen · Materialien: Holz, Sehne/Darm
-
-**11 Frühmittelalter**
-
-- Dreschflegel – gelenkig verbundener Schlagstock drischt Getreide · Verfahren: Schlagen · Materialien: Holz, Haut/Leder
-
-**12 Hochmittelalter**
-
-- Langbogen – sehr langer Bogen aus einem Stück mit großer Reichweite · Verfahren: Elastische Energie speichern · Materialien: Holz, Schnur/Seil
-
-**13 Spätmittelalter**
-
-- Lederfeuereimer – genähte Eimer für die Löschkette · Verfahren: Nähen · Materialien: Haut/Leder, Wasser
 
 ### Alpha 1.10 – Feuer: Verbrennung, Kochen, Licht, Wärme, Holzkohle (40 neu)
 Neue Grundlagen – Verfahren: Feuer entzünden, Feuer unterhalten und nutzen, Oxidation, Holzkohle herstellen, Garen/Kochen, Licht durch Flamme; Materialien: Luft/Sauerstoff, Harz/Pech, Holzkohle.
@@ -574,7 +556,7 @@ Neue Grundlagen – Verfahren: Säen, Pflegen, Ernten, Bewässern, Tiere zähmen
 **4 Mittelsteinzeit**
 
 - Fladenbrot – Mehlteig auf heißem Stein backen · Verfahren: Garen/Kochen · Materialien: Samen, Wasser
-- Hund als Begleiter – gezähmter Hund hilft bei Jagd und Wache · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier
+- Hund als Begleiter – gezähmter Hund hilft bei Jagd und Wache · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11)
 - Rassel – Samen in einer Hülle als Rhythmusinstrument · Verfahren: Klang erzeugen · Materialien: Rinde/Bast, Samen
 - Salzlecke nutzen – salzhaltige Stellen werden aufgesucht · Verfahren: Aufsammeln und Tragen · Materialien: Salz
 - Trockengestell – Gestell zum Trocknen von Fisch und Fasern in Sonne und Wind · Verfahren: Binden mit Fasern, Trocknen/Konservieren · Materialien: Holz, Schnur/Seil
@@ -591,57 +573,57 @@ Neue Grundlagen – Verfahren: Säen, Pflegen, Ernten, Bewässern, Tiere zähmen
 - Flachsanbau – Faserpflanze für Schnüre und Stoffe · Verfahren: Säen, Pflegen, Ernten · Materialien: Samen, Pflanze (wild; Kulturpflanze ab 1.11)
 - Gerberei mit Rinde – Rindengerbstoffe machen Häute haltbar · Verfahren: Gerben · Materialien: Haut/Leder, Rinde/Bast
 - Heilkräutergarten – Heilpflanzen werden beim Haus angebaut · Verfahren: Säen, Pflegen, Ernten, Wirkstoffe nutzen · Materialien: Pflanze (wild; Kulturpflanze ab 1.11)
-- Hirtenwanderung – Herden werden zwischen Sommer- und Winterweiden geführt · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier, Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
+- Hirtenwanderung – Herden werden zwischen Sommer- und Winterweiden geführt · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11), Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
 - Hülsenfrüchte anbauen – Linsen und Erbsen ergänzen Getreide und verbessern den Boden · Verfahren: Säen, Pflegen, Ernten · Materialien: Samen, Pflanze (wild; Kulturpflanze ab 1.11)
-- Käse – geronnene Milch wird haltbar gemacht · Verfahren: Gären/Fermentieren · Materialien: Nutztier, Mikroorganismen (Hefe, Bakterien)
-- Milchnutzung – Tiere werden regelmäßig gemolken · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier
+- Käse – geronnene Milch wird haltbar gemacht · Verfahren: Gären/Fermentieren · Materialien: Tier (wild; Nutztier ab 1.11), Mikroorganismen (Hefe, Bakterien)
+- Milchnutzung – Tiere werden regelmäßig gemolken · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11)
 - Obstbäume pflanzen – Feigen und andere Fruchtbäume gezielt vermehren · Verfahren: Säen, Pflegen, Ernten · Materialien: Pflanze (wild; Kulturpflanze ab 1.11)
-- Rinderhaltung – Rinder liefern Milch, Fleisch und Zugkraft · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier
+- Rinderhaltung – Rinder liefern Milch, Fleisch und Zugkraft · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11)
 - Saatgut auswählen – die besten Samen für die nächste Aussaat zurücklegen · Verfahren: Zucht und Auslese, Lagern · Materialien: Samen
 - Sauerteigbrot – Teig gärt und wird locker gebacken · Verfahren: Gären/Fermentieren, Garen/Kochen · Materialien: Samen, Wasser, Mikroorganismen (Hefe, Bakterien)
-- Schafhaltung – Schafe liefern Milch, Fleisch und später Wolle · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier
-- Schweinehaltung – Schweine verwerten Reste rund um das Dorf · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier
-- Tierzucht durch Auslese – ruhige, ertragreiche Tiere werden zur Zucht ausgewählt · Verfahren: Zucht und Auslese · Materialien: Nutztier
+- Schafhaltung – Schafe liefern Milch, Fleisch und später Wolle · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11)
+- Schweinehaltung – Schweine verwerten Reste rund um das Dorf · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11)
+- Tierzucht durch Auslese – ruhige, ertragreiche Tiere werden zur Zucht ausgewählt · Verfahren: Zucht und Auslese · Materialien: Tier (wild; Nutztier ab 1.11)
 - Wein – vergorener Traubensaft · Verfahren: Gären/Fermentieren · Materialien: Nahrung (Früchte, Pflanzenteile), Mikroorganismen (Hefe, Bakterien)
 - Weinrebe kultivieren – Reben werden gepflanzt und geerntet · Verfahren: Säen, Pflegen, Ernten · Materialien: Pflanze (wild; Kulturpflanze ab 1.11)
 - Worfeln – Spreu im Wind vom Korn trennen · Verfahren: Aufsammeln und Tragen · Materialien: Samen
-- Ziegenhaltung – genügsame Ziegen nutzen karge Weiden · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier
-- Zugtier am Schlitten – Rinder ziehen Lasten · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier, Holz
+- Ziegenhaltung – genügsame Ziegen nutzen karge Weiden · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11)
+- Zugtier am Schlitten – Rinder ziehen Lasten · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11), Holz
 
 **6 Kupferzeit**
 
 - Bewässerungskanal – Kanäle verteilen Flusswasser auf weite Felder · Verfahren: Graben/Abbauen im Gelände, Bewässern · Materialien: Erde/Boden, Wasser
 - Bienenwachs sammeln – Wachs aus Waben als Werkstoff · Verfahren: Aufsammeln und Tragen · Materialien: Wachs
 - Dattelpalme kultivieren – Palmen werden bewässert und bestäubt · Verfahren: Säen, Pflegen, Ernten · Materialien: Pflanze (wild; Kulturpflanze ab 1.11)
-- Esel als Lasttier – Esel tragen Lasten über weite Strecken · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier
-- Hakenpflug – von Ochsen gezogener Haken reißt den Boden auf · Verfahren: Säen, Pflegen, Ernten, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Nutztier
+- Esel als Lasttier – Esel tragen Lasten über weite Strecken · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11)
+- Hakenpflug – von Ochsen gezogener Haken reißt den Boden auf · Verfahren: Säen, Pflegen, Ernten, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Tier (wild; Nutztier ab 1.11)
 - Joch – Holzbalken verbindet zwei Zugtiere · Verfahren: Binden mit Fasern, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Schnur/Seil
 - Olivenanbau – Ölbäume werden angebaut · Verfahren: Säen, Pflegen, Ernten · Materialien: Pflanze (wild; Kulturpflanze ab 1.11)
-- Pferd zähmen – Pferde werden gehalten und genutzt · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier
-- Wollschaf – Schafe mit Wollvlies werden gezüchtet · Verfahren: Zucht und Auslese · Materialien: Nutztier, Wolle/Fell
+- Pferd zähmen – Pferde werden gehalten und genutzt · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11)
+- Wollschaf – Schafe mit Wollvlies werden gezüchtet · Verfahren: Zucht und Auslese · Materialien: Tier (wild; Nutztier ab 1.11), Wolle/Fell
 
 **7 Bronzezeit**
 
 - Augenschminke – Bleiglanz-Paste um die Augen · Verfahren: Farbe und Pigment · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Pflanzenöl/Fett
 - Beckenbewässerung – Felder werden bei Hochwasser geflutet und gehalten · Verfahren: Graben/Abbauen im Gelände, Bewässern · Materialien: Erde/Boden, Wasser
-- Bienenhaltung – Bienen in Tonröhren oder Körben · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier, Wachs
-- Hühnerhaltung – Hühner liefern Eier und Fleisch · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier
+- Bienenhaltung – Bienen in Tonröhren oder Körben · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11), Wachs
+- Hühnerhaltung – Hühner liefern Eier und Fleisch · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11)
 - Kerzen aus Talg – Docht in Fett gibt Licht · Verfahren: Licht durch Flamme · Materialien: Pflanzenöl/Fett, Pflanzenfaser
 - Nassreisfeld – geflutete Felder für Reis · Verfahren: Säen, Pflegen, Ernten, Bewässern · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Wasser, Erde/Boden
 - Pfropfen – Edelreis wird auf eine Unterlage gesetzt · Verfahren: Zucht und Auslese · Materialien: Pflanze (wild; Kulturpflanze ab 1.11)
-- Saatpflug – Pflug mit Trichter sät beim Pflügen · Verfahren: Säen, Pflegen, Ernten, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Nutztier
+- Saatpflug – Pflug mit Trichter sät beim Pflügen · Verfahren: Säen, Pflegen, Ernten, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Tier (wild; Nutztier ab 1.11)
 
 **8 Eisenzeit**
 
-- Brieftaube – Tauben tragen Nachrichten nach Hause · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Mitteilung/Signal · Materialien: Nutztier
-- Dromedar als Lasttier – Kamele tragen Lasten durch Wüsten · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier
-- Imkerei mit Körben – Bienenkorb aus Stroh · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Flechten · Materialien: Nutztier, Pflanzenfaser
+- Brieftaube – Tauben tragen Nachrichten nach Hause · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Mitteilung/Signal · Materialien: Tier (wild; Nutztier ab 1.11)
+- Dromedar als Lasttier – Kamele tragen Lasten durch Wüsten · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11)
+- Imkerei mit Körben – Bienenkorb aus Stroh · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Flechten · Materialien: Tier (wild; Nutztier ab 1.11), Pflanzenfaser
 - Qanat – unterirdischer Stollen leitet Grundwasser zu Feldern · Verfahren: Grube/Tunnel mit Abstützung, Bewässern · Materialien: Erde/Boden, Wasser
 - Salzbergwerk – Steinsalz wird untertage abgebaut · Verfahren: Grube/Tunnel mit Abstützung · Materialien: Salz
 
 **9 Klassische Antike**
 
-- Fischteich – angelegte Teiche zur Fischhaltung · Verfahren: Graben/Abbauen im Gelände, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier, Wasser
+- Fischteich – angelegte Teiche zur Fischhaltung · Verfahren: Graben/Abbauen im Gelände, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11), Wasser
 - Fruchtfolge mit Hülsenfrüchten – Wechsel mit Hülsenfrüchten erhält die Bodenfruchtbarkeit · Verfahren: Säen, Pflegen, Ernten · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Samen
 - Gründüngung – untergepflügte Pflanzen düngen den Boden · Verfahren: Säen, Pflegen, Ernten, Kompostieren/Zersetzen · Materialien: Pflanze (wild; Kulturpflanze ab 1.11)
 - Pergament – ungegerbte, gespannte und geschabte Tierhaut · Verfahren: Gerben, Schneiden/Schaben · Materialien: Haut/Leder
@@ -673,20 +655,20 @@ Neue Grundlagen – Verfahren: Säen, Pflegen, Ernten, Bewässern, Tiere zähmen
 
 - Gerberzunft – Gerben im großen Maßstab · Verfahren: Gerben · Materialien: Haut/Leder
 - Hopfen im Bier – Hopfen macht Bier haltbarer · Verfahren: Gären/Fermentieren · Materialien: Pflanze (wild; Kulturpflanze ab 1.11)
-- Kaninchenhaltung – Kaninchen in Gehegen · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier
+- Kaninchenhaltung – Kaninchen in Gehegen · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11)
 - Mergeln – kalkhaltiger Mergel verbessert saure Böden · Verfahren: Säen, Pflegen, Ernten · Materialien: Kalk/Kalkstein, Erde/Boden
 - Obstbaumschule – Jungbäume werden veredelt und verkauft · Verfahren: Zucht und Auslese, Säen, Pflegen, Ernten · Materialien: Pflanze (wild; Kulturpflanze ab 1.11)
-- Schafzucht für Wolle – Rassen mit feiner Wolle für den Tuchhandel · Verfahren: Zucht und Auslese · Materialien: Nutztier, Wolle/Fell
+- Schafzucht für Wolle – Rassen mit feiner Wolle für den Tuchhandel · Verfahren: Zucht und Auslese · Materialien: Tier (wild; Nutztier ab 1.11), Wolle/Fell
 
 **13 Spätmittelalter**
 
 - Buchweizenanbau – genügsame Frucht für arme Böden · Verfahren: Säen, Pflegen, Ernten · Materialien: Pflanze (wild; Kulturpflanze ab 1.11)
 - Hecken und Knicks – lebende Zäune begrenzen Felder · Verfahren: Säen, Pflegen, Ernten, Flechten · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Holz
-- Rinderzucht für Zugkraft – kräftige Ochsenrassen · Verfahren: Zucht und Auslese · Materialien: Nutztier
-- Schäferei mit Wanderherden – große Schafherden ziehen saisonal · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier, Wolle/Fell
+- Rinderzucht für Zugkraft – kräftige Ochsenrassen · Verfahren: Zucht und Auslese · Materialien: Tier (wild; Nutztier ab 1.11)
+- Schäferei mit Wanderherden – große Schafherden ziehen saisonal · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11), Wolle/Fell
 - Tafelmalerei mit Öl – Ölfarben auf Holztafeln · Verfahren: Farbe und Pigment · Materialien: Pflanzenöl/Fett, Holz
-- Teichwirtschaft – Karpfen in abgestuften Teichen · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Graben/Abbauen im Gelände · Materialien: Nutztier, Wasser
-- Treidelpfad – Zugtiere ziehen Lastkähne am Ufer flussaufwärts · Verfahren: Verdichten, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Erde/Boden, Nutztier
+- Teichwirtschaft – Karpfen in abgestuften Teichen · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Graben/Abbauen im Gelände · Materialien: Tier (wild; Nutztier ab 1.11), Wasser
+- Treidelpfad – Zugtiere ziehen Lastkähne am Ufer flussaufwärts · Verfahren: Verdichten, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Erde/Boden, Tier (wild; Nutztier ab 1.11)
 
 **14 Renaissance**
 
@@ -723,11 +705,11 @@ Neue Grundlagen – Verfahren: Säen, Pflegen, Ernten, Bewässern, Tiere zähmen
 - Erosionsschutz durch Pflanzen – Windschutzstreifen und Konturpflügen halten den Boden · Verfahren: Säen, Pflegen, Ernten · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Erde/Boden
 - Genbank für Saatgut – Sammlung von Sorten aus aller Welt wird erhalten · Verfahren: Lagern, Zucht und Auslese · Materialien: Samen
 - Hybridmais – Kreuzung reinerbiger Linien steigert den Ertrag · Verfahren: Zucht und Auslese · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Samen
-- Künstliche Besamung in der Tierzucht – Zucht ohne Transport der Tiere · Verfahren: Zucht und Auslese · Materialien: Nutztier
+- Künstliche Besamung in der Tierzucht – Zucht ohne Transport der Tiere · Verfahren: Zucht und Auslese · Materialien: Tier (wild; Nutztier ab 1.11)
 
 **20 Atomzeitalter**
 
-- Biologische Schädlingsbekämpfung – natürliche Feinde werden gezielt eingesetzt · Verfahren: Zucht und Auslese · Materialien: Nutztier, Mikroorganismen (Hefe, Bakterien)
+- Biologische Schädlingsbekämpfung – natürliche Feinde werden gezielt eingesetzt · Verfahren: Zucht und Auslese · Materialien: Tier (wild; Nutztier ab 1.11), Mikroorganismen (Hefe, Bakterien)
 - Hochertragssorten – kurzstrohige Sorten tragen mit Dünger viel mehr · Verfahren: Zucht und Auslese · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Samen
 
 **21 Informationszeitalter**
@@ -738,7 +720,7 @@ Neue Grundlagen – Verfahren: Säen, Pflegen, Ernten, Bewässern, Tiere zähmen
 
 **22 Digitalzeitalter**
 
-- Aquaponik – Fische düngen Pflanzen, Pflanzen reinigen das Wasser · Verfahren: Säen, Pflegen, Ernten, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Nutztier, Wasser
+- Aquaponik – Fische düngen Pflanzen, Pflanzen reinigen das Wasser · Verfahren: Säen, Pflegen, Ernten, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Tier (wild; Nutztier ab 1.11), Wasser
 - Fassadenbegrünung – Pflanzen an Hauswänden kühlen die Stadt · Verfahren: Säen, Pflegen, Ernten · Materialien: Pflanze (wild; Kulturpflanze ab 1.11)
 
 **23 Biotechnologie-Ära**
@@ -759,7 +741,7 @@ Neue Grundlagen – Verfahren: Säen, Pflegen, Ernten, Bewässern, Tiere zähmen
 - Brandsichere Landschaften durch Pflanzenwahl – schwer entflammbare Pflanzen als Schutzgürtel · Verfahren: Zucht und Auslese, Säen, Pflegen, Ernten · Materialien: Pflanze (wild; Kulturpflanze ab 1.11)
 - Meeresalgen-Farm – große Algenkulturen für Nahrung und Rohstoffe · Verfahren: Säen, Pflegen, Ernten · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Wasser
 - Seegraswiesen und Tangwälder wiederherstellen – Meerespflanzen binden Kohlenstoff und schützen Küsten · Verfahren: Säen, Pflegen, Ernten · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Wasser
-- Wiederaufbau von Korallenriffen – widerstandsfähige Korallen werden gezüchtet und ausgesetzt · Verfahren: Zucht und Auslese · Materialien: Nutztier, Wasser
+- Wiederaufbau von Korallenriffen – widerstandsfähige Korallen werden gezüchtet und ausgesetzt · Verfahren: Zucht und Auslese · Materialien: Tier (wild; Nutztier ab 1.11), Wasser
 
 ### Alpha 1.12 – Siedlungen und gemeinsames Bauen (Prompt 9), Hebel, Spinnen und Weben (153 neu)
 Neue Grundlagen – Verfahren: Gemeinsames Bauen mit Plan, Tragende Konstruktion, Siedlung, Vorräte, Arbeitsteilung, Tausch, Handel, Besitz, Hebel, Spinnen und Weben; Materialien: Textil/Stoff.
@@ -834,14 +816,14 @@ Neue Grundlagen – Verfahren: Gemeinsames Bauen mit Plan, Tragende Konstruktion
 - Hafenbecken – gemauertes Becken für Schiffe · Verfahren: Graben/Abbauen im Gelände, Gemeinsames Bauen mit Plan · Materialien: Ton/Lehm, Stein
 - Holzkohle aus Meilern in Mengen – große Meiler versorgen Metallwerkstätten · Verfahren: Holzkohle herstellen, Siedlung, Vorräte, Arbeitsteilung · Materialien: Holzkohle
 - Holzriegelschloss – Stifte im Riegel werden mit einem Schlüssel gehoben · Verfahren: Hebel · Materialien: Holz
-- Karawane – lange Reihe von Lasttieren · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Tausch, Handel, Besitz · Materialien: Nutztier
+- Karawane – lange Reihe von Lasttieren · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Tausch, Handel, Besitz · Materialien: Tier (wild; Nutztier ab 1.11)
 - Kragsteingewölbe – vorkragende Steinlagen schließen einen Raum · Verfahren: Tragende Konstruktion · Materialien: Stein
 - Leinenmumienbinde – sehr feines Leinen in langen Bahnen · Verfahren: Spinnen und Weben · Materialien: Textil/Stoff
 - Obelisk – einteiliger hoher Steinpfeiler · Verfahren: Schneiden/Schaben, Hebel · Materialien: Stein
 - Palast – großer Bau mit Lagerräumen, Werkstätten und Hof · Verfahren: Gemeinsames Bauen mit Plan, Tragende Konstruktion · Materialien: Stein, Holz
 - Pyramide – riesiger Bau aus Steinblöcken · Verfahren: Gemeinsames Bauen mit Plan, Tragende Konstruktion, Hebel · Materialien: Stein
 - Schaduf – Schwingbaum mit Gegengewicht hebt Wasser · Verfahren: Hebel, Bewässern · Materialien: Holz, Schnur/Seil, Stein
-- Seidenraupenzucht – Seidenfaden aus Kokons · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Spinnen und Weben · Materialien: Nutztier, Textil/Stoff
+- Seidenraupenzucht – Seidenfaden aus Kokons · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Spinnen und Weben · Materialien: Tier (wild; Nutztier ab 1.11), Textil/Stoff
 - Staatlicher Kornspeicher – große Speicher sichern die Versorgung · Verfahren: Lagern, Siedlung, Vorräte, Arbeitsteilung · Materialien: Ton/Lehm, Nahrung (Früchte, Pflanzenteile)
 - Staudamm – Damm hält Wasser zurück · Verfahren: Aufschütten/Wall bauen, Gemeinsames Bauen mit Plan · Materialien: Stein, Erde/Boden
 - Steinsäule – behauene Säule trägt Dachbalken · Verfahren: Schneiden/Schaben, Tragende Konstruktion · Materialien: Stein
@@ -856,7 +838,7 @@ Neue Grundlagen – Verfahren: Gemeinsames Bauen mit Plan, Tragende Konstruktion
 - Bergbau mit Holzausbau – Holzrahmen stützen Stollen · Verfahren: Grube/Tunnel mit Abstützung, Tragende Konstruktion · Materialien: Holz, Erz (Kupfer-, Zinn-, Eisenerz)
 - Hafenmole – Damm schützt den Hafen vor Wellen · Verfahren: Einzelbau (Teile setzen), Gemeinsames Bauen mit Plan · Materialien: Stein
 - Höhensiedlung mit Wall – befestigte Siedlung auf einem Berg · Verfahren: Aufschütten/Wall bauen, Gemeinsames Bauen mit Plan · Materialien: Erde/Boden, Stein, Holz
-- Kamelkarawane im Fernhandel – Karawanen verbinden ferne Märkte · Verfahren: Tausch, Handel, Besitz, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Nutztier
+- Kamelkarawane im Fernhandel – Karawanen verbinden ferne Märkte · Verfahren: Tausch, Handel, Besitz, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Tier (wild; Nutztier ab 1.11)
 - Rundhaus – großes Rundhaus mit Flechtwänden und Strohdach · Verfahren: Tragende Konstruktion, Flechten · Materialien: Holz, Ton/Lehm, Blätter/Pflanzengewebe
 - Schiffskanal – Kanal verbindet zwei Gewässer · Verfahren: Graben/Abbauen im Gelände, Gemeinsames Bauen mit Plan · Materialien: Erde/Boden, Wasser
 - Säulentempel – Tempel mit Säulenumgang · Verfahren: Gemeinsames Bauen mit Plan, Tragende Konstruktion · Materialien: Stein
@@ -881,8 +863,8 @@ Neue Grundlagen – Verfahren: Gemeinsames Bauen mit Plan, Tragende Konstruktion
 - Hospiz an Gebirgspässen – Rasthaus sichert den Übergang · Verfahren: Siedlung, Vorräte, Arbeitsteilung · Materialien: Stein
 - Mauerturm mit Schießscharten – Öffnungen erlauben Schießen aus Deckung · Verfahren: Gemeinsames Bauen mit Plan · Materialien: Stein
 - Pilgerherberge – Unterkunft für Reisende an Wegen · Verfahren: Siedlung, Vorräte, Arbeitsteilung · Materialien: Stein
-- Seidenherstellung im Mittelmeerraum – Seidenraupen und Maulbeerbäume werden außerhalb Chinas gehalten · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Spinnen und Weben · Materialien: Nutztier, Textil/Stoff
-- Seidenstraße – Handelswege verbinden China mit dem Mittelmeer · Verfahren: Tausch, Handel, Besitz · Materialien: Nutztier, Textil/Stoff
+- Seidenherstellung im Mittelmeerraum – Seidenraupen und Maulbeerbäume werden außerhalb Chinas gehalten · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Spinnen und Weben · Materialien: Tier (wild; Nutztier ab 1.11), Textil/Stoff
+- Seidenstraße – Handelswege verbinden China mit dem Mittelmeer · Verfahren: Tausch, Handel, Besitz · Materialien: Tier (wild; Nutztier ab 1.11), Textil/Stoff
 - Zugkraft-Blide – Mannschaft zieht an Seilen, langer Arm schleudert Steine · Verfahren: Hebel, Werfen/Schießen · Materialien: Holz, Schnur/Seil
 
 **11 Frühmittelalter**
@@ -905,7 +887,7 @@ Neue Grundlagen – Verfahren: Gemeinsames Bauen mit Plan, Tragende Konstruktion
 - Heringsfang mit Salz – gesalzener Hering wird weit gehandelt · Verfahren: Trocknen/Konservieren, Tausch, Handel, Besitz · Materialien: Nahrung (Früchte, Pflanzenteile), Salz
 - Maßwerk – steinerne Muster gliedern große Fenster · Verfahren: Schneiden/Schaben, Tragende Konstruktion · Materialien: Stein
 - Messe – große Märkte zu festen Zeiten mit Fernhändlern · Verfahren: Tausch, Handel, Besitz · Materialien: —
-- Mustergüter der Klöster – große Klosterhöfe erproben Anbau und Zucht · Verfahren: Säen, Pflegen, Ernten, Siedlung, Vorräte, Arbeitsteilung · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Nutztier
+- Mustergüter der Klöster – große Klosterhöfe erproben Anbau und Zucht · Verfahren: Säen, Pflegen, Ernten, Siedlung, Vorräte, Arbeitsteilung · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Tier (wild; Nutztier ab 1.11)
 - Pechnase – vorkragende Öffnung über dem Tor · Verfahren: Tragende Konstruktion · Materialien: Stein
 - Ringmauer mit Zwinger – zweiter Mauerring vor der Hauptmauer · Verfahren: Gemeinsames Bauen mit Plan · Materialien: Stein
 - Rippengewölbe – Rippen bündeln die Last, die Felder dazwischen werden leicht · Verfahren: Tragende Konstruktion · Materialien: Stein
@@ -918,7 +900,7 @@ Neue Grundlagen – Verfahren: Gemeinsames Bauen mit Plan, Tragende Konstruktion
 - Rathaus – Gebäude für Rat, Gericht und Markt · Verfahren: Gemeinsames Bauen mit Plan · Materialien: Stein, Holz
 - Stadtbefestigung mit Geschütztürmen – dicke, niedrige Türme für Geschütze · Verfahren: Gemeinsames Bauen mit Plan · Materialien: Stein
 - Tuchhandel – Tuch wird über ganz Europa gehandelt · Verfahren: Tausch, Handel, Besitz · Materialien: Textil/Stoff
-- Weidewirtschaft für Fleisch – Rinder werden über weite Wege zu Märkten getrieben · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Tausch, Handel, Besitz · Materialien: Nutztier
+- Weidewirtschaft für Fleisch – Rinder werden über weite Wege zu Märkten getrieben · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Tausch, Handel, Besitz · Materialien: Tier (wild; Nutztier ab 1.11)
 - Zeughaus – städtisches Lager für Waffen · Verfahren: Lagern, Siedlung, Vorräte, Arbeitsteilung · Materialien: Stein
 
 **14 Renaissance**
@@ -970,7 +952,7 @@ Neue Grundlagen – Verfahren: Gemeinsames Bauen mit Plan, Tragende Konstruktion
 
 **20 Atomzeitalter**
 
-- Massentierhaltung – sehr viele Tiere auf engem Raum · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Siedlung, Vorräte, Arbeitsteilung · Materialien: Nutztier
+- Massentierhaltung – sehr viele Tiere auf engem Raum · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Siedlung, Vorräte, Arbeitsteilung · Materialien: Tier (wild; Nutztier ab 1.11)
 
 **22 Digitalzeitalter**
 
@@ -1131,7 +1113,7 @@ Neue Grundlagen – Verfahren: Schmelzen, Gießen in eine Form, Ton/Lehm formen,
 
 **15 Zeitalter der Entdeckungen**
 
-- Cochenille-Rot – roter Farbstoff aus Schildläusen · Verfahren: Lösen/Extrahieren, Farbe und Pigment · Materialien: Nutztier, Textil/Stoff
+- Cochenille-Rot – roter Farbstoff aus Schildläusen · Verfahren: Lösen/Extrahieren, Farbe und Pigment · Materialien: Tier (wild; Nutztier ab 1.11), Textil/Stoff
 - Gewächshaus mit Ofenheizung – beheiztes Glashaus für exotische Pflanzen · Verfahren: Feuer unterhalten und nutzen, Säen, Pflegen, Ernten · Materialien: Glas, Ziegel, Pflanze (wild; Kulturpflanze ab 1.11)
 - Grachtenhaus – schmales, hohes Haus mit Lastenbalken · Verfahren: Tragende Konstruktion · Materialien: Ziegel, Holz
 - Kuppel mit Rippen und Laterne – Riesige Doppelkuppel · Verfahren: Tragende Konstruktion, Gemeinsames Bauen mit Plan · Materialien: Ziegel, Stein
@@ -1161,7 +1143,7 @@ Neue Grundlagen – Verfahren: Schmelzen, Gießen in eine Form, Ton/Lehm formen,
 **19 Moderne / Erster Weltkrieg**
 
 - Chromosomentheorie der Vererbung – Erbanlagen liegen auf den Chromosomen · Verfahren: Beobachten und Ausprobieren · Materialien: Glas
-- Insulin als Arznei – Hormon gegen Zuckerkrankheit · Verfahren: Lösen/Extrahieren, Wirkstoffe nutzen · Materialien: Nutztier
+- Insulin als Arznei – Hormon gegen Zuckerkrankheit · Verfahren: Lösen/Extrahieren, Wirkstoffe nutzen · Materialien: Tier (wild; Nutztier ab 1.11)
 - Wärmedämmung mit Mineralwolle – Fasern dämmen Wärme und Schall · Verfahren: Tragende Konstruktion · Materialien: Stein, Glas
 
 **21 Informationszeitalter**
@@ -1253,10 +1235,10 @@ Neue Grundlagen – Verfahren: Regeln, Führung, Recht, Deutung, Ritual, Religio
 
 - Bürgerstadt – Stadt mit Bürgerversammlung und Ämtern · Verfahren: Regeln, Führung, Recht, Siedlung, Vorräte, Arbeitsteilung · Materialien: —
 - Heilschlaf im Heiligtum – Kranke ruhen im Heiligtum und werden betreut · Verfahren: Deutung, Ritual, Religion, Wunden versorgen · Materialien: —
-- Königsstraße mit Stationen – lange Straße mit Rasthäusern und Pferdewechsel · Verfahren: Siedlung, Vorräte, Arbeitsteilung, Regeln, Führung, Recht · Materialien: Stein, Nutztier
+- Königsstraße mit Stationen – lange Straße mit Rasthäusern und Pferdewechsel · Verfahren: Siedlung, Vorräte, Arbeitsteilung, Regeln, Führung, Recht · Materialien: Stein, Tier (wild; Nutztier ab 1.11)
 - Nasenplastik – Haut wird aus der Wange verschoben, um die Nase zu formen · Verfahren: Chirurgie · Materialien: Blätter/Pflanzengewebe
-- Reichspost – Reiterstafetten bringen Nachrichten in wenigen Tagen ans Ziel · Verfahren: Mitteilung/Signal, Regeln, Führung, Recht · Materialien: Nutztier
-- Reiterei – Kämpfer zu Pferd · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Konflikt und Verteidigung · Materialien: Nutztier
+- Reichspost – Reiterstafetten bringen Nachrichten in wenigen Tagen ans Ziel · Verfahren: Mitteilung/Signal, Regeln, Führung, Recht · Materialien: Tier (wild; Nutztier ab 1.11)
+- Reiterei – Kämpfer zu Pferd · Verfahren: Tiere zähmen, füttern, Lasten tragen lassen, Konflikt und Verteidigung · Materialien: Tier (wild; Nutztier ab 1.11)
 - Sportwettkampf – regelmäßige Wettkämpfe mit festen Regeln · Verfahren: Regeln, Führung, Recht · Materialien: —
 - Volksversammlung – Bürger stimmen über Gesetze ab · Verfahren: Regeln, Führung, Recht · Materialien: —
 - Weltreich mit Provinzen – Statthalter verwalten Provinzen · Verfahren: Regeln, Führung, Recht · Materialien: —
@@ -1273,7 +1255,7 @@ Neue Grundlagen – Verfahren: Regeln, Führung, Recht, Deutung, Ritual, Religio
 - Militärlazarett – festes Krankenhaus im Lager · Verfahren: Wunden versorgen, Siedlung, Vorräte, Arbeitsteilung · Materialien: Holz
 - Republik – gewählte Ämter auf Zeit mit Senat · Verfahren: Regeln, Führung, Recht · Materialien: —
 - Schildkrötenformation – Schilde bilden ein geschlossenes Dach · Verfahren: Konflikt und Verteidigung, Regeln, Führung, Recht · Materialien: Holz, Haut/Leder
-- Staatspost – Kuriere mit Pferdewechsel · Verfahren: Mitteilung/Signal, Regeln, Führung, Recht · Materialien: Nutztier
+- Staatspost – Kuriere mit Pferdewechsel · Verfahren: Mitteilung/Signal, Regeln, Führung, Recht · Materialien: Tier (wild; Nutztier ab 1.11)
 - Thermenbad – öffentliches Bad mit kalten, warmen und heißen Räumen · Verfahren: Hygiene, Feuer unterhalten und nutzen · Materialien: Ziegel, Wasser, Holz
 - Ärztlicher Eid – Verpflichtung der Ärzte zu Sorgfalt und Schweigen · Verfahren: Regeln, Führung, Recht · Materialien: —
 
@@ -1317,7 +1299,7 @@ Neue Grundlagen – Verfahren: Regeln, Führung, Recht, Deutung, Ritual, Religio
 - Stadtarzt – von der Stadt bezahlter Arzt · Verfahren: Wunden versorgen, Regeln, Führung, Recht · Materialien: —
 - Stadtrat – gewählter Rat regiert die Stadt · Verfahren: Regeln, Führung, Recht · Materialien: —
 - Trennung von Arzt und Apotheker – Ärzte verschreiben, Apotheker stellen her · Verfahren: Regeln, Führung, Recht, Wirkstoffe nutzen · Materialien: —
-- Viehtrieb mit Grenzstationen – Zölle und Rastplätze auf Viehwegen · Verfahren: Regeln, Führung, Recht, Tausch, Handel, Besitz · Materialien: Nutztier
+- Viehtrieb mit Grenzstationen – Zölle und Rastplätze auf Viehwegen · Verfahren: Regeln, Führung, Recht, Tausch, Handel, Besitz · Materialien: Tier (wild; Nutztier ab 1.11)
 - Zollstation – Abgabe an Brücken, Pässen und Flüssen · Verfahren: Regeln, Führung, Recht, Tausch, Handel, Besitz · Materialien: —
 
 **14 Renaissance**
@@ -1716,7 +1698,7 @@ Neue Grundlagen – Verfahren: Zeichen setzen/Einritzen, Schreiben und Lesen, B�
 - Eichmaß – amtliche Vergleichsmaße für Länge und Volumen · Verfahren: Messen, Regeln, Führung, Recht · Materialien: Bronze
 - Grafische Darstellung von Größen – Größen als Strecken aufgetragen · Verfahren: Zeichen setzen/Einritzen, Zählen und Rechnen · Materialien: Papier/Papyrus/Pergament
 - Impetuslehre – ein Wurf bleibt in Bewegung, weil ihm Schwung mitgegeben wurde · Verfahren: Beobachten und Ausprobieren, Werfen/Schießen, Schreiben und Lesen · Materialien: —
-- Kaufmannspost – regelmäßige Botenkurse zwischen Handelsstädten · Verfahren: Mitteilung/Signal, Tausch, Handel, Besitz · Materialien: Papier/Papyrus/Pergament, Nutztier
+- Kaufmannspost – regelmäßige Botenkurse zwischen Handelsstädten · Verfahren: Mitteilung/Signal, Tausch, Handel, Besitz · Materialien: Papier/Papyrus/Pergament, Tier (wild; Nutztier ab 1.11)
 - Kräuterbuch mit Bildern – Heilpflanzen mit Abbildungen zum Erkennen · Verfahren: Bücher und Wissenssammlungen, Farbe und Pigment · Materialien: Papier/Papyrus/Pergament, Tinte/Farbe
 - Lesbare Seekarte für Küstenfahrt – Karte mit Tiefen und Gefahren · Verfahren: Zeichen setzen/Einritzen · Materialien: Papier/Papyrus/Pergament
 - Mittlere-Geschwindigkeit-Regel – gleichmäßig beschleunigte Bewegung entspricht der mittleren Geschwindigkeit · Verfahren: Zählen und Rechnen · Materialien: Papier/Papyrus/Pergament
@@ -1746,7 +1728,7 @@ Neue Grundlagen – Verfahren: Zeichen setzen/Einritzen, Schreiben und Lesen, B�
 - Maschinenbuch – Sammlungen von Maschinen mit Zeichnungen · Verfahren: Zeichen setzen/Einritzen, Bücher und Wissenssammlungen · Materialien: Papier/Papyrus/Pergament
 - Pflanzen sammeln und pressen – getrocknete Pflanzen im Herbarium · Verfahren: Trocknen/Konservieren, Bücher und Wissenssammlungen · Materialien: Papier/Papyrus/Pergament, Blätter/Pflanzengewebe
 - Plus- und Minuszeichen – Zeichen für Addition und Subtraktion · Verfahren: Zählen und Rechnen, Schreiben und Lesen · Materialien: Papier/Papyrus/Pergament
-- Postnetz mit Stafetten – feste Postlinien mit Pferdewechsel quer durch Europa · Verfahren: Mitteilung/Signal, Regeln, Führung, Recht · Materialien: Nutztier, Papier/Papyrus/Pergament
+- Postnetz mit Stafetten – feste Postlinien mit Pferdewechsel quer durch Europa · Verfahren: Mitteilung/Signal, Regeln, Führung, Recht · Materialien: Tier (wild; Nutztier ab 1.11), Papier/Papyrus/Pergament
 - Proportionalzirkel – Maßstab zum Übertragen in andere Größen · Verfahren: Messen · Materialien: Messing
 - Säulenordnungen als Regelwerk – Proportionen für Säulen werden gelehrt · Verfahren: Bücher und Wissenssammlungen, Gemeinsames Bauen mit Plan · Materialien: Papier/Papyrus/Pergament
 
@@ -1809,7 +1791,7 @@ Neue Grundlagen – Verfahren: Zeichen setzen/Einritzen, Schreiben und Lesen, B�
 - Messung des Wasserhaushalts von Pflanzen – Pflanzen verdunsten über die Blätter gemessene Wassermengen · Verfahren: Messen · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Wasser
 - Nonius – Hilfsskala liest Bruchteile eines Teilstrichs ab · Verfahren: Messen · Materialien: Messing
 - Pflanzen geben im Licht Sauerstoff ab – nur grüne Teile im Licht erneuern die Luft · Verfahren: Beobachten und Ausprobieren, Messen · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Sonnenlicht, Wasser
-- Planmäßige Tierzucht – Leistungen werden festgehalten, beste Tiere gepaart · Verfahren: Zucht und Auslese, Schreiben und Lesen · Materialien: Nutztier
+- Planmäßige Tierzucht – Leistungen werden festgehalten, beste Tiere gepaart · Verfahren: Zucht und Auslese, Schreiben und Lesen · Materialien: Tier (wild; Nutztier ab 1.11)
 - Stadtpost zum Einheitspreis – Briefe innerhalb der Stadt zu festem, niedrigem Preis · Verfahren: Mitteilung/Signal, Regeln, Führung, Recht · Materialien: Papier/Papyrus/Pergament
 - Sterbetafel – Sterbewahrscheinlichkeit nach Alter · Verfahren: Zählen und Rechnen · Materialien: Papier/Papyrus/Pergament
 - System der Lebewesen – Doppelname aus Gattung und Art, feste Rangstufen · Verfahren: Bücher und Wissenssammlungen · Materialien: Papier/Papyrus/Pergament
@@ -1863,7 +1845,7 @@ Neue Grundlagen – Verfahren: Zeichen setzen/Einritzen, Schreiben und Lesen, B�
 - Arbeitslosenversicherung – Unterstützung bei Arbeitslosigkeit · Verfahren: Regeln, Führung, Recht, Zählen und Rechnen · Materialien: Papier/Papyrus/Pergament
 - Arbeitsstudien – Arbeitsabläufe werden vermessen und verbessert · Verfahren: Messen, Regeln, Führung, Recht · Materialien: Papier/Papyrus/Pergament
 - Bodenkarte – Böden werden kartiert und eingeteilt · Verfahren: Zeichen setzen/Einritzen, Messen · Materialien: Erde/Boden, Papier/Papyrus/Pergament
-- Genkarte – Lage von Genen aus Kopplung bestimmt · Verfahren: Zucht und Auslese, Zählen und Rechnen · Materialien: Nutztier
+- Genkarte – Lage von Genen aus Kopplung bestimmt · Verfahren: Zucht und Auslese, Zählen und Rechnen · Materialien: Tier (wild; Nutztier ab 1.11)
 - Haftpflichtversicherung für Autos – Schäden an Dritten werden versichert · Verfahren: Regeln, Führung, Recht · Materialien: Papier/Papyrus/Pergament
 - Industrienorm – einheitliche Maße für Papier, Schrauben und Teile · Verfahren: Regeln, Führung, Recht, Messen · Materialien: Papier/Papyrus/Pergament
 - Licht- und Dunkelreaktion der Photosynthese – Photosynthese hat einen lichtabhängigen und einen temperaturabhängigen Teil · Verfahren: Messen · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Sonnenlicht
@@ -1973,7 +1955,7 @@ Neue Grundlagen – Verfahren: Schwimmen/Auftrieb, Segeln; Materialien: —.
 
 - Fleute – billiges Frachtschiff mit kleiner Mannschaft · Verfahren: Segeln, Tragende Konstruktion · Materialien: Holz, Textil/Stoff
 - Galeone – großes, bewaffnetes Hochseeschiff · Verfahren: Segeln, Tragende Konstruktion · Materialien: Holz, Textil/Stoff
-- Treckschute – Linienboot nach Fahrplan, vom Pferd gezogen · Verfahren: Schwimmen/Auftrieb, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Nutztier
+- Treckschute – Linienboot nach Fahrplan, vom Pferd gezogen · Verfahren: Schwimmen/Auftrieb, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Tier (wild; Nutztier ab 1.11)
 
 **17 Industrielle Revolution**
 
@@ -1995,13 +1977,13 @@ Neue Grundlagen – Verfahren: Rad und Achse, Winde/Flaschenzug, Gekoppelte Dreh
 **6 Kupferzeit**
 
 - Scheibenrad – massives Rad aus Bohlen · Verfahren: Rad und Achse, Schneiden/Schaben · Materialien: Holz
-- Wagen mit Scheibenrädern – vierrädriger Wagen von Ochsen gezogen · Verfahren: Rad und Achse, Wagen bauen und ziehen · Materialien: Holz, Nutztier
+- Wagen mit Scheibenrädern – vierrädriger Wagen von Ochsen gezogen · Verfahren: Rad und Achse, Wagen bauen und ziehen · Materialien: Holz, Tier (wild; Nutztier ab 1.11)
 
 **7 Bronzezeit**
 
 - Speichenrad – leichtes Rad mit Speichen und Felge · Verfahren: Rad und Achse, Schneiden/Schaben · Materialien: Holz, Bronze
 - Steinschlitten – Schlitten mit nassem Sand gleitet leichter · Verfahren: Rad und Achse · Materialien: Holz, Wasser
-- Streitwagen – leichter Wagen mit Speichenrädern von Pferden gezogen · Verfahren: Wagen bauen und ziehen, Rad und Achse, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Nutztier, Bronze
+- Streitwagen – leichter Wagen mit Speichenrädern von Pferden gezogen · Verfahren: Wagen bauen und ziehen, Rad und Achse, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Tier (wild; Nutztier ab 1.11), Bronze
 
 **8 Eisenzeit**
 
@@ -2044,14 +2026,14 @@ Neue Grundlagen – Verfahren: Rad und Achse, Winde/Flaschenzug, Gekoppelte Dreh
 **13 Spätmittelalter**
 
 - Lastenkran am Hafen – großer Tretradkran an Kais · Verfahren: Winde/Flaschenzug · Materialien: Holz, Schnur/Seil
-- Pferdegöpel – Pferde im Kreis treiben eine Seiltrommel · Verfahren: Winde/Flaschenzug, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Nutztier, Schnur/Seil
-- Wagenburg – Ring aus verketteten Wagen als Festung · Verfahren: Wagen bauen und ziehen, Konflikt und Verteidigung · Materialien: Holz, Nutztier
+- Pferdegöpel – Pferde im Kreis treiben eine Seiltrommel · Verfahren: Winde/Flaschenzug, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Tier (wild; Nutztier ab 1.11), Schnur/Seil
+- Wagenburg – Ring aus verketteten Wagen als Festung · Verfahren: Wagen bauen und ziehen, Konflikt und Verteidigung · Materialien: Holz, Tier (wild; Nutztier ab 1.11)
 
 **14 Renaissance**
 
 - Auslegerkran – drehbarer Ausleger setzt Lasten genau ab · Verfahren: Winde/Flaschenzug, Hebel · Materialien: Holz, Schnur/Seil
 - Flügelspinnrad – Spinnen und Aufwickeln gleichzeitig · Verfahren: Spinnen und Weben, Gekoppelte Drehsysteme · Materialien: Holz
-- Ochsenwinde mit Wendegetriebe – Hebewerk hebt und senkt ohne Umspannen der Tiere · Verfahren: Winde/Flaschenzug, Gekoppelte Drehsysteme · Materialien: Holz, Nutztier, Schnur/Seil
+- Ochsenwinde mit Wendegetriebe – Hebewerk hebt und senkt ohne Umspannen der Tiere · Verfahren: Winde/Flaschenzug, Gekoppelte Drehsysteme · Materialien: Holz, Tier (wild; Nutztier ab 1.11), Schnur/Seil
 - Zirkel mit Feststellschraube – Zirkel hält eingestellte Maße · Verfahren: Gekoppelte Drehsysteme · Materialien: Messing
 
 **15 Zeitalter der Entdeckungen**
@@ -2059,19 +2041,19 @@ Neue Grundlagen – Verfahren: Rad und Achse, Winde/Flaschenzug, Gekoppelte Dreh
 - Bandwebstuhl – mehrere Bänder gleichzeitig · Verfahren: Spinnen und Weben, Gekoppelte Drehsysteme · Materialien: Holz
 - Kardanische Aufhängung – zwei Drehringe halten Kompass und Lampe trotz Seegang waagerecht · Verfahren: Rad und Achse · Materialien: Messing
 - Mechanische Rechenmaschine – Zahnräder addieren mit Zehnerübertrag · Verfahren: Gekoppelte Drehsysteme, Zählen und Rechnen · Materialien: Messing
-- Postkutschenlinie – feste Kutschenlinien für Reisende · Verfahren: Wagen bauen und ziehen, Regeln, Führung, Recht · Materialien: Holz, Nutztier
+- Postkutschenlinie – feste Kutschenlinien für Reisende · Verfahren: Wagen bauen und ziehen, Regeln, Führung, Recht · Materialien: Holz, Tier (wild; Nutztier ab 1.11)
 
 **16 Aufklärung**
 
-- Grubenpferde und Holzschienen – Pferde ziehen Kohlewagen auf Holzbahnen · Verfahren: Wagen bauen und ziehen, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Nutztier
+- Grubenpferde und Holzschienen – Pferde ziehen Kohlewagen auf Holzbahnen · Verfahren: Wagen bauen und ziehen, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Tier (wild; Nutztier ab 1.11)
 - Staffelwalzen-Rechenmaschine – Maschine multipliziert und dividiert · Verfahren: Gekoppelte Drehsysteme, Zählen und Rechnen · Materialien: Messing
 - Weberei-Zug mit Lochkarten – gelochte Karten steuern das Muster · Verfahren: Spinnen und Weben, Gekoppelte Drehsysteme · Materialien: Papier/Papyrus/Pergament, Holz
 
 **17 Industrielle Revolution**
 
-- Fliegende Ambulanz – leichte Wagen holen Verwundete schnell vom Feld · Verfahren: Wagen bauen und ziehen, Wunden versorgen · Materialien: Holz, Nutztier
+- Fliegende Ambulanz – leichte Wagen holen Verwundete schnell vom Feld · Verfahren: Wagen bauen und ziehen, Wunden versorgen · Materialien: Holz, Tier (wild; Nutztier ab 1.11)
 - Lochkarten-Webstuhl – Lochkarten steuern jedes Muster automatisch · Verfahren: Spinnen und Weben, Gekoppelte Drehsysteme · Materialien: Holz, Papier/Papyrus/Pergament
-- Omnibus – Pferdewagen für viele Fahrgäste nach Fahrplan · Verfahren: Wagen bauen und ziehen, Regeln, Führung, Recht · Materialien: Holz, Nutztier
+- Omnibus – Pferdewagen für viele Fahrgäste nach Fahrplan · Verfahren: Wagen bauen und ziehen, Regeln, Führung, Recht · Materialien: Holz, Tier (wild; Nutztier ab 1.11)
 
 **19 Moderne / Erster Weltkrieg**
 
@@ -2124,10 +2106,10 @@ Neue Grundlagen – Verfahren: Warmschmieden, Härten und Anlassen, Draht ziehen
 - Hufschuh – Eisenschuh schützt Hufe auf Pflaster · Verfahren: Warmschmieden, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Eisen, Haut/Leder
 - Kettenhemd – Panzer aus verflochtenen Eisenringen · Verfahren: Warmschmieden, Körperhülle/Schutz · Materialien: Eisen
 - Kurzschwert – kurze Stichwaffe für enge Formation · Verfahren: Warmschmieden, Härten und Anlassen · Materialien: Stahl
-- Mähwagen – Kasten mit Zinken streift Ähren ab · Verfahren: Säen, Pflegen, Ernten, Wagen bauen und ziehen · Materialien: Holz, Eisen, Nutztier
+- Mähwagen – Kasten mit Zinken streift Ähren ab · Verfahren: Säen, Pflegen, Ernten, Wagen bauen und ziehen · Materialien: Holz, Eisen, Tier (wild; Nutztier ab 1.11)
 - Schere mit Drehgelenk – zwei Klingen an einem Gelenk · Verfahren: Warmschmieden · Materialien: Stahl
 - Schnellwaage – Laufgewicht am ungleichen Hebel wiegt große Lasten · Verfahren: Hebel, Messen · Materialien: Eisen, Holz
-- Streichbrettpflug – gebogenes Brett wendet die Scholle · Verfahren: Säen, Pflegen, Ernten, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Eisen, Holz, Nutztier
+- Streichbrettpflug – gebogenes Brett wendet die Scholle · Verfahren: Säen, Pflegen, Ernten, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Eisen, Holz, Tier (wild; Nutztier ab 1.11)
 - Tiegelstahl – Eisen im geschlossenen Tiegel mit Kohlenstoff zu Stahl schmelzen · Verfahren: Schmelzen, Härten und Anlassen · Materialien: Eisen, Holzkohle, Keramik (gebrannter Ton)
 - Torsionsgeschütz – verdrillte Sehnenbündel speichern große Energie · Verfahren: Elastische Energie speichern, Werfen/Schießen · Materialien: Holz, Sehne/Darm, Eisen
 - Vorhängeschloss – Federn im Schloss sperren den Bügel · Verfahren: Warmschmieden, Elastische Energie speichern · Materialien: Eisen, Bronze
@@ -2138,7 +2120,7 @@ Neue Grundlagen – Verfahren: Warmschmieden, Härten und Anlassen, Draht ziehen
 **10 Spätantike**
 
 - Bleibeschwerter Wurfpfeil – Bleigewicht gibt dem Pfeil Wucht · Verfahren: Gießen in eine Form, Werfen/Schießen · Materialien: Blei, Eisen, Holz
-- Kataphrakt – Reiter und Pferd vollständig gepanzert · Verfahren: Körperhülle/Schutz, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Eisen, Nutztier
+- Kataphrakt – Reiter und Pferd vollständig gepanzert · Verfahren: Körperhülle/Schutz, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Eisen, Tier (wild; Nutztier ab 1.11)
 - Langschwert für Reiter – lange Klinge für den Kampf zu Pferd · Verfahren: Warmschmieden, Härten und Anlassen · Materialien: Stahl
 - Steigbügel – Fußstütze gibt dem Reiter festen Halt · Verfahren: Warmschmieden, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Eisen, Haut/Leder
 - Wurfaxt – kurze Axt zum Werfen · Verfahren: Warmschmieden · Materialien: Eisen, Holz
@@ -2147,12 +2129,12 @@ Neue Grundlagen – Verfahren: Warmschmieden, Härten und Anlassen, Draht ziehen
 
 - Damaszierte Klinge – Schichten aus hartem und weichem Eisen verschweißt · Verfahren: Warmschmieden, Löten/Schweißen · Materialien: Eisen, Stahl
 - Drachenschild – langer Schild schützt Reiter und Bein · Verfahren: Binden mit Fasern · Materialien: Holz, Haut/Leder, Eisen
-- Egge – Zinkenrahmen zerkleinert Schollen und deckt Saat ab · Verfahren: Säen, Pflegen, Ernten · Materialien: Holz, Eisen, Nutztier
+- Egge – Zinkenrahmen zerkleinert Schollen und deckt Saat ab · Verfahren: Säen, Pflegen, Ernten · Materialien: Holz, Eisen, Tier (wild; Nutztier ab 1.11)
 - Gekrümmter Säbel – gebogene Klinge für den Hieb vom Pferd · Verfahren: Warmschmieden, Härten und Anlassen · Materialien: Stahl
 - Genageltes Hufeisen – Eisen schützt Hufe auf hartem und nassem Boden · Verfahren: Warmschmieden, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Eisen
 - Klinkerbau mit Kiel – überlappende Planken auf einem Kiel – seetüchtig und leicht · Verfahren: Tragende Konstruktion, Schwimmen/Auftrieb · Materialien: Holz, Eisen
-- Panzerreiter mit eingelegter Lanze – Steigbügel erlauben den Stoß mit Pferdeschwung · Verfahren: Konflikt und Verteidigung, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Eisen, Holz, Nutztier
-- Schwerer Räderpflug – Pflug mit Rädern, Sech und Streichbrett wendet schwere Böden · Verfahren: Säen, Pflegen, Ernten, Wagen bauen und ziehen · Materialien: Eisen, Holz, Nutztier
+- Panzerreiter mit eingelegter Lanze – Steigbügel erlauben den Stoß mit Pferdeschwung · Verfahren: Konflikt und Verteidigung, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Eisen, Holz, Tier (wild; Nutztier ab 1.11)
+- Schwerer Räderpflug – Pflug mit Rädern, Sech und Streichbrett wendet schwere Böden · Verfahren: Säen, Pflegen, Ernten, Wagen bauen und ziehen · Materialien: Eisen, Holz, Tier (wild; Nutztier ab 1.11)
 
 **12 Hochmittelalter**
 
@@ -2161,7 +2143,7 @@ Neue Grundlagen – Verfahren: Warmschmieden, Härten und Anlassen, Draht ziehen
 - Fallgitter – schweres Gitter senkt sich vor das Tor · Verfahren: Winde/Flaschenzug · Materialien: Eisen, Holz
 - Heckruder am Achtersteven – Ruder hängt in Angeln am Heck großer Schiffe · Verfahren: Hebel, Rad und Achse · Materialien: Holz, Eisen
 - Kurbelwelle – Welle mit Kröpfungen wandelt Drehung in Hin- und Herbewegung · Verfahren: Gekoppelte Drehsysteme · Materialien: Bronze, Eisen
-- Lastwagen mit Langbaum – vierrädriger Wagen für schwere Fracht · Verfahren: Wagen bauen und ziehen, Rad und Achse · Materialien: Holz, Eisen, Nutztier
+- Lastwagen mit Langbaum – vierrädriger Wagen für schwere Fracht · Verfahren: Wagen bauen und ziehen, Rad und Achse · Materialien: Holz, Eisen, Tier (wild; Nutztier ab 1.11)
 - Salzpfanne aus Eisen – große Eisenpfannen dampfen Sole ein · Verfahren: Garen/Kochen, Warmschmieden · Materialien: Eisen, Salz, Wasser
 - Sense mit langem Blatt – lange Klinge mäht große Flächen · Verfahren: Warmschmieden · Materialien: Stahl, Holz
 - Topfhelm – geschlossener Helm schützt den ganzen Kopf · Verfahren: Warmschmieden · Materialien: Eisen
@@ -2188,7 +2170,7 @@ Neue Grundlagen – Verfahren: Warmschmieden, Härten und Anlassen, Draht ziehen
 - Grubenhunt auf Holzschienen – Förderwagen läuft auf Bohlen mit Spurnagel · Verfahren: Rad und Achse, Wagen bauen und ziehen · Materialien: Holz, Eisen
 - Harnisch mit beweglichen Gelenken – Platten mit Schiebenieten folgen der Bewegung · Verfahren: Warmschmieden, Körperhülle/Schutz · Materialien: Stahl
 - Kettentrieb – Kette überträgt Kraft zwischen Zahnrädern · Verfahren: Gekoppelte Drehsysteme · Materialien: Eisen
-- Kutsche – leichter Personenwagen · Verfahren: Wagen bauen und ziehen, Rad und Achse · Materialien: Holz, Eisen, Nutztier
+- Kutsche – leichter Personenwagen · Verfahren: Wagen bauen und ziehen, Rad und Achse · Materialien: Holz, Eisen, Tier (wild; Nutztier ab 1.11)
 - Nähnadel aus Stahl – feine Nadeln aus Stahldraht · Verfahren: Draht ziehen, Schleifen/Polieren · Materialien: Stahl
 - Schere für Tuch – große Bügelschere für Tuchmacher · Verfahren: Warmschmieden · Materialien: Stahl
 - Schwungrad – schwere Scheibe glättet ungleichmäßige Antriebe · Verfahren: Rad und Achse · Materialien: Eisen, Holz
@@ -2203,7 +2185,7 @@ Neue Grundlagen – Verfahren: Warmschmieden, Härten und Anlassen, Draht ziehen
 - Münzspindelpresse – Schraubenpresse prägt Münzen gleichmäßig · Verfahren: Gekoppelte Drehsysteme, Schlagen · Materialien: Eisen
 - Schlittschuh mit Eisenkufe – schmale Kufe gleitet auf Eis · Verfahren: Warmschmieden · Materialien: Eisen, Holz
 - Strumpfwirkstuhl – Maschine wirkt Maschenreihen · Verfahren: Spinnen und Weben, Gekoppelte Drehsysteme · Materialien: Eisen, Holz
-- Zuckermühle mit Walzen – drei Walzen pressen Zuckerrohr · Verfahren: Gekoppelte Drehsysteme, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Eisen, Nutztier
+- Zuckermühle mit Walzen – drei Walzen pressen Zuckerrohr · Verfahren: Gekoppelte Drehsysteme, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Eisen, Tier (wild; Nutztier ab 1.11)
 
 **16 Aufklärung**
 
@@ -2214,10 +2196,10 @@ Neue Grundlagen – Verfahren: Warmschmieden, Härten und Anlassen, Draht ziehen
 - Gussstahl aus dem Tiegel – Stahl wird im Tiegel geschmolzen und gleichmäßig · Verfahren: Schmelzen, Härten und Anlassen · Materialien: Stahl, Keramik (gebrannter Ton)
 - Herdplatte aus Gusseisen – geschlossener Herd spart Brennholz · Verfahren: Gießen in eine Form, Feuer unterhalten und nutzen · Materialien: Eisen
 - Kettenflaschenzug – Kettenzug für sehr schwere Lasten · Verfahren: Winde/Flaschenzug · Materialien: Eisen
-- Leichter Eisenpflug – Pflug mit gegossenen Teilen braucht weniger Zugkraft · Verfahren: Säen, Pflegen, Ernten, Gießen in eine Form · Materialien: Eisen, Holz, Nutztier
+- Leichter Eisenpflug – Pflug mit gegossenen Teilen braucht weniger Zugkraft · Verfahren: Säen, Pflegen, Ernten, Gießen in eine Form · Materialien: Eisen, Holz, Tier (wild; Nutztier ab 1.11)
 - Mechanischer Webstuhl-Entwurf – Webstuhl mit Antrieb über Kurbel · Verfahren: Spinnen und Weben, Gekoppelte Drehsysteme · Materialien: Holz, Eisen
-- Pferdehacke – Hacken zwischen den Reihen mit Pferdezug · Verfahren: Säen, Pflegen, Ernten · Materialien: Eisen, Holz, Nutztier
-- Saatmaschine mit Säschar – Säen in Reihen mit gleichmäßiger Tiefe · Verfahren: Säen, Pflegen, Ernten, Wagen bauen und ziehen · Materialien: Holz, Eisen, Nutztier
+- Pferdehacke – Hacken zwischen den Reihen mit Pferdezug · Verfahren: Säen, Pflegen, Ernten · Materialien: Eisen, Holz, Tier (wild; Nutztier ab 1.11)
+- Saatmaschine mit Säschar – Säen in Reihen mit gleichmäßiger Tiefe · Verfahren: Säen, Pflegen, Ernten, Wagen bauen und ziehen · Materialien: Holz, Eisen, Tier (wild; Nutztier ab 1.11)
 - Sparofen – Ofen mit Rauchzügen nutzt Wärme besser · Verfahren: Feuer unterhalten und nutzen · Materialien: Eisen, Ziegel
 - Spezifische Wärme – Stoffe brauchen unterschiedlich viel Wärme für dieselbe Erwärmung · Verfahren: Messen · Materialien: Wasser, Eisen
 - Spinnmaschine mit Walzen – Walzen ziehen das Garn vor dem Drehen aus · Verfahren: Spinnen und Weben, Gekoppelte Drehsysteme · Materialien: Holz, Eisen
@@ -2233,7 +2215,7 @@ Neue Grundlagen – Verfahren: Warmschmieden, Härten und Anlassen, Draht ziehen
 - Drahtseil – verdrillte Eisendrähte statt Hanfseil · Verfahren: Draht ziehen, Schnur/Seil drehen · Materialien: Eisen
 - Drehbank mit Leitspindel und Wechselrädern – genaue Gewinde beliebiger Steigung · Verfahren: Drehen (Drehbank, Töpferscheibe), Gekoppelte Drehsysteme · Materialien: Eisen
 - Drehschemel-Lenkung – Vorderachse dreht sich um einen Zapfen · Verfahren: Rad und Achse · Materialien: Holz, Eisen
-- Dreschmaschine – Trommel drischt das Getreide · Verfahren: Gekoppelte Drehsysteme, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Eisen, Nutztier
+- Dreschmaschine – Trommel drischt das Getreide · Verfahren: Gekoppelte Drehsysteme, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Holz, Eisen, Tier (wild; Nutztier ab 1.11)
 - Fabrik – viele Maschinen an einem Antrieb unter einem Dach · Verfahren: Siedlung, Vorräte, Arbeitsteilung, Regeln, Führung, Recht · Materialien: Ziegel, Eisen
 - Feuerfeste Fabrik – Eisenträger und Ziegelgewölbe statt Holz · Verfahren: Tragende Konstruktion · Materialien: Eisen, Ziegel
 - Fliehkraftregler – rotierende Kugeln regeln die Dampfzufuhr selbsttätig · Verfahren: Gekoppelte Drehsysteme, Hebel · Materialien: Eisen
@@ -2248,16 +2230,16 @@ Neue Grundlagen – Verfahren: Warmschmieden, Härten und Anlassen, Draht ziehen
 - Konservendose – verzinntes Blech als unzerbrechlicher Behälter · Verfahren: Garen/Kochen, Löten/Schweißen · Materialien: Eisen, Zinn, Nahrung (Früchte, Pflanzenteile)
 - Laufmaschine – Zweirad, mit den Füßen angetrieben · Verfahren: Rad und Achse, Wagen bauen und ziehen · Materialien: Holz, Eisen
 - Messschraube – Feingewinde misst auf Bruchteile eines Millimeters · Verfahren: Messen, Gekoppelte Drehsysteme · Materialien: Stahl, Messing
-- Mähmaschine – Schneidwerk mäht Getreide mit Pferdezug · Verfahren: Wagen bauen und ziehen, Gekoppelte Drehsysteme · Materialien: Eisen, Holz, Nutztier
+- Mähmaschine – Schneidwerk mäht Getreide mit Pferdezug · Verfahren: Wagen bauen und ziehen, Gekoppelte Drehsysteme · Materialien: Eisen, Holz, Tier (wild; Nutztier ab 1.11)
 - Nähmaschine – Kettenstich mit Nadel und Greifer · Verfahren: Nähen, Gekoppelte Drehsysteme · Materialien: Eisen, Stahl
 - Papiermaschine – endlose Papierbahn auf einem Sieb · Verfahren: Papier herstellen, Gekoppelte Drehsysteme · Materialien: Pflanzenfaser, Wasser, Eisen
-- Pferdebahn – Pferde ziehen Wagen auf Schienen · Verfahren: Wagen bauen und ziehen, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Eisen, Nutztier
+- Pferdebahn – Pferde ziehen Wagen auf Schienen · Verfahren: Wagen bauen und ziehen, Tiere zähmen, füttern, Lasten tragen lassen · Materialien: Eisen, Tier (wild; Nutztier ab 1.11)
 - Planetengetriebe – Zahnräder wandeln die Kolbenbewegung in Drehung · Verfahren: Gekoppelte Drehsysteme · Materialien: Eisen
 - Präzisionswaage – Waage für Milligramm · Verfahren: Hebel, Messen · Materialien: Messing, Stahl
 - Schiffsschraube – Schraube unter Wasser statt Schaufelrad · Verfahren: Rad und Achse, Schwimmen/Auftrieb · Materialien: Eisen, Messing
 - Selbstspinnerei-Maschine – verbindet Walzen und Wagen – feines, festes Garn · Verfahren: Spinnen und Weben, Gekoppelte Drehsysteme · Materialien: Eisen, Holz
 - Spinnmaschine mit acht Spindeln – eine Person spinnt viele Fäden gleichzeitig · Verfahren: Spinnen und Weben · Materialien: Holz, Eisen
-- Stahlpflug – polierte Stahlschar bleibt in klebrigem Boden sauber · Verfahren: Warmschmieden, Säen, Pflegen, Ernten · Materialien: Stahl, Holz, Nutztier
+- Stahlpflug – polierte Stahlschar bleibt in klebrigem Boden sauber · Verfahren: Warmschmieden, Säen, Pflegen, Ernten · Materialien: Stahl, Holz, Tier (wild; Nutztier ab 1.11)
 - Stahlschreibfeder – Feder aus Stahl in Massenfertigung · Verfahren: Warmschmieden · Materialien: Stahl
 - Tübbingausbau – gusseiserne Ringe dichten Schächte gegen Wasser · Verfahren: Gießen in eine Form, Grube/Tunnel mit Abstützung · Materialien: Eisen
 - Ziegelpresse – Maschine presst Ziegel in Serie · Verfahren: Ziegel formen und brennen, Gekoppelte Drehsysteme · Materialien: Ton/Lehm, Eisen
@@ -2276,11 +2258,11 @@ Neue Grundlagen – Verfahren: Warmschmieden, Härten und Anlassen, Draht ziehen
 - Großbäckerei mit Maschinen – Teigknetmaschinen und Öfen · Verfahren: Gekoppelte Drehsysteme, Garen/Kochen · Materialien: Stahl, Samen
 - Hochhaus – viele Stockwerke dank Stahlskelett und Aufzug · Verfahren: Tragende Konstruktion, Gemeinsames Bauen mit Plan · Materialien: Stahl, Glas
 - Kaufhaus – großes Geschäft mit festen Preisen · Verfahren: Tausch, Handel, Besitz · Materialien: Glas, Stahl
-- Kondensmilch – eingedickte Milch in Dosen · Verfahren: Garen/Kochen, Trocknen/Konservieren · Materialien: Nutztier, Eisen
+- Kondensmilch – eingedickte Milch in Dosen · Verfahren: Garen/Kochen, Trocknen/Konservieren · Materialien: Tier (wild; Nutztier ab 1.11), Eisen
 - Konservenfabrik – Konserven in großen Mengen · Verfahren: Garen/Kochen, Siedlung, Vorräte, Arbeitsteilung · Materialien: Eisen, Nahrung (Früchte, Pflanzenteile)
 - Kugellager – gehärtete Kugeln ersetzen Gleitreibung · Verfahren: Rad und Achse, Schleifen/Polieren · Materialien: Stahl
 - Milchzentrifuge – Fliehkraft trennt Rahm von Milch · Verfahren: Rad und Achse · Materialien: Stahl
-- Mähdrescher – mähen und dreschen in einem Arbeitsgang · Verfahren: Gekoppelte Drehsysteme, Säen, Pflegen, Ernten · Materialien: Stahl, Nutztier
+- Mähdrescher – mähen und dreschen in einem Arbeitsgang · Verfahren: Gekoppelte Drehsysteme, Säen, Pflegen, Ernten · Materialien: Stahl, Tier (wild; Nutztier ab 1.11)
 - Normgewinde – einheitliche Gewindemaße · Verfahren: Regeln, Führung, Recht, Messen · Materialien: Stahl
 - Phonograph – Nadel ritzt Schallwellen in eine Walze und spielt sie ab · Verfahren: Klang erzeugen · Materialien: Zinn, Stahl
 - Registrierkasse – Kasse zeigt und speichert Beträge · Verfahren: Gekoppelte Drehsysteme, Zählen und Rechnen · Materialien: Stahl
@@ -2366,7 +2348,7 @@ Neue Grundlagen – Verfahren: Gleichstromkreis, Elektromotor, Strahlungsquelle 
 - Elektrostahl – Lichtbogenofen erschmilzt reinen Stahl · Verfahren: Schmelzen, Gleichstromkreis · Materialien: Stahl, Elektrische Quelle (Vorrat)
 - Kreuzungsfreie Stadtbahn – Bahn auf eigenem Viadukt oder im Tunnel · Verfahren: Tragende Konstruktion, Elektromotor · Materialien: Stahl, Mörtel/Beton
 - Luftseilbahn – Kabinen hängen an Tragseilen über Täler · Verfahren: Winde/Flaschenzug, Elektromotor · Materialien: Stahl, Schnur/Seil
-- Mutationen durch Röntgenstrahlen – Strahlung erhöht die Mutationsrate · Verfahren: Strahlungsquelle und Abschirmung, Zucht und Auslese · Materialien: Nutztier, Elektrische Quelle (Vorrat)
+- Mutationen durch Röntgenstrahlen – Strahlung erhöht die Mutationsrate · Verfahren: Strahlungsquelle und Abschirmung, Zucht und Auslese · Materialien: Tier (wild; Nutztier ab 1.11), Elektrische Quelle (Vorrat)
 - Nebelkammer – Teilchenspuren werden als Nebelstreifen sichtbar · Verfahren: Strahlungsquelle und Abschirmung · Materialien: Glas, Wasser
 - Neutron entdecken – ungeladenes Kernteilchen · Verfahren: Strahlungsquelle und Abschirmung, Beobachten und Ausprobieren, Messen · Materialien: —
 - Oberleitungsbus – Bus mit Strom aus zwei Fahrdrähten · Verfahren: Elektromotor, Wagen bauen und ziehen · Materialien: Stahl, Kupfer
@@ -2666,7 +2648,7 @@ Neue Grundlagen – Verfahren: Zement/Beton herstellen, Chemische Umwandlung, De
 - Antivirale Medikamente – Wirkstoffe hemmen die Vermehrung von Viren · Verfahren: Wirkstoffe nutzen · Materialien: Grundchemikalien
 - Biodiesel – Kraftstoff aus Pflanzenöl · Verfahren: Chemische Umwandlung · Materialien: Pflanzenöl/Fett, Grundchemikalien
 - Bioethanol als Kraftstoff – Alkohol aus Zuckerrohr treibt Autos an · Verfahren: Gären/Fermentieren, Destillieren · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Mikroorganismen (Hefe, Bakterien)
-- Integrierter Pflanzenschutz – Nützlinge, Fruchtfolge und wenig Mittel kombiniert · Verfahren: Zucht und Auslese, Beobachten und Ausprobieren · Materialien: Nutztier, Grundchemikalien
+- Integrierter Pflanzenschutz – Nützlinge, Fruchtfolge und wenig Mittel kombiniert · Verfahren: Zucht und Auslese, Beobachten und Ausprobieren · Materialien: Tier (wild; Nutztier ab 1.11), Grundchemikalien
 - Saatgutbeschichtung – Samen mit Schutz- und Nährstoffhülle · Verfahren: Chemische Umwandlung · Materialien: Samen, Grundchemikalien
 - Struktur des Photosynthese-Reaktionszentrums – atomgenaue Struktur des Lichtsammelkomplexes · Verfahren: Beobachten und Ausprobieren, Chemische Umwandlung · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Mikroorganismen (Hefe, Bakterien)
 
@@ -3572,7 +3554,7 @@ Neue Grundlagen – Verfahren: Gentechnik im Labor, Zell- und Mikrobenkultur; Ma
 - Impfstoff gegen krebsauslösende Viren – schützt vor Viren, die Krebs verursachen · Verfahren: Impfen, Gentechnik im Labor · Materialien: Erbgut (DNA/RNA)
 - Induzierte Stammzellen – Körperzellen werden in Stammzellen zurückverwandelt · Verfahren: Zell- und Mikrobenkultur, Gentechnik im Labor · Materialien: Lebende Zellen/Gewebe, Erbgut (DNA/RNA)
 - Insektenresistente Kulturpflanzen – Pflanze bildet ein Bakterieneiweiß gegen Fraßinsekten · Verfahren: Gentechnik im Labor · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Erbgut (DNA/RNA)
-- Klonen eines Säugetiers – Tier aus dem Zellkern einer Körperzelle · Verfahren: Zell- und Mikrobenkultur · Materialien: Nutztier, Lebende Zellen/Gewebe
+- Klonen eines Säugetiers – Tier aus dem Zellkern einer Körperzelle · Verfahren: Zell- und Mikrobenkultur · Materialien: Tier (wild; Nutztier ab 1.11), Lebende Zellen/Gewebe
 - Markergestützte Züchtung – Erbmerkmale werden im Labor erkannt, bevor die Pflanze wächst · Verfahren: Gentechnik im Labor, Zucht und Auslese · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Erbgut (DNA/RNA)
 - RNA-Interferenz – kurze RNA schaltet Gene gezielt ab · Verfahren: Gentechnik im Labor · Materialien: Erbgut (DNA/RNA)
 - Reisgenom – Erbgut einer Hauptkulturpflanze · Verfahren: Gentechnik im Labor · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Erbgut (DNA/RNA)
@@ -3604,7 +3586,7 @@ Neue Grundlagen – Verfahren: Gentechnik im Labor, Zell- und Mikrobenkultur; Ma
 - Prime-Editierung – gezieltes Umschreiben kurzer DNA-Abschnitte · Verfahren: Gentechnik im Labor · Materialien: Erbgut (DNA/RNA)
 - Präzisionsfermentation – Mikroben bilden Milcheiweiß und andere Zutaten · Verfahren: Gären/Fermentieren, Gentechnik im Labor · Materialien: Mikroorganismen (Hefe, Bakterien), Erbgut (DNA/RNA)
 - Salztolerante Pflanzen – Anbau auf versalzten Böden · Verfahren: Zucht und Auslese, Gentechnik im Labor · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Erbgut (DNA/RNA)
-- Schweineorgan für Menschen – gentechnisch angepasstes Tierorgan wird übertragen · Verfahren: Gentechnik im Labor, Chirurgie · Materialien: Nutztier, Erbgut (DNA/RNA)
+- Schweineorgan für Menschen – gentechnisch angepasstes Tierorgan wird übertragen · Verfahren: Gentechnik im Labor, Chirurgie · Materialien: Tier (wild; Nutztier ab 1.11), Erbgut (DNA/RNA)
 - Stärke aus Kohlendioxid ohne Pflanze – Enzymkette baut im Labor Stärke aus CO₂ · Verfahren: Chemische Umwandlung, Gentechnik im Labor · Materialien: Brenngas (Erdgas, Wasserstoff), Grundchemikalien
 - Synthetische Minimalzelle – Bakterium mit vollständig künstlich hergestelltem Erbgut · Verfahren: Gentechnik im Labor · Materialien: Erbgut (DNA/RNA), Lebende Zellen/Gewebe
 - Umwelt-DNA aus Wasserproben – Arten werden an DNA-Spuren im Wasser erkannt · Verfahren: Gentechnik im Labor · Materialien: Erbgut (DNA/RNA), Wasser
@@ -3625,7 +3607,7 @@ Neue Grundlagen – Verfahren: Gentechnik im Labor, Zell- und Mikrobenkultur; Ma
 - Globale Frühwarnung für Pflanzenseuchen – Sensoren und Satelliten melden Krankheitsausbrüche sofort · Verfahren: Gentechnik im Labor, Datennetz · Materialien: Silizium (Halbleiter), Erbgut (DNA/RNA)
 - Holz aus dem Bioreaktor – Holzgewebe wächst ohne Baum · Verfahren: Zell- und Mikrobenkultur · Materialien: Lebende Zellen/Gewebe, Pflanze (wild; Kulturpflanze ab 1.11)
 - Kohlenstoff-Supersammler-Pflanzen – Pflanzen speichern mehr Kohlenstoff dauerhaft in tiefen Wurzeln · Verfahren: Gentechnik im Labor · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Erbgut (DNA/RNA)
-- Krankheitsüberträger gezielt verdrängen – Erbgutänderungen verbreiten sich in Mückenbeständen · Verfahren: Gentechnik im Labor · Materialien: Erbgut (DNA/RNA), Nutztier
+- Krankheitsüberträger gezielt verdrängen – Erbgutänderungen verbreiten sich in Mückenbeständen · Verfahren: Gentechnik im Labor · Materialien: Erbgut (DNA/RNA), Tier (wild; Nutztier ab 1.11)
 - Kryoschlaf für Raumreisen – Stoffwechsel wird für lange Reisen gesenkt · Verfahren: Kältetechnik · Materialien: Lebende Zellen/Gewebe
 - Personalisierte Medizin für alle – Behandlung nach dem eigenen Erbgut und Zustand · Verfahren: Gentechnik im Labor, Lernende Systeme/KI · Materialien: Erbgut (DNA/RNA), Silizium (Halbleiter)
 - Pflanzen für Marsböden – Pflanzen vertragen salzige, giftige Marsböden · Verfahren: Gentechnik im Labor, Säen, Pflegen, Ernten · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Erbgut (DNA/RNA)
@@ -3639,7 +3621,7 @@ Neue Grundlagen – Verfahren: Gentechnik im Labor, Zell- und Mikrobenkultur; Ma
 - Unbegrenzte Lebensdauer von Zellen – Zellalterung wird umkehrbar · Verfahren: Gentechnik im Labor · Materialien: Lebende Zellen/Gewebe, Erbgut (DNA/RNA)
 - Universeller Grippeimpfstoff – ein Impfstoff schützt vor allen Grippeviren · Verfahren: Impfen · Materialien: Erbgut (DNA/RNA)
 - Wetterfeste Kulturpflanzen für jede Klimazone – Sorten für Hitze, Kälte, Salz und Dürre zugleich · Verfahren: Gentechnik im Labor, Zucht und Auslese · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Erbgut (DNA/RNA)
-- Wiederherstellung ausgestorbener Arten – Merkmale ausgestorbener Arten werden in Verwandte zurückgebracht · Verfahren: Gentechnik im Labor · Materialien: Erbgut (DNA/RNA), Nutztier
+- Wiederherstellung ausgestorbener Arten – Merkmale ausgestorbener Arten werden in Verwandte zurückgebracht · Verfahren: Gentechnik im Labor · Materialien: Erbgut (DNA/RNA), Tier (wild; Nutztier ab 1.11)
 
 ### Alpha 1.32 – Hochtechnologie und Raumfahrt (129 neu)
 Neue Grundlagen – Verfahren: Kernspaltung, Kernfusion, Fliegen/Aerodynamik, Rückstoßantrieb, Raumfahrt, Nanotechnik, Quantentechnik; Materialien: Uran (Kernbrennstoff), Nanomaterial (Graphen, Nanoröhren), Supraleiter.
