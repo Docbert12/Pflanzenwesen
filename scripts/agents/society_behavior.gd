@@ -10,6 +10,12 @@ extends RefCounted
 ##   care_wound     – ein sichtbares Wesen (oder ich selbst) hat eine ungereinigte Wunde und Wasser ist nah → auswaschen
 ##   found_group    – satt, gesellig, kein Mitglied, mindestens zwei vertraute Wesen in Sicht → Gemeinschaft gründen (Budget)
 ##   invite_group   – Mitglied, ein vertrautes Nichtmitglied in Hörweite → einladen (Budget)
+## Entscheidung D23 (Macht, eigene Linie, Opferung – mögliche, nie zwingende Entwicklung):
+##   propose_line   – die anerkannte Führung will eine Linie (IdealSystem.wish) → der Gemeinschaft vorschlagen (Budget)
+##   feed_mineral   – Anhänger von „nur Wesen mit Kupfer“ sieht ein Stück davon → zum Lebensbaum tragen (er baut es in Nachwuchs ein)
+##   demand_sacrifice – die Führung sieht jemanden, der nicht zur geltenden Linie passt und den sie ablehnt → Opferung fordern (Budget)
+##   captor / evade / free_captive – beteiligt an einer offenen Opferung → nachlaufen und festhalten, fliehen, befreien
+##   leave_line     – von der geltenden Linie betroffen oder dagegen → mit anderen eine eigene Gemeinschaft gründen und wegziehen (Budget)
 ## Budgets je Spieltag (behavior.budget_per_day) verhindern Dauerschleifen. Hunger geht vor (keine Option bei kritischem Hunger
 ## außer Flucht).
 
@@ -54,6 +60,16 @@ static func options(cr: Creature, ctx: LifeContext, free: float, hungry: bool, c
 				out.append({"id": "escape", "goal": "safety", "u": 0.5 * float(bc.get("escape_u", 0.8)), "parts": {"freiheit": 0.4, "wache": -0.1}, "case": case_id})
 		elif st == "eingeschlossen" and not g.is_empty() and int(g["latch"]) != 0 and now >= float(cr.tech.get("push_next_t", 0.0)) and not critical:
 			out.append({"id": "push_gate", "goal": "safety", "u": float(bc.get("push_u", 0.35)), "parts": {"freiheit": float(bc.get("push_u", 0.35))}, "gate": int(c["gate"])})
+	# ── Opferung: Beteiligte (Flucht und Beistand auch bei Hunger) ──
+	if soc.sacrifices.active():
+		var sac: Dictionary = soc.sacrifices.open_case_of(cr.id)
+		if not sac.is_empty() and str(sac["phase"]) != "gefordert":
+			if int(sac["target"]) == cr.id:
+				out.append({"id": "evade", "goal": "safety", "u": float(bc.get("evade_u", 1.4)), "parts": {"gefahr": float(bc.get("evade_u", 1.4))}, "case": int(sac["id"])})
+			elif cr.id in sac["helpers"]:
+				out.append({"id": "free_captive", "goal": "social", "u": float(bc.get("free_u", 1.1)), "parts": {"beistand": float(bc.get("free_u", 1.1))}, "case": int(sac["id"])})
+			else:
+				out.append({"id": "captor", "goal": "social", "u": float(bc.get("captor_u", 1.0)), "parts": {"linie": float(bc.get("captor_u", 1.0))}, "case": int(sac["id"])})
 	if critical:
 		return out
 	# ── Zwang: eigene Entscheidung ──
@@ -102,6 +118,7 @@ static func options(cr: Creature, ctx: LifeContext, free: float, hungry: bool, c
 					best = {"patient": int(pid), "part": str(part)}
 		if not best.is_empty() and bu > 0.08:
 			out.append({"id": "care_wound", "goal": "social", "u": bu, "parts": {"pflege": bu}, "patient": int(best["patient"]), "part": str(best["part"])})
+	_line_options(cr, ctx, free, soc, out)
 	# ── Gemeinschaft gründen / einladen (nur Ökokreislauf; aus Vertrauen und Geselligkeit) ──
 	if ctx.ecology != null and ctx.ecology.enabled() and free > 0.3:
 		var mine: Array = soc.groups.groups_of(cr.id)
@@ -117,6 +134,91 @@ static func options(cr: Creature, ctx: LifeContext, free: float, hungry: bool, c
 					out.append({"id": "invite_group", "goal": "social", "u": 0.15 * cr.personality.v("geselligkeit"), "parts": {"einladen": 0.15}, "who": oid, "group": int(mine[0])})
 					break
 	return out
+
+
+## D23 b–d: Linie vorschlagen, Metall zum Baum tragen, Opferung fordern, sich lösen.
+static func _line_options(cr: Creature, ctx: LifeContext, free: float, soc, out: Array) -> void:
+	if free < 0.3 or ctx.life_trees == null or not ctx.life_trees.enabled:
+		return
+	var bc := _bc(ctx)
+	var ic: Dictionary = soc.cfg.get("ideal", {})
+	for gid in soc.groups.groups_of(cr.id):
+		if not soc.groups.is_member(cr.id, gid):
+			continue
+		var d: Dictionary = soc.ideals.of_group(gid)
+		if d.is_empty():
+			# nur die anerkannte Führung mit genug Einfluss bringt eine Linie ein; der Wunsch wird höchstens alle wish_s neu bedacht
+			if int(soc.leadership.leader(gid)["id"]) != cr.id or soc.leadership.influence_of(cr.id, gid) < float(ic.get("min_influence", 0.3)) or not _budget_ok(cr, ctx, "line"):
+				continue
+			if (soc.groups.groups[gid]["members"] as Dictionary).size() < int(ic.get("min_members", 5)) or ctx.now() < float(cr.tech.get("wish_t", 0.0)):
+				continue
+			cr.tech["wish_t"] = snappedf(ctx.now() + float(ic.get("wish_s", 60.0)), 0.1)
+			var w: Dictionary = soc.ideals.wish(cr)
+			if not w.is_empty() and _members_in_sight(cr, soc, gid) >= 2:
+				out.append({"id": "propose_line", "goal": "social", "u": 0.25 + float(bc.get("line_u", 0.4)) * float(w["strength"]) * cr.personality.v("beharrlichkeit"),
+					"parts": {"linie": 0.25 + float(bc.get("line_u", 0.4)) * float(w["strength"]) * cr.personality.v("beharrlichkeit")}, "group": gid, "wish": w})
+			continue
+		if str(d["status"]) != "gilt":
+			continue
+		var mine := str(d["stances"].get(cr.id, {}).get("a", ""))
+		if mine == IdealSystem.FOR:
+			if str(d["kind"]) == IdealSystem.KIN and float(cr.caps.get("grasp", 0.0)) > 0.0 and cr.held_object_id == 0 and _budget_ok(cr, ctx, "mineral"):
+				var pc := _mineral_piece(cr, ctx, d["marks"])
+				if pc != null:
+					out.append({"id": "feed_mineral", "goal": "social", "u": float(bc.get("mineral_u", 0.4)) * free, "parts": {"linie": float(bc.get("mineral_u", 0.4)) * free}, "piece": pc.id})
+			elif cr.held_object_id != 0 and str(d["kind"]) == IdealSystem.KIN and _is_line_piece(ctx, cr.held_object_id, d["marks"]):
+				out.append({"id": "feed_mineral", "goal": "social", "u": float(bc.get("mineral_u", 0.4)) + 0.2, "parts": {"linie": float(bc.get("mineral_u", 0.4)) + 0.2}, "piece": cr.held_object_id})
+		if int(d["by"]) == cr.id and _budget_ok(cr, ctx, "sacrifice") and soc.sacrifices.open_case_of(cr.id).is_empty():
+			var worst: Creature = null
+			var wv := -float(ic.get("sacrifice_from", 0.25))
+			for vc in cr.visible_creatures:
+				var o: Creature = ctx.creatures.get(int(vc["id"]), null)
+				if o == null or not o.alive or float(vc["d"]) > float(soc.cfg.get("sacrifice", {}).get("demand_range_m", 8.0)) or soc.ideals.fits(d, o):
+					continue
+				var v: float = soc.ideals.opinion(cr, o)
+				if v < wv and soc.sacrifices.ring(o, d) >= int(soc.cfg.get("sacrifice", {}).get("min_captors", 2)):      # nur wenn Anhänger nah genug stehen
+					wv = v
+					worst = o
+			if worst != null:
+				var u: float = float(bc.get("sacrifice_u", 0.5)) * -wv + 0.2 * soc.leadership.influence_of(cr.id, gid)
+				out.append({"id": "demand_sacrifice", "goal": "social", "u": u, "parts": {"linie": u}, "who": worst.id, "line": int(d["id"])})
+		elif mine == IdealSystem.AGAINST and _budget_ok(cr, ctx, "leave") and (d["sacrificed"] as Array).size() + (0 if soc.ideals.fits(d, cr) else 1) > 0:
+			var followers: Array = []
+			for vc in cr.visible_creatures:
+				var f: Creature = ctx.creatures.get(int(vc["id"]), null)
+				if f != null and f.alive and soc.groups.is_member(f.id, gid) and str(d["stances"].get(f.id, {}).get("a", "")) == IdealSystem.AGAINST and f.relations.trust(cr.id) >= 0.5:
+					followers.append(f.id)
+			if not followers.is_empty():
+				out.append({"id": "leave_line", "goal": "safety", "u": float(bc.get("leave_u", 0.6)), "parts": {"abspaltung": float(bc.get("leave_u", 0.6))}, "group": gid, "with": followers, "line": int(d["id"])})
+
+
+static func _members_in_sight(cr: Creature, soc, gid: int) -> int:
+	var n := 0
+	for vc in cr.visible_creatures:
+		if bool(vc.get("alive", true)) and soc.groups.is_member(int(vc["id"]), gid):
+			n += 1
+	return n
+
+
+static func _is_line_piece(ctx: LifeContext, id: int, marks: Array) -> bool:
+	var mp: MaterialPiece = ctx.material_pieces.get(id, null)
+	return mp != null and mp.assembly_id == 0 and ("stoff:" + mp.material_id) in marks and TreeMinerals.accepts(mp.material_id, ctx.db.config("life_tree"))
+
+
+## Nächstes freies Stück eines Materials der Linie in Sichtweite, das ein Wesen tragen kann.
+static func _mineral_piece(cr: Creature, ctx: LifeContext, marks: Array) -> MaterialPiece:
+	var best: MaterialPiece = null
+	var bd := float(ctx.society.cfg.get("ideal", {}).get("mineral_range_m", 12.0))
+	var lim := ToolUseSystem.carry_limit_two_kg(cr, ctx)
+	for id in ctx.material_pieces:
+		var mp: MaterialPiece = ctx.material_pieces[id]
+		if mp.carrier_id != 0 or mp.structure_id != 0 or mp.storage_id != 0 or mp.container_id != 0 or mp.mass_kg > lim or not _is_line_piece(ctx, mp.id, marks):
+			continue
+		var d := ctx.distance_xz(mp.position, cr.position)
+		if d < bd or (d == bd and best != null and mp.id < best.id):
+			bd = d
+			best = mp
+	return best
 
 
 static func _invited(soc, cid: int, gid: int) -> bool:
@@ -201,7 +303,102 @@ static func execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionary
 				return {"ok": (r9["result"] as ActionResult).ok, "state": "geht_zu", "reason": "geht zu #%d (einladen)" % int(o["who"])}
 			var r10 := ctx.executor.request(cr.id, "invite_group", int(o["who"]), null, {"group": int(o["group"])})
 			return {"ok": (r10["result"] as ActionResult).ok, "state": "lädt_ein", "reason": "lädt #%d ein" % int(o["who"])}
+		"propose_line":
+			_spend(cr, ctx, "line")
+			var r11 := ctx.executor.request(cr.id, "propose_line", 0, null, {"group": int(o["group"]), "wish": o["wish"]})
+			return {"ok": (r11["result"] as ActionResult).ok, "state": "schlägt_linie_vor", "reason": "schlägt der Gemeinschaft eine Linie vor (%s)" % str(o["wish"]["why"])}
+		"feed_mineral":
+			return _feed_mineral(cr, ctx, int(o["piece"]))
+		"demand_sacrifice":
+			_spend(cr, ctx, "sacrifice")
+			var r12 := ctx.executor.request(cr.id, "demand_sacrifice", int(o["who"]), null, {"line": int(o["line"])})
+			return {"ok": (r12["result"] as ActionResult).ok, "state": "fordert_opferung", "reason": "fordert die Opferung von #%d" % int(o["who"])}
+		"leave_line":
+			_spend(cr, ctx, "leave")
+			var sp: Dictionary = soc.groups.split(cr, o["with"], int(o["group"]), "gegen die Linie", cr.position)
+			for fid in [cr.id] + (o["with"] as Array):
+				(ctx.creatures[int(fid)] as Creature).tech["away_from"] = {"id": int(soc.ideals.ideals[int(o["line"])]["by"]), "until": snappedf(ctx.now() + float(bc.get("away_s", 300.0)), 0.1)}
+			return {"ok": bool(sp["ok"]), "state": "zieht_weg", "reason": "gründet mit %d anderen eine eigene Gemeinschaft (gegen die Linie)" % (o["with"] as Array).size()}
+		"evade", "captor", "free_captive":
+			return _sacrifice_step(cr, str(o["id"]), int(o["case"]), ctx)
 	return {"ok": false, "state": "", "reason": "unbekannte Option"}
+
+
+## Metall zum Baum tragen: hingehen, aufheben, zum Wurzelbeet, hineingeben (vorhandene Handlungen).
+static func _feed_mineral(cr: Creature, ctx: LifeContext, pid: int) -> Dictionary:
+	var mp: MaterialPiece = ctx.material_pieces.get(pid, null)
+	if mp == null:
+		return {"ok": false, "state": "", "reason": "Stück ist weg"}
+	if cr.held_object_id != pid:
+		if ctx.distance_xz(cr.position, mp.position) > 1.0:
+			var r0 := ctx.executor.request(cr.id, "move_to", 0, mp.position, {"arrive_radius_m": 0.7})
+			return {"ok": (r0["result"] as ActionResult).ok, "state": "holt_metall", "reason": "holt %s für den Lebensbaum" % AppearanceSystem.material_name(ctx.sim.materials, mp.material_id)}
+		var r1 := ctx.executor.request(cr.id, "equip_tool", pid, null, {"carry": true})        # schwere Stücke mit beiden Händen
+		if not (r1["result"] as ActionResult).ok:
+			_spend(cr, ctx, "mineral")
+		return {"ok": (r1["result"] as ActionResult).ok, "state": "holt_metall", "reason": "hebt Stück #%d auf" % pid if (r1["result"] as ActionResult).ok else (r1["result"] as ActionResult).message}
+	var tree: LifeTree = ctx.life_trees.tree_near(cr.position, INF)
+	if ctx.distance_xz(cr.position, tree.position) > float(ctx.db.config("life_tree").get("bed", {}).get("reach_m", 2.5)):
+		var r2 := ctx.executor.request(cr.id, "move_to", 0, _tree_side(cr, tree, ctx), {"arrive_radius_m": 0.8})
+		return {"ok": (r2["result"] as ActionResult).ok, "state": "bringt_metall", "reason": "bringt Stück #%d zum Lebensbaum" % pid}
+	_spend(cr, ctx, "mineral")
+	var r3 := ctx.executor.request(cr.id, "deposit_biological_part", pid)
+	return {"ok": (r3["result"] as ActionResult).ok, "state": "gibt_metall", "reason": "gibt Stück #%d in den Lebensbaum" % pid if (r3["result"] as ActionResult).ok else (r3["result"] as ActionResult).message}
+
+
+## Begehbarer Platz am Baum auf der Seite des Wesens.
+static func _tree_side(cr: Creature, tree: LifeTree, ctx: LifeContext) -> Vector3:
+	var d := cr.position - tree.position
+	d.y = 0.0
+	d = d.normalized() if d.length() > 0.01 else Vector3.RIGHT
+	for turn in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.4, -2.4, PI]:
+		for r in [1.8, 2.1, 1.5]:
+			var p: Vector3 = tree.position + d.rotated(Vector3.UP, float(turn)) * float(r)
+			var col := ctx.nav.world_to_col(p)
+			if ctx.nav.in_bounds(col) and ctx.nav.is_walkable(col):
+				return Vector3(p.x, ctx.nav.ground_y(col), p.z)
+	return tree.position
+
+
+## Schritt eines Beteiligten an einer offenen Opferung (SacrificeSystem rechnet Kräfte und Ablauf, hier entsteht nur die Bewegung).
+static func _sacrifice_step(cr: Creature, what: String, case_id: int, ctx: LifeContext) -> Dictionary:
+	var sys: SacrificeSystem = ctx.society.sacrifices
+	var c: Dictionary = sys.cases.get(case_id, {})
+	var t: Creature = ctx.creatures.get(int(c.get("target", 0)), null)
+	if c.is_empty() or t == null:
+		return {"ok": false, "state": "", "reason": "vorbei"}
+	var reach := float(sys.sc().get("hold_m", 1.2))
+	if what == "evade":
+		if not sys.holders(c).is_empty() and str(c["phase"]) in ["fuehren", "baum"]:
+			var w := BasicBehavior.wait(cr, ctx, 1.5, "wehrt_sich", "wird festgehalten und wehrt sich")
+			return {"ok": true, "state": w["state"], "reason": w["reason"]}
+		var away := Vector3.ZERO
+		for id in c["captors"]:
+			var k: Creature = ctx.creatures.get(int(id), null)
+			if k != null:
+				var dv := cr.position - k.position
+				dv.y = 0.0
+				away += dv.normalized() / maxf(0.5, dv.length())
+		away = away.normalized() if away.length() > 0.01 else Vector3.RIGHT
+		for turn in [0.0, 0.5, -0.5, 1.1, -1.1, 1.8, -1.8]:
+			var p := cr.position + away.rotated(Vector3.UP, turn) * float(_bc(ctx).get("evade_step_m", 6.0))
+			var col := ctx.nav.world_to_col(p)
+			if not ctx.nav.in_bounds(col) or not ctx.nav.is_walkable(col):
+				continue
+			var r := ctx.executor.request(cr.id, "move_to", 0, Vector3(p.x, cr.position.y, p.z), {"arrive_radius_m": 1.0})
+			if (r["result"] as ActionResult).ok:
+				return {"ok": true, "state": "flieht", "reason": "flieht vor der Opferung (gefordert von #%d)" % int(c["by"])}
+		return {"ok": false, "state": "", "reason": "kein Fluchtweg"}
+	# Festhaltende führen in der Phase „fuehren“ zum Baum; alle anderen bleiben beim Ziel
+	if what == "captor" and str(c["phase"]) == "fuehren" and int(c.get("lead", 0)) == cr.id:
+		var tree: LifeTree = ctx.life_trees.tree_by_id(int(c["tree"]))
+		var r2 := ctx.executor.request(cr.id, "move_to", 0, _tree_side(cr, tree, ctx), {"arrive_radius_m": 0.6})
+		return {"ok": (r2["result"] as ActionResult).ok, "state": "führt_zum_baum", "reason": "bringt #%d zum Lebensbaum" % t.id}
+	if ctx.distance_xz(cr.position, t.position) > reach * 0.8:
+		var r3 := ctx.executor.request(cr.id, "move_to", 0, t.position, {"arrive_radius_m": 0.7})
+		return {"ok": (r3["result"] as ActionResult).ok, "state": "läuft_nach" if what == "captor" else "eilt_zu_hilfe", "reason": "%s #%d" % ["läuft nach:" if what == "captor" else "will befreien:", t.id]}
+	var w2 := BasicBehavior.wait(cr, ctx, 1.5, "hält_fest" if what == "captor" else "befreit", "hält #%d fest" % t.id if what == "captor" else "zieht #%d weg" % t.id)
+	return {"ok": true, "state": w2["state"], "reason": w2["reason"]}
 
 
 ## Nächste Wasserstelle im Umkreis (Spalten mit Wasser), sonst null.

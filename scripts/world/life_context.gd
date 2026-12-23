@@ -210,6 +210,8 @@ func rebuild_spatial_hash() -> void:
 	_hash.clear()
 	for id in creatures:
 		var cr: Creature = creatures[id]
+		if not cr.alive and cr.death.has("im_baum"):       # Alpha 1.14 (D23): vom Lebensbaum aufgenommen – kein Körper mehr in der Welt
+			continue
 		var k := Vector2i(floori(cr.position.x), floori(cr.position.z))
 		if not _hash.has(k):
 			_hash[k] = []

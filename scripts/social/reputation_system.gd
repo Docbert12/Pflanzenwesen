@@ -64,23 +64,48 @@ static func trait_key(cr: Creature) -> String:
 	return "farbe%d_%s_%s" % [hue, size, str(vt.get("leaf_shape", ""))]
 
 
-## Erfahrung mit einem Einzelnen (+1 gut, −1 schlecht): wirkt mit generalize auf die Merkmalsgruppe des anderen.
+## Merkmalsgruppen des anderen aus Sicht von obs: Farbe und Größe wie bisher, dazu jedes Körpermal (Kupfer, Hörner …; D23). Für ein
+## Wesen mit eigenem Mal ist auch „unverändert“ eine Gruppe – für Unveränderte ist das einfach ihresgleichen.
+const PLAIN := "unveraendert"
+
+func keys_of(obs: Creature, other: Creature) -> Array:
+	var ks: Array = [trait_key(other)]
+	if not AppearanceSystem.active(ctx):
+		return ks
+	var mk := AppearanceSystem.marks(AppearanceSystem.look(other, ctx))
+	ks.append_array(mk)
+	if mk.is_empty() and not AppearanceSystem.marks(AppearanceSystem.look(obs, ctx)).is_empty():
+		ks.append(PLAIN)
+	return ks
+
+
+## Erfahrung mit einem Einzelnen (+1 gut, −1 schlecht): wirkt mit generalize auf die Merkmalsgruppen des anderen.
 func experience(obs: Creature, other_id: int, sign: float) -> void:
 	var other: Creature = ctx.creatures.get(other_id, null)
 	if other == null:
 		return
 	var pc: Dictionary = cfg.get("prejudice", {})
-	var key := trait_key(other)
 	if not attitudes.has(obs.id):
 		attitudes[obs.id] = {}
-	var a := float(attitudes[obs.id].get(key, 0.0))
 	var mx := float(pc.get("max_abs", 0.8))
-	a = clampf(a + float(pc.get("generalize", 0.25)) * sign * (1.0 - absf(a) / mx * 0.5), -mx, mx)
-	attitudes[obs.id][key] = snappedf(a, 0.0001)
+	for key in keys_of(obs, other):
+		var a := float(attitudes[obs.id].get(key, 0.0))
+		a = clampf(a + float(pc.get("generalize", 0.25)) * sign * (1.0 - absf(a) / mx * 0.5), -mx, mx)
+		attitudes[obs.id][key] = snappedf(a, 0.0001)
 
 
+## Einstellung zu den Merkmalsgruppen eines anderen (Mittel der bekannten Gruppen).
 func attitude(obs: Creature, other: Creature) -> float:
-	return float(attitudes.get(obs.id, {}).get(trait_key(other), 0.0))
+	var mine: Dictionary = attitudes.get(obs.id, {})
+	if mine.is_empty():
+		return 0.0
+	var s := 0.0
+	var n := 0
+	for key in keys_of(obs, other):
+		if mine.has(key):
+			s += float(mine[key])
+			n += 1
+	return s / float(n) if n > 0 else 0.0
 
 
 func to_dict() -> Dictionary:

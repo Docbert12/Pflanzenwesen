@@ -18,9 +18,12 @@ var confinement := ConfinementSystem.new()
 var coercion := CoercionSystem.new()
 var honesty := HonestySystem.new()
 var care := CareSystem.new()
+var ideals := IdealSystem.new()            # D23 b, c: eigene Linie einer Gemeinschaft
+var sacrifices := SacrificeSystem.new()    # D23 d: Opferung am Lebensbaum
 var cfg: Dictionary = {}
 var _pending: Dictionary = {}
 var _acc: float = 0.0
+var _review_acc: float = 0.0
 
 
 func _init() -> void:
@@ -52,12 +55,14 @@ func _build() -> void:
 	coercion = CoercionSystem.new()
 	honesty = HonestySystem.new()
 	care = CareSystem.new()
+	ideals = IdealSystem.new()
+	sacrifices = SacrificeSystem.new()
 	for s in _systems():
 		s.setup(ctx, cfg)
 
 
 func _systems() -> Array:
-	return [groups, norms, reputation, leadership, religion, rituals, conflicts, confinement, coercion, honesty, care]
+	return [groups, norms, reputation, leadership, religion, rituals, conflicts, confinement, coercion, honesty, care, ideals, sacrifices]
 
 
 ## Gibt es irgendeinen sozialen Vorgang?
@@ -86,12 +91,35 @@ func tick(dt: float, _zone: int) -> void:
 	if not any():
 		return
 	confinement.tick(dt)
+	if sacrifices.active():
+		sacrifices.tick(dt)
 	_acc += dt
 	if _acc >= float(cfg.get("step_s", 1.0)) * 30.0:
 		_acc = 0.0
 		for gid in SaveManager.sorted_keys(groups.groups):
 			if (groups.groups[gid] as Dictionary).has("split"):
 				groups.split_check(int(gid))
+		_review(float(cfg.get("step_s", 1.0)) * 30.0)
+
+
+## Alle review_s: Mitglieder überdenken, wen sie anerkennen (nur wo es genug Mitglieder gibt), Einfluss schwindet, Linien werden geprüft.
+func _review(dt: float) -> void:
+	_review_acc += dt
+	var every := float(cfg.get("leadership", {}).get("review_s", 120.0))
+	if _review_acc < every:
+		return
+	_review_acc = 0.0
+	leadership.decay(every / (ctx.day_night.day_length_s if ctx.day_night != null else 600.0))
+	for gid in SaveManager.sorted_keys(groups.groups):
+		var g: Dictionary = groups.groups[gid]
+		if str(g["status"]) != "aktiv" or (g["members"] as Dictionary).size() < int(cfg.get("leadership", {}).get("review_min_members", 3)):
+			continue
+		for cid in SaveManager.sorted_keys(g["members"]):
+			var cr: Creature = ctx.creatures.get(int(cid), null)
+			if cr != null and cr.alive:
+				leadership.reconsider(cr, int(gid))
+	if ideals.active():
+		ideals.review()
 
 
 ## Verteilung wahrgenommener Ereignisse (Perception.broadcast → hier). Ohne Vorgang nur Deutung außergewöhnlicher Ereignisse.
@@ -104,6 +132,10 @@ func on_event(ev: Dictionary, perceivers: Array) -> void:
 	norms.on_event(ev, perceivers)
 	religion.on_event(ev, perceivers)
 	coercion.on_event(ev, perceivers)
+	if sacrifices.active():
+		sacrifices.on_event(ev, perceivers)
+	if ideals.active():
+		ideals.on_event(ev, perceivers)
 
 
 ## Prompt 10 §16: Vorschlag einer Baumgründung an die Gemeinschaft. Nur Vorschlag und Antworten – Opfer zählt allein
@@ -127,6 +159,10 @@ func save_section() -> Dictionary:
 	d["coercion"] = coercion.to_dict()
 	d["honesty"] = honesty.to_dict()
 	d["care"] = care.to_dict()
+	if ideals.active():
+		d["ideals"] = ideals.to_dict()
+	if sacrifices.active():
+		d["sacrifices"] = sacrifices.to_dict()
 	return d
 
 
@@ -152,6 +188,8 @@ func after_load() -> Array:
 	errs.append_array(coercion.from_dict(_pending.get("coercion", {})))
 	errs.append_array(honesty.from_dict(_pending.get("honesty", {})))
 	errs.append_array(care.from_dict(_pending.get("care", {})))
+	errs.append_array(ideals.from_dict(_pending.get("ideals", {})))
+	errs.append_array(sacrifices.from_dict(_pending.get("sacrifices", {})))
 	errs.append_array(confinement.after_load())
 	_pending = {}
 	return errs
@@ -160,7 +198,7 @@ func after_load() -> Array:
 func metrics() -> Dictionary:
 	return {"groups": groups.groups.size(), "norms": norms.norms.size(), "interpretations": religion.interpretations.size(), "rituals": rituals.rituals.size(),
 		"conflicts": conflicts.conflicts.size(), "gates": confinement.gates.size(), "captivity": confinement.cases.size(), "coercion": coercion.relations.size(),
-		"wounds": care.wounds.size(), "deceptions": honesty.deceptions.size()}
+		"wounds": care.wounds.size(), "deceptions": honesty.deceptions.size(), "lines": ideals.ideals.size(), "sacrifices": sacrifices.cases.size()}
 
 
 func audit() -> Array:
@@ -169,6 +207,8 @@ func audit() -> Array:
 	out.append_array(norms.audit())
 	out.append_array(confinement.audit())
 	out.append_array(care.audit())
+	out.append_array(ideals.audit())
+	out.append_array(sacrifices.audit())
 	return out
 
 

@@ -132,6 +132,8 @@ func accept(cr: Creature, pid: int) -> Dictionary:
 		if not cr.id in p["participants"]:
 			(p["participants"] as Array).append(cr.id)
 			stats["joined"] = int(stats["joined"]) + 1
+			if ctx.society != null:          # Alpha 1.14 (D23 b): angenommene Vorhaben heben den Einfluss des Vorschlagenden
+				ctx.society.leadership.note_project(int(p.get("proposer", 0)), cr.id, true)
 		ctx.publish({"type": "task_accepted", "actor": cr.id, "target": 0, "position": _ppos(p),
 			"consequences": {"project": pid, "task": str(t["key"]), "kind": str(t["kind"])}, "visibility_m": 8.0})
 		return {"ok": true, "key": str(t["key"]), "message": "übernimmt Aufgabe %s (%s) im Projekt #%d" % [str(t["key"]), str(t["kind"]), pid]}
@@ -142,6 +144,8 @@ func decline(cr: Creature, pid: int) -> void:
 	var p: Dictionary = projects.get(pid, {})
 	if not p.is_empty() and not cr.id in p["declined"]:
 		(p["declined"] as Array).append(cr.id)
+		if ctx.society != null:
+			ctx.society.leadership.note_project(int(p.get("proposer", 0)), cr.id, false)
 
 
 func task_of(cr: Creature) -> Dictionary:

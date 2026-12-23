@@ -148,7 +148,8 @@ func attack(me: Creature, target_id: int) -> Dictionary:
 	me.metabolism.totals["work_energy_j"] = float(me.metabolism.totals.get("work_energy_j", 0.0)) + float(cc().get("attack_power_w", 120.0)) * float(cc().get("attack_s", 2.0))
 	var dmg := e * float(cc().get("attack_damage_per_j", 0.004))
 	var part := "torso" if t.plan.is_present("torso") else t.plan.root_id()
-	t.health.damage_part(t.plan, part, dmg, "Angriff von #%d" % me.id, ctx.now())
+	var hit := t.health.damage_part(t.plan, part, dmg, "Angriff von #%d" % me.id, ctx.now(), true)      # mechanisch: Einlagen fangen ab (D22)
+	BodyInlay.drop_broken(ctx, t, hit.get("broken", []))
 	t.refresh_body(ctx)
 	t.relations.trust_update(me.id, false, 1.0, ctx.mind_cfg)
 	if ctx.society != null:

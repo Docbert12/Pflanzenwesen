@@ -95,6 +95,18 @@ static func look(cr: Creature, ctx: LifeContext) -> Dictionary:
 	return out
 
 
+## Alpha 1.14 (D23): Körpermale, an denen eine Gruppe erkennbar ist – Fremdmaterialien und Hörner (nicht Kleidung, nicht Bemalung).
+static func marks(lk: Dictionary) -> Array:
+	var out: Array = []
+	for m in lk["mat"]:
+		if str(m) != WRAP and not str(m).begins_with(PAINT):
+			out.append("stoff:" + str(m))
+	if float(lk["num"].get("hoerner", 0.0)) > 0.0:
+		out.append("hoerner")
+	out.sort()
+	return out
+
+
 ## Farbe als [L, a, b] (OKLab) – Abstände entsprechen ungefähr dem Farbeindruck.
 static func _lab(html: String) -> Array:
 	var c := Color.html(html).srgb_to_linear()
@@ -282,10 +294,24 @@ static func _prior(cr: Creature, ctx: LifeContext, c: Dictionary) -> float:
 
 
 ## Erster Eindruck (bleibt als Neigung gemerkt): Neugier zieht hin, Vorsicht weg; wer hungrig ist, reagiert gereizter.
-static func first_impression(cr: Creature, c: Dictionary) -> Dictionary:
+## Alpha 1.14 (D22 d, D23): dazu die Einstellung zur Merkmalsgruppe aus eigenen Erfahrungen (Vorurteil, ReputationSystem.attitude) und
+## Verbundenheit: Wer für sein eigenes Körpermal bewundert oder gemieden wurde, fühlt sich anderen mit demselben Mal nah.
+static func first_impression(cr: Creature, c: Dictionary, o: Creature = null, ctx: LifeContext = null) -> Dictionary:
 	var open := float(c.get("open_weight", 1.2)) * (cr.personality.v("neugier") - cr.personality.v("vorsicht"))
 	var mood := float(c.get("mood_weight", 0.4)) * (0.5 - cr.metabolism.hunger())
-	return {"open": snappedf(open, 0.001), "mood": snappedf(mood, 0.001), "t0": snappedf(clampf(open + mood, -1.0, 1.0), 0.001)}
+	var out := {"open": snappedf(open, 0.001), "mood": snappedf(mood, 0.001), "t0": snappedf(clampf(open + mood, -1.0, 1.0), 0.001)}
+	if o == null or ctx == null or ctx.society == null:
+		return out
+	var group := float(c.get("group_weight", 0.6)) * float(ctx.society.reputation.attitude(cr, o))
+	var kin := 0.0
+	if IdealSystem.shares(marks(look(cr, ctx)), marks(look(o, ctx))):
+		kin = float(c.get("kin_weight", 0.6)) * absf(esteem(cr))
+	if group != 0.0:
+		out["group"] = snappedf(group, 0.001)
+	if kin != 0.0:
+		out["kin"] = snappedf(kin, 0.001)
+	out["t0"] = snappedf(clampf(open + mood + group + kin, -1.0, 1.0), 0.001)
+	return out
 
 
 ## Erfahrung mit dem Wesen selbst (Vertrauen aus RelationshipStore): −1 … +1, wächst mit der Zahl der Erfahrungen.
@@ -306,9 +332,12 @@ static func _regard(cr: Creature, o: Creature, r: Dictionary, sig: String, ds: D
 		return
 	if fresh or (str(g["sig"]) != sig and float(ds["d"]) >= float(c.get("notice", 0.3))):
 		# neu bemerkt oder verändert: neuer erster Eindruck; was andere gezeigt haben, bleibt
-		var fi := first_impression(cr, c)
+		var fi := first_impression(cr, c, o, ctx)
 		g = {"r": float(g.get("r", 0.0)), "t0": fi["t0"], "open": fi["open"], "mood": fi["mood"], "d": 0.0, "why": [], "sig": sig, "seen": 0.0,
 			"social": float(g.get("social", 0.0)), "cat": str(g.get("cat", "")), "shown_t": -1.0e9, "wondered": false, "t": snappedf(ctx.now(), 0.1)}
+		for k in ["group", "kin"]:
+			if fi.has(k):
+				g[k] = fi[k]
 		r["regard"] = g
 		ctx.log_event("difference_noticed", [cr.id, o.id], {"an": ds["why"].duplicate(), "stärke": snappedf(float(ds["d"]), 0.01), "neigung": g["t0"]})
 	g["sig"] = sig
@@ -327,6 +356,8 @@ static func _regard(cr: Creature, o: Creature, r: Dictionary, sig: String, ds: D
 	if cat != str(g["cat"]):
 		ctx.log_event("regard_changed", [cr.id, o.id], {"haltung": cat if cat != "" else "gewohnt", "vorher": str(g["cat"]) if str(g["cat"]) != "" else "gewohnt",
 			"wert": snappedf(float(g["r"]), 0.01), "an": (g["why"] as Array).duplicate()})
+		if ctx.society != null and cat != "":      # Alpha 1.14: eine Haltung zu Einzelnen färbt zum kleinen Teil auf die Merkmalsgruppe ab
+			ctx.society.reputation.experience(cr, o.id, float(c.get("generalize_regard", 0.5)) * (1.0 if cat == ADMIRE else -1.0))
 		g["cat"] = cat
 	elif cat == "" and absf(float(g["r"])) < 0.05 and float(g["d"]) < 0.5 * float(c.get("notice", 0.3)):
 		r.erase("regard")          # fällt nicht mehr auf

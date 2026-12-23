@@ -7,6 +7,7 @@ extends ActionImpl
 ##   tell_interpretation (target, params interpretation) · perform_ritual (params ritual, participants)
 ##   conflict_step (params conflict, step) · open_gate / close_gate / push_gate (params gate) · latch_gate (params gate, cord)
 ##   release_captive (params case) · demand_work (target, params project) · claim_creature (target)
+##   propose_line (params group, wish) · demand_sacrifice (target, params line) – D23, IdealSystem und SacrificeSystem
 ##   clean_wound / cover_wound (target = Patient, params part) · care_procedure (target = Patient, params kind, part)
 
 const TALK := ["invite_group", "tell_norm", "tell_interpretation", "demand_work", "claim_creature"]
@@ -19,8 +20,10 @@ func _soc(ctx: LifeContext):
 func estimate_s(a: GameAction, ctx: LifeContext) -> float:
 	var soc = _soc(ctx)
 	match a.type:
-		"found_group", "propose_norm", "answer_invite", "leave_group":
+		"found_group", "propose_norm", "answer_invite", "leave_group", "demand_sacrifice":
 			return 4.0
+		"propose_line":
+			return 8.0
 		"invite_group", "tell_norm", "tell_interpretation", "demand_work", "claim_creature":
 			return 6.0
 		"perform_ritual":
@@ -100,6 +103,10 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 			r = soc.coercion.demand(cr, a.target_id, int(a.params.get("project", 0)))
 		"claim_creature":
 			r = soc.coercion.claim_owner(cr, a.target_id)
+		"propose_line":
+			r = soc.ideals.propose(cr, int(a.params.get("group", 0)), a.params.get("wish", {}))
+		"demand_sacrifice":
+			r = soc.sacrifices.demand(cr, a.target_id, int(a.params.get("line", 0)))
 		"clean_wound":
 			r = soc.care.clean(cr, t, str(a.params.get("part", "torso")))
 		"cover_wound":

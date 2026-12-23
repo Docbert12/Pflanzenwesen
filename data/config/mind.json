@@ -246,6 +246,9 @@
     "rare_low": 0.05,
     "rare_high": 0.4,
     "missing_weight": 0.6,
+    "group_weight": 0.6,
+    "kin_weight": 0.6,
+    "generalize_regard": 0.5,
     "missing_from": 0.35,
     "missing_full": 0.6,
     "features": {

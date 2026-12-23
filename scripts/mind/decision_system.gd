@@ -326,7 +326,8 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			var cer := CeramicsBehavior.execute(cr, o, ctx)
 			cer["reason"] = "%s. %s" % [str(cer.get("reason", "")), why]
 			return cer
-		"escape", "push_gate", "coerced", "conflict_step", "answer_invite", "care_wound", "found_group", "invite_group":
+		"escape", "push_gate", "coerced", "conflict_step", "answer_invite", "care_wound", "found_group", "invite_group", "propose_line", "feed_mineral", \
+				"demand_sacrifice", "leave_line", "evade", "captor", "free_captive":
 			var so := SocietyBehavior.execute(cr, o, ctx)
 			so["reason"] = "%s. %s" % [str(so.get("reason", "")), why]
 			return so

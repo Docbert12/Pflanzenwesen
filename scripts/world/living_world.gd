@@ -400,6 +400,9 @@ func _sync_views(delta: float) -> void:
 		view.position = cr.position
 		view.rotation.y = cr.heading
 		if not cr.alive:
+			if cr.death.has("im_baum"):
+				view.visible = false         # Alpha 1.14 (D23): vom Lebensbaum aufgenommen
+				continue
 			if not e["dead_pose"]:
 				view.animator.request("idle")
 				view.animator.update(0.0)

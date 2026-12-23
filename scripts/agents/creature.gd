@@ -25,6 +25,7 @@ var sight_item: Dictionary = {}      # Lage einer Portion -> im Umkreis und frei
 var visible_creatures: Array = []    # letzte Wahrnehmung anderer Wesen [{id, d, alive, carrying}]
 var explore_attempts: int = 0
 var foreign_kg: float = 0.0          # Alpha 1.7 (D22): Masse eingebauter Fremdteile (Prothesen, Einlagen), in mass_kg enthalten
+var drag_kg: float = 0.0             # Alpha 1.14 (D23): Anteil der Last eines festgehaltenen Wesens (SacrificeSystem, nicht gespeichert)
 var looks: Dictionary = {}           # Alpha 1.7 (D22): welches Aussehen es gewohnt ist, Selbstbild (AppearanceSystem); leer = nichts Auffälliges
 var look_cache: Dictionary = {}      # eigenes sichtbares Aussehen, gemerkt je body_version (nicht im Spielstand)
 var look_version: int = -1
@@ -121,6 +122,8 @@ func speed_m_s(ctx: LifeContext) -> float:
 		s *= Genome.speed_factor(base_genes)        # Alpha 1.7: sparsamer Stoffwechsel ist langsamer
 	if foreign_kg > 0.0:
 		s *= living_kg() / mass_kg                  # Alpha 1.7 (D22): dieselbe Kraft bewegt mehr Masse
+	if drag_kg > 0.0:
+		s *= mass_kg / (mass_kg + drag_kg)          # Alpha 1.14 (D23): zieht ein festgehaltenes Wesen hinter sich her
 	if metabolism.energy_fraction() < float(m.get("weakness_energy_fraction", 0.15)):
 		s *= float(m.get("weakness_speed_factor", 0.6))
 	return s

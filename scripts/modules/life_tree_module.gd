@@ -416,6 +416,39 @@ func take_animal_piece(t: LifeTree, mp: MaterialPiece) -> Dictionary:
 		"traits": got, "not_supported": shown, "kg": mass}
 
 
+## Alpha 1.14 (Entscheidung D23 d, Prompt 7 §7: „lebende Wesen nur über einen gesonderten, ausdrücklichen Vorgang“): der Baum nimmt ein ganzes
+## Wesen auf – lebend nur aus SacrificeSystem (es stirbt dabei), sonst eine Leiche. Reine Ressourcenaufnahme: Biomasse des lebenden
+## Gewebes ins Beet gebucht, KEINE Merkmalsaufnahme. Fremdteile werden nie Biomasse, sie bleiben als Stücke am Baum liegen. Der Körper
+## ist danach nicht mehr in der Welt (death.im_baum); Datensatz und Abstammung bleiben. Ein offenes Gründungsprojekt dieses Baums zählt ein
+## geopfertes (nicht: schon totes) Wesen genau einmal – über den vorhandenen Zähler TreeFounding.register.
+func take_body(t: LifeTree, cr: Creature, cause: String) -> Dictionary:
+	var was_alive := cr.alive
+	if was_alive:
+		cr.die(cause, ctx)
+	var kg := cr.plan.total_mass(ctx.sim.materials) - cr.plan.foreign_mass(ctx.sim.materials)
+	for q in cr.plan.foreign_ids():
+		BodyInlay.drop(ctx, cr, str(q), "vom Baum zurückgelassen:%d" % cr.id)
+		cr.plan.remove_part(str(q), "vom Baum nicht aufgenommen")
+	var uc: Dictionary = life.db.config("genetics").get("uptake", {})
+	var dm := kg * float(uc.get("dm_frac", 0.25))
+	var n := dm * float(uc.get("n_frac_of_dm", 0.03))
+	t.bed.append({"food": "wesen:%d" % cr.id, "fresh_kg": kg, "dm": dm, "n": n, "left_s": float(_cfg.get("bed", {}).get("process_s_per_kg", 60.0)) * kg, "t": snappedf(ctx.now(), 0.1)})
+	t.book["bed_dm"] += dm
+	t.book["bed_n"] += n
+	cr.death["im_baum"] = t.id
+	cr.death["kg_im_baum"] = kg
+	cr.refresh_body(ctx)
+	var pid := 0
+	if was_alive:
+		for p in projects:
+			if int(p["tree"]) == t.id and str(p["status"]) == "sammelt" and bool(TreeFounding.register(projects, int(p["id"]), cr.id, _cfg)["ok"]):
+				pid = int(p["id"])
+				break
+	lineage.note_change(cr.id, ctx.now(), "%s aufgenommen (%s)" % [t.label, cause])
+	ctx.log_event("body_to_tree", [cr.id], {"tree": t.id, "kg": kg, "dm": dm, "project": pid})
+	return {"message": "%s nimmt #%d auf (%.1f kg)" % [t.label, cr.id, kg], "kg": kg, "project": pid}
+
+
 ## Alpha 1.9 (D23 a): Metall oder Stein ins Wurzelbeet – eigener Vorrat des Baums, keine Biomasse, kein Merkmal (TreeMinerals).
 func take_mineral_piece(t: LifeTree, mp: MaterialPiece) -> Dictionary:
 	var kg := mp.mass_kg

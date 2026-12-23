@@ -278,6 +278,10 @@ const TYPES := {
 		"description": "Von einem Wesen Mitarbeit an einem Projekt fordern (es entscheidet selbst)."},
 	"claim_creature": {"capabilities": [], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Behaupten, ein anderes Wesen gehöre einem (ohne Wirkung auf dessen Entscheidungen)."},
+	"propose_line": {"capabilities": [], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Der Gemeinschaft eine Linie vorschlagen, wer dazugehören soll (jedes Mitglied nimmt selbst Stellung)."},
+	"demand_sacrifice": {"capabilities": [], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Die Opferung eines Wesens am Lebensbaum fordern (wer es hört, entscheidet selbst)."},
 	"clean_wound": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Eine Wunde mit sauberem Wasser auswaschen."},
 	"cover_wound": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
@@ -302,7 +306,7 @@ const LABELS := {"move_to": "Gehen", "pick_up": "Aufnehmen", "eat": "Essen", "dr
 	"found_group": "Gemeinschaft gründen", "invite_group": "Einladen", "answer_invite": "Einladung beantworten", "leave_group": "Gemeinschaft verlassen",
 	"propose_norm": "Regel vorschlagen", "tell_norm": "Regel erzählen", "tell_interpretation": "Deutung erzählen", "perform_ritual": "Ritual ausführen",
 	"conflict_step": "Konfliktschritt", "open_gate": "Tor öffnen", "close_gate": "Tor schließen", "push_gate": "Gegen das Tor drücken", "latch_gate": "Tor verriegeln",
-	"release_captive": "Freilassen", "demand_work": "Mitarbeit fordern", "claim_creature": "Besitz behaupten", "clean_wound": "Wunde auswaschen",
+	"release_captive": "Freilassen", "demand_work": "Mitarbeit fordern", "claim_creature": "Besitz behaupten", "propose_line": "Linie vorschlagen", "demand_sacrifice": "Opferung fordern", "clean_wound": "Wunde auswaschen",
 	"cover_wound": "Wunde abdecken", "care_procedure": "Eingriff"}
 
 const TECH_TYPES := ["inspect_object", "equip_tool", "strike_target", "deform_material", "connect_parts", "disconnect_parts",
