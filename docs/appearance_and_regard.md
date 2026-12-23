@@ -19,6 +19,7 @@ Haut- und Blattfarbe (OKLab), Anteile der Blattformen und Fremdmaterialien – g
 (gleitend über 1.200 s Anblick). Alle 3 s vergleicht es jedes sichtbare Wesen damit:
 - Zahlen und Farben: Abweichung ÷ Streuung; unter 1,5 fällt nichts auf, ab 4 voll.
 - Formen und Materialien: je seltener gesehen, desto auffälliger; ab einem Anteil von 40 % ist es normal.
+- Umgekehrt (seit 1.9): Trägt fast jedes gesehene Wesen dasselbe Fremdmaterial, fällt auf, wer es **nicht** trägt („ohne Kupfer“).
 - Startwesen kennen ihresgleichen schon einen Spieltag lang (ohne Fremdteile), **Neugeborene kennen nichts** und finden nichts sonderbar.
 
 ## 3. Was daraus wird
