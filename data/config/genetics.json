@@ -250,6 +250,6 @@
     "max_traits": 12,
     "fade_days": 16.0,
     "fade_wait_days": 32.0,
-    "_fade_note": "Alpha 1.9 (Entscheidung D23 a, Annahme): aufgenommene Tiermerkmale verblassen über fade_days Spieltage, solange kein lebendes Wesen und kein Keimling sie trägt; ein noch nie vererbtes Merkmal hat vorher fade_wait_days Zeit"
+    "_fade_note": "Alpha 1.9 (Entscheidung D23 a, Annahme): aufgenommene Tiermerkmale verblassen über fade_days Spieltage, solange kein lebendes Wesen sie trägt; ein noch nie vererbtes Merkmal hat vorher fade_wait_days Zeit"
   }
 }
