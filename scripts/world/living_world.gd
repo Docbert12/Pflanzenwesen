@@ -92,6 +92,8 @@ var _animal_panel: AnimalPanel        # Alpha 1.9: Tierinspektor und Artenübers
 var _settlement_panel: SettlementPanel   # Alpha 1.12: Siedlung, Projekte, Ansprüche, Tausch (O)
 var _society_panel: SocietyPanel         # Alpha 1.14: Gemeinschaften, Regeln, Deutungen, Konflikte, Gefangenschaft, Fürsorge (U)
 var _tree_panel: TreeInspector         # Alpha 1.6: Baumfenster (B)
+var _window_btn: MenuButton            # Alpha 1.9: Menü „Fenster“ in der Kopfzeile
+var _window_calls: Array = []
 var _chronicle_panel: ChroniclePanel   # Alpha 1.8: Erfindungs-Chronik und Ideenkatalog (J)
 var plant_views: PlantViews           # Alpha 1.5 (AP10): Pflanzen in Sichtweite, Größe nach Stufe, Farbe nach Phase
 var animal_views: AnimalViews         # Alpha 1.9: Tiere und Kadaver
@@ -398,7 +400,10 @@ func _sync_views(delta: float) -> void:
 			e["version"] = cr.body_version
 			e["anim"] = ""
 		view.position = cr.position
-		view.rotation.y = cr.heading
+		var work_yaw := cr.heading
+		if cr.alive and ctx.executor.running.has(id) and not ActionPoses.entry(ctx.executor.running[id]).is_empty():
+			work_yaw = ActionPoses.view_heading(ctx.executor.running[id], cr, ctx)      # Alpha 1.9: beim Arbeiten zum Ziel gewandt (nur Darstellung)
+		view.rotation.y = lerp_angle(view.rotation.y, work_yaw, 0.25) if work_yaw != cr.heading else cr.heading
 		if not cr.alive:
 			if cr.death.has("im_baum"):
 				view.visible = false         # Alpha 1.14 (D23): vom Lebensbaum aufgenommen
@@ -455,6 +460,12 @@ func _sync_views(delta: float) -> void:
 					"give_food", "offer_food":
 						anim = "grasp"
 						side = str(cr.caps.get("grasp_side", "r"))
+					_:
+						var dv := ActionPoses.drive(a, cr, ctx)      # Alpha 1.9: Arbeitsbewegung zu Handlungen ohne eigene Pose
+						if not dv.is_empty():
+							anim = str(dv["pose"])
+							side = hold_side
+							drive = dv
 		if anim == "idle" and holding:
 			# Gehaltenes bleibt sichtbar in der Hand (Haltepose statt Ruhehaltung)
 			anim = "carry_two" if hold_mode == "two" else "carry"
@@ -630,6 +641,8 @@ func _sync_pieces_and_effects() -> void:
 			if not _place_held(n, cr, id):
 				n.position = pos
 				n.rotation = Vector3(0.0, cr.heading - PI * 0.5, 0.35)
+		elif ctx.ladders.has(id):
+			n.transform = LadderSystem.placed_transform(ctx, id)      # Alpha 1.9: aufgestellte Leiter steht an der Wand
 		else:
 			n.position = pos
 			n.rotation = Vector3.ZERO
@@ -708,7 +721,10 @@ func _place_held(n: Node3D, cr: Creature, id: int) -> bool:
 		if not gl["ok"] or not gr["ok"]:
 			return false
 		var mid: Vector3 = ((gl["xform"] as Transform3D).origin + (gr["xform"] as Transform3D).origin) * 0.5
-		n.global_transform = view.global_transform * Transform3D(Basis.IDENTITY, mid + Vector3(0.0, -half_h, 0.0))
+		var shift := 0.0          # Alpha 1.9: eine Leiter wird in der Mitte getragen (ihr Ursprung ist das untere Ende)
+		if life.ctx.assemblies.has(id) and LadderSystem.check(life.ctx, id)["ok"]:
+			shift = -0.5 * float(LadderSystem.check(life.ctx, id)["length_m"])
+		n.global_transform = view.global_transform * Transform3D(Basis.IDENTITY, mid + Vector3(shift, -half_h, 0.0))
 		return true
 	var s := cr.hold_side if cr.hold_side != "" else str(cr.caps.get("grasp_side", "r"))
 	var g := view.animator.grip_frame(s)
@@ -1142,6 +1158,12 @@ func _dev(op: String, material_id: String = "wood") -> void:
 	_refresh_ui()
 
 
+## Eintrag im Menü „Fenster“ (Alpha 1.9).
+func _window(text: String, cb: Callable) -> void:
+	_window_btn.get_popup().add_item(text, _window_calls.size())
+	_window_calls.append(cb)
+
+
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -1169,17 +1191,25 @@ func _build_ui() -> void:
 		life.ctx.dev_mode = not life.ctx.dev_mode
 		_dev_panel.visible = life.ctx.dev_mode)
 	_god_btn = Nav.button(hb, "Göttermenü (G)", toggle_god_menu)
-	Nav.button(hb, "Vergleich (V)", toggle_compare)
-	Nav.button(hb, "KI (K)", toggle_ai_panel)
-	Nav.button(hb, "Gespräche (C)", toggle_conversations)
-	Nav.button(hb, "Versuche (E)", func(): _exp.visible = not _exp.visible; _refresh_ui())
-	Nav.button(hb, "Wissen (W)", func(): _know.visible = not _know.visible; _refresh_ui())
 	Nav.button(hb, "Karte (M)", toggle_map)
-	Nav.button(hb, "Pflanzen (P)", toggle_ecology)
-	Nav.button(hb, "Tiere (L)", toggle_animals)
-	Nav.button(hb, "Siedlung (O)", toggle_settlement)
-	Nav.button(hb, "Gemeinschaft (U)", toggle_society)
-	Nav.button(hb, "Baum (B)", toggle_tree_panel)
+	# Alpha 1.9: Die Fenster stehen in einem Menü – als einzelne Schaltflächen passten sie nicht mehr auf 1600 px. Die Tasten sind dieselben.
+	_window_btn = MenuButton.new()
+	_window_btn.text = "Fenster ▾"
+	_window_btn.flat = false
+	_window_btn.focus_mode = Control.FOCUS_NONE
+	hb.add_child(_window_btn)
+	_window_btn.get_popup().id_pressed.connect(func(i: int): (_window_calls[i] as Callable).call())
+	_window("Vergleich (V)", toggle_compare)
+	_window("KI (K)", toggle_ai_panel)
+	_window("Gespräche (C)", toggle_conversations)
+	_window("Versuche (E)", func(): _exp.visible = not _exp.visible; _refresh_ui())
+	_window("Wissen (W)", func(): _know.visible = not _know.visible; _refresh_ui())
+	_window("Pflanzen (P)", toggle_ecology)
+	_window("Tiere (L)", toggle_animals)
+	_window("Siedlung (O)", toggle_settlement)
+	_window("Gemeinschaft (U)", toggle_society)
+	_window("Lebensbaum (B)", toggle_tree_panel)
+	_window("Chronik der Erfindungen (J)", toggle_chronicle)
 	_top_label = Nav.label(top_rows, "", 14, false)
 	# Population links
 	_population = PopulationPanel.new()

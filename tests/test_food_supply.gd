@@ -354,6 +354,64 @@ func _t03_fish() -> void:
 
 # ── AP3 / B3: Nahrung sammeln und lagern ──────────
 
+## Alpha 1.9: kleine Portionen im Vorrat werden zu vollen Bissen, wer etwas nimmt, nimmt eine Handvoll; nichts geht verloren.
+func _b3_small_portions(ctx: LifeContext, cr: Creature, st: StoragePlace) -> void:
+	var keep := st.contents.duplicate()
+	for k in 30:
+		var g := ctx.create_item({"food_id": "F001", "kind": "W001", "energy_j_per_kg": 78000.0 * (1.0 if k % 2 == 0 else 1.02), "nutrients_g_per_kg": 20.0}, 0.006 + 0.0001 * k, 0,
+			FoodStoreSystem.slot_of(st, k), 0)
+		ctx.ledger.god_kg += g.mass_kg
+		st.contents.append(g.id)
+	var tuber := ctx.create_item({"food_id": "N005", "kind": "P017", "energy_j_per_kg": 36000.0, "nutrients_g_per_kg": 10.0}, 0.012, 0, st.position, 0)
+	ctx.ledger.god_kg += 0.012
+	st.contents.append(tuber.id)
+	var sum := func() -> Array:
+		var kg := 0.0
+		var j := 0.0
+		for id in st.contents:
+			var it: FoodItem = ctx.items[int(id)]
+			kg += it.mass_kg
+			j += it.mass_kg * it.energy_j_per_kg
+		return [kg, j, st.contents.size()]
+	var a: Array = sum.call()
+	var gone := FoodStoreSystem.join_small(ctx, st)
+	var b: Array = sum.call()
+	var bite := float(ctx.c("food").get("bite_kg", 0.1))
+	var biggest := 0.0
+	for id in st.contents:
+		biggest = maxf(biggest, (ctx.items[int(id)] as FoodItem).mass_kg)
+	_check("B3 Kleine Portionen zusammengelegt: %d → %d Portionen, höchstens ein Bissen (%.3f kg), Masse und Energie gleich, Knolle nicht mit Körnern gemischt, Nahrungsbilanz geschlossen" % [int(a[2]), int(b[2]), biggest],
+		gone >= 26 and int(b[2]) == int(a[2]) - gone and absf(float(a[0]) - float(b[0])) < 1e-9 and absf(float(a[1]) - float(b[1])) < 1e-3 and biggest <= bite + 1e-9
+		and absf(tuber.mass_kg - 0.012) < 1e-12 and tuber.id in st.contents and absf(ctx.ledger.balance_error(ctx)) < 1e-9 and FoodStoreSystem.audit(ctx).is_empty(), "; ".join(FoodStoreSystem.audit(ctx)))
+	# Handvoll: ein Körnchen aufnehmen füllt die Hand bis zu einem Bissen
+	var small: FoodItem = null
+	for k2 in 12:
+		var g2 := ctx.create_item({"food_id": "F001", "kind": "W001", "energy_j_per_kg": 78000.0, "nutrients_g_per_kg": 20.0}, 0.006, 0, st.position, 0)
+		ctx.ledger.god_kg += 0.006
+		st.contents.append(g2.id)
+		small = g2
+	var c0: Array = sum.call()
+	cr.position = Vector3(st.position.x, st.position.y, st.position.z)
+	ctx.rebuild_spatial_hash()
+	var held0 := cr.carried_item_id
+	cr.carried_item_id = 0
+	var r := ctx.executor.request(cr.id, "pick_up", small.id)
+	for i in 3 * 60:
+		ctx.executor.step(DT)
+		if not ctx.executor.running.has(cr.id):
+			break
+	var c1: Array = sum.call()
+	_check("B3 Aus dem Vorrat nimmt ein Wesen eine Handvoll: %.0f g statt 6 g (%d Portionen weniger), Bilanz geschlossen" % [small.mass_kg * 1000.0, int(c0[2]) - int(c1[2])],
+		r["result"].ok and cr.carried_item_id == small.id and small.mass_kg > 0.06 and small.mass_kg <= bite + 1e-9 and absf(float(c0[0]) - float(c1[0]) - small.mass_kg) < 1e-9 and absf(ctx.ledger.balance_error(ctx)) < 1e-9
+		and FoodStoreSystem.audit(ctx).is_empty(), str(r["result"].message))
+	# aufräumen: Testportionen wieder herausnehmen
+	cr.carried_item_id = held0
+	for id in st.contents.duplicate() + [small.id]:
+		if not id in keep and ctx.items.has(int(id)):
+			ctx.ledger.god_kg -= (ctx.items[int(id)] as FoodItem).mass_kg
+			ctx.remove_item(int(id), "Test")
+
+
 func _t04_stores() -> void:
 	var tc := TestClimate.new()
 	var tpl := tc._season_template("_test_sommer", 9)     # Sommer, Tag 2
@@ -424,6 +482,7 @@ func _t04_stores() -> void:
 	var rate := FoodStoreSystem.spoil_rate(ctx, it.food_id) if it != null else 0.0
 	_check("B3 Verderb je Biotag und Nahrung: in einem Spieltag (11,4 Biotage) verliert %s %.1f %% (erwartet %.1f %%), Beeren %.0f %%; verdorben gebucht, Nahrungsbilanz geschlossen" % [it.food_id if it != null else "-", 100.0 * (1.0 - it.mass_kg / maxf(1e-9, m0)) if it != null else 0.0, 100.0 * (1.0 - exp(-rate * 11.4)), 100.0 * (1.0 - berry.mass_kg / 0.3)],
 		it != null and absf(it.mass_kg - m0 * exp(-rate * 11.4)) < 1e-9 and berry.mass_kg < 0.3 * 0.8 and ctx.ledger.spoiled_kg > spoiled0 and absf(ctx.ledger.balance_error(ctx)) < 1e-9)
+	_b3_small_portions(ctx, cr, st)
 	# Aus dem Vorrat essen: hungrig, nichts Bekanntes, Vorrat gesehen → Option „fetch_store“
 	StorageSystem.perceive(cr, ctx, 30.0)
 	cr.food_memory.clear()
