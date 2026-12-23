@@ -1,4 +1,4 @@
-.# Versionsvergleich `/tmp/tmpzvzu8p23/alt` → `/tmp/tmpzvzu8p23/neu`
+.# Versionsvergleich `/tmp/tmpc6ew1u9g/alt` → `/tmp/tmpc6ew1u9g/neu`
 
 Dateien: **0 neu**, **1 entfernt**, **3 geändert** · Testprüfungen (Texte): 2 → 1
 
@@ -22,13 +22,13 @@ Dateien: **0 neu**, **1 entfernt**, **3 geändert** · Testprüfungen (Texte): 2
 .....Erfindungen: 2680 in 24 Zeitaltern (je 54–192)
 Spielstand: A 139, WA 9, P7 0, P8 88, P9 104, P10 95, P11 49, P12 63, L 2133
 Testbereich: 8, spekulativ: 120, in Entwicklung: 69
-geschrieben: /tmp/tmpw4yfbegh/leitlinie.xlsx
+geschrieben: /tmp/tmp57qnapcw/leitlinie.xlsx
 .Erfindungen: 2680 in 24 Zeitaltern (je 54–192)
 Spielstand: A 139, WA 9, P7 0, P8 88, P9 104, P10 95, P11 49, P12 63, L 2133
 Testbereich: 8, spekulativ: 120, in Entwicklung: 69
 Prüfung bestanden.
 ................
 ----------------------------------------------------------------------
-Ran 40 tests in 19.438s
+Ran 40 tests in 36.186s
 
 OK
