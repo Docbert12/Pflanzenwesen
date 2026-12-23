@@ -219,5 +219,28 @@
     "need": 0.65,
     "need_known": 0.85,
     "cooldown_s": 900.0
+  },
+  "behavior": {
+    "_note": "Verhalten (Alpha 1.15, V26): Umkreis, Gewichte im Entscheider (weight aus Neugier, weight_known wer das Verhütten kennt), Budget je Spieltag, Korngröße nach dem Zerschlagen. smelt_*: Arbeitskette „verhuetten“ (Umkreis, Gewicht, Abklingzeit [s], Mengen je Tiegel: Erz ore_kg, Holzkohle coal_share, Zinnstein tin_share, Sand flux_share der Erzmenge; Holz fuel_kg, nachlegen unter fuel_low_kg; höchstens blow_max_s Luft; die Form öffnet das Wesen, sobald der Guss nicht mehr verbrennt, höchstens open_wait_max_s warten). Spielwerte.",
+    "enabled": true,
+    "radius_m": 10.0,
+    "weight": 0.28,
+    "weight_known": 0.45,
+    "fire_factor": 0.9,
+    "wash_factor": 0.7,
+    "budget_per_day": 2,
+    "crush_to_mm": 6.0,
+    "smelt_radius_m": 12.0,
+    "smelt_need": 0.8,
+    "smelt_need_known": 1.1,
+    "smelt_cooldown_s": 900.0,
+    "ore_kg": 0.5,
+    "coal_share": 0.2,
+    "tin_share": 0.07,
+    "flux_share": 0.1,
+    "fuel_kg": 1.5,
+    "fuel_low_kg": 0.7,
+    "blow_max_s": 3600.0,
+    "open_wait_max_s": 1800.0
   }
 }

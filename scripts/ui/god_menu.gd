@@ -15,6 +15,10 @@ var picking: bool = false
 var _kind: OptionButton
 var _food: OptionButton
 var _amount: SpinBox
+## Platzierbare Stoffe (mind.json → god.materials) mit Anzeigenamen; seit Alpha 1.15 auch Metalle, Erze und Holzkohle.
+const MATERIALS := {"stone": "Stein", "wood": "Holz", "copper": "Kupfer", "plant_fiber": "Pflanzenfasern", "tin": "Zinn", "lead": "Blei", "gold": "Gold", "silver": "Silber",
+	"bronze": "Bronze", "brass": "Messing", "malachite": "Malachit (Kupfererz)", "tin_ore": "Zinnstein (Zinnerz)", "galena": "Bleiglanz (Bleierz)", "calamine": "Galmei (Zinkerz)", "charcoal": "Holzkohle"}
+
 var _material: OptionButton
 var _heal: SpinBox
 var _target_mode: OptionButton
@@ -95,10 +99,12 @@ func _ready() -> void:
 	_amount_row.add_child(_amount)
 	_mat_row = _row(v, "Material:")
 	_material = OptionButton.new()
-	for m in ["stone", "wood", "copper", "plant_fiber"]:
-		_material.add_item({"stone": "Stein", "wood": "Holz", "copper": "Kupfer", "plant_fiber": "Pflanzenfasern"}[m])
+	for m in MATERIALS:
+		_material.add_item(MATERIALS[m])
 		_material.set_item_metadata(_material.item_count - 1, m)
-	_material.item_selected.connect(func(_i): refresh_preview())
+	_material.item_selected.connect(func(_i):
+		_pick_shape()
+		refresh_preview())
 	_mat_row.add_child(_material)
 	_shape = OptionButton.new()
 	for sh in GodCommands.PIECE_SHAPES:
@@ -198,6 +204,17 @@ func _ready() -> void:
 	_status.modulate = Color(1, 0.95, 0.7)
 	v.add_child(_status)
 	_update_rows()
+
+
+## Alpha 1.15: nach einem Materialwechsel eine Form wählen, die es für das Material gibt.
+func _pick_shape() -> void:
+	var ok := GodCommands.shapes_of(str(_material.get_item_metadata(_material.selected)))
+	for i in _shape.item_count:
+		_shape.set_item_disabled(i, not str(_shape.get_item_metadata(i)) in ok)
+	if not str(_shape.get_item_metadata(_shape.selected)) in ok and not ok.is_empty():
+		for i in _shape.item_count:
+			if str(_shape.get_item_metadata(i)) == str(ok[0]):
+				_shape.select(i)
 
 
 func _row(parent: Control, text: String) -> HBoxContainer:

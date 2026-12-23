@@ -86,7 +86,7 @@
   "_note": "Gründung eines weiteren Lebensbaums (Prompt 7 §12): genau 50 gültig registrierte Opfer (ausdrückliche Handlung contribute_to_founding oder gekennzeichnete Testausführung), dazu Standort und Ressourcen getrennt geprüft; Gründung atomar"
  },
  "minerals": {
-  "materials": ["copper", "stone", "flint"],
+  "materials": ["copper", "stone", "flint", "bronze", "brass", "tin", "lead", "gold", "silver"],
   "max_kg": 60.0,
   "max_share": 0.45,
   "slot_groups": [["brust"], ["arm_l", "arm_r"], ["stirn"], ["bein_l", "bein_r"]],

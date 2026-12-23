@@ -52,6 +52,10 @@ static func options(cr: Creature, ctx: LifeContext, food_u: float, free: float) 
 	var body: float = air + fs.warmth_k(cr.position)
 	# Fackel heimtragen
 	if held_burning:
+		# Alpha 1.15: wer gerade den Ofen anzündet (Arbeitskette „verhuetten“), trägt die Fackel dorthin, nicht heim
+		var wch: WorkChain = ctx.work.active(cr) if ctx.work != null else null
+		if wch != null and wch.goal == "verhuetten":
+			return out
 		var hd := ctx.distance_xz(cr.position, home(ctx))
 		var parts := {"glut_tragen": float(c.get("carry_weight", 0.9))}
 		out.append({"id": "carry_fire", "goal": "fire", "u": float(parts["glut_tragen"]), "parts": parts, "home_d": hd})

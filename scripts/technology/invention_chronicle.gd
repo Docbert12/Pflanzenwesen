@@ -137,6 +137,56 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 			var mold: MaterialPiece = ctx.material_pieces.get(int(cs.get("mold", 0)), null)
 			if mold != null and ClaySystem.is_body(mold):
 				_add(ctx, "Kupferguss", actor, "Kupfer im eigenen Ofen geschmolzen und in eine gebrannte Tonform gegossen (Guss #%d)" % int(cs.get("cast", 0)), "toepfern:")
+		# ── Alpha 1.15: Erz, Verhüttung, Legierungen, Metallwerkzeuge, Bergbau ──
+		"ore_crushed":
+			_add(ctx, "Erz zerkleinern", actor, "%s auf %.0f mm zerschlagen" % [MetalLore.name_of(str(cs.get("ore", ""))), float(cs.get("grain_mm", 0.0))], "verhuetten:")
+		"ore_washed":
+			_add(ctx, "Erzwäsche", actor, "%s auf %.0f %% Mineral ausgewaschen" % [MetalLore.name_of(str(cs.get("ore", ""))), float(cs.get("grade", 0.0)) * 100.0], "waschen:")
+		"ore_roasted":
+			if str(cs.get("ore", "")) == "galena":
+				_add(ctx, "Erz rösten", actor, "Bleiglanz an der Luft geröstet, der Schwefel ist ausgetrieben (%.0f g)" % (float(cs.get("kg", 0.0)) * 1000.0), "roesten:")
+		"metal_smelted":
+			var sm: String = {"copper": "Kupferverhüttung", "tin": "Zinngewinnung", "lead": "Bleigewinnung"}.get(str(cs.get("metal", "")), "")
+			if sm != "":
+				_add(ctx, sm, actor, "%.0f g %s aus %s%s" % [float(cs.get("kg", 0.0)) * 1000.0, MetalLore.name_of(str(cs["metal"])), MetalLore.name_of(str(cs.get("ore", ""))), " offen in der Glut" if bool(cs.get("open", false)) else " im Tiegel"], "verhuetten:")
+		"slag_skimmed", "prills_picked":
+			_add(ctx, "Schlacke abtrennen", actor, "%.0f g %s" % [float(cs.get("kg", 0.0)) * 1000.0, "Schlacke vom Metall gezogen" if str(ev["type"]) == "slag_skimmed" else "Metallkörner aus zerschlagener Schlacke gelesen"], "verhuetten:")
+		"alloy_made":
+			match str(cs.get("alloy", "")):
+				"bronze":
+					_add(ctx, "Zinnbronze", actor, "Kupfer und Zinn zusammengeschmolzen: %s" % str(cs.get("text", "")), "legieren:")
+				"brass":
+					_add(ctx, "Messingherstellung mit Galmei", actor, "Kupfer hat im Tiegel Zink aus Galmei aufgenommen (%.0f %%)" % (float(cs.get("zn", 0.0)) * 100.0), "legieren:")
+		"mold_joined":
+			_add(ctx, "Zweischalige Gussform", actor, "zwei gebrannte Hälften (%s) zusammengesetzt" % str(MetalCraft.kind_cfg(str(cs.get("cast", ""))).get("name", cs.get("cast", ""))), "toepfern:")
+		"metal_cast":
+			var br := str(cs.get("material", "")) == "bronze"
+			if br:
+				_add(ctx, "Bronzeguss", actor, "Guss #%d aus der zweiteiligen Form" % int(cs.get("cast", 0)), "formguss:")
+			if bool(cs.get("full", false)):
+				match str(cs.get("tool", "")):
+					"meissel":
+						_add(ctx, "Bronzemeißel" if br else "Kupfermeißel", actor, "Meißel #%d gegossen" % int(cs.get("cast", 0)), "formguss:")
+					"messer":
+						if br:
+							_add(ctx, "Bronzemesser", actor, "Messer #%d gegossen" % int(cs.get("cast", 0)), "formguss:")
+			if str(cs.get("tool", "")) == "stab":
+				_add(ctx, "Barren", actor, "Rohling #%d (%s) gegossen" % [int(cs.get("cast", 0)), MetalLore.name_of(str(cs.get("material", "")))], "formguss:")
+		"tool_hafted":
+			if str(cs.get("tool", "")) == "pickel" and str(cs.get("material", "")) == "bronze":
+				_add(ctx, "Bronzepickel", actor, "Pickel #%d mit Stiel im Schaftloch" % int(cs.get("assembly", 0)), "schaeften:")
+			if str(cs.get("tool", "")) == "beil" and str(cs.get("material", "")) == "copper":
+				_add(ctx, "Kupferaxt mit Schaftloch", actor, "Beil #%d mit eingegossenem Schaftloch" % int(cs.get("assembly", 0)), "schaeften:")
+		"metal_annealed":
+			if str(cs.get("material", "")) == "copper":
+				_add(ctx, "Glühen von Kupfer", actor, "verfestigtes Kupfer bei %.0f °C wieder weich geglüht" % float(cs.get("t_c", 0.0)), "gluehen:")
+		"parts_soldered":
+			if "gold" in [str(cs.get("a", "")), str(cs.get("b", ""))]:
+				_add(ctx, "Löten von Gold", actor, "Teile mit %s verbunden" % MetalLore.name_of(str(cs.get("lot", ""))), "loeten:")
+		"prop_set":
+			_add(ctx, "Bergbau mit Holzausbau", actor, "Stütze unter eine Decke gestellt", "graben:")
+		"ore_mined":
+			_add(ctx, "Kupferbergbau", actor, "Erzgestein im Stollen gelöst (%.0f kg)" % float(cs.get("kg", 0.0)), "graben:")
 		# ── Alpha 1.11: Landwirtschaft und Haltbarmachen ──
 		"own_harvest":
 			_add(ctx, "Ackerbau", actor, "selbst gesät und auf dem eigenen Feld geerntet (%s, Zelle %d)" % [str(cs.get("species", "")), int(cs.get("cell", 0))], "anbau:")
@@ -179,6 +229,8 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 					_add(ctx, "Kerngeformtes Glasgefäß", actor, "Glas über einen Tonkern geformt (%.0f g)" % (float(cs.get("kg", 0.0)) * 1000.0), "")
 				"form":
 					_add(ctx, "Glasgefäß aus der Form", actor, "Glas in eine gebrannte Gussform gegossen (%.0f g)" % (float(cs.get("kg", 0.0)) * 1000.0), "")
+				"blasen":
+					_add(ctx, "Glasblasen", actor, "Glas an der Pfeife aufgeblasen (%.0f g)" % (float(cs.get("kg", 0.0)) * 1000.0), "")
 		"glaze_fired":
 			if str(cs.get("product", "")) == "ziegel":
 				_add(ctx, "Glasierte Ziegel", actor, "Glasur auf einem Ziegel bei %.0f °C verschmolzen" % float(cs.get("t_c", 0.0)), "")

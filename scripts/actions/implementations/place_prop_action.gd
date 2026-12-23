@@ -63,6 +63,7 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 			return ActionResult.fail(str(r["code"]), str(r["message"]))
 		a.state["placed"] = true
 		a.consumed = {"prop": p.id, "gap_cells": int(r["gap"])}
+		ctx.publish({"type": "prop_set", "actor": cr.id, "target": p.id, "position": pos, "consequences": {"gap_cells": int(r["gap"])}, "visibility_m": 6.0})
 	if not ph["done"]:
 		return ActionResult.success()
 	return ActionResult.success("Stütze gesetzt (#%d, %d Blöcke hoch)." % [int(a.consumed.get("prop", 0)), int(a.consumed.get("gap_cells", 0))], {"done": true})

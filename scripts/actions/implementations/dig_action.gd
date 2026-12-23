@@ -109,6 +109,9 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 		a.consumed["heap_id"] = int(r["heap_id"])
 		a.consumed["find"] = str(r["find"])
 		a.consumed["find_id"] = int(r["find_id"])
+		if str(r["material_id"]) == "ore_rock" and ctx.nav.under_roof(ctx.nav.world_to_col(cr.position), cr.position.y):   # Alpha 1.15: Bergbau unter Tage
+			ctx.publish({"type": "ore_mined", "actor": cr.id, "target": int(r["find_id"]), "position": cr.position,
+				"consequences": {"kg": snappedf(float(r["kg"]), 0.1), "find": str(r["find"])}, "visibility_m": 6.0})
 		return ActionResult.success("%s abgebaut: %.1f kg Schüttgut%s." % [ctx.terrain.type_name(int(a.state["type"])), float(r["heap_kg"]),
 			(", Fund: %s" % str(GeologyModel.find_kinds().get(str(r["find"]), {}).get("name", r["find"]))) if str(r["find"]) != "" else ""],
 			{"done": true, "dug": true, "heap_id": int(r["heap_id"]), "kg": float(r["kg"]), "find": str(r["find"]), "find_id": int(r["find_id"]), "material_id": str(r["material_id"])})

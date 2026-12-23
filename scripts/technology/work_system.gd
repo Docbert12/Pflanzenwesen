@@ -24,7 +24,7 @@ extends RefCounted
 ## „erz_abbauen“: Wer Erz offen liegen sieht und ein Werkzeug hat, das Gestein löst, baut es ab und folgt der Ader Schritt für Schritt.
 
 const OPS := ["bring", "connect", "check_tool", "equip", "release", "break", "work_copper", "collect", "carry",
-	"heat", "wait_molten", "pour", "check", "mark_site", "dig", "compact", "goto", "prop"]
+	"heat", "wait_molten", "pour", "check", "mark_site", "dig", "compact", "goto", "prop"] + SmeltWork.OPS
 const TERRAIN_OPS := ["dig", "compact", "goto", "prop"]
 const TERRAIN_GOALS := ["freigraben", "erdwall", "erz_abbauen"]
 const OP_LABEL := {"bring": "Bauteil zum Stiel tragen", "connect": "Hammer binden", "check_tool": "Werkzeug prüfen",
@@ -33,7 +33,7 @@ const OP_LABEL := {"bring": "Bauteil zum Stiel tragen", "connect": "Hammer binde
 	"pour": "gießen", "check": "Ergebnis prüfen", "mark_site": "Baustelle markieren",
 	"dig": "Zelle abgraben", "compact": "Zelle verdichten", "goto": "zur Stufe gehen", "prop": "Stütze setzen"}
 const GOAL_LABEL := {"lagern": "Bruchstücke einlagern", "bauen": "Steinreihe bauen", "schmelzen": "Kupfer schmelzen und gießen",
-	"freigraben": "sich freigraben (Treppe)", "erdwall": "Erdwall bauen", "erz_abbauen": "Erz abbauen"}
+	"freigraben": "sich freigraben (Treppe)", "erdwall": "Erdwall bauen", "erz_abbauen": "Erz abbauen", "verhuetten": "Erz verhütten und gießen"}
 const MODE_LABEL := {"deposit": "einlagern", "place": "verbauen", "put_in": "in den Tiegel legen", "bring": "hinlegen"}
 const MAX_MOVES := 4
 const MAX_BREAK_ROUNDS := 8
@@ -49,8 +49,13 @@ var proposals: Dictionary = {}    # actor_id -> geprüfter Modellvorschlag {goal
 var trap_cache: Dictionary = {}   # AP8: actor_id -> {col, version, closed, cols} (nicht im Spielstand; wird neu bestimmt)
 var last_wall_t: Dictionary = {}  # AP8: actor_id -> Zeitpunkt des letzten eigenen Erdwalls (Abklingzeit)
 var last_mine_t: Dictionary = {}  # Alpha 1.15: actor_id -> Zeitpunkt des letzten eigenen Erzabbaus (Abklingzeit)
+var last_smelt_t: Dictionary = {}  # Alpha 1.15: actor_id -> Zeitpunkt des letzten eigenen Verhüttens (Abklingzeit)
 var ore_cache: Dictionary = {}    # Alpha 1.15: actor_id -> {t, col, version, n} sichtbares Erz (nicht im Spielstand)
 var stats := {"started": 0, "completed": 0, "failed": 0, "aborted": 0, "autonomous_started": 0, "autonomous_completed": 0, "paused": 0, "resumed": 0}
+
+
+static func op_label(op: String) -> String:
+	return str(OP_LABEL.get(op, SmeltWork.LABELS.get(op, op)))
 
 
 static func wc(ctx: LifeContext) -> Dictionary:
@@ -301,6 +306,13 @@ static func plan(goal: String, cr: Creature, ctx: LifeContext, opts: Dictionary)
 			steps.append({"op": "check"})
 			return {"ok": true, "steps": steps, "dest": 0, "target": 0, "tool": tool,
 				"message": str(dp["message"]) + (("; mit Werkzeug #%d" if goal == "erz_abbauen" else "; mit Grabstock #%d") % tool if tool != 0 else "; mit der Hand")}
+		"verhuetten":
+			var su: Dictionary = opts.get("smelt", {})
+			if su.is_empty():
+				su = SmeltWork.setup_of(cr, ctx)
+			if su.is_empty():
+				return {"ok": false, "message": "Erz, Holzkohle, leerer Tiegel oder Ofen mit Blasebalg nicht bekannt"}
+			return SmeltWork.plan(ctx, su)
 	return {"ok": false, "message": "unbekanntes Ziel %s" % goal}
 
 
@@ -345,6 +357,10 @@ func needs(cr: Creature, ctx: LifeContext) -> Array:
 	var mn := _mine_need(cr, ctx)
 	if not mn.is_empty():
 		out.append(mn)
+	# Alpha 1.15: alles zum Verhütten liegt bereit
+	var sn := SmeltWork.need(cr, ctx, self)
+	if not sn.is_empty():
+		out.append(sn)
 	# eigenes Einzelbauwerk beginnen: wer schon selbst erfolgreich gebaut hat, will es eher wieder
 	# (Kompetenzerleben); sonst selten und nur beharrliche Wesen. Immer nur mit bekanntem Stein.
 	var built_before := knows_procedure(cr, "bauen:steinreihe", "erfolgreich")
@@ -490,6 +506,8 @@ func options(cr: Creature, ctx: LifeContext, free: float, critical: bool) -> Arr
 		return []          # AP8: läuft über escape_options (auch bei großem Hunger)
 	if w != null:
 		var o := {"id": "work:continue", "goal": "work", "u": 0.0, "parts": {"arbeit_fortsetzen": float(c.get("weight", 0.55)) * (0.6 + 0.6 * pers.v("beharrlichkeit")) * free + 0.15}}
+		if w.goal == "verhuetten" and SmeltWork.cooling(w, ctx):
+			o["parts"] = {"form_kühlt_ab": 0.06}      # Alpha 1.15: nicht daneben stehen, bis der Guss kalt ist
 		if w.status == "pausiert":
 			o["parts"]["pausiert"] = -0.05
 		ExperimentSystem._sum(o)
@@ -556,6 +574,8 @@ func execute_option(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionary
 		last_site_t[cr.id] = ctx.now()
 		StructureSystem.perceive(cr, ctx, 30.0)
 		opts = {"site": st.id}
+	if str(n.get("goal", "")) == "verhuetten":
+		last_smelt_t[cr.id] = ctx.now()
 	var p := plan(str(n.get("goal", "")), cr, ctx, opts)
 	if not p["ok"]:
 		last_end_t[cr.id] = ctx.now()
@@ -717,7 +737,7 @@ func _done(w: WorkChain, s: Dictionary, note: String, ctx: LifeContext) -> void:
 	s["status"] = "erledigt" if not s.get("skipped", false) else "übersprungen"
 	if note != "":
 		s["note"] = note
-	w.add_log(ctx.now(), "Schritt %d (%s): %s" % [w.step_i + 1, OP_LABEL.get(s["op"], s["op"]), note if note != "" else s["status"]])
+	w.add_log(ctx.now(), "Schritt %d (%s): %s" % [w.step_i + 1, op_label(str(s["op"])), note if note != "" else s["status"]])
 	w.step_i += 1
 
 
@@ -745,7 +765,8 @@ func tick(ctx: LifeContext) -> void:
 		if cr == null or not cr.alive:
 			_finish(cr, w, "abgebrochen", "Wesen gestorben", ctx)
 			continue
-		if w.status == "pausiert" and ctx.now() - w.paused_t > float(wc(ctx).get("pause_max_s", 240.0)):
+		# Alpha 1.15: Verhütten darf länger ruhen (der Tiegel steht im Ofen, das Wesen isst zwischendurch)
+		if w.status == "pausiert" and ctx.now() - w.paused_t > float(wc(ctx).get("pause_max_s", 240.0)) * (10.0 if w.goal == "verhuetten" else 1.0):
 			_finish(cr, w, "abgebrochen", "zu lange unterbrochen (%s)" % w.pause_reason, ctx)
 			continue
 		if not cr.behavior_enabled and not ctx.executor.running.has(cr.id):
@@ -971,6 +992,8 @@ func _step(cr: Creature, w: WorkChain, s: Dictionary, ctx: LifeContext) -> Dicti
 			if not _stands_at(cr, ps, int(s.get("floor", -1)), ctx):
 				return _goto_col(cr, w, s, ps, ctx, int(s.get("floor", -1)))
 			return _req(cr, w, "place_prop", 0, ctx.terrain.cell_center(pc), {"cell": [pc.x, pc.y, pc.z]}, "setzt die Stütze", ctx)
+	if op in SmeltWork.OPS:
+		return SmeltWork.step(self, cr, w, s, ctx)
 	return _fail(cr, w, s, "unbekannter Schritt %s" % op, ctx)
 
 
@@ -1339,6 +1362,12 @@ func _check(cr: Creature, w: WorkChain, s: Dictionary, ctx: LifeContext) -> Dict
 				var u := StorageSystem.used(ctx, ctx.storages[w.dest_id])
 				res["lager"] = {"stuecke": int(u["count"]), "kg": snappedf(float(u["kg"]), 0.001)}
 				_learn(cr, w, "lagern:stone", ok, ["stone"], "%d Stücke eingelagert" % w.delivered.size(), ctx)
+		"verhuetten":
+			var sr := SmeltWork.result(w, ctx)
+			ok = bool(sr["ok"])
+			res["metall_kg"] = float(sr["kg"])
+			res["stoff"] = str(sr["material"])
+			res["ergebnis"] = str(sr["text"])
 		"schmelzen":
 			var mold := int(w.steps[w.steps.size() - 2].get("mold", 0)) if w.steps.size() >= 2 else 0
 			var cast := ConstructionSystem.contents_of(ctx, mold) if mold != 0 else []
@@ -1358,7 +1387,7 @@ func _learn(cr: Creature, w: WorkChain, key: String, ok: bool, materials: Array,
 
 
 func _complete(cr: Creature, w: WorkChain, ctx: LifeContext) -> Dictionary:
-	if w.goal in TERRAIN_GOALS:
+	if w.goal in TERRAIN_GOALS or w.goal == "verhuetten":
 		return _finish(cr, w, "abgeschlossen", "%s: %s" % [w.goal_text, JSON.stringify(w.result)], ctx)
 	return _finish(cr, w, "abgeschlossen", "%s: %d Stücke, %.2f kg abgeliefert" % [w.goal_text, w.delivered.size(), w.moved_kg], ctx)
 
@@ -1444,7 +1473,7 @@ func status_view(cr: Creature, ctx: LifeContext) -> Dictionary:
 		prog = float(mini(w.step_i, w.steps.size())) / float(w.steps.size())
 	return {"chain": w.id, "ziel": w.goal_text, "herkunft": w.source, "autonom": w.autonomous, "status": w.status,
 		"handlung": ("%s (%s)" % [ActionDefinition.LABELS.get(a.type, a.type), str(anim.get("phase", "-"))]) if a != null else "–",
-		"schritt": "%d/%d %s" % [mini(w.step_i + 1, w.steps.size()), w.steps.size(), OP_LABEL.get(str(s.get("op", "")), str(s.get("op", "")))] if not s.is_empty() else "–",
+		"schritt": "%d/%d %s" % [mini(w.step_i + 1, w.steps.size()), w.steps.size(), op_label(str(s.get("op", "")))] if not s.is_empty() else "–",
 		"werkzeug": w.tool_id, "zielobjekt": w.current_obj if w.current_obj != 0 else w.target_id, "bestimmung": w.dest_id,
 		"getragen_kg": carried, "getragen_id": cr.held_object_id if carried > 0.0 else 0, "transportiert_kg": w.moved_kg,
 		"abgeliefert": w.delivered.size(), "fortschritt": prog, "abbruchgrund": w.abort_reason, "pausegrund": w.pause_reason,
@@ -1462,12 +1491,14 @@ func validate_model_plan(cr: Creature, proposal: Dictionary, ctx: LifeContext) -
 		errors.append("unbekanntes Ziel '%s'" % goal)
 	elif goal in TERRAIN_GOALS:
 		errors.append("Erdarbeiten ('%s') plant das Wesen selbst aus dem Gelände – ein Modell kann sie nicht vorgeben" % goal)
+	elif goal == "verhuetten":
+		errors.append("Verhütten plant das Wesen selbst aus dem, was bereitliegt")
 	var steps: Array = proposal.get("steps", [])
 	if steps.is_empty() or steps.size() > 12:
 		errors.append("Schrittzahl %d außerhalb 1–12" % steps.size())
 	var known := _known(cr)
 	for s in steps:
-		if typeof(s) != TYPE_DICTIONARY or not (str(s.get("op", "")) in OPS) or str(s.get("op", "")) in TERRAIN_OPS:
+		if typeof(s) != TYPE_DICTIONARY or not (str(s.get("op", "")) in OPS) or str(s.get("op", "")) in TERRAIN_OPS + SmeltWork.OPS:
 			errors.append("unzulässiger Schritt %s" % str(s))
 			continue
 		for f in ["obj", "target", "dest", "head", "fiber", "heater", "mold"]:
@@ -1526,6 +1557,11 @@ func to_dict() -> Dictionary:
 		for k in last_mine_t:
 			lm[str(k)] = last_mine_t[k]
 		out["last_mine_t"] = lm
+	if not last_smelt_t.is_empty():
+		var lsm := {}
+		for k in last_smelt_t:
+			lsm[str(k)] = last_smelt_t[k]
+		out["last_smelt_t"] = lsm
 	return out
 
 
@@ -1558,6 +1594,9 @@ func from_dict(d: Dictionary) -> void:
 	ore_cache.clear()
 	for k in d.get("last_mine_t", {}):
 		last_mine_t[int(k)] = float(d["last_mine_t"][k])
+	last_smelt_t.clear()
+	for k in d.get("last_smelt_t", {}):
+		last_smelt_t[int(k)] = float(d["last_smelt_t"][k])
 	next_id = int(d.get("next_id", chains.size() + 1))
 	pending_drops.clear()
 	for x in d.get("pending_drops", []):

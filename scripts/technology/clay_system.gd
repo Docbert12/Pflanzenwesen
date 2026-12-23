@@ -186,7 +186,7 @@ static func form(ctx: LifeContext, cr: Creature, clay_id: int, product: String, 
 	mp.size_m = maxf(mp.dims_m.x, maxf(mp.dims_m.y, mp.dims_m.z))
 	mp.label = {"gefaess": "Tongefäß (roh)", "tiegel": "Tiegel (roh)", "gussform": "Gussform (roh)", "ziegel": "Lehmziegel (roh)", "wirtel": "Wirtel (roh)", "ofenwand": "Ofenwand (roh)", "duese": "Blasdüse (roh)", "deckel": "Tiegeldeckel (roh)", "formhaelfte": "Formhälfte (roh)"}.get(product, "Tonkörper")
 	mp.visual_version += 1
-	ctx.publish({"type": "clay_formed", "actor": cr.id, "target": mp.id, "position": mp.position,
+	ctx.publish({"type": "clay_formed", "actor": cr.id if cr != null else 0, "target": mp.id, "position": mp.position,
 		"consequences": {"product": product, "technique": technique, "dry_kg": snappedf(dry, 0.001), "wall_mm": snappedf(wall * 1000.0, 0.1)}, "visibility_m": 6.0})
 	return {"ok": true, "message": "%s geformt (%s, %.2f kg, Wand %.0f mm)" % [mp.label, technique, dry, wall * 1000.0]}
 

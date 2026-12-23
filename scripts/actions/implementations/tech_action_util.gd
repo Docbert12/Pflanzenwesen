@@ -135,6 +135,10 @@ static func strike_series(a: GameAction, ctx: LifeContext, n: int, stop_on_break
 	if not ctx.material_pieces.has(a.target_id):
 		return _strike_recover(a, ctx, "Ziel zerbrochen.")
 	if int(a.state["strikes_done"]) >= n:
+		var tp: MaterialPiece = ctx.material_pieces[a.target_id]
+		if OreSystem.is_ore(tp) and float(tp.lithic.get("grain_mm", 99.0)) <= 8.0:   # Alpha 1.15: Erz ist zerkleinert
+			ctx.publish({"type": "ore_crushed", "actor": cr.id, "target": tp.id, "position": tp.position,
+				"consequences": {"ore": OreSystem.kind_of(tp), "grain_mm": snappedf(float(tp.lithic["grain_mm"]), 0.1)}, "visibility_m": 5.0})
 		return _strike_recover(a, ctx, "%d Schläge ausgeführt." % n)
 	var sw := ToolUseSystem.swing(ctx, cr, cr.held_object_id)
 	if not sw["ok"]:

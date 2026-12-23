@@ -26,13 +26,15 @@ extends RefCounted
 ## Stab und Bündel haben feste, kleine Maße (greifbar); der Würfel nutzt size_m.
 const PIECE_SHAPES := {
 	"block": {"label": "Würfel", "materials": ["stone", "wood", "copper"]},
-	"small_block": {"label": "kleiner Block (5 cm)", "materials": ["stone", "copper"], "dims": [0.05, 0.05, 0.05]},
-	"rod": {"label": "Stab (40 cm)", "materials": ["wood", "copper"], "dims": [0.4, 0.025, 0.025]},
+	"small_block": {"label": "kleiner Block (5 cm)", "materials": ["stone", "copper", "tin", "lead", "gold", "silver", "bronze", "brass"], "dims": [0.05, 0.05, 0.05]},
+	"rod": {"label": "Stab (40 cm)", "materials": ["wood", "copper", "bronze", "brass"], "dims": [0.4, 0.025, 0.025]},
+	"lump": {"label": "Brocken (8 cm)", "materials": ["malachite", "tin_ore", "galena", "calamine", "charcoal"], "dims": [0.08, 0.08, 0.08]},
 	"bundle": {"label": "Faserbündel", "materials": ["plant_fiber"], "dims": [0.12, 0.04, 0.06]},
 }
 
 const KINDS := {"gift_food": "Nahrung schenken", "place_material": "Material platzieren", "heal": "Verletzung heilen",
 	"build_in": "Teil in ein Wesen einbauen", "take_out": "Eingebautes Teil ausbauen", "tree_material": "Metall oder Stein in den Lebensbaum geben",
+	"gift_foundry": "Gießerei hinstellen (Ofen, Tiegel, Erz)",
 	"remove_block": "Block entfernen (Gelände)", "place_block": "Block setzen (Gelände)",
 	"eco_seed": "Sandbox: Samen ausbringen", "eco_plant": "Sandbox: Pflanze setzen", "eco_soil": "Sandbox: Bodenstickstoff ergänzen",
 	"eco_litter": "Sandbox: Streu ergänzen"}
@@ -92,6 +94,17 @@ static func prepare(ctx: LifeContext, cmd_in: Dictionary) -> Dictionary:
 	if int(cmd.get("target_id", 0)) != 0 and target == null:
 		errs.append("Ziel-Wesen #%d existiert nicht." % int(cmd["target_id"]))
 	match kind:
+		"gift_foundry":
+			var fp = cmd.get("position", null)
+			if not (fp is Vector3) and target != null:
+				fp = target.position + Vector3(sin(target.heading), 0.0, cos(target.heading)) * 3.5
+			if not (fp is Vector3):
+				errs.append("weder Position noch Ziel-Wesen gewählt")
+			else:
+				var fk := FoundryKit.check(ctx, fp)
+				if not fk["ok"]:
+					errs.append("Ungültige Position: " + str(fk["reason"]))
+				cmd["position"] = fp
 		"gift_food", "place_material":
 			var v: Dictionary
 			if cmd.has("position") and cmd["position"] is Vector3:
@@ -121,7 +134,7 @@ static func prepare(ctx: LifeContext, cmd_in: Dictionary) -> Dictionary:
 				cmd["material_id"] = mat
 				var s := float(cmd.get("size_m", gc.get("material_size_m", 0.12)))
 				cmd["size_m"] = clampf(s, 0.05, 0.3)
-				var sh := str(cmd.get("shape", "bundle" if mat == "plant_fiber" else "block"))
+				var sh := str(cmd.get("shape", shapes_of(mat)[0] if not shapes_of(mat).is_empty() else "block"))
 				if mat == "plant_fiber":
 					sh = "bundle"
 				if not PIECE_SHAPES.has(sh):
@@ -293,6 +306,9 @@ static func describe(ctx: LifeContext, cmd: Dictionary) -> String:
 			var pd := piece_dims(cmd)
 			L.append("Umfang: %s aus %s (%.2f kg)" % [PIECE_SHAPES.get(sh, {}).get("label", sh) if sh != "block" else "Würfel %.0f cm" % (s * 100), str(cmd.get("material_id", "")),
 				dens * MaterialPiece.volume_of(piece_shape(cmd), pd, 0.0)])
+		"gift_foundry":
+			L.append("Umfang: " + FoundryKit.LIST)
+			L.append("Ein Geschenk: Verhütten und Gießen müssen die Wesen selbst.")
 		"remove_block", "place_block":
 			var cl = cmd.get("cell", null)
 			if cl is Vector3i:
@@ -347,6 +363,11 @@ static func describe(ctx: LifeContext, cmd: Dictionary) -> String:
 
 
 ## Form und Maße eines zu platzierenden Stücks (Göttermenü).
+## Alpha 1.15: Formen, die es für ein Material gibt (Reihenfolge wie in PIECE_SHAPES).
+static func shapes_of(mat: String) -> Array:
+	return PIECE_SHAPES.keys().filter(func(s): return mat in PIECE_SHAPES[s]["materials"])
+
+
 static func piece_shape(cmd: Dictionary) -> String:
 	var sh := str(cmd.get("shape", "block"))
 	return "block" if sh in ["block", "small_block"] else sh

@@ -15,6 +15,7 @@ var book := {"crush_j": 0.0, "tailings_kg": 0.0, "prills_kg": 0.0, "co2_kg": 0.0
 	"reaction_j": 0.0, "metal_kg": 0.0, "slag_kg": 0.0, "flux_kg": 0.0, "zn_lost_kg": 0.0, "smelts": 0, "alloys": 0, "casts": 0, "anneals": 0}
 var _acc: float = 0.0
 var _rel: Dictionary = {}          # Material-IDs, die hier zählen
+var _present: bool = false         # gibt es Erz, Schlacke oder gegossene Köpfe? (für das Verhalten; je Schritt neu)
 
 
 func setup(p_ctx: LifeContext) -> void:
@@ -38,6 +39,11 @@ func active() -> bool:
 		if float(book[k]) != 0.0:
 			return true
 	return false
+
+
+## Gibt es Erz, Schlacke oder einen gegossenen Kopf in der Welt? Sonst fragt das Verhalten nichts ab (Lichtung: nie).
+func has_ore_or_metal() -> bool:
+	return _present
 
 
 static func c(k: String) -> Dictionary:
@@ -129,9 +135,12 @@ func tick(dt: float) -> void:
 	var ores: Array = []
 	var metals := {}          # Behälter -> [Metallstücke]
 	var work_hot: Array = []
+	_present = false
 	for mid in ctx.material_pieces:
 		var mp: MaterialPiece = ctx.material_pieces[mid]
 		var r := str(_rel.get(mp.material_id, ""))
+		if not _present and (r == "erz" or mp.material_id == "slag" or (r == "metall" and mp.lithic.has("socket"))):
+			_present = true
 		if r == "" or r == "kohle":
 			continue
 		if r == "erz":

@@ -26,7 +26,7 @@
   "inlays": {
     "_note": "Alpha 1.7 (Entscheidung D22): Fremdmaterial, das in einen vorhandenen Körperteil eingebaut wird. SPIELPARAMETER (Annahmen, unverified). Schutz = Härte (Materialdaten, 0–10) / 10 × shield_per_hardness, höchstens shield_max, nur gegen mechanischen Schaden; dabei nutzt sich das Teil mit wear_by_fracture ab. Masse = Dichte × Formvolumen. Maße und Anschluss je Stelle als Anteil der Maße des Körperteils (size: Breite, Länge; attach: x, y, z).",
     "unverified": true,
-    "materials": ["stone", "copper", "wood", "flint", "bone", "antler", "hide"],
+    "materials": ["stone", "copper", "wood", "flint", "bone", "antler", "hide", "bronze", "brass", "tin", "lead", "gold", "silver"],
     "thickness_m": 0.03,
     "shield_per_hardness": 1.0,
     "shield_max": 0.7,

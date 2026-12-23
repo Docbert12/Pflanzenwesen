@@ -485,11 +485,12 @@ func _n09_props() -> void:
 ## Gegenstände in der Nähe sind dem Wesen bekannt (wie nach dem Umsehen).
 func _know(ctx: LifeContext, a: Creature) -> void:
 	if a.tech.is_empty():
-		a.tech = {"objects": {}}
+		a.tech = ProceduralKnowledge.default_tech()
 	for id in ctx.material_pieces:
 		var p: MaterialPiece = ctx.material_pieces[id]
-		if ctx.distance_xz(p.position, a.position) < 6.0 and not (a.tech["objects"] as Dictionary).has(id):
-			a.tech["objects"][id] = {"t": ctx.now(), "pos": p.position}
+		var d := ctx.distance_xz(p.position, a.position)
+		if d < 6.0:
+			ProceduralKnowledge.see_object(ctx, a, int(id), d)
 
 
 # ── N10 ────────────────────────────────────────

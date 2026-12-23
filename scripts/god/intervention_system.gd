@@ -90,6 +90,20 @@ func execute(cmd_in: Dictionary) -> Dictionary:
 			rec["result"] = {"piece": mp.id, "material": mp.material_id, "kg": mp.mass_kg, "pos": [pos2.x, pos2.y, pos2.z]}
 			ev = {"type": "material_appeared", "actor": 0, "target": int(cmd.get("target_id", 0)), "position": pos2,
 				"consequences": {"material": mp.material_id, "kg": mp.mass_kg, "piece": mp.id, "intervention": id}, "visibility_m": vis}
+		"gift_foundry":
+			# Alpha 1.15 (V27): Ofen, Blasebalg, Tiegel, Form, Erz und Holzkohle an einem Platz
+			var fpos: Vector3 = cmd["position"]
+			var fr := FoundryKit.place(ctx, fpos, "eingriff:%d" % id)
+			if not fr["ok"]:
+				return {"ok": false, "message": "Gießerei nicht möglich: %s" % str(fr["message"]), "record": {}}
+			var fmk: Dictionary = totals["material_kg"]
+			var fsum := 0.0
+			for m in fr["kg"]:
+				fmk[m] = float(fmk.get(m, 0.0)) + float(fr["kg"][m])
+				fsum += float(fr["kg"][m])
+			rec["result"] = {"kiln": fr["kiln"], "kg": snappedf(fsum, 0.001), "pieces": (fr["pieces"] as Array).size(), "pos": [fpos.x, fpos.y, fpos.z]}
+			ev = {"type": "material_appeared", "actor": 0, "target": int(cmd.get("target_id", 0)), "position": fpos,
+				"consequences": {"material": "malachite", "kg": snappedf(fsum, 0.01), "intervention": id}, "visibility_m": vis}
 		"remove_block", "place_block":
 			# AP9: göttlicher Eingriff ins Gelände (nicht über das Erdbuch der Wesen – das zählt nur, was Wesen graben)
 			var cell: Vector3i = cmd["cell"]

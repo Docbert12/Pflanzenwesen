@@ -212,3 +212,5 @@ static func broadcast(ctx: LifeContext, ev: Dictionary) -> void:
 		ctx.community.on_event(ev, seen_by)
 	if ctx.society != null and not seen_by.is_empty():
 		ctx.society.on_event(ev, seen_by)
+	if ctx.metallurgy != null and not seen_by.is_empty():
+		MetalLore.on_event(ctx, ev, seen_by)   # Alpha 1.15: Verfahrenswissen aus Gesehenem

@@ -36,7 +36,7 @@ static func join_mold(ctx: LifeContext, cr: Creature, a_id: int, b_id: int) -> D
 	if kc.is_empty():
 		return {"ok": false, "message": "unbekannte Hohlform"}
 	for p2 in [a, b]:
-		if cr.held_object_id == p2.id:
+		if cr != null and cr.held_object_id == p2.id:
 			cr.held_object_id = 0
 			cr.hold_mode = ""
 			cr.hold_side = ""
@@ -60,7 +60,7 @@ static func join_mold(ctx: LifeContext, cr: Creature, a_id: int, b_id: int) -> D
 	StorageSystem.forget_piece(ctx, b.id)
 	StructureSystem.forget_piece(ctx, b.id)
 	ConstructionSystem.remove_piece(ctx, b.id)
-	ctx.publish({"type": "mold_joined", "actor": cr.id, "target": a.id, "position": a.position,
+	ctx.publish({"type": "mold_joined", "actor": cr.id if cr != null else 0, "target": a.id, "position": a.position,
 		"consequences": {"mold": a.id, "cast": str(a.lithic["cast"])}, "visibility_m": 5.0})
 	return {"ok": true, "id": a.id, "message": "%s aus zwei Hälften" % a.label}
 
