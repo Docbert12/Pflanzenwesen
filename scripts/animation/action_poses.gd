@@ -25,6 +25,10 @@ const TABLE := {
 	"salt_food": ["assemble_one", 1.0], "scrape_salt": ["assemble_one", 0.9], "seal_container": ["assemble_one", 1.0],
 	"smoke_food": ["place", 1.6], "sow_seed": ["place", 1.2], "take_ferment": ["place", 1.4], "tan_hide": ["assemble", 1.0],
 	"water_plant": ["pour", 2.0],
+	# Alpha 1.12
+	"collect_for_project": ["place", 1.4], "connect_building_parts": ["assemble", 1.0], "repair_connection": ["assemble", 1.0],
+	"put_on_shelf": ["place", 1.4], "withdraw_from_storage": ["place", 1.4], "spin": ["assemble", 0.8], "weave": ["assemble", 1.0],
+	"lever_lift": ["dig", 1.4], "exchange_items": ["place", 1.4],
 }
 const NEAR_M := 1.6            # weiter entfernte Ziele: Bewegung vor dem Körper
 
