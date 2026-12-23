@@ -266,6 +266,7 @@ Benutzerdaten von Godot (Linux): `~/.local/share/godot/app_userdata/Pflanzenwese
 - **Fingerabdruck bei der Lieferung prüfen (Alpha 1.5.1):** Der Eintrag in `SaveSchema.SHIPPED_DEFINITIONS` muss zum gelieferten Stand passen, sonst weist die nächste Version ihre Spielstände ab. Nachweis ab 1.6: `tests/test_save_fixtures.gd` lädt echte Prüflinge der Vorversion.
 - **Prüfungen brechen still ab:** Ein Skriptfehler in einer Prüfung beendet nur diese; sie fehlt dann im Ergebnis, ohne als Fehler zu zählen (so war A7 in 1.6 „erledigt“). Nach jedem Testlauf auf `SCRIPT ERROR` prüfen.
 - **Prüfungen mit 3 Startwesen (ab 1.6):** Wer in einer Prüfung mehr Wesen braucht, setzt `life.sim.settings["fixed_population"] = true` vor `new_game`.
+- **Sperrprüfung macht den Klon flach (23.12.2026):** `tools/autolauf_sperre.sh` holt `main` mit `--depth=1`; danach scheitert `git merge` mit „refusing to merge unrelated histories“. Vor jedem Merge `git fetch --unshallow origin` (bzw. prüfen, ob `.git/shallow` existiert).
 
 ## 10. Offene Punkte (Stand Alpha 1.5, 2026-12-20; darunter Stand Alpha 1.4, 1.3 und 1.2)
 - **Offene Punkte aus Alpha 1.5** (vollständig in `docs/plan_alpha_1_5.md` Abschnitt 7, O1–O8, und Abschnitt 3.3):

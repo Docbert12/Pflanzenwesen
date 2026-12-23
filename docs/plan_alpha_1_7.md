@@ -41,27 +41,27 @@ Ausgangsstand ist **Alpha 1.6** (Lebensbaum, Wurzelbeet, Keimlinge, Abstammung, 
 
 | Nr | Aufgabe | Stand | Nachweis | AP |
 |---|---|---|---|---|
-| V1 | Merkmalsdefinitionen, nicht unterstützte bleiben aus | **erledigt** (Entwurf) | `TestInheritance._t01_traits` | AP1 |
-| V2 | Kombination Grundbauplan + aufgenommene Merkmale, bestimmt, keine automatische Verbesserung | **erledigt** (Entwurf) | `_t02_compose` | AP1 |
-| V3 | Mutationen mit Rate, Grenzen, Entwicklermodus | **erledigt** (Entwurf) | `_t03_mutation` | AP2 |
-| V4 | Merkmalsaufnahme über Körperteile; nicht dupliziert; Arm-Verlust und Prothese nicht vererbt (§18.4, 6, 7) | **erledigt** (Entwurf) | `_t04_part_uptake` | AP3 |
-| V5 | Sichtbar und funktional (§18.8) | **erledigt** (Entwurf) | `_t05_visible_functional` | AP3 |
-| V6 | Ungültige Kombinationen kontrolliert (§18.9) | **erledigt** (Entwurf) | `_t06_invalid` | AP2 |
-| V7 | Speichern/Laden, Migration 1.6 → 1.7 | Entwurf; Migration am echten Prüfling offen (Prüfling aus 1.6 nach dessen Lieferung) | `_t07_save_load` | AP4 |
-| V8 | Startbevölkerung unverändert, „Lichtung“ bitgleich | Entwurf; Prüfsummen offen | `_t08_start_population` | laufend |
-| V9 | Mutation messbar in der Simulation | **erledigt** (Entwurf): Blattgröße 1,4 → 706 statt 360 J Licht in 120 s, Blattpflege × 1,96 | `_t09_measured` | AP3 |
-| V10 | Vergleichsansicht (§16), Abstammung mit Merkmalen und Mutationen (§13) | Entwurf im Baumfenster (B) | `TreeInspector.compare_text` | AP4 |
-| V11 | Sichtbare Unterschiede in `CreatureView`/Animator, Bild | offen | Bild | AP4 |
-| V12 | Wissen der Wesen: nur Wahrgenommenes (keine Gene) | Entwurf (Wesen lesen keine Gene; `inspect_tree` zeigt nur sichtbare Keimlinge) | – | AP4 |
+| V1 | Merkmalsdefinitionen, nicht unterstützte bleiben aus | **erledigt** | `TestInheritance._t01_traits` | AP1 |
+| V2 | Kombination Grundbauplan + aufgenommene Merkmale, bestimmt, keine automatische Verbesserung | **erledigt** | `_t02_compose` | AP1 |
+| V3 | Mutationen mit Rate, Grenzen, Entwicklermodus | **erledigt** | `_t03_mutation` | AP2 |
+| V4 | Merkmalsaufnahme über Körperteile; nicht dupliziert; Arm-Verlust und Prothese nicht vererbt (§18.4, 6, 7) | **erledigt** | `_t04_part_uptake` | AP3 |
+| V5 | Sichtbar und funktional (§18.8) | **erledigt** | `_t05_visible_functional` | AP3 |
+| V6 | Ungültige Kombinationen kontrolliert (§18.9) | **erledigt** | `_t06_invalid` | AP2 |
+| V7 | Speichern/Laden, Migration 1.6 → 1.7 | **erledigt** – am echten Prüfling `save_v6_alpha16_jahreslauf.json` | `_t07_save_load`, `tests/test_save_fixtures.gd` | AP4 |
+| V8 | Startbevölkerung unverändert, „Lichtung“ bitgleich | **erledigt**, Prüfsummen gleich | `_t08_start_population`, `tools/state_hash.gd` | laufend |
+| V9 | Mutation messbar in der Simulation | **erledigt**: Blattgröße 1,4 → 706 statt 360 J Licht in 120 s, Blattpflege × 1,96 | `_t09_measured` | AP3 |
+| V10 | Vergleichsansicht (§16), Abstammung mit Merkmalen und Mutationen (§13) | **erledigt** – Baumfenster (B); Bedienung von Hand nicht verifiziert | `TreeInspector.compare_text` | AP4 |
+| V11 | Sichtbare Unterschiede in `CreatureView`/Animator, Bild | **erledigt**: 7 sichtbare Merkmale an ihren Grenzen in den gebauten Netzen gemessen, 8 Bewegungen je Variante ohne Ablehnung | `_t10_view_and_animation` (10 Prüfungen), Bild `docs/bilder/alpha17_merkmale.png` (`tools/capture_inheritance.gd`) | AP4 |
+| V12 | Wissen der Wesen: nur Wahrgenommenes (keine Gene) | **erledigt** (Wesen lesen keine Gene; `inspect_tree` zeigt nur sichtbare Keimlinge) | Durchsicht des Codes, keine eigene Prüfung | AP4 |
 
 ## 4. Arbeitspakete
 | AP | Inhalt | Stand |
 |---|---|---|
-| AP0 | Prüflinge aus 1.6, Plan | offen (nach Lieferung 1.6) |
-| AP1 | Merkmale, Kombination, Importer | Entwurf |
-| AP2 | Mutation, Entwicklermodus, ungültige Baupläne | Entwurf |
-| AP3 | Merkmalsaufnahme, Wirkungen in Stoffwechsel/Gesundheit/Entwicklung | Entwurf |
-| AP4 | Ansichten, Bild, Speichern, Doku | offen |
+| AP0 | Prüflinge aus 1.6, Plan | erledigt |
+| AP1 | Merkmale, Kombination, Importer | erledigt |
+| AP2 | Mutation, Entwicklermodus, ungültige Baupläne | erledigt |
+| AP3 | Merkmalsaufnahme, Wirkungen in Stoffwechsel/Gesundheit/Entwicklung | erledigt |
+| AP4 | Ansichten, Bild, Speichern, Doku | erledigt |
 | AP5 | Lieferung | offen |
 
 ## 5. Offene Punkte
@@ -69,3 +69,4 @@ Ausgangsstand ist **Alpha 1.6** (Lebensbaum, Wurzelbeet, Keimlinge, Abstammung, 
 |---|---|---|
 | O1 | Wasserbedarf größerer Blätter (Roadmap-Beispiel) – kein Wasserhaushalt der Wesen | später (Plan 1.3 P2) |
 | O2 | Tiere als Merkmalsquelle (Herkunft `source` ist frei beschreibbar vorbereitet) | 1.9 |
+| O3 | Befund aus V11, älter als 1.7: Durch das Runden auf ganze Voxel stehen die Fußsohlen in der Darstellung bis etwa 3 cm über dem Boden (40 Startkörper: 10–32 mm) – reine Anzeige | 1.23 (Grafik und Animation) |
