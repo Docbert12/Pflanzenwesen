@@ -7,7 +7,10 @@
 - **Legierungen:** Kupfer + Zinn → Bronze, Kupfer + Zink → Messing (Zementation, Deckel), Zinn + Blei → Weichlot. Härte, Schmelzbereich, Sprödigkeit und Farbe folgen den Anteilen.
 - **Gießen** in zweiteiligen Formen (Beil, Meißel, Messer, Pickel, Rohling), Schaftloch, Dengeln, Weichglühen.
 - **Picken:** Eine Spitze löst Gestein besser; der Bronzepickel ist schneller als die Geweihpicke.
-- **Geänderte Prüfung:** noch keine.
+- **Stollen begehbar (V20):** zusätzliche Standhöhen in Spalten mit Gang (`NavDecks`); ein großer Körper passt nicht durch einen kleinen Gang; ohne Gänge rechnet die Wegsuche wie bisher. Abgelegtes, Haufen und Abraum bleiben im Gang liegen statt auf dem Berg darüber.
+- **Bergbau:** Stollenplan mit Holzstützen (`DigPlanner.tunnel_plan`, Schritt „prop“ der Arbeitsketten); wer Erz offen liegen sieht und einen Pickel hat, baut es aus eigenem Bedarf ab und folgt der Ader; Verschüttete graben sich aus.
+- **Schnittansicht (Taste X):** schneidet die Darstellung des Berges über dem ausgewählten Wesen weg, Bild auf/ab verschiebt die Ebene. Gesetzte Stützen stehen jetzt aufrecht im Bild.
+- **Geänderte Prüfung:** `tests/test_terrain.gd` A9/E13 – der Text sagte, dass Spalten nur eine Standhöhe haben; mit den Etagen prüft er die Oberfläche, dazu kommt die neue Prüfung A9/V20.
 
 ## Alpha 1.14 – Gemeinschaften, Regeln, Religion, Konflikte; Fürsorge und einfache Eingriffe (in Arbeit)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.14`. Entscheidungen S1–S20 und Nachweise: `docs/plan_alpha_1_14.md`; Fachdoku:

@@ -43,6 +43,9 @@ Gestein schneller löst als Geweih, und zu Stollen, in denen Wesen gehen.
 | V19 | **Metallrohr** aus dünnem Blech um einen Stab; damit **Glasblasen** (dünnwandiges Gefäß) | D19 |
 | V20 | **Mehrstöckige Wegsuche:** zusätzliche Standhöhen („Etagen“) in Spalten mit Gang unter einer Decke; ohne Gänge rechnet alles wie bisher | S13 aus 1.8 |
 | V21 | **Weitere Metalle für D22/D23:** Bronze, Messing, Zinn, Blei, Gold, Silber als Einbau und für den Lebensbaum | D22, D23 |
+| V23 | **Schnittansicht** (Taste X, `SectionView`): Darstellung über dem Kopf des ausgewählten Wesens weggeschnitten, Bild auf/ab verschiebt die Ebene; Gelände und Spielstand bleiben unberührt | Wesen unter Tage waren sonst nicht zu sehen |
+| V24 | **Bergbau aus eigenem Bedarf** (`WorkSystem` „erz_abbauen“): Anlass ist offen liegendes Erz in Sicht und ein Werkzeug, das Gestein löst; geplant wird nur der nächste Abschnitt aus dem Sichtbaren, höchstens 10 Blöcke je Kette | kein Wissen über verborgenes Erz |
+| V25 | **Verschüttet:** Wer unter Tage keinen Ausgang erreicht, gräbt sich ins Freie (`DigPlanner.breakout_plan`, Option „freigraben“) | wie das Freigraben aus Gruben (1.4) |
 | V22 | Format 6 bleibt; neuer optionaler Abschnitt `technology.metallurgy` (Lichtung `{"metallurgy_on": false}`); Definitionsdatei `metallurgy.json` | Spielstandformat |
 
 ## 3. Arbeitspakete und Aufgabenliste
@@ -53,7 +56,7 @@ Gestein schneller löst als Geweih, und zu Stollen, in denen Wesen gehen.
 | AP3 | Verhütten, Schlacke, Zementation (V8–V12) | E6, E7, E9 | **erledigt** |
 | AP4 | Gießen in zweiteiligen Formen, Schäften, Dengeln, Glühen, Picken (V13–V17) | E10, E11, E12 | **erledigt** |
 | AP5 | Löten, Metallrohr, Glasblasen (V18–V19) | E13, E14 | offen |
-| AP6 | Mehrstöckige Wegsuche und Stollen (V20) | N1–N8 | offen |
+| AP6 | Mehrstöckige Wegsuche und Stollen (V20), Schnittansicht (V23) | N1–N11 (27/27) | **erledigt** (23.12.2026) |
 | AP7 | Verhalten, Wissen, Chronik, Göttermenü, Metalle für D22/D23 (V21) | E15–E19 | offen |
 | AP8 | Speichern, „Lichtung“, Doku, Leitlinie | E20, E21, Prüfsummen | offen |
 

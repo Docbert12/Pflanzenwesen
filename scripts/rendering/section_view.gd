@@ -4,7 +4,7 @@ extends Node3D
 ## Höhlen und Wesen unter Tage zu sehen sind. Reine Darstellung: Gelände, Simulation und Spielstand bleiben unberührt.
 ## Die Ebene liegt über dem Kopf des ausgewählten Wesens und folgt ihm; ohne Auswahl über dem Kamerapunkt. Bild auf/ab verschiebt sie
 ## blockweise. Durchschnittene feste Blöcke bekommen eine Deckfläche in der Farbe ihres Materials (abgedunkelt); Erz bleibt so erkennbar.
-## Ausgeblendet werden solange Wasser, Fernsicht, Pflanzen und alles, was über der Ebene steht.
+## Ausgeblendet werden solange Wasser, Fernsicht und alles, was über der Ebene steht (Pflanzen, Tiere, Wesen, Gegenstände).
 
 const RADIUS_COLS := 44
 const SHADER := "shader_type spatial;
@@ -95,22 +95,23 @@ func _apply_material(m: Material) -> void:
 
 func _hide_above(y: float) -> void:
 	_show_all()
-	for n in [_lw.plant_views, _lw.world._water_mesh, _lw.world._sea_mesh, _lw.world.far]:
+	for n in [_lw.world._water_mesh, _lw.world._sea_mesh, _lw.world.far]:
 		_hide(n)
 	for set_ in [_lw.views, _lw.piece_nodes, _lw.item_nodes]:
 		for id in set_:
 			var n = set_[id]["view"] if typeof(set_[id]) == TYPE_DICTIONARY else set_[id]
 			if n is Node3D and (n as Node3D).global_position.y > y - 0.02:
 				_hide(n)
-	for n2 in [_lw.animal_views, _lw.tree_views]:
-		if n2 != null:
-			for ch in (n2 as Node).get_children():
-				if ch is Node3D and (ch as Node3D).global_position.y > y - 0.02:
-					_hide(ch)
+	for n3 in _lw.plant_views.nodes.values() + _lw.plant_views.spot_nodes.values():
+		if is_instance_valid(n3) and (n3 as Node3D).global_position.y > y - 0.02:
+			_hide(n3)
+	for n2 in _lw.life.objects_root.get_children():   # Pflanzen, Tiere, Bäume, Keimlinge, Fundstellen
+		if n2 is Node3D and (n2 as Node3D).global_position.y > y - 0.02:
+			_hide(n2)
 
 
 func _hide(n) -> void:
-	if n != null and is_instance_valid(n) and (n as Node3D).visible:
+	if n is Node3D and is_instance_valid(n) and (n as Node3D).visible:
 		(n as Node3D).visible = false
 		_hidden.append(n)
 

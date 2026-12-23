@@ -617,6 +617,10 @@ func _sync_pieces_and_effects() -> void:
 		if holder != null and int(holder.tech.get("worn", 0)) == aid:
 			continue          # Alpha 1.9: eine angezogene Körperhülle ist am Körper zu sehen (BodyPlan.wrap), nicht als loses Stück
 		want[aid] = ObjectGenerator.assembly_signature(ctx.assemblies[aid], ctx)
+	var props := {}          # Alpha 1.15: gesetzte Holzstützen stehen aufrecht
+	if ctx.earthworks != null:
+		for pc in ctx.earthworks.stability.props:
+			props[int(ctx.earthworks.stability.props[pc]["piece"])] = true
 	for id in want:
 		var n: Node3D = piece_nodes.get(id, null)
 		if n != null and str(n.get_meta("signature", "")) != str(want[id]):
@@ -635,6 +639,9 @@ func _sync_pieces_and_effects() -> void:
 			if not _place_held(n, cr, id):
 				n.position = pos
 				n.rotation = Vector3(0.0, cr.heading - PI * 0.5, 0.35)
+		elif props.has(id) and ctx.material_pieces.has(id):
+			n.position = pos + Vector3(0, (ctx.material_pieces[id] as MaterialPiece).dims_m.x * 0.5, 0)
+			n.rotation = Vector3(0.0, 0.0, PI * 0.5)
 		else:
 			n.position = pos
 			n.rotation = Vector3.ZERO
