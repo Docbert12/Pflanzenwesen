@@ -207,6 +207,10 @@ func from_dict(d: Dictionary) -> Array:
 		for k in q.get("answers", {}):
 			an[int(k)] = q["answers"][k]
 		q["answers"] = an
+		for f in ["id", "group", "by"]:
+			q[f] = int(q.get(f, 0))
+		if (q.get("detail", {}) as Dictionary).has("line"):
+			q["detail"]["line"] = int(q["detail"]["line"])
 		proposals.append(q)
 	next_id = int(d.get("next", 1))
 	influence.clear()

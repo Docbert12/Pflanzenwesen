@@ -338,8 +338,8 @@ static func _feed_mineral(cr: Creature, ctx: LifeContext, pid: int) -> Dictionar
 			_spend(cr, ctx, "mineral")
 		return {"ok": (r1["result"] as ActionResult).ok, "state": "holt_metall", "reason": "hebt Stück #%d auf" % pid if (r1["result"] as ActionResult).ok else (r1["result"] as ActionResult).message}
 	var tree: LifeTree = ctx.life_trees.tree_near(cr.position, INF)
-	if ctx.distance_xz(cr.position, tree.position) > float(ctx.db.config("life_tree").get("bed", {}).get("reach_m", 2.5)):
-		var r2 := ctx.executor.request(cr.id, "move_to", 0, _tree_side(cr, tree, ctx), {"arrive_radius_m": 0.8})
+	if ctx.distance_xz(cr.position, tree.position) > float(ctx.db.config("life_tree").get("bed", {}).get("reach_m", 2.5)) + 0.5:
+		var r2 := ctx.executor.request(cr.id, "move_to", 0, _tree_side(cr, tree, ctx), {"arrive_radius_m": 0.6})
 		return {"ok": (r2["result"] as ActionResult).ok, "state": "bringt_metall", "reason": "bringt Stück #%d zum Lebensbaum" % pid}
 	_spend(cr, ctx, "mineral")
 	var r3 := ctx.executor.request(cr.id, "deposit_biological_part", pid)

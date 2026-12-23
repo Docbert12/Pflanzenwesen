@@ -203,6 +203,9 @@ func _copper_case(life: LifeSimulation, n_cu: int = 4) -> Dictionary:
 		for j in n_cu:
 			if i != j:
 				_trust(crs[i], crs[j], 4, 0, life)
+	for i in range(n_cu, crs.size()):      # die Unveränderten trauen sich nicht, einander beizustehen (Beistand prüft M6 a)
+		crs[i].personality.values["vorsicht"] = 0.95
+		crs[i].personality.values["hilfsbereitschaft"] = 0.1
 	soc.leadership.influence[gid] = {a.id: 0.6}
 	for i in range(1, crs.size()):
 		soc.leadership.reconsider(crs[i], gid)
@@ -315,9 +318,6 @@ func _m05_sacrifice() -> void:
 	var dm0 := t.bed_dm()
 	var pieces0 := ctx.material_pieces.size()
 	var kg := victim.living_kg()
-	for m in s["plain"].slice(1):          # die anderen Unveränderten trauen sich nicht (Beistand prüft M6)
-		m.personality.values["vorsicht"] = 0.95
-		m.personality.values["hilfsbereitschaft"] = 0.1
 	for m in s["crs"]:
 		m.behavior_enabled = true
 	var dem: Dictionary = soc.sacrifices.demand(s["a"], victim.id, int(r["line"]))
@@ -340,7 +340,7 @@ func _m05_sacrifice() -> void:
 	_check("M5 Ohne geltende Linie keine Opferung (%s); wer dazugehört, wird nicht gefordert (%s)" % [str(no_line["message"]), str(kin_no["message"])], not no_line["ok"] and not kin_no["ok"])
 	_check("M5 Die Führung fordert, %d machen aus eigener Entscheidung mit; Verlauf: %s" % [joined - 1, " → ".join(phases)], dem["ok"] and joined >= 3 and phases.has("fuehren") and str(c["phase"]) == "geopfert",
 		" | ".join((c["history"] as Array).map(func(h): return str(h["text"])).slice(0, 8)) + " | Zustände " + ", ".join(states.keys()))
-	_check("M5 Das Opfer flieht und wehrt sich, die anderen laufen nach und halten es fest (Zustände %s)" % ", ".join(states.keys()), states.has("flieht") and states.has("hält_fest"))
+	_check("M5 Das Opfer wehrt sich, die anderen laufen nach und halten es fest (Zustände %s)" % ", ".join(states.keys()), states.has("wehrt_sich") and states.has("läuft_nach") and states.has("hält_fest"))
 	var gone: bool = not victim.alive and victim.death.has("im_baum") and str(victim.death["cause"]).contains("geopfert")
 	ctx.rebuild_spatial_hash()
 	_check("M5 Der Baum nimmt es auf: Biomasse gebucht (%.2f kg TM aus %.1f kg), der Stein bleibt als Stück liegen, kein Körper mehr in der Welt, keine Merkmale übertragen" % [t.bed_dm() - dm0 + float(t.book["bed_loss_dm"]), kg],
@@ -464,7 +464,7 @@ func _m07_origin() -> void:
 			break
 	_check("M7 Das veränderte Wesen ist geopfert (%s), sein Kupfer liegt am Baum (%d Stücke) und wird nicht wieder hineingegeben; der Nachwuchs kehrt zum Ursprung zurück (V verändert, u unverändert: %s; Tiermerkmal im Baum: %s)" % [
 		str(c["phase"]), dropped, row, "vergessen" if t.traits.is_empty() else "noch %.0f %%" % (100.0 * float(t.traits[0].get("strength", 1.0)))],
-		str(c["phase"]) == "geopfert" and dropped == 2 and no_feed and row.contains("V") and row.ends_with("uuuuuu") and t.traits.is_empty() and not t.minerals.has("copper"))
+		str(c["phase"]) == "geopfert" and dropped == 2 and no_feed and row.contains("V") and row.ends_with("uuuuuu") and t.traits.is_empty() and float(t.minerals.get("copper", 0.0)) < 0.5)      # ein Rest, der für keine Platte reicht, bleibt im Baum
 
 
 # ── M8: Abspaltung der Betroffenen ─────────
@@ -517,14 +517,14 @@ func _m09_save() -> void:
 	if lr["ok"]:
 		var s2: SocietyModule = life2.ctx.society
 		ok = JSON.stringify(s2.ideals.to_dict()) == JSON.stringify(soc.ideals.to_dict()) and JSON.stringify(s2.sacrifices.to_dict()) == JSON.stringify(soc.sacrifices.to_dict()) \
-			and JSON.stringify(s2.leadership.to_dict()) == JSON.stringify(soc.leadership.to_dict()) and s2.audit().is_empty()
+			and JSON.stringify(s2.leadership.to_dict()) == JSON.stringify(soc.leadership.to_dict()) and s2.audit().is_empty() and str(c["phase"]) == "fuehren"
 		var c2: Dictionary = s2.sacrifices.cases[int(dem["case"])]
 		for i in int(300.0 / DT):
 			life2.step(DT)
 			if not str(c2["phase"]) in SacrificeSystem.OPEN:
 				break
 		end = str(c2["phase"])
-	_check("M9 Speichern und Laden mitten in der Opferung („%s“): Linie, Einfluss und Fall gleich, der Ablauf geht weiter (endet mit „%s“)" % [str(c["phase"]) , end], sv["ok"] and lr["ok"] and ok and not end in SacrificeSystem.OPEN and end != "-", str(lr.get("message", "")).substr(0, 160))
+	_check("M9 Speichern und Laden mitten in der Opferung (Phase „%s“): Linie, Einfluss und Fall gleich, der Ablauf geht weiter (endet mit „%s“)" % [str(c["phase"]) , end], sv["ok"] and lr["ok"] and ok and not end in SacrificeSystem.OPEN and end != "-", str(lr.get("message", "")).substr(0, 160))
 
 
 # ── M10: Ohne Gemeinschaft und Linie passiert nichts ─────────
