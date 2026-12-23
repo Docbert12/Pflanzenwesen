@@ -35,6 +35,10 @@ const TABLE := {
 	"load_kiln": ["place", 1.6], "make_bellows": ["assemble", 1.0], "make_pit_kiln": ["dig", 1.2], "mix_glass_batch": ["assemble", 0.9],
 	"mix_mortar": ["assemble", 0.9], "scrape_potash": ["assemble_one", 0.9], "shape_glass": ["assemble", 1.0], "slake_lime": ["pour", 2.0],
 	"tan_bark": ["assemble", 1.0], "wet_clay": ["assemble", 1.0],
+	# Alpha 1.14
+	"care_procedure": ["assemble_one", 1.0], "clean_wound": ["assemble_one", 1.0], "cover_wound": ["assemble_one", 1.0],
+	"open_gate": ["place", 1.4], "close_gate": ["place", 1.4], "latch_gate": ["place", 1.4], "push_gate": ["strike", 1.0],
+	"release_captive": ["assemble", 1.0],
 }
 const NEAR_M := 1.6            # weiter entfernte Ziele: Bewegung vor dem Körper
 
