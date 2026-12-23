@@ -195,6 +195,9 @@ func remove_object(id: int) -> bool:
 		return false
 	thermal.on_entity_removed(id)
 	phases.forget(id)
+	var obj := registry.get_entity(id) as PhysicalObject
+	if obj != null:
+		obj.wake()          # Alpha 1.9: kommt es wieder in die Welt, wird es voll gerechnet
 	return registry.unregister(id)
 
 

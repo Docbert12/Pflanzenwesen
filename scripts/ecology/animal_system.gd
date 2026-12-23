@@ -22,7 +22,8 @@ var _herd_check_t: float = 0.0
 var book := {"start_kg": 0.0, "born_kg": 0.0, "grown_kg": 0.0, "to_carcass_kg": 0.0,
 	"carcass_eaten_kg": 0.0, "carcass_butchered_kg": 0.0, "carcass_decayed_kg": 0.0,
 	"eaten_plant_kg": 0.0, "eaten_food_kg": 0.0, "eaten_meat_kg": 0.0, "grazed_dm": 0.0, "dung_dm": 0.0}
-var stats := {"born": 0, "died": 0, "births_blocked_technical": 0, "births_blocked_crowd": 0, "stage_ups": 0, "by_cause": {}, "kills": 0}
+var stats := {"born": 0, "died": 0, "births_blocked_technical": 0, "births_blocked_crowd": 0, "stage_ups": 0, "by_cause": {}, "kills": 0,
+	"creature_bites": 0, "creature_kills": 0}      # Bisse auf Pflanzenwesen, dadurch getötete Wesen (Nachweis zu T21)
 var _order: Array = []
 var _order_dirty: bool = true
 var _hash: Dictionary = {}           # Raster 8 m → Tier-IDs (je Takt neu)
