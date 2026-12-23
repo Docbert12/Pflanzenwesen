@@ -1,6 +1,18 @@
-# Implementierungsstand (Alpha 1.5; darunter Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
+# Implementierungsstand (Alpha 1.5.1; darunter Alpha 1.5, darunter Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
 
 Statuswerte: **fertig + getestet** · **fertig, Sichtprüfung** · **teilweise** · **nicht implementiert (bewusst)**
+
+## Alpha 1.5.1 – Nahrung reicht (23.12.2026)
+Aufgabenliste mit Nachweis: `docs/plan_alpha_1_5_1.md` Abschnitt 3. Prüfungen in `tests/test_food_supply.gd` (`TestFoodSupply`).
+
+| Bereich | Stand |
+|---|---|
+| Essbare Wildpflanzen (Wildgetreide, Wildkohl, Frühkraut), Wildbestand | fertig + getestet (B1) |
+| Fischen: Bestand je Gewässer, Handlung, Option | fertig + getestet (B2), Bild `alpha151_fischen.png` |
+| Vorrat anlegen, daraus essen, Verderb | fertig + getestet (B3), Bild `alpha151_vorrat.png` |
+| Nahrung reicht für 50 Wesen ein Spieljahr | gemessen: „Lichtung im Jahreslauf“ 50/50, „Seenland“ 50/50 (je ein Startwert) |
+| „Lichtung“ verhaltensgleich zu Alpha 1.5 | fertig + getestet (Prüfsummen gleich) |
+| Grafikkarte, Windows, Bedienung von Hand | nicht verifiziert |
 
 ## Alpha 1.5 – Ökosystem I: Pflanzen und Pilze (20.12.2026)
 Aufgabenliste mit Nachweis: `docs/plan_alpha_1_5.md` Abschnitt 3 (Muss M1–M11, Abnahme A1–A9, Übernahmen Ü1–Ü6, Querschnitt Q1–Q9). Modelle und Grenzen: `docs/ecology.md`. Alle Prüfungen in `tests/test_ecology.gd` (`TestEcology`, `[Pflanzen, Pilze]`). Kurzfassung:
@@ -19,7 +31,7 @@ Aufgabenliste mit Nachweis: `docs/plan_alpha_1_5.md` Abschnitt 3 (Muss M1–M11,
 | Verteilte Schritte und Fernsimulation | fertig + getestet (`_t11`), Messung `tools/oekologie_last.gd`, `tools/oekologie_grosse_karte.gd` |
 | Ökosystem-Übersicht, Pflanzeninspektor, sichtbare Stufen und Phasen | fertig + getestet (`_t12`), Bildschirmfoto `alpha15_oberflaeche.png` |
 | Sandbox-Modus nur ausdrücklich, sichtbar, gebucht, protokolliert | fertig + getestet (`_t13`), Bildschirmfoto `alpha15_sandbox.png` |
-| Nahrung reicht für die Bevölkerung | **nein** auf „Lichtung im Jahreslauf“ mit 50 Wesen (Beobachtungslauf, Plan O6) – wird mit Alpha 1.5.1 gelöst (D17) |
+| Nahrung reicht für die Bevölkerung | **nein** auf „Lichtung im Jahreslauf“ mit 50 Wesen (Beobachtungslauf, Plan O6) – gelöst mit Alpha 1.5.1 (D17) |
 | „Lichtung“ verhaltensgleich zu Alpha 1.4 | fertig + getestet (Prüfsummen gleich nach jedem Arbeitspaket) |
 | Aussehen auf einer Grafikkarte, Windows, Bedienung von Hand | nicht verifiziert |
 
