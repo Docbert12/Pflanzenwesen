@@ -96,6 +96,7 @@ func measure(base: MapTemplate, cell: float, size_m: float, secs: float) -> Dict
 	life.setup(sim, db, world, objs, AIService.disabled())
 	var mem0 := Performance.get_monitor(Performance.MEMORY_STATIC)
 	var t0 := Time.get_ticks_usec()
+	life.sim.settings["fixed_population"] = true      # Alpha 1.6 (D21): Messung mit 50 Wesen wie bisher
 	var r := life.new_game(base.default_seed, "", tmpl)
 	var t_new := (Time.get_ticks_usec() - t0) / 1000.0
 	var mem1 := Performance.get_monitor(Performance.MEMORY_STATIC)

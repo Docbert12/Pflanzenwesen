@@ -17,8 +17,8 @@
   "n_max_kg": 1.2,
   "start_dm_kg": 2.0,
   "start_n_kg": 0.06,
-  "n_uptake_per_bioday": 0.01,
-  "_note": "Vorrat des Baums; Stickstoff aus den Rasterzellen unter der Krone (höchstens n_uptake_per_bioday des Bodenvorrats je Biotag)"
+  "n_uptake_per_bioday": 0.01, "root_radius_factor": 2.0, "_root_note": "Plan L11: Stickstoff aus dem Wurzelraum bis zum 2-fachen Kronenradius (Annahme; Baumwurzeln reichen in der Regel über die Krone hinaus)",
+  "_note": "Vorrat des Baums; Stickstoff aus den Rasterzellen im Wurzelraum (höchstens n_uptake_per_bioday des Bodenvorrats je Biotag)"
  },
  "slots": 3,
  "body": {

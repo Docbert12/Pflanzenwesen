@@ -545,6 +545,7 @@ func _has_event(life: LifeSimulation, type: String) -> bool:
 
 func _t07_perception_speed() -> void:
 	var life := _env()
+	life.sim.settings["fixed_population"] = true      # Alpha 1.6 (D21): ausdrücklich 50 Wesen, wie bei Alpha 1.5.1
 	life.new_game(12345, "lichtung_jahreslauf")
 	_run(life, 30.0)
 	var ctx := life.ctx

@@ -56,12 +56,12 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 ### 3.2 Abnahme
 | Nr | Punkt | Status | Nachweis | Paket |
 |---|---|---|---|---|
-| A1 | 50 Wesen überleben ein ganzes Spieljahr (32 Spieltage) auf „Lichtung im Jahreslauf“ (Beobachtungslauf `tools/oekologie_jahr.gd`, Wesen-Spalten) | offen | – | AP4 |
-| A2 | 50 Wesen überleben ein ganzes Spieljahr auf einer Landschaftskarte | offen | – | AP4 |
-| A3 | Beide Bilanzen des Ökosystems und die Nahrungsbilanz bleiben geschlossen | offen | – | AP1–AP4 |
-| A4 | Keine Nahrung ohne Quelle | offen | – | AP1–AP4 |
-| A5 | Karte „Lichtung“ bitgleich (Prüfsummen nach jedem Arbeitspaket) | offen (AP0 gleich) | `/home/claude/skripte/lichtung_pruefsummen.sh` | laufend |
-| A6 | Alle Tests auf Godot 4.7.2 und 4.5 | offen | – | AP5 |
+| A1 | 50 Wesen überleben ein ganzes Spieljahr (32 Spieltage) auf „Lichtung im Jahreslauf“ (Beobachtungslauf `tools/oekologie_jahr.gd`, Wesen-Spalten) | **erledigt** | `docs/test_reports/alpha151_jahr_lichtung.csv`: 50 von 50 Wesen leben am Tag 32, mittlerer Hunger 0,43–0,55; gegessen 398 kg (14.140 kJ); Vorrat höchstens 2.092 kJ (Tag 15), am Ende leer, freie Nahrung am Ende 479 kJ – knapp; gefangen 0,36 kg Fisch, verdorben 8,0 kg. Fortgesetzt an Tag 14 | AP4 |
+| A2 | 50 Wesen überleben ein ganzes Spieljahr auf einer Landschaftskarte | **erledigt** | `docs/test_reports/alpha151_jahr_seenland.csv`: 50 von 50 Wesen leben am Tag 32, mittlerer Hunger 0,43–0,55; gegessen 465 kg (14.787 kJ); Vorrat höchstens 1.943 kJ, am Ende 177 kJ, freie Nahrung am Ende 910 kJ; gefangen 4,0 kg Fisch, verdorben 8,8 kg. Fortgesetzt an Tag 12 und 30 | AP4 |
+| A3 | Beide Bilanzen des Ökosystems und die Nahrungsbilanz bleiben geschlossen | **erledigt** | Nahrung −6·10⁻⁹ kg und −1·10⁻⁸ kg, Trockenmasse −7·10⁻¹² und −2·10⁻¹⁰ kg, Stickstoff −2·10⁻¹³ und 4·10⁻¹² kg (Lichtung, Seenland); Konsistenzprüfung ohne Befund, keine Skriptfehler | AP1–AP4 |
+| A4 | Keine Nahrung ohne Quelle | **erledigt** | Nahrungsbilanz und Konsistenzprüfung (`audit_all`) am Ende beider Läufe ohne Befund; Prüfungen B1–B3 | AP1–AP4 |
+| A5 | Karte „Lichtung“ bitgleich (Prüfsummen nach jedem Arbeitspaket) | **erledigt** | Lieferstand: alle drei Prüfsummen gleich | laufend |
+| A6 | Alle Tests auf Godot 4.7.2 und 4.5 | **erledigt** | 1.205/1.205 (3.305,4 s) auf Godot 4.7.2, 1.205/1.205 (3.331,9 s) auf 4.5 | AP5 |
 | A7 | Plan 1.5, O8 behoben (Konsolenmeldung beim Speichern in der ersten Spielminute) | **erledigt** | `tests/test_food_supply.gd` A7 (leerer Nahbereich als "", keine Meldung) | AP4 |
 
 ### 3.3 Übernommen aus Alpha 1.5 und früher
@@ -78,14 +78,14 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | Nr | Punkt | Status | Nachweis | Paket |
 |---|---|---|---|---|
 | Q1 | Prüflinge Format 6 aus **unverändertem** Alpha-1.5-Code mit Ladeprüfung | **erledigt** (Prüflinge AP0; Ladeprüfung `_t01_fixtures_alpha15`) | Abschnitt 1, `tests/test_food_supply.gd` | AP0 |
-| Q2 | Prüfsummen „Lichtung“ nach jedem Arbeitspaket | laufend – AP0 gleich | Abschnitt 5 | laufend |
-| Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | offen | – | AP5 |
-| Q4 | Versionsvergleich gegen `version/alpha-1.5`, jede Entfernung begründet | offen | – | AP5 |
-| Q5 | Definitionsfingerabdruck `alpha-1.5.1` | offen | – | laufend |
-| Q6 | Fachdokument `docs/ecology.md` ergänzt (Wildpflanzen, Fische, Vorrat, Tragfähigkeit) | offen | – | AP1–AP4 |
-| Q7 | Doku: README, CHANGELOG, HANDOVER, Roadmap, `docs/test_results.md`, `docs/architecture.md`, `docs/save_format.md`, `docs/implementation_status.md` | offen | – | AP5 |
-| Q8 | Leitlinie nachziehen (Fischen, Sammeln, Vorrat) | offen | – | AP5 |
-| Q9 | ZIP, Windows-Build, ein Bild je Arbeitspaket (D11), Übergabedatei | offen | – | laufend, AP5 |
+| Q2 | Prüfsummen „Lichtung“ nach jedem Arbeitspaket | **erledigt** | gleich, zuletzt am Lieferstand | laufend |
+| Q3 | Vollständige Tests 4.7.2 und 4.5, Szenenstarts, Python-Tests bei der Lieferung | **erledigt** | 1.205/1.205 (3.305,4 s) auf Godot 4.7.2, 1.205/1.205 (3.331,9 s) auf 4.5; Szenen 10/10; Python 40/40 | AP5 |
+| Q4 | Versionsvergleich gegen `version/alpha-1.5`, jede Entfernung begründet | **erledigt** | `reports/versionsvergleiche/versionsvergleich_alpha-1.5_zu_alpha-1.5.1.md` | AP5 |
+| Q5 | Definitionsfingerabdruck `alpha-1.5.1` | **erledigt** | `0496893f…`, geprüft mit Prüflingen in 1.6 | laufend |
+| Q6 | Fachdokument `docs/ecology.md` ergänzt | **erledigt** | Abschnitte 4b, 11–14 | AP1–AP4 |
+| Q7 | Doku | **erledigt** | README, CHANGELOG, HANDOVER, Roadmap, test_results, architecture, save_format, implementation_status | AP5 |
+| Q8 | Leitlinie nachziehen (Fischen, Sammeln, Vorrat) | **erledigt** | keine Änderung des Spielstands: „Sammeln“ ist seit 0.6.1 A, Fischen und Vorrat stehen dort nicht als eigene Grundlage (Vorrat gehört zu „Siedlung“, 1.12) | AP5 |
+| Q9 | ZIP, Windows-Build, ein Bild je Arbeitspaket (D11), Übergabedatei | **erledigt** | Windows-Build unter Windows **nicht verifiziert** | AP5 |
 
 ## 4. Arbeitspakete
 | AP | Inhalt | braucht | Status | Bemerkung |
@@ -94,8 +94,8 @@ Vorläufig – jede Entscheidung wird mit ihrem Arbeitspaket bestätigt oder mit
 | AP1 | **Essbare Wildpflanzen** (B1): eigene Arten und Nahrung, Wildbestand, `spot_species`, Austrieb aus der Reserve in den Ernteteil (frühe Kräuter) | AP0 | **erledigt** (21.12.2026) | B1-Prüfungen grün |
 | AP2 | **Fischen** (B2): Modul `ecology.fish`, Handlung `fish`, Option, Nahrungsbilanz „gefangen“ | AP0 | **erledigt** (21.12.2026) | B2-Prüfungen grün |
 | AP3 | **Sammeln und Lagern** (B3): Vorratsoption, Lager für Nahrung, Verderb, Essen aus dem Vorrat | AP2 | **erledigt** (21.12.2026) | B3-Prüfungen grün |
-| AP4 | **Abnahme** (A1–A4, A7, B4): Beobachtungsläufe auf beiden Karten, Spielwerte nur falls nötig, O8 | AP1–AP3 | **in Arbeit** – fünfter Jahreslauf auf beiden Karten läuft (21.12.2026, 04:50: Lichtung im Jahreslauf Tag 14,5, Seenland Tag 10,5, alle 50 leben) | Spielwerte nach vier Läufen in `docs/ecology.md` 4b |
-| AP5 | **Lieferung** (Q3–Q9) | alle | offen | – |
+| AP4 | **Abnahme** (A1–A4, A7, B4) | AP1–AP3 | **erledigt** (23.12.2026) | Läufe mit Zwischenstand (`stand=`, `fortsetzen=1`) |
+| AP5 | **Lieferung** (Q3–Q9) | alle | **erledigt** (23.12.2026) | – |
 
 ## 5. Vergleichsläufe „Lichtung“ (F1)
 Sollwerte unverändert aus Plan 1.3 Abschnitt 5 (`tools/state_hash.gd -- 120 spiel|werkstatt|kette`): `8a47aa1594d43d4b77048e00`,
@@ -104,4 +104,9 @@ Sollwerte unverändert aus Plan 1.3 Abschnitt 5 (`tools/state_hash.gd -- 120 spi
 ## 6. Offene Punkte
 | Nr | Punkt | Stand |
 |---|---|---|
-| – | (noch keine) | – |
+| O1 | Beobachtet sind die Läufe mit einem Startwert je Karte und ein Spieljahr; mehrere Jahre folgen in 1.6 | offen → 1.6 |
+| O2 | Grafikkarte, Windows-Build, Bedienung von Hand, echtes Ollama | **nicht verifiziert** – Test beim Nutzer |
+| O3 | **Zweites Jahr nicht gesichert:** am Winterende ist die Nahrung auf beiden Karten fast aufgebraucht (479 bzw. 910 kJ gegenüber 8.036 kJ am Start der Lichtung); ob 50 Wesen ein zweites Frühjahr überleben, ist nicht gemessen | ab 1.6 Start mit 3 Wesen (D21), Beobachtung über 2 Jahre |
+| O4 | Der Stickstoff geernteter Nahrung verlässt den Kreislauf, der Boden verarmt | behoben auf wip/alpha-1.6 (L11) |
+| O5 | Rechenzeit: auf Seenland ist das Wasser der teuerste Posten (33.000 aktive Spalten; neben anderen Läufen 45–50 ms je Takt gemessen); Standardkarte 16,1 ms in der ersten Minute auf einem Kern (Alpha 1.5 am selben Rechner 12,3 ms) | → 1.21, Leistung |
+| O6 | Fischen trägt kaum bei (4 kg im Jahr bei 568 kg Bestand auf Seenland) | beobachten in 1.9 |
