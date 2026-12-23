@@ -245,6 +245,9 @@
     "z_high": 4.0,
     "rare_low": 0.05,
     "rare_high": 0.4,
+    "missing_weight": 0.6,
+    "missing_from": 0.35,
+    "missing_full": 0.6,
     "features": {
       "groesse": {
         "min_dev": 0.05,

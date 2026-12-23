@@ -141,6 +141,14 @@ func _t02_norm() -> void:
 		AppearanceSystem.learn(k3, cu, 3.0, false, c)
 	var d2 := float(AppearanceSystem.distinct(k3, cu, false, c, mats)["d"])
 	_check("V14 Kupfer an der Brust: beim ersten Anblick ungewohnt (%.2f); wer 1200 s lang nur Kupferträger sieht, findet es üblich (%.2f)" % [d1, d2], d1 > 0.9 and d2 < 0.1)
+	# Alpha 1.9 (D23): unter lauter Kupferträgern fällt auf, wer keines trägt; bei halb und halb niemand
+	var bare := AppearanceSystem.distinct(k3, usual, false, c, mats)
+	var k4 := AppearanceSystem.new_looks(600.0)
+	for i in 400:
+		AppearanceSystem.learn(k4, cu if i % 2 == 0 else usual, 3.0, false, c)
+	var half := float(AppearanceSystem.distinct(k4, usual, false, c, mats)["d"])
+	_check("V14 Unter lauter Kupferträgern fällt auf, wer keines trägt (%.2f: %s); bei halb und halb niemand (%.2f)" % [float(bare["d"]), ", ".join(bare["why"]), half],
+		float(bare["d"]) > 0.4 and "ohne Kupfer" in bare["why"] and half < 0.01)
 	_check("V14 An jeden Einzelnen gewöhnt man sich: Neuheit nach 0 / 900 / 3600 s Anblick %.2f / %.2f / %.2f" % [AppearanceSystem.habit(0.0, c), AppearanceSystem.habit(900.0, c), AppearanceSystem.habit(3600.0, c)],
 		AppearanceSystem.habit(0.0, c) == 1.0 and AppearanceSystem.habit(900.0, c) < 0.6 and AppearanceSystem.habit(3600.0, c) < 0.25)
 
