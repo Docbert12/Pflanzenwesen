@@ -40,7 +40,8 @@ Fachdokumente `docs/tools_and_construction.md` (Abschnitt 1.8), `docs/experiment
 - **Prüfungen:** neu `tests/test_stone_tools.gd` (K1–K7, A1–A4, F1–F4, W1–W5, E1–E3, P1–P6, C1–C7, L1–L4), im Gesamtlauf nach
   den Vererbungsprüfungen.
 - **Geänderte Prüfung:** `tests/test_suite.gd` „1 Materialdefinitionen laden und validieren“ – die strenge Liste der Stoffe steht jetzt
-  je Version (`MATERIALS`) und enthält neu den Feuerstein; verglichen wird weiter die vollständige Liste.
+  je Version (`MATERIALS`) und enthält neu den Feuerstein; verglichen wird weiter die vollständige Liste. `tests/test_world.gd` „Erde (soil)“
+  nimmt die Anzahl der Stoffe aus derselben Liste (vorher fest 15).
 - **Werkzeug:** `tests/run_tests.gd` ist in Abschnitte gegliedert (gleiche Prüfungen, gleiche Reihenfolge, gleicher Bericht). Ein Abschnitt lässt
   sich allein rechnen (`--abschnitte=5-5`), ein abgebrochener Lauf fortsetzen (`--stand=datei#kennung`, `--nur-bericht`); ein Teillauf
   meldet sich als „TEILLAUF“ und schreibt keinen Bericht.
