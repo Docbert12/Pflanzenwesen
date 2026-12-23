@@ -28,6 +28,13 @@ func _run() -> void:
 			print("- " + n)
 		quit(0 if results.all(func(r): return r["ok"]) else 1)
 		return
+	if "--nur-lebenswelt-szene" in OS.get_cmdline_user_args():
+		# Entwicklerschalter (Alpha 1.7): nur der Szenentest der Lebenswelt mit Göttermenü (kein vollständiger Lauf, kein Bericht)
+		await _scene_tests_living()
+		for r in results:
+			print("%s %s%s" % ["PASS" if r["ok"] else "FAIL", r["name"], (" | " + str(r["detail"])) if str(r["detail"]) != "" else ""])
+		quit(0 if results.all(func(r): return r["ok"]) else 1)
+		return
 	if "--nur-messszene" in OS.get_cmdline_user_args():
 		await _scene_tests_benchmark()
 		for r in results:
@@ -548,6 +555,8 @@ func _scene_tests_living() -> void:
 	lw.do_save()
 	var saved_t := ctx.now()
 	var saved_alive: int = lw.life.population_summary()["alive"]
+	var saved_acts: int = ctx.interventions.history.size()       # seit Alpha 1.7 vier Eingriffe: Gabe, Material, Einbau, Ausbau
+	var saved_pieces: int = ctx.material_pieces.size()
 	_check("Speichern aus der Szene", FileAccess.file_exists(TEST_PATH) and lw._msg.text.begins_with("Gespeichert"), lw._msg.text)
 	lw.queue_free()
 	await process_frame
@@ -562,7 +571,7 @@ func _scene_tests_living() -> void:
 	_check("Keine Offline-Zeit beim Laden über die Szene", lw2.start_ok and absf(lw2.loaded_time_s - saved_t) < 1e-9, "%.4f / %.4f" % [lw2.loaded_time_s, saved_t])
 	var hand_gone: bool = lw2.start_ok and not lw2.life.ctx.creatures[any_id].plan.is_present("hand_r") and not lw2.views[any_id]["view"].meshes.has("hand_r")
 	_check("Körperveränderung übersteht Speichern/Laden (Darstellung)", hand_gone)
-	_check("Eingriffe und Materialstück überstehen Speichern/Laden (Szene)", lw2.start_ok and lw2.life.ctx.interventions.history.size() == 2 and lw2.life.ctx.material_pieces.size() == 1)
+	_check("Eingriffe und Materialstück überstehen Speichern/Laden (Szene)", lw2.start_ok and saved_acts >= 4 and saved_pieces >= 2 and lw2.life.ctx.interventions.history.size() == saved_acts and lw2.life.ctx.material_pieces.size() == saved_pieces, "%d Eingriffe, %d Stücke" % [saved_acts, saved_pieces])
 	lw2.queue_free()
 	await process_frame
 	# Beschädigter Spielstand: Szene meldet verständlich, startet nicht
