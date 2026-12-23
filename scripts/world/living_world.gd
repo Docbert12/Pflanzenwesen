@@ -399,7 +399,7 @@ func _sync_views(delta: float) -> void:
 			e["anim"] = ""
 		view.position = cr.position
 		var work_yaw := cr.heading
-		if cr.alive and ctx.executor.running.has(id) and ActionPoses.has(ctx.executor.running[id].type):
+		if cr.alive and ctx.executor.running.has(id) and not ActionPoses.entry(ctx.executor.running[id]).is_empty():
 			work_yaw = ActionPoses.view_heading(ctx.executor.running[id], cr, ctx)      # Alpha 1.9: beim Arbeiten zum Ziel gewandt (nur Darstellung)
 		view.rotation.y = lerp_angle(view.rotation.y, work_yaw, 0.25) if work_yaw != cr.heading else cr.heading
 		if not cr.alive:
