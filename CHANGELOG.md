@@ -41,7 +41,8 @@ Fachdokumente `docs/tools_and_construction.md` (Abschnitt 1.8), `docs/experiment
   den Vererbungsprüfungen.
 - **Geänderte Prüfung:** `tests/test_suite.gd` „1 Materialdefinitionen laden und validieren“ – die strenge Liste der Stoffe steht jetzt
   je Version (`MATERIALS`) und enthält neu den Feuerstein; verglichen wird weiter die vollständige Liste. `tests/test_world.gd` „Erde (soil)“
-  nimmt die Anzahl der Stoffe aus derselben Liste (vorher fest 15).
+  nimmt die Anzahl der Stoffe aus derselben Liste (vorher fest 15). `tests/test_terrain.gd` A12 vergleicht den Stoff der Funde mit ihrer
+  Definition in `geology.json` (vorher standen die Namen in der Prüfung; Feuerstein war bis 1.7 Modellmaterial Stein).
 - **Werkzeug:** `tests/run_tests.gd` ist in Abschnitte gegliedert (gleiche Prüfungen, gleiche Reihenfolge, gleicher Bericht). Ein Abschnitt lässt
   sich allein rechnen (`--abschnitte=5-5`), ein abgebrochener Lauf fortsetzen (`--stand=datei#kennung`, `--nur-bericht`); ein Teillauf
   meldet sich als „TEILLAUF“ und schreibt keinen Bericht.

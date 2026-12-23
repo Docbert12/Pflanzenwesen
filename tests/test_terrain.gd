@@ -945,11 +945,17 @@ func _t06_dig_finds() -> void:
 		bal_ok = bal_ok and absf(float(by_mat[m]) - float(heap_by.get(m, 0.0))) < 1e-6 * maxf(1.0, float(by_mat[m]))
 	_check("M4a/A12 Massenbilanz des Abbaus über %d Zellen aus %d Materialien: Masse der abgebauten Zellen = Masse der Haufen + Masse der Funde (%.1f kg); je Material ein Haufen mit der Summe seiner Zellen" % [dug_cells, by_mat.size(), dug_kg],
 		all_ok and bal_ok and by_mat.size() >= 5 and absf(float(ew.totals["kg_dug"]) - dug_kg) < 1e-6 and int(ew.totals["cells_dug"]) == dug_cells, "abgebaut %.3f kg = Haufen %.3f + Funde %.3f | %s" % [dug_kg, heap_kg, find_kg, str(heap_by.keys())])
-	_check("A12 Erz, Ton, Sand und Feuerstein sind abbaubar und als Material vorhanden: Haufen aus Sand, Ton, Kalkstein und Erzgestein; Feuerstein als Stück (Physikmaterial Stein), Malachit als Stück (Erzgestein), gediegenes Kupfer als Stück aus Kupfer, Ocker als Stück (Ton)",
-		float(heap_by.get("sand", 0.0)) > 0.0 and float(heap_by.get("clay", 0.0)) > 0.0 and float(heap_by.get("limestone", 0.0)) > 0.0 and float(heap_by.get("ore_rock", 0.0)) > 0.0
-		and find_pieces.has("flint") and (find_pieces["flint"] as MaterialPiece).material_id == "stone" and find_pieces.has("malachite") and (find_pieces["malachite"] as MaterialPiece).material_id == "ore_rock"
-		and find_pieces.has("native_copper") and (find_pieces["native_copper"] as MaterialPiece).material_id == "copper" and find_pieces.has("ochre") and (find_pieces["ochre"] as MaterialPiece).material_id == "clay",
-		str(find_pieces.keys()))
+	# Stoff eines Fundes: genau der aus der Funddefinition (geology.json → find_kinds → model_material); seit Alpha 1.8 Feuerstein aus Feuerstein
+	var mats_ok := true
+	var mats_txt: Array = []
+	for fk2 in ["flint", "malachite", "native_copper", "ochre"]:
+		var want := str(GeologyModel.find_kinds().get(fk2, {}).get("model_material", "?"))
+		var got := (find_pieces[fk2] as MaterialPiece).material_id if find_pieces.has(fk2) else "fehlt"
+		mats_ok = mats_ok and got == want
+		mats_txt.append("%s: %s" % [fk2, got])
+	_check("A12 Erz, Ton, Sand und Feuerstein sind abbaubar und als Material vorhanden: Haufen aus Sand, Ton, Kalkstein und Erzgestein; Feuerstein, Malachit, gediegenes Kupfer und Ocker als Stücke aus dem Stoff ihrer Funddefinition",
+		float(heap_by.get("sand", 0.0)) > 0.0 and float(heap_by.get("clay", 0.0)) > 0.0 and float(heap_by.get("limestone", 0.0)) > 0.0 and float(heap_by.get("ore_rock", 0.0)) > 0.0 and mats_ok,
+		", ".join(mats_txt))
 	var fossil: MaterialPiece = find_pieces.get("fossil", null)
 	var kinds := GeologyModel.find_kinds()
 	var fr: Dictionary = results["fossil"]
