@@ -41,6 +41,10 @@ static func _name(ctx: LifeContext, cid: int) -> String:
 	return ("%s (#%d)" % [c.display_name, cid]) if c != null and "display_name" in c and str(c.display_name) != "" else "#%d" % cid
 
 
+static func _ids(a: Array) -> String:
+	return ", ".join(a.map(func(x): return "#%d" % int(x))) if not a.is_empty() else "niemand"
+
+
 static func world_text(life: LifeSimulation) -> String:
 	var ctx := life.ctx
 	var soc = ctx.society
@@ -61,6 +65,24 @@ static func world_text(life: LifeSimulation) -> String:
 			sp = " · Abspaltung von #%d (%s)%s" % [int(g["split"]["from"]), str(g["split"]["reason"]), ", fortgezogen" if bool(g["split"].get("moved", false)) else ""]
 		L.append("  [b]%s[/b] (#%d, %s): Mitglieder %s · Führung %s%s" % [str(g["name"]), int(gid), str(g["status"]), ", ".join(ms),
 			("#%d (%d Unterstützer)" % [int(lead["id"]), int(lead["supporters"])]) if int(lead.get("id", 0)) != 0 else "keine anerkannt", sp])
+		var inf: Array = []
+		for m in SaveManager.sorted_keys(soc.leadership.influence.get(int(gid), {})):
+			if soc.leadership.influence_of(int(m), int(gid)) >= 0.05:
+				inf.append("#%d %.0f %%" % [int(m), 100.0 * soc.leadership.influence_of(int(m), int(gid))])
+		if not inf.is_empty():
+			L.append("    Wessen Wort zählt (Einfluss): %s" % ", ".join(inf))
+	if not soc.ideals.ideals.is_empty():
+		L.append("[b]Eigene Linie[/b] (wer dazugehören soll; jedes Mitglied nimmt selbst Stellung)")
+		for did in SaveManager.sorted_keys(soc.ideals.ideals):
+			var d: Dictionary = soc.ideals.ideals[did]
+			L.append("  #%d „%s“ von #%d in Gemeinschaft #%d: [b]%s[/b] · dafür %s · dagegen %s · geopfert %d" % [int(did), soc.ideals.title(d), int(d["by"]), int(d["group"]), str(d["status"]),
+				_ids(soc.ideals.supporters(d)), _ids(soc.ideals.supporters(d, IdealSystem.AGAINST)), (d["sacrificed"] as Array).size()])
+	if not soc.sacrifices.cases.is_empty():
+		L.append("[b]Opferungen[/b] (Kräfte und Wege rechnet das Spiel; jeder entscheidet selbst)")
+		for sid in SaveManager.sorted_keys(soc.sacrifices.cases):
+			var s: Dictionary = soc.sacrifices.cases[sid]
+			L.append("  #%d #%d fordert %s: [b]%s[/b] · macht mit %s · steht bei %s · %s" % [int(sid), int(s["by"]), _name(ctx, int(s["target"])), str(s["phase"]),
+				_ids(s["captors"]), _ids(s["helpers"]), str((s["history"] as Array).back()["text"]) if not (s["history"] as Array).is_empty() else ""])
 	if not soc.norms.norms.is_empty():
 		L.append("[b]Regeln[/b]")
 		for nid in SaveManager.sorted_keys(soc.norms.norms):
@@ -133,6 +155,15 @@ static func belief_text(life: LifeSimulation, cid: int) -> String:
 	var L: Array = ["[b]Überzeugungen von %s[/b] [i](individuell)[/i]" % _name(ctx, cid)]
 	var gs: Array = soc.groups.groups_of(cid)
 	L.append("  Gemeinschaften: %s" % (", ".join(gs.map(func(g): return "#%d" % int(g))) if not gs.is_empty() else "keine"))
+	var line: Dictionary = soc.ideals.of_creature(cid)
+	if not line.is_empty():
+		var st: Dictionary = line["stances"].get(cid, {})
+		L.append("  Linie „%s“: %s%s · gehört selbst %s" % [soc.ideals.title(line), str(st.get("a", "hat sie nicht gehört")),
+			" (%s, %.2f)" % [str(st["why"]), float(st["u"])] if not st.is_empty() else "", "dazu" if soc.ideals.fits(line, cr) else "nicht dazu"])
+	else:
+		var w: Dictionary = soc.ideals.wish(cr)
+		if not w.is_empty():
+			L.append("  wünscht sich: %s (%s)" % ["zurück zum Ursprung" if str(w["kind"]) == IdealSystem.ORIGIN else "nur seinesgleichen", str(w["why"])])
 	for nid in SaveManager.sorted_keys(soc.norms.norms):
 		var kb: Dictionary = soc.norms.norms[nid]["known_by"].get(cid, {})
 		if kb.is_empty():

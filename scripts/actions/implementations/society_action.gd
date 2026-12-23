@@ -112,7 +112,13 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 		"cover_wound":
 			r = soc.care.cover(cr, t, str(a.params.get("part", "torso")))
 		"care_procedure":
-			r = soc.care.procedure(cr, t, str(a.params.get("kind", "")), str(a.params.get("part", "torso")))
+			match str(a.params.get("kind", "")):
+				"einbau":        # Alpha 1.14 (D22 d): Fremdteil einbauen (params slot, piece) bzw. ausbauen (params slot)
+					r = soc.care.build_in(cr, t, str(a.params.get("slot", "")), int(a.params.get("piece", 0)))
+				"ausbau":
+					r = soc.care.take_out(cr, t, str(a.params.get("slot", "")))
+				_:
+					r = soc.care.procedure(cr, t, str(a.params.get("kind", "")), str(a.params.get("part", "torso")))
 	if not r.get("ok", false):
 		return ActionResult.fail("failed", str(r.get("message", "")))
 	a.consumed = {"op": a.type, "result": r.duplicate(true)}

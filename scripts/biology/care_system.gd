@@ -197,6 +197,92 @@ func cover(by: Creature, patient: Creature, part: String) -> Dictionary:
 	return {"ok": true, "message": "Wunde an %s abgedeckt" % part}
 
 
+## Alpha 1.14 (Entscheidung D22 d): Fremdteil einbauen – ein passendes Stück (Material aus creature_defaults.json → inlays, mindestens so
+## schwer wie das Teil) in der Hand oder in Reichweite, dazu ein Werkzeug (procedures → einbau). Das Stück wird verbraucht, ein Rest bleibt
+## liegen (Masse bleibt gleich). Risiko und Wunde wie bei jedem Eingriff. Nur mit Zustimmung: der Patient muss dem Behandelnden trauen.
+func build_in(by: Creature, patient: Creature, slot: String, piece_id: int) -> Dictionary:
+	var pc: Dictionary = cc().get("procedures", {}).get("einbau", {})
+	var mp: MaterialPiece = ctx.material_pieces.get(piece_id, null)
+	if ctx.distance_xz(by.position, patient.position) > 1.5:
+		return {"ok": false, "message": "zu weit weg"}
+	if mp == null or mp.assembly_id != 0 or mp.structure_id != 0 or (mp.carrier_id != 0 and mp.carrier_id != by.id) or ctx.distance_xz(mp.position, by.position) > 1.5:
+		return {"ok": false, "message": "kein freies Stück in Reichweite"}
+	if not consents(patient, by):
+		return {"ok": false, "message": "#%d lässt das nicht zu" % patient.id}
+	if not _tool_near(by, str(pc.get("tool", "schneiden"))):
+		return {"ok": false, "message": "Werkzeug mit Funktion „%s“ nötig" % str(pc.get("tool", "schneiden"))}
+	var pv := BodyInlay.preview(ctx, patient, slot, mp.material_id)
+	if not pv["ok"]:
+		return pv
+	if mp.mass_kg < float(pv["kg"]) - 1e-9:
+		return {"ok": false, "message": "Stück zu klein (%.2f kg, nötig %.2f kg)" % [mp.mass_kg, float(pv["kg"])]}
+	var r := BodyInlay.attach(ctx, patient, slot, mp.material_id)
+	if not r["ok"]:
+		return r
+	var rest := mp.mass_kg - float(r["kg"])
+	var mat := mp.material_id
+	if by.held_object_id == mp.id:
+		ToolUseSystem.release(ctx, by, "Teil eingebaut")
+	ConstructionSystem.remove_piece(ctx, mp.id)
+	if rest > 1e-6:
+		var vol: float = rest / float(ctx.sim.materials.get_material(mat).density)
+		ConstructionSystem.new_piece(ctx, mat, "block", Vector3.ONE * pow(vol, 1.0 / 3.0), ctx.sim.thermal.ambient_temperature_k, by.position + Vector3(0.2, 0, 0.2), "rest vom Einbau:%d" % patient.id, "", false, 0.0, vol)
+	return _operated(by, patient, "einbau", str(patient.plan.parts[str(r["id"])]["parent"]), "%s eingebaut (%.2f kg)" % [mat, float(r["kg"])], pc)
+
+
+## Fremdteil ausbauen – das Teil liegt danach als Stück daneben (BodyInlay.detach).
+func take_out(by: Creature, patient: Creature, slot: String) -> Dictionary:
+	var pc: Dictionary = cc().get("procedures", {}).get("ausbau", {})
+	if ctx.distance_xz(by.position, patient.position) > 1.5:
+		return {"ok": false, "message": "zu weit weg"}
+	if not consents(patient, by):
+		return {"ok": false, "message": "#%d lässt das nicht zu" % patient.id}
+	if not _tool_near(by, str(pc.get("tool", "schneiden"))):
+		return {"ok": false, "message": "Werkzeug mit Funktion „%s“ nötig" % str(pc.get("tool", "schneiden"))}
+	var pid := BodyInlay.part_at(ctx, patient, slot)
+	var host := str(patient.plan.parts[pid]["parent"]) if pid != "" else ""
+	var r := BodyInlay.detach(ctx, patient, slot)
+	if not r["ok"]:
+		return r
+	return _operated(by, patient, "ausbau", host, "%s ausgebaut (%.2f kg)" % [str(r["material"]), float(r["kg"])], pc)
+
+
+## Zustimmung: am eigenen Körper immer; sonst nur, wer dem Behandelnden traut.
+func consents(patient: Creature, by: Creature) -> bool:
+	return patient.id == by.id or patient.relations.trust(by.id) >= float(cc().get("consent_trust", 0.6))
+
+
+## Wunde, Risiko, Erfahrung und Protokoll eines Ein- oder Ausbaus.
+func _operated(by: Creature, patient: Creature, kind: String, part: String, note: String, pc: Dictionary) -> Dictionary:
+	var done := int(by.tech.get("care_procedures", 0))
+	var risk := float(pc.get("risk", 0.15)) * lerpf(1.0, float(cc().get("skill_risk_factor", 0.5)), clampf(float(done) / 10.0, 0.0, 1.0))
+	var bad := ctx.rng_streams.stream("society.care").randf() < risk
+	_work(by, float(pc.get("s", 90.0)))
+	by.tech["care_procedures"] = done + 1
+	var hurt := float(pc.get("wound", 0.05)) + (float(pc.get("risk_damage", 0.1)) if bad else 0.0)
+	patient.health.damage_part(patient.plan, part, hurt, "Eingriff: %s" % str(pc.get("label", kind)), ctx.now())
+	patient.refresh_body(ctx)
+	note_wound(patient, part)
+	if bad:
+		note += "; Komplikation (+%.2f Schaden)" % float(pc.get("risk_damage", 0.1))
+	if patient.health.is_dead():
+		patient.die("Komplikation bei %s" % str(pc.get("label", kind)), ctx)
+	_log(by.id, patient.id, part, kind, not bad, note)
+	_publish_care(by, patient, kind, part)
+	return {"ok": true, "complication": bad, "risk": risk, "message": "%s an #%d (%s): %s" % [str(pc.get("label", kind)), patient.id, part, note]}
+
+
+## Werkzeugfunktion in der Hand oder an einem freien Stück in Reichweite.
+func _tool_near(by: Creature, fn: String) -> bool:
+	if AnimalEncounter._held_can(by, ctx, fn):
+		return true
+	for k in ctx.material_pieces:
+		var mp: MaterialPiece = ctx.material_pieces[k]
+		if mp.assembly_id == 0 and mp.structure_id == 0 and mp.carrier_id == 0 and ctx.distance_xz(mp.position, by.position) <= 1.5 and LithicForm.can(mp, fn, ctx):
+			return true
+	return false
+
+
 ## Einfache Eingriffe: splitter | naht | zahn | trepanation. Werkzeugfunktion in der Hand (1.8), Risiko mit Zusatzschaden;
 ## Erfahrung (Anzahl eigener Eingriffe) senkt das Risiko bis skill_risk_factor.
 func procedure(by: Creature, patient: Creature, kind: String, part: String) -> Dictionary:

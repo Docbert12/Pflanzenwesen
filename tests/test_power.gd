@@ -11,7 +11,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_m01_influence, _m02_wish, _m03_line, _m04_copper_to_tree, _m05_sacrifice, _m06_resistance, _m07_origin, _m08_split, _m09_save, _m10_no_effect]:
+	for f in [_m01_influence, _m02_wish, _m03_line, _m04_copper_to_tree, _m05_sacrifice, _m06_resistance, _m07_origin, _m08_split, _m09_save, _m10_no_effect, _m11_self_built, _m12_adapt]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		var t0 := Time.get_ticks_msec()
@@ -544,3 +544,122 @@ func _m10_no_effect() -> void:
 	var d2: Dictionary = _soc(life2).save_section()
 	_check("M10 Eine Gemeinschaft allein führt zu keiner Linie (90 s, 8 Wesen): Linien %d, Opferungen %d" % [_soc(life2).ideals.ideals.size(), _soc(life2).sacrifices.cases.size()],
 		_soc(life2).ideals.ideals.is_empty() and _soc(life2).sacrifices.cases.is_empty() and not d2.has("ideals") and crs.all(func(m): return m.alive))
+
+
+# ── M11: Wesen bauen Fremdteile selbst ein und aus (D22 d) ─────────
+
+func _m11_self_built() -> void:
+	var life := _world(8)
+	var soc := _soc(life)
+	var ctx := life.ctx
+	var crs := _all(life)
+	_group(life, crs)
+	_circle(life, crs, 5.0, 0.6)
+	var a: Creature = crs[0]
+	var b: Creature = crs[1]
+	var st := TestStoneTools.new()
+	var cu := MaterialPiece.make(ctx.sim.materials, "copper", "block", Vector3(0.12, 0.09, 0.08), 293.15, [])
+	cu.position = a.position
+	ConstructionSystem.add_piece(ctx, cu)
+	var kg0 := cu.mass_kg
+	var no_tool: Dictionary = soc.care.build_in(a, a, "brust", cu.id)
+	st._flake(ctx, a.position)           # Abschlag mit scharfer Kante liegt bereit
+	_trust(b, a, 0, 5, life)
+	var no_consent: Dictionary = soc.care.build_in(a, b, "brust", cu.id)
+	_trust(b, a, 14, 0, life)
+	for i in 3:                            # Nahkontakt herstellen (Kreis mit 0,6 m Radius reicht nicht für alle)
+		_place(life, b, a.position + Vector3(0.6, 0, 0))
+	var r: Dictionary = ctx.executor.request(a.id, "care_procedure", b.id, null, {"kind": "einbau", "slot": "stirn", "piece": cu.id})
+	_run(life, 95.0)
+	var pid := b.plan.inlay_at("stirn")
+	var rest := 0.0
+	for p in ctx.material_pieces.values():
+		if p.material_id == "copper":
+			rest += p.mass_kg
+	_check("M11 Einbau durch ein Wesen: ohne Werkzeug nicht (%s), ohne Vertrauen nicht (%s), sonst sitzt Kupfer an der Stirn (%.2f kg), der Rest bleibt liegen (%.2f + %.2f = %.2f kg), der Eingriff hinterlässt eine Wunde" % [
+		str(no_tool["message"]), str(no_consent["message"]), b.foreign_kg, b.foreign_kg, rest, kg0],
+		not no_tool["ok"] and not no_consent["ok"] and (r["result"] as ActionResult).ok and pid != "" and absf(b.foreign_kg + rest - kg0) < 1e-6 and not soc.care.wound(b.id, "head").is_empty())
+	var piece0 := ctx.material_pieces.size()
+	var out: Dictionary = soc.care.take_out(a, b, "stirn")
+	_check("M11 Ausbau: das Teil liegt daneben, die Haltung der anderen kann sich wieder legen (%s)" % str(out["message"]), out["ok"] and b.foreign_kg == 0.0 and ctx.material_pieces.size() == piece0 + 1)
+	var chest: Dictionary = {}
+	var small := MaterialPiece.make(ctx.sim.materials, "copper", "block", Vector3(0.03, 0.03, 0.03), 293.15, [])
+	small.position = a.position
+	ConstructionSystem.add_piece(ctx, small)
+	chest = soc.care.build_in(a, a, "brust", small.id)
+	_check("M11 Ein zu kleines Stück reicht nicht (%s)" % str(chest["message"]), not chest["ok"] and ctx.material_pieces.has(small.id))
+
+
+# ── M12: Anpassen statt geopfert werden, nachahmen aus Bewunderung ─────────
+
+func _m12_adapt() -> void:
+	# (a) unter der Kupferlinie baut sich ein Betroffenes Kupfer ein und gehört danach dazu
+	var life := _world(8)
+	var s := _copper_case(life, 5)
+	var soc: SocietyModule = s["soc"]
+	var ctx := life.ctx
+	var r: Dictionary = soc.ideals.propose(s["a"], s["gid"], soc.ideals.wish(s["a"]))
+	var d: Dictionary = soc.ideals.ideals[int(r["line"])]
+	var p: Creature = s["plain"][1]
+	var st := TestStoneTools.new()
+	var cu := MaterialPiece.make(ctx.sim.materials, "copper", "block", Vector3(0.1, 0.09, 0.07), 293.15, [])
+	cu.position = p.position + Vector3(0.4, 0, 0)
+	ConstructionSystem.add_piece(ctx, cu)
+	st._flake(ctx, p.position)
+	var out_before: bool = soc.ideals.fits(d, p)
+	Perception.scan(p, ctx)
+	var o: Array = SocietyBehavior.options(p, ctx, 1.0, false, false).filter(func(q): return str(q["id"]) == "adopt_mark")
+	var done := {"reason": "keine Option", "ok": false}
+	if not o.is_empty():
+		done = SocietyBehavior.execute(p, o[0], ctx)
+	_run(life, 95.0)
+	var dem: Dictionary = soc.sacrifices.demand(s["a"], p.id, int(r["line"]))
+	_check("M12 Unter der Kupferlinie baut sich ein Betroffenes selbst Kupfer ein (%s) und gehört dazu – es wird nicht mehr gefordert (%s)" % [str(done["reason"]), str(dem["message"])],
+		done["ok"] and not out_before and soc.ideals.fits(d, p) and not dem["ok"])
+	# (b) unter „zurück zum Ursprung“ legt ein Kupferträger sein Teil ab
+	var life2 := _world(8)
+	var soc2 := _soc(life2)
+	var c2 := life2.ctx
+	var crs := _all(life2)
+	var gid := _group(life2, crs)
+	var m: Creature = crs[7]
+	BodyInlay.attach(c2, m, "stirn", "copper")
+	m.refresh_body(c2)
+	for x in crs.slice(0, 7):
+		x.personality.values["hilfsbereitschaft"] = 0.2
+		_trust(x, m, 0, 4, life2)
+		for y in crs.slice(0, 7):
+			if x != y:
+				_trust(x, y, 3, 0, life2)
+	soc2.leadership.influence[gid] = {crs[0].id: 0.6}
+	_circle(life2, crs)
+	var r2: Dictionary = soc2.ideals.propose(crs[0], gid, soc2.ideals.wish(crs[0]))
+	st._flake(c2, m.position)
+	Perception.scan(m, c2)
+	var o2: Array = SocietyBehavior.options(m, c2, 1.0, false, false).filter(func(q): return str(q["id"]) == "shed_mark")
+	if not o2.is_empty():
+		SocietyBehavior.execute(m, o2[0], c2)
+	_run(life2, 70.0)
+	_check("M12 Unter „zurück zum Ursprung“ nimmt sich ein Kupferträger das Teil heraus und bleibt am Leben", r2["ok"] and not o2.is_empty() and m.foreign_kg == 0.0 and m.alive and soc2.ideals.fits(soc2.ideals.ideals[int(r2["line"])], m))
+	# (c) ohne Linie: wer Kupfer an anderen bewundert, ahmt es nach; wer schaudert, nicht
+	var life3 := _world(4)
+	var c3 := life3.ctx
+	var w := _all(life3)
+	_group(life3, w)
+	_mark(life3, w[0])
+	_circle(life3, w, 5.0, 1.0)
+	var fans := {}
+	for k in [1, 2]:
+		var f: Creature = w[k]
+		f.personality.values["neugier"] = 0.95
+		var piece := MaterialPiece.make(c3.sim.materials, "copper", "block", Vector3(0.1, 0.09, 0.07), 293.15, [])
+		piece.position = f.position
+		ConstructionSystem.add_piece(c3, piece)
+		st._flake(c3, f.position)
+		f.relations.ensure(f, w[0], c3.now(), c3.mind_cfg)
+		f.relations.rel[w[0].id]["regard"] = {"r": 0.7 if k == 1 else -0.7, "t0": 0.0, "open": 0.0, "mood": 0.0, "d": 0.9, "why": ["Kupfer (Brust)"], "sig": "x", "seen": 0.0, "social": 0.0,
+			"cat": AppearanceSystem.ADMIRE if k == 1 else AppearanceSystem.AVERSE, "shown_t": -1.0e9, "wondered": true, "t": 0.0}
+		Perception.scan(f, c3)
+		f.relations.rel[w[0].id]["regard"]["cat"] = AppearanceSystem.ADMIRE if k == 1 else AppearanceSystem.AVERSE
+		fans[k] = not SocietyBehavior.options(f, c3, 1.0, false, false).filter(func(q): return str(q["id"]) == "adopt_mark").is_empty()
+	_check("M12 Ohne Linie: wer Kupfer an einem anderen bewundert, will es selbst tragen (%s); wer davor schaudert, nicht (%s)" % [str(fans[1]), str(fans[2])], fans[1] and not fans[2])

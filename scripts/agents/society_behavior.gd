@@ -15,6 +15,8 @@ extends RefCounted
 ##   feed_mineral   – Anhänger von „nur Wesen mit Kupfer“ sieht ein Stück davon → zum Lebensbaum tragen (er baut es in Nachwuchs ein)
 ##   demand_sacrifice – die Führung sieht jemanden, der nicht zur geltenden Linie passt und den sie ablehnt → Opferung fordern (Budget)
 ##   captor / evade / free_captive – beteiligt an einer offenen Opferung → nachlaufen und festhalten, fliehen, befreien
+##   adopt_mark / shed_mark – ein Körpermal übernehmen (bewundert es an anderen, oder um zur geltenden Linie zu gehören) oder ein eingebautes
+##                    Teil ablegen (um zum Ursprung zu gehören) – mit Werkzeug und Stück in Reichweite, Eingriff mit Risiko (D22 d)
 ##   leave_line     – von der geltenden Linie betroffen oder dagegen → mit anderen eine eigene Gemeinschaft gründen und wegziehen (Budget)
 ## Budgets je Spieltag (behavior.budget_per_day) verhindern Dauerschleifen. Hunger geht vor (keine Option bei kritischem Hunger
 ## außer Flucht).
@@ -119,6 +121,7 @@ static func options(cr: Creature, ctx: LifeContext, free: float, hungry: bool, c
 		if not best.is_empty() and bu > 0.08:
 			out.append({"id": "care_wound", "goal": "social", "u": bu, "parts": {"pflege": bu}, "patient": int(best["patient"]), "part": str(best["part"])})
 	_line_options(cr, ctx, free, soc, out)
+	_adapt_options(cr, ctx, free, soc, out)
 	# ── Gemeinschaft gründen / einladen (nur Ökokreislauf; aus Vertrauen und Geselligkeit) ──
 	if ctx.ecology != null and ctx.ecology.enabled() and free > 0.3:
 		var mine: Array = soc.groups.groups_of(cr.id)
@@ -190,6 +193,61 @@ static func _line_options(cr: Creature, ctx: LifeContext, free: float, soc, out:
 					followers.append(f.id)
 			if not followers.is_empty():
 				out.append({"id": "leave_line", "goal": "safety", "u": float(bc.get("leave_u", 0.6)), "parts": {"abspaltung": float(bc.get("leave_u", 0.6))}, "group": gid, "with": followers, "line": int(d["id"])})
+
+
+## D22 d, D23: sich anpassen – das bewunderte Material einbauen, zur Linie gehören wollen oder ein Teil ablegen.
+static func _adapt_options(cr: Creature, ctx: LifeContext, free: float, soc, out: Array) -> void:
+	if free < 0.3 or float(cr.caps.get("grasp", 0.0)) <= 0.0 or not _budget_ok(cr, ctx, "adapt") or not AppearanceSystem.active(ctx):
+		return
+	var bc := _bc(ctx)
+	var line: Dictionary = soc.ideals.of_creature(cr.id)
+	var pressed: bool = not line.is_empty() and str(line["status"]) == "gilt" and not soc.ideals.fits(line, cr)
+	var tool := str(soc.care.cc().get("procedures", {}).get("einbau", {}).get("tool", "schneiden"))
+	if pressed and str(line["kind"]) == IdealSystem.ORIGIN:
+		for slot in BodyInlay.cfg(ctx).get("slots", {}):
+			if cr.plan.inlay_at(str(slot)) != "" and soc.care._tool_near(cr, tool):
+				out.append({"id": "shed_mark", "goal": "safety", "u": float(bc.get("adapt_u", 0.7)), "parts": {"anpassen": float(bc.get("adapt_u", 0.7))}, "slot": str(slot)})
+				return
+		return
+	var want: Array = []
+	var u := 0.0
+	if pressed:
+		want = line["marks"]
+		u = float(bc.get("adapt_u", 0.7))
+	else:
+		for vc in cr.visible_creatures:
+			var g: Dictionary = cr.relations.rel.get(int(vc["id"]), {}).get("regard", {})
+			if g.is_empty() or str(g["cat"]) != AppearanceSystem.ADMIRE:
+				continue
+			var o: Creature = ctx.creatures.get(int(vc["id"]), null)
+			var v := float(bc.get("imitate_u", 0.35)) * float(g["r"]) * cr.personality.v("neugier") * free
+			if o != null and v > u:
+				want = soc.ideals.marks_of(o)
+				u = v
+	if want.is_empty() or IdealSystem.shares(want, soc.ideals.marks_of(cr)):
+		return
+	for m in want:
+		if not str(m).begins_with("stoff:"):
+			continue
+		var pc := _inlay_piece(cr, ctx, str(m).trim_prefix("stoff:"))
+		if not pc.is_empty() and soc.care._tool_near(cr, tool):
+			out.append({"id": "adopt_mark", "goal": "safety" if pressed else "social", "u": u, "parts": {"anpassen" if pressed else "nachahmen": u}, "piece": int(pc["id"]), "slot": str(pc["slot"])})
+			return
+
+
+## Freies Stück des Materials in Reichweite und die erste Stelle, für die es schwer genug ist.
+static func _inlay_piece(cr: Creature, ctx: LifeContext, mat: String) -> Dictionary:
+	if not mat in BodyInlay.cfg(ctx).get("materials", []):
+		return {}
+	for id in SaveManager.sorted_keys(ctx.material_pieces):
+		var mp: MaterialPiece = ctx.material_pieces[id]
+		if mp.material_id != mat or mp.assembly_id != 0 or mp.structure_id != 0 or (mp.carrier_id != 0 and mp.carrier_id != cr.id) or ctx.distance_xz(mp.position, cr.position) > 1.5:
+			continue
+		for slot in ["brust", "arm_l", "arm_r", "stirn"]:
+			var pv := BodyInlay.preview(ctx, cr, slot, mat)
+			if pv["ok"] and mp.mass_kg >= float(pv["kg"]):
+				return {"id": mp.id, "slot": slot}
+	return {}
 
 
 static func _members_in_sight(cr: Creature, soc, gid: int) -> int:
@@ -319,6 +377,14 @@ static func execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionary
 			for fid in [cr.id] + (o["with"] as Array):
 				(ctx.creatures[int(fid)] as Creature).tech["away_from"] = {"id": int(soc.ideals.ideals[int(o["line"])]["by"]), "until": snappedf(ctx.now() + float(bc.get("away_s", 300.0)), 0.1)}
 			return {"ok": bool(sp["ok"]), "state": "zieht_weg", "reason": "gründet mit %d anderen eine eigene Gemeinschaft (gegen die Linie)" % (o["with"] as Array).size()}
+		"adopt_mark":
+			_spend(cr, ctx, "adapt")
+			var r13 := ctx.executor.request(cr.id, "care_procedure", cr.id, null, {"kind": "einbau", "slot": str(o["slot"]), "piece": int(o["piece"])})
+			return {"ok": (r13["result"] as ActionResult).ok, "state": "baut_sich_teil_ein", "reason": "baut sich Stück #%d ein (%s)" % [int(o["piece"]), ", ".join((o["parts"] as Dictionary).keys())]}
+		"shed_mark":
+			_spend(cr, ctx, "adapt")
+			var r14 := ctx.executor.request(cr.id, "care_procedure", cr.id, null, {"kind": "ausbau", "slot": str(o["slot"])})
+			return {"ok": (r14["result"] as ActionResult).ok, "state": "legt_teil_ab", "reason": "nimmt sich das Teil an der Stelle „%s“ heraus" % str(o["slot"])}
 		"evade", "captor", "free_captive":
 			return _sacrifice_step(cr, str(o["id"]), int(o["case"]), ctx)
 	return {"ok": false, "state": "", "reason": "unbekannte Option"}
