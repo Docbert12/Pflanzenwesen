@@ -78,6 +78,9 @@ Fachdokument `docs/inheritance_and_mutations.md`.
   `start_population` (3) Wesen auf der „Lichtung im Jahreslauf“; zusätzlich prüft eine neue Prüfung die 50 Wesen der „Lichtung“
   (statisch) ohne neue Gene – Aussage (keine neuen Gene in der Startbevölkerung) und Strenge unverändert. Die Merkmalsaufnahme
   (`_t04_part_uptake`) braucht fünf Wesen und startet ausdrücklich mit fester Bevölkerung (`fixed_population`).
+- **Geänderte Prüfung:** Szenentest „Eingriffe und Materialstück überstehen Speichern/Laden“ vergleicht mit dem Stand vor dem Speichern
+  (jetzt 4 Eingriffe und 2 Stücke, weil Einbau und Ausbau dazukamen) statt mit den festen Zahlen 2 und 1; gleiche Aussage, strenger. Neuer
+  Entwicklerschalter `tests/run_tests.gd -- --nur-lebenswelt-szene`.
 - **Geänderte Prüfung:** `tests/test_life_tree.gd` „A2 Masse und Ressourcen passen zusammen“ zählt alle in derselben Stunde freigegebenen Jungwesen (mit der Startbevölkerung 3 und der Vererbung reifen zwei Keime gleichzeitig; vorher wurde nur das erste mit der ganzen Freigabe verglichen). Strenge unverändert (Abweichung < 1e-9 kg TM).
 
 ## Alpha 1.6 – Lebensbaum und Nachwuchs (23.12.2026)
