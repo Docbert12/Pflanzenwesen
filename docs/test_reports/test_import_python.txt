@@ -1,4 +1,4 @@
-.# Versionsvergleich `/tmp/tmpc6ew1u9g/alt` → `/tmp/tmpc6ew1u9g/neu`
+.# Versionsvergleich `/tmp/tmprxrdbd2g/alt` → `/tmp/tmprxrdbd2g/neu`
 
 Dateien: **0 neu**, **1 entfernt**, **3 geändert** · Testprüfungen (Texte): 2 → 1
 
@@ -20,15 +20,15 @@ Dateien: **0 neu**, **1 entfernt**, **3 geändert** · Testprüfungen (Texte): 2
 ..5498 Einträge, 96 Grundbegriffe, 0 Abweichungen; Katalog geschrieben.
 ....5862 Quellenzeilen → 2785 Katalogeinträge (echt 85, Variante 92, erzeugt 2608), 0 Abweichungen; Katalog geschrieben.
 .....Erfindungen: 2680 in 24 Zeitaltern (je 54–192)
-Spielstand: A 139, WA 9, P7 0, P8 88, P9 104, P10 95, P11 49, P12 63, L 2133
-Testbereich: 8, spekulativ: 120, in Entwicklung: 69
-geschrieben: /tmp/tmp57qnapcw/leitlinie.xlsx
+Spielstand: A 226, WA 9, P7 0, P8 95, P9 112, P10 96, P11 51, P12 80, L 2011
+Testbereich: 10, spekulativ: 120, in Entwicklung: 69
+geschrieben: /tmp/tmpein50e1m/leitlinie.xlsx
 .Erfindungen: 2680 in 24 Zeitaltern (je 54–192)
-Spielstand: A 139, WA 9, P7 0, P8 88, P9 104, P10 95, P11 49, P12 63, L 2133
-Testbereich: 8, spekulativ: 120, in Entwicklung: 69
+Spielstand: A 226, WA 9, P7 0, P8 95, P9 112, P10 96, P11 51, P12 80, L 2011
+Testbereich: 10, spekulativ: 120, in Entwicklung: 69
 Prüfung bestanden.
 ................
 ----------------------------------------------------------------------
-Ran 40 tests in 36.186s
+Ran 40 tests in 17.192s
 
 OK

@@ -1,6 +1,6 @@
 Pflanzenwesen – Testbericht
-Godot 4.5-stable (official) · Linux · 2026-12-23T15:17:51
-PASS 1 Materialdefinitionen laden und validieren | IDs: ["blackstone", "ceramic", "clay", "copper", "deepstone", "gravel", "limestone", "ore_rock", "plant_fiber", "plant_tissue", "sand", "soil", "stone", "water", "wood"] Fehler: []
+Godot 4.5-stable (official) · Linux · 2026-12-23T18:11:39
+PASS 1 Materialdefinitionen laden und validieren | IDs: ["blackstone", "ceramic", "clay", "copper", "deepstone", "flint", "gravel", "limestone", "ore_rock", "plant_fiber", "plant_tissue", "sand", "soil", "stone", "water", "wood"] Fehler: []
 PASS 1 Kupfer: Schmelzmodell vorhanden
 PASS 1 Holz: kein erfundener Schmelzpunkt
 PASS 2 Ungültig erkannt: negative Dichte | ["\'density_kg_m3\' muss > 0 sein (gefunden: -5.0)."]
@@ -313,7 +313,7 @@ PASS [KI/SIMULIERT] Migration 2 → 3: Simulation läuft danach weiter
 PASS [KI/SIMULIERT] Migration verweigert Format-2-Stände mit veränderten Definitionen | Der Spielstand (Format 2) wurde mit veränderten Definitionen gespeichert, nicht mit denen von v0.4.0. Eine Migration ist dafür nicht vorgesehen.
 PASS [KI/SIMULIERT] Ohne Ollama (ausgeschaltet): Welt läuft, keine Anfragen, lokale Gespräche möglich | Gespräche lokal: 0
 PASS [KI/SIMULIERT] Kein Dienst erreichbar (echter HTTP-Weg, Port geschlossen): verständliche Diagnose, Welt läuft lokal weiter, keine Anfragen | Ollama nicht erreichbar unter http://127.0.0.1:9: Verbindung abgelehnt (Dienst läuft nicht oder falscher Port). Läuft Ollama (Ollama-App bzw. „ollama serve“)?
-PASS [KI/SIMULIERT] 50 Wesen mit Ratenbegrenzung (SIMULIERT, 180 s): höchstens 8 Anfragen/min, Abstand je Wesen, Warteschlange begrenzt, Welt konsistent | gesendet 24, Anlässe { "talk": 23, "hard_choice": 8 }, KI-fähig 25/50, max. Warteschlange 7, 36.9 s Rechenzeit
+PASS [KI/SIMULIERT] 50 Wesen mit Ratenbegrenzung (SIMULIERT, 180 s): höchstens 8 Anfragen/min, Abstand je Wesen, Warteschlange begrenzt, Welt konsistent | gesendet 24, Anlässe { "talk": 21, "hard_choice": 7 }, KI-fähig 25/50, max. Warteschlange 5, 43.4 s Rechenzeit
 PASS [KI/SIMULIERT] HTTP-Weg gegen lokale ATTRAPPE (Python, kein Ollama): Version, Modelliste, strukturierte Chat-Antwort über echten HTTP-Transport | Ollama 0.0.0-ATTRAPPE, Modell „attrappe:klein“. | angenommen | Plan mit 3 Schritten angenommen (Unsicherheit 0.30).
 PASS [Technik] (1) „Hammer“-Name ändert nichts: identische Bewertung mit anderem Namen
 PASS [Technik] (1) Weicher Kopf: als Schlagwerkzeug für Kupfer ungeeignet, Steinkopf geeignet | Stauchung/Schlag: „Hammer“ 0.00320, Steinkopf 0.01060
@@ -503,13 +503,13 @@ PASS [Module] Abschnitt älterer Version wird beim Laden vom Modul angehoben (1 
 PASS [Module] Spielstand ohne Abschnitt eines neuen (optionalen) Moduls lädt mit dessen Startzustand | Geladen (Simulationszeit 1.0 s, 50 Wesen).
 PASS [Module] Abschnitt ohne gültige Version wird abgewiesen
 PASS [Module] Kein Skript außerhalb der Welt-Schicht (scripts/world) greift direkt auf VoxelData zu – nur über WorldAccess | []
-PASS [Module] Zeitmessung je Modul: jedes Modul 300 Takte gemessen, Anteile ergeben 100 %, Summe ≤ gemessene Taktzeit | Module 2.300 ms, Takt 2.744 ms
+PASS [Module] Zeitmessung je Modul: jedes Modul 300 Takte gemessen, Anteile ergeben 100 %, Summe ≤ gemessene Taktzeit | Module 3.920 ms, Takt 4.705 ms
 PASS [Module] Messwerte je Modul: Akteure 50, Nahrungsquellen > 0, Kern zählt Entitäten | { "wesen": 50, "lebend": 50, "wegsuchen": 45, "wegknoten": 1115 }
 PASS [Module] Zeitmessung abschaltbar (keine Messung, Simulation läuft unverändert weiter)
 PASS [Module] Kartenvorlagen gehören zu den Spieldefinitionen (Fingerabdruck)
-PASS [Module] Versionsschema Alpha: project.godot „alpha-1.N“, Anzeige „Alpha 1.N“ | alpha-1.7
+PASS [Module] Versionsschema Alpha: project.godot „alpha-1.N“, Anzeige „Alpha 1.N“ | alpha-1.8
 PASS [Module] Ausgelieferte Definitionen v0.6.1 (echter Prüfling) sind als ladbare Vorversion eingetragen
-PASS [Module] Ausgelieferte Definitionen dieser Version sind eingetragen (SaveSchema.SHIPPED_DEFINITIONS) | aktuell 850a32ded8d3868868bb42b63d78c4f9b5625d1ea30b3601dc0807d32dd6c831 → 'alpha-1.7'
+PASS [Module] Ausgelieferte Definitionen dieser Version sind eingetragen (SaveSchema.SHIPPED_DEFINITIONS) | aktuell 5e72c5dc14d3e0a51add69c959394fa9bfe4e0a8c063d76e44edfd2cca54f470 → 'alpha-1.8'
 PASS [Module] Spielstand mit unbekannten (veränderten) Definitionen wird weiterhin abgewiesen
 PASS [Große Welt] A5 Spielstand Alpha 1.1 (normales Spiel, echter Prüfling Format 6): lädt; bei Migration Original unverändert gesichert; Spawner nicht aufgerufen | Geladen (Simulationszeit 90.0 s, 50 Wesen). Spielstand aus alpha-1.1; Abschnitte angehoben: sim.zones: kein Abschnitt im Spielstand – Startzustand, time.sky: kein Abschnitt im Spielstand – Startzustand, world.climate: ke
 PASS [Große Welt] A5 Spielstand Alpha 1.1 (normales Spiel): Wesen, Nahrung, Gegenstände, Verbünde, Lager, Bauwerke, Versuche, Gespräche, Eingriffe inhaltlich unverändert | []
@@ -590,32 +590,32 @@ PASS [Große Welt] M1c Neues Spiel auf großer Landschaft: Streaming aktiv, Star
 PASS [Große Welt] M1d WorldAccess: ferne Spalte ist nicht geladen, hat aber eine Oberfläche (Generatorhöhe) | (3, 0, 3)
 PASS [Große Welt] M1c Änderung in entladenem Gebiet lädt die Spalte vorher (einziger Schreibweg WorldAccess) | { "ok": true, "message": "", "detached": 0, "large_kept": 0 }
 PASS [Große Welt] A3/A4-Vorstufe Speichern erfasst zurückgelegte Änderungen ohne Laden: Region zellgenau (1 geänderte Zelle, Generator + Änderungen = Welt vor dem Entladen) | 1 Zellen, zurückgelegt 1
-PASS [Große Welt] M1c Simulation mit Streaming um die Akteure (3 s, 50 Wesen leben) | 50 leben, { "loads": 89, "unloads": 1, "stashed": 1, "restored": 0, "updates": 4, "load_ms": 703.805000000001, "last_update_ms": 2.369, "max_load_ms": 12.182, "gen_submitted": 0, "gen_installed": 0, "gen_discarded": 0, "gen_job_ms": 0.0, "max_gen_job_ms": 0.0, "install_ms": 0.0, "max_install_ms": 0.0, "columns": 144, "loaded_columns": 88, "stash": 1, "gen_in_flight": 0, "gen_ready": 0 }
+PASS [Große Welt] M1c Simulation mit Streaming um die Akteure (3 s, 50 Wesen leben) | 50 leben, { "loads": 89, "unloads": 1, "stashed": 1, "restored": 0, "updates": 4, "load_ms": 677.305, "last_update_ms": 2.439, "max_load_ms": 14.717, "gen_submitted": 0, "gen_installed": 0, "gen_discarded": 0, "gen_job_ms": 0.0, "max_gen_job_ms": 0.0, "install_ms": 0.0, "max_install_ms": 0.0, "columns": 144, "loaded_columns": 88, "stash": 1, "gen_in_flight": 0, "gen_ready": 0 }
 PASS [Große Welt] E1/E3 Karte „Lichtung“: kein Streaming, alles geladen
 PASS [Große Welt] M6a Lichtung: Netzauftrag aus Schnappschuss = Netzbau im Hauptthread (Ecken, Rand, Mitte) | 2620 Flächen
 PASS [Große Welt] E1/E3 Lichtung: keine Darstellungs-Chunks gestreamt, alle 16 angelegt und gebaut
 PASS [Große Welt] M6a Landschaft: Netzauftrag = Hauptthread, auch über ungeladenen Spalten (Säulenprofil) | 2428 Flächen
 PASS [Große Welt] M6b Gestreamte Welt: nur Darstellungs-Chunks im Sichtbereich (48 m) angelegt, alle gebaut | 176 von 288
-PASS [Große Welt] M6b Budget je Bild: höchstens max_commits_per_frame Übergaben, höchstens max_jobs_in_flight Aufträge | Übergaben ≤ 2, Aufträge ≤ 4
-PASS [Große Welt] M6a Aufträge liefen im WorkerThreadPool und wurden alle übergeben | { "created": 202, "freed": 172, "submitted": 13, "completed": 13, "committed": 13, "discarded": 0, "job_ms": 112.769, "max_job_ms": 12.446, "max_commit_ms": 1.264, "last_tick_ms": 1.156, "max_tick_ms": 18.552, "skipped_air": 13, "chunks": 30, "in_flight": 0, "dirty": 0, "ready": 0 }
+PASS [Große Welt] M6b Budget je Bild: höchstens max_commits_per_frame Übergaben, höchstens max_jobs_in_flight Aufträge | Übergaben ≤ 1, Aufträge ≤ 4
+PASS [Große Welt] M6a Aufträge liefen im WorkerThreadPool und wurden alle übergeben | { "created": 202, "freed": 172, "submitted": 13, "completed": 13, "committed": 13, "discarded": 0, "job_ms": 210.77, "max_job_ms": 26.173, "max_commit_ms": 1.838, "last_tick_ms": 1.673, "max_tick_ms": 39.037, "skipped_air": 13, "chunks": 30, "in_flight": 0, "dirty": 0, "ready": 0 }
 PASS [Große Welt] M6b Ferne Chunks freigegeben, nur der neue Sichtbereich (20 m + Hysterese) bleibt | 30 Chunks
 PASS [Große Welt] M6a Übergebene Netze = Netzbau im Hauptthread (Flächen jedes Chunks)
 PASS [Große Welt] M6b Priorität: Übergaben in aufsteigendem Abstand (nah zuerst), Rückfall ohne Threads gleich | 8 Übergaben
 PASS [Große Welt] A9 Änderung an der Chunkgrenze: Chunk und Nachbar neu gebaut (im Hintergrund), Netz aktuell | true, Übergaben +3
-PASS [Große Welt] M6b Chunk freigegeben, während sein Auftrag lief: Ergebnis verworfen, Rest fertig | { "created": 190, "freed": 180, "submitted": 7, "completed": 7, "committed": 5, "discarded": 2, "job_ms": 74.428, "max_job_ms": 15.473, "max_commit_ms": 1.428, "last_tick_ms": 1.478, "max_tick_ms": 20.509, "skipped_air": 7, "chunks": 10, "in_flight": 0, "dirty": 0, "ready": 0 }
+PASS [Große Welt] M6b Chunk freigegeben, während sein Auftrag lief: Ergebnis verworfen, Rest fertig | { "created": 190, "freed": 180, "submitted": 7, "completed": 7, "committed": 5, "discarded": 2, "job_ms": 79.009, "max_job_ms": 18.707, "max_commit_ms": 1.773, "last_tick_ms": 1.618, "max_tick_ms": 24.166, "skipped_air": 7, "chunks": 10, "in_flight": 0, "dirty": 0, "ready": 0 }
 PASS [Große Welt] W5 Leere Bereiche erkannt ohne Kopie (geladen und ungeladen): nie fälschlich leer | 150 von 300 Quadern leer, 93 Chunks übersprungen
 PASS [Große Welt] M6a Auftragsplan: eigene Rauschquellen, gleiche Spalten wie der Plan der Welt
 PASS [Große Welt] A8 Hintergrund-Erzeugung je Spalte = Erzeugung im Hauptthread (jede Spalte, zufällige Reihenfolge) | 40 homogen, 68 dicht
 PASS [Große Welt] W5 Übergabe erkennt homogene Chunks wie der Hauptthread (gleich viele homogene/dichte Chunks) | 40 / 40
 PASS [Große Welt] M6a Ungültige Ergebnisse werden abgewiesen (Spalte bleibt entladen)
 PASS [Große Welt] M6a Ungültige Ergebnisse werden abgewiesen (falsche Größe)
-PASS [Große Welt] M6b Hintergrund-Laden: höchstens max_loads_per_update Übergaben und max_gen_jobs_in_flight Aufträge je Aufruf | Übergaben ≤ 2, Aufträge ≤ 3, 317 Runden
+PASS [Große Welt] M6b Hintergrund-Laden: höchstens max_loads_per_update Übergaben und max_gen_jobs_in_flight Aufträge je Aufruf | Übergaben ≤ 2, Aufträge ≤ 3, 321 Runden
 PASS [Große Welt] A8 Hintergrund-Laden lädt dieselben Spalten mit demselben Inhalt wie das synchrone Laden | 28 Spalten
 PASS [Große Welt] A3 Hintergrund-Laden legt zurückgelegte Änderungen darüber
 PASS [Große Welt] M6b Spalte sofort gebraucht, während ihr Auftrag lief: synchron geladen, Ergebnis verworfen, Änderung bleibt | 4 Aufträge, 1 verworfen
 PASS [Große Welt] M6a Rückfall ohne Threads (gen_threaded = false): gleiche Spalten, gleicher Inhalt
 PASS [Große Welt] W5 Viele Lade-/Entladewechsel im Hintergrund: Pool begrenzt, Inhalt = Generator | Pool max 184320 Bytes (dicht 442368), 45 Übergaben
-PASS [Große Welt] M6a Spielwelt: ferne Ecke im Hintergrund geladen, Wesen leben weiter, Startgebiet der Akteure bleibt geladen | 12 Aufrufe, { "loads": 97, "unloads": 21, "stashed": 0, "restored": 0, "updates": 13, "load_ms": 445.124, "last_update_ms": 0.951, "max_load_ms": 8.411, "gen_submitted": 9, "gen_installed": 9, "gen_discarded": 0, "gen_job_ms": 45.841, "max_gen_job_ms": 9.022, "install_ms": 0.292, "max_install_ms": 0.094, "columns": 144, "loaded_columns": 76, "stash": 0, "gen_in_flight": 0, "gen_ready": 0 }
+PASS [Große Welt] M6a Spielwelt: ferne Ecke im Hintergrund geladen, Wesen leben weiter, Startgebiet der Akteure bleibt geladen | 12 Aufrufe, { "loads": 97, "unloads": 21, "stashed": 0, "restored": 0, "updates": 13, "load_ms": 809.713, "last_update_ms": 1.817, "max_load_ms": 24.925, "gen_submitted": 9, "gen_installed": 9, "gen_discarded": 0, "gen_job_ms": 75.18, "max_gen_job_ms": 13.249, "install_ms": 0.527, "max_install_ms": 0.187, "columns": 144, "loaded_columns": 76, "stash": 0, "gen_in_flight": 0, "gen_ready": 0 }
 PASS [Große Welt] M3/A1/W3 Standardkarte „Weite Landschaft“: 144 × 64 × 144 m (Vorlagendatei 48 m + 16 m tiefe Schichten), Grundfläche 20.736 m² = 20,25-fache der Lichtung (Seiten × √20 auf Chunkgrenzen), Generator landschaft_v1 | { "area_m2": 20736.0, "factor": 20.25, "size_m": (144.0, 64.0, 144.0), "size_cells": (288, 128, 288), "cell_size_m": 0.5, "cells": 10616832, "chunk_columns": 324, "chunks": 2592, "chunk_aligned": true }
 PASS [Große Welt] A2 Alle Kartenvorlagen: Zellen × Blockgröße = physische Größe in m (alle Achsen) | ["lichtung", "weite_landschaft", "insel", "waldtal", "seenland", "huegelland", "lichtung_jahreslauf", "pruefkarte_schmal", "tal_256", "experimentell_512"]
 PASS [Große Welt] M10a Neues-Spiel-Auswahl: Lichtung, Weite Landschaft, Waldtal, Seenland, Hügelland vor den Messvorlagen; Testkarte und 512 m nicht gelistet | ["lichtung", "weite_landschaft", "insel", "waldtal", "seenland", "huegelland", "lichtung_jahreslauf", "tal_256"]
@@ -623,11 +623,11 @@ PASS [Große Welt] M10a/E4 Waldtal, Seenland, Hügelland: gültig, gleiche Grö�
 PASS [Große Welt] E4 Landschaften sichtbar verschieden: Waldtal hat den meisten Wald, Seenland das meiste Wasser und Ufer, Hügelland den meisten Berg; alle Vorschauen verschieden | weite_landschaft: Wiese 31 % · Wald 27 % · Berg 18 % · Pilzwald 12 % · Seeufer 7 % · Wasser 5 %; waldtal: Wald 36 % · Wiese 19 % · Berg 13 % · Pilzwald 9 % · Seeufer 9 % · Wasser 15 %; seenland: Wiese 38 % · Seeufer 27 % · Wald 10 % · Pilzwald 7 % · Berg 0 % · Wasser 17 %; huegelland: Wald 32 % · Berg 31 % · Wiese 19 % · Pilzwald 11 % · Seeufer 3 % · Wasser 4 %; 
 PASS [Große Welt] M10a Vorschau reproduzierbar (gleicher Startwert → gleiches Bild), anderer Startwert → andere Landschaft
 PASS [Große Welt] M4 Messvorlagen „Tal 256 m“ (64-fache Fläche) und „experimentell 512 m“ (256-fach, nicht gelistet): gültig, auf Chunkgrenzen, nach der Standardkarte
-PASS [Große Welt] M3/A2 Neues Spiel „Weite Landschaft“: 50 Wesen im Startgebiet um den Lebensbaum, Welt 288 × 128 × 288 Zellen à 0,5 m = 144 × 64 × 144 m, gestreamt, Region speichert Größe und Generator | 50 Wesen, Baum (26.25, 33.0, 82.25), 11831 ms
+PASS [Große Welt] M3/A2 Neues Spiel „Weite Landschaft“: 50 Wesen im Startgebiet um den Lebensbaum, Welt 288 × 128 × 288 Zellen à 0,5 m = 144 × 64 × 144 m, gestreamt, Region speichert Größe und Generator | 50 Wesen, Baum (26.25, 33.0, 82.25), 11693 ms
 PASS [Große Welt] M10a Vorschau zeigt das Startgebiet der erzeugten Welt (gleiche Spalte wie der Lebensbaum) | (52, 164) / (52, 164)
 PASS [Große Welt] M3 Simulation auf der Standardkarte läuft (3 s, alle 50 Wesen am Leben) | 50 leben
-PASS [Große Welt] M11 Gestreamte Standardwelt hält keine dichte Kopie des Grundgeländes; Prüfsumme über das Säulenprofil | neues Spiel 13690 ms, 50 Wesen erzeugt.
-PASS [Große Welt] M11/A4 Spielstand enthält nur die geänderten Chunks (14 Zellen in 7 Darstellungs-Chunks, zurückgesetzte Zelle nicht dabei) | gespeichert 14.0 Zellen, Chunks ["1,2,0", "1,2,1", "17,2,0", "17,2,17", "2,2,0", "2,2,1", "8,2,11"]; Datei 2480 kB, Speichern 328 ms
+PASS [Große Welt] M11 Gestreamte Standardwelt hält keine dichte Kopie des Grundgeländes; Prüfsumme über das Säulenprofil | neues Spiel 8776 ms, 50 Wesen erzeugt.
+PASS [Große Welt] M11/A4 Spielstand enthält nur die geänderten Chunks (14 Zellen in 7 Darstellungs-Chunks, zurückgesetzte Zelle nicht dabei) | gespeichert 14.0 Zellen, Chunks ["1,2,0", "1,2,1", "17,2,0", "17,2,17", "2,2,0", "2,2,1", "8,2,11"]; Datei 2480 kB, Speichern 241 ms
 PASS [Große Welt] M11 Speichern lädt nichts nach: zurückgelegte Spalten bleiben entladen, keine dichte Kopie | zurückgelegt 2, geladen 140
 PASS [Große Welt] A4 Laden stellt jede geänderte Zelle wieder her (Standardkarte, auch zurückgelegte und an Chunkgrenzen) | Geladen (Simulationszeit 0.0 s, 50 Wesen). 
 PASS [Große Welt] A4 Gelände nach dem Laden = Gelände vor dem Speichern (Prüfsumme über alle Zellen) | 683e5c53dfe9cc54 / 683e5c53dfe9cc54
@@ -646,7 +646,7 @@ PASS [Große Welt] M7 Zwischenspeicher veraltet (Wasser ohne Meldung): kein ung�
 PASS [Große Welt] M7 Wegkosten Wasser: flaches Wasser (0,24 m) wird bei Wasserkosten umgangen, ohne Wasserkosten durchquert | mit 10 Schritten, ohne 10
 PASS [Große Welt] M7 Wasserkosten gelten auch in der hierarchischen Suche (weiter Weg um den Teich)
 PASS [Große Welt] M7 Wegkosten Steigung: eine Stufe wird bei hohen Steigungskosten umgangen, bei 0,5 je Stufe überschritten
-PASS [Große Welt] M7 Standardkarte: hierarchisch aktiv; quer über die Karte (≈ 86 m) scheitert die feine Suche am Knotenlimit, die hierarchische findet einen gültigen Weg ≤ 1,15 × Optimum | fein search_limit, kalt 649 ms, warm 32 ms, Verhältnis 1.033
+PASS [Große Welt] M7 Standardkarte: hierarchisch aktiv; quer über die Karte (≈ 86 m) scheitert die feine Suche am Knotenlimit, die hierarchische findet einen gültigen Weg ≤ 1,15 × Optimum | fein search_limit, kalt 617 ms, warm 36 ms, Verhältnis 1.033
 PASS [Große Welt] M7 Geländeänderung auf der Standardkarte (über WorldAccess) verwirft nur die Cluster um die Spalte, der Rest bleibt zwischengespeichert | verworfen 1, Innenkanten 45 → 40, Knoten 436 → 420, Boden 69 → 71, { "ok": true, "message": "", "detached": 0, "large_kept": 0 }
 PASS [Große Welt] M7 Nach der Änderung wieder ein gültiger Weg (betroffene Cluster bei Bedarf neu gebaut)
 PASS [Große Welt] Ü2 Wasser ist ein Modul im Simulationspfad (world.water nach ecology.food); VoxelWorld rechnet es nicht mehr selbst | Schritte 10 nach 1 s
@@ -655,7 +655,7 @@ PASS [Große Welt] Ü2 Kein doppelter Takt: _physics_process der Welt rechnet ke
 PASS [Große Welt] Ü2 Messwerte und Prüfung des Moduls (aktive Spalten, Menge; keine Befunde) | { "wasser_m3": 90.5, "aktive_spalten": 0, "spalten": 4096, "paare_letzter_schritt": 0, "schritte": 10, "max_aktiv": 277 }
 PASS [Große Welt] Ü2 Ausgegossenes Wasser (0,6 m) verläuft im Simulationspfad; Tiefengrenzen werden der Navigation gemeldet | Spalte (15, 8), Tiefe jetzt 0.013 m, Meldungen 10
 PASS [Große Welt] Ü2 Weltvorschau (ohne Lebenssimulation) rechnet das Wasser weiter in _physics_process
-PASS [Große Welt] Ü2 Aktive Spalten: 60 Schritte bitgleich zur Rechnung über alle Spalten, höchstens 1/4 der Paare | 438298 von 9918720 Paaren; Ø 6.04 ms statt 78.17 ms je Schritt
+PASS [Große Welt] Ü2 Aktive Spalten: 60 Schritte bitgleich zur Rechnung über alle Spalten, höchstens 1/4 der Paare | 438298 von 9918720 Paaren; Ø 6.23 ms statt 81.59 ms je Schritt
 PASS [Große Welt] Ü2 Standardkarte: Wasser fließt im Simulationspfad (Tests sehen Wasser), Erhaltung rel. < 1e-12 | bewegt 220.943 m³ in 3 s, aktiv 2739
 PASS [Große Welt] Ü2/A4 Laden mitten zwischen Wasserschritten: nach 2 s weiter dieselben Wassermengen wie ohne Unterbrechung (bitgleich) | 1425.875000 / 1425.875000 m³
 PASS [Große Welt] M8a Erkundungswissen ist ein Modul (mind.exploration nach ecology.food, vor world.water); Lichtung ohne Planungsgrenze | ["core", "sim.zones", "time.sky", "world.climate", "actors", "actions", "technology.tools", "life", "mind.perception", "technology.perception", "settlement", "mind.decision", "social", "god", "technology", "work", "communication", "ecology.food", "mind.exploration", "mind.sky", "world.water", "world.terrain", "ecology.plants", "ecology.fish", "bio.tree"]
@@ -694,11 +694,11 @@ PASS [Große Welt] M10b Lichtung: Übersichtskarte 64 × 64 Bildpunkte, See blau
 PASS [Große Welt] M6c Fernsicht: nur mit Szenenbaum automatisch (Simulationspfad ohne), 12 × 12 Kacheln über die ganze Karte, keine Kollision | 144 Kacheln, 144 Netze, 0 Kollisionen
 PASS [Große Welt] M1d/M6c Fernsicht: Eckhöhen = Oberkante der Spalte (auch ungeladen aus dem Säulenprofil), Aufbau lädt nichts | 0 falsch, 16 ungeladen, geladen 88 → 88
 PASS [Große Welt] M6c Kachel ausgeblendet genau dort, wo alle Darstellungs-Chunks gebaut sind (Startgebiet), sonst sichtbar | 88 aus, 56 an
-PASS [Große Welt] M6c Sichtweite: Kacheln weiter als far_view_m von der Kamera sind ausgeblendet | { "built": 144, "rebuilt": 0, "build_ms": 52.123, "max_build_ms": 0.0, "visible": 0, "hidden_detail": 28, "hidden_range": 116, "tiles": 144, "dirty": 0, "step_cells": 2, "tile_cells": 16 }
+PASS [Große Welt] M6c Sichtweite: Kacheln weiter als far_view_m von der Kamera sind ausgeblendet | { "built": 144, "rebuilt": 0, "build_ms": 37.71, "max_build_ms": 0.0, "visible": 0, "hidden_detail": 28, "hidden_range": 116, "tiles": 144, "dirty": 0, "step_cells": 2, "tile_cells": 16 }
 PASS [Große Welt] M6c Kamerawechsel: neue Gegend genau dargestellt (Kachel aus), freigegebene Gegend wieder als Fernsicht (Kachel an) | 75 Kacheln zurück zur Fernsicht
 PASS [Große Welt] M6c Geländeänderung: betroffene Kachel neu gebaut, Fernsicht zeigt die neue Höhe | { "ok": true, "message": "", "detached": 0, "large_kept": 0 } 6.70 → 7.20
 PASS [Große Welt] M6c Neubau der Fernsicht mit Budget je Bild (4 von 10) | { "rebuilt": 4, "visible": 76 }
-PASS [Große Welt] M10b/E4 Übersichtskarte: 96 × 96 Bildpunkte, Biomfarben und Relief wie die Vorschau im Neues-Spiel-Dialog, Wasser blau | 7909/7909 gleich, 1265 Wasser, 175 ms
+PASS [Große Welt] M10b/E4 Übersichtskarte: 96 × 96 Bildpunkte, Biomfarben und Relief wie die Vorschau im Neues-Spiel-Dialog, Wasser blau | 7909/7909 gleich, 1265 Wasser, 145 ms
 PASS [Große Welt] M10b Karte ↔ Welt: Umrechnung hin und zurück, Höhe = Geländeoberfläche | (30.5, 40.5) → (30.5, 9.0, 40.5) → (30.5, 40.5)
 PASS [Große Welt] M10b/W16 Spielmodus: Lebensbaum, 50 Wesen, Kamera – keine Entwickleranzeigen (Chunks, Sichtbereich, Wissen der Wesen) | { "baum": 1, "wesen": 50, "kamera": 1 }
 PASS [Große Welt] W16 Entwicklermodus (getrennt): geladene Chunk-Spalten, Sichtbereich, Zone je Wesen, Wissen des ausgewählten Wesens | { "geladen": 89, "wissen": 13, "sicht": 1, "baum": 1, "wesen": 50, "kamera": 1 }
@@ -711,10 +711,10 @@ PASS [Große Welt] M5/E3 Lichtung (lichtung_v0, rechnet in Zellen) bekommt keine
 PASS [Große Welt] M5 Datei der Vorlage unverändert (Variante nur im Speicher)
 PASS [Große Welt] M5 Gleiche physische Karte bei 0,50 m und 0,25 m: beide Welten erzeugt, gleiche Größe in m, 8-fache Zellzahl | (64, 48, 64) / (128, 96, 128)
 PASS [Große Welt] M5 Gelände in Metern bei beiden Blockgrößen gleich (Oberkante Ø ≤ 0,35 m und höchstens 1 m Abweichung – Rundung auf ganze Zellen); Lebensbaum an derselben Stelle (≤ 1 m) | Ø 0.256 m, max 0.75 m, Baum (16.25, 7.0, 16.25) / (16.125, 7.0, 16.125)
-PASS [Große Welt] W4 Feineres Profil 0,25 m funktioniert: 50 Wesen leben und bewegen sich, Bilanzprüfung ohne Befund (bei 0,50 m ebenso) | [{ "ok": true, "ng": 1602, "sim": 1669, "moved": 32, "alive": 50, "audit": 0 }, { "ok": true, "ng": 4819, "sim": 2125, "moved": 31, "alive": 50, "audit": 0 }]
+PASS [Große Welt] W4 Feineres Profil 0,25 m funktioniert: 50 Wesen leben und bewegen sich, Bilanzprüfung ohne Befund (bei 0,50 m ebenso) | [{ "ok": true, "ng": 1532, "sim": 1599, "moved": 32, "alive": 50, "audit": 0 }, { "ok": true, "ng": 4694, "sim": 2087, "moved": 31, "alive": 50, "audit": 0 }]
 PASS [Große Welt] M12 Messszene: alle Messprofile und Messreihen gültig (Lichtung, Standardkarte 0,50/0,25 m, Tal 256 m, experimentell 512 m); unbekanntes Profil abgewiesen | []
 PASS [Große Welt] W17/A7 Bericht der Messszene: Hardware, Weltgröße, Sichtweite, aktive Chunks, Bildzeiten, Simulationszeiten, Speicher, Netz- und Kollisionsdauer; Grafik und Simulation getrennt; Blockgrößenvergleich mit Faktor | Pflanzenwesen – Leistungsprobe (Messszene, Alpha 1.2)
-Version alpha-1.7 · Godot 4.5-stable (official) · Linux · 2026-12-23T14:42:57
+Version alpha-1.8 · Godot 4.5-stable (official) · Linux · 2026-12-23T17:31:56
 Hardware: Prozessor Intel(R) Xeon(R) Processor @ 2.30GHz (2 Kerne) · Grafik keine (headless – Bildzeiten nicht aussagekräftig)
 Phasen: Start (Kamera am Lebensbaum) 15 s, Flug über die Karte (Streaming) 40 s, Übersicht (weit herausgezoomt, Drehung) 12 s (nach 3 s Aufwä
 PASS [Große Welt] AP11 Wassernetz in Kacheln (32 × 32 Spalten): Lichtung 4 Kacheln, jede nasse Spalte gezeichnet; unsichtbare Änderung (1 µm) zeichnet nichts neu, sichtbare (20 cm) nur die Kacheln um die Spalte; Ergebnis = vollständiges Neuzeichnen | Dreiecke 554 (nass 277), unsichtbar 0, sichtbar 1 Kacheln, teilweise 562 / vollständig 562
@@ -725,7 +725,7 @@ PASS [Große Welt] A6 Wesen leben auf der großen Karte: innerhalb der Karte, ni
 PASS [Große Welt] A6 Wesen handeln auf der großen Karte: haben gegessen, Nahrung reicht, mindestens 25 von 50 gehen ≥ 20 m, einige entfernen sich ≥ 16 m vom Start, Erkundungswissen wächst | gegessen 14.72 kg, Rest 399.4 kg; Weg ≥ 20 m: 34 Wesen, ≥ 16 m vom Start: 32 (weitestes 130.2 m); Gebiete gesehen Ø 0.0 → 59.8
 PASS [Große Welt] A6 Keine Einbahn-Fallen auf der Standardkarte nach dem Lauf (Bachböschung E21, Abstieg nur so tief wie Aufstieg E22): höchstens 0,1 % der erreichbaren Spalten | erreichbar 75126, zurück 76449, Fallen 0 []
 PASS [Große Welt] A11 Wasser auf der Standardkarte bleibt erhalten (Änderung der Gesamtmenge = gebuchter Nettozufluss des Wasserkreislaufs; ohne Wasserkreislauf Gesamtmenge gleich) | 2118.500000 → 2125.938838 m³, gebucht +7.438838 m³
-PASS [Große Welt] A11 Takt der Lebenssimulation auf der Standardkarte im Mittel unter einem Bild bei 60 Hz (16,7 ms; Zielwert 8 ms siehe Bericht) | Ø 9.91 ms, 99 % 40.50 ms, längster 3092.4 ms
+PASS [Große Welt] A11 Takt der Lebenssimulation auf der Standardkarte im Mittel unter einem Bild bei 60 Hz (16,7 ms; Zielwert 8 ms siehe Bericht) | Ø 9.81 ms, 99 % 39.85 ms, längster 2402.9 ms
 PASS [Zeit, Himmel, Klima] A1 Kalender: Vorgabe 4 Jahreszeiten × 8 Spieltage = 32 Tage je Jahr, Jahr = 19.200 s; Spielbeginn = Jahr 1, Frühling, Tag 1 | Jahr 1 · Frühling, Tag 1
 PASS [Zeit, Himmel, Klima] A1 Kalender: Tag → Jahreszeit → Jahr über 3 Jahre (96 Spieltage) lückenlos
 PASS [Zeit, Himmel, Klima] A1 Kalender: Reihenfolge Frühling, Sommer, Herbst, Winter; Wechsel der Jahreszeit und des Jahres um Mitternacht | ["Frühling", "Sommer", "Herbst", "Winter"] | Jahr 1 · Frühling, Tag 8 → Jahr 1 · Sommer, Tag 1 | Jahr 1 · Winter, Tag 8 → Jahr 2 · Frühling, Tag 1
@@ -856,12 +856,12 @@ PASS [Zeit, Himmel, Klima] M6 Das Hochwasser folgt dem Mond: ohne Sonnenanteil g
 PASS [Zeit, Himmel, Klima] M6 Prüfung der Gezeitenwerte: unbekannter Wert, negative Amplitude und cycle_s ≤ 0 werden abgewiesen; die gelieferten Werte sind gültig
 PASS [Zeit, Himmel, Klima] A4 Gezeiten nur mit Meer: von den gelieferten Karten hat nur „insel“ ein Meer; auf einer Karte ohne Meer (Lichtung im Jahreslauf, mit Mond) gibt es kein Gezeitengebiet, keine festgehaltenen Wasserspalten, keinen Eintrag im Spielstand und keine Anzeige | ["insel"]
 PASS [Zeit, Himmel, Klima] A4 Insel ohne Mond (Klimaprofil „gleichmaessig“): das Meer liegt ruhig auf Mittelwasser – keine Gezeiten | 50 Wesen erzeugt.
-PASS [Zeit, Himmel, Klima] D13 Karte „Insel“ (192 × 192 m): Meer an allen vier Kartenrändern, dazwischen Land (43 % der Fläche); der Lebensbaum steht außerhalb des Gezeitengebiets mindestens 2 m über Mittelwasser, kein Wesen beginnt im Wasser oder unter Mittelwasser | neues Spiel 15191 ms, Land 63911 Spalten, Rand im Meer true, Baum 2.50 m über Mittelwasser (Zelle (164, 73, 168) im Gezeitengebiet: false), Wesen 50, im Wasser gestartet: []
+PASS [Zeit, Himmel, Klima] D13 Karte „Insel“ (192 × 192 m): Meer an allen vier Kartenrändern, dazwischen Land (43 % der Fläche); der Lebensbaum steht außerhalb des Gezeitengebiets mindestens 2 m über Mittelwasser, kein Wesen beginnt im Wasser oder unter Mittelwasser | neues Spiel 17934 ms, Land 63911 Spalten, Rand im Meer true, Baum 2.50 m über Mittelwasser (Zelle (164, 73, 168) im Gezeitengebiet: false), Wesen 50, im Wasser gestartet: []
 PASS [Zeit, Himmel, Klima] M6 Gezeitengebiet der Insel: 83545 Spalten = tiefes Meer 65478 + Uferband 18067; das tiefe Meer ist auch beim tiefsten Niedrigwasser tiefer als jede Wattiefe der Navigation (mindestens 0.77 m > 0,5 m) und behält seine Wassermenge; genau das Gezeitengebiet ist im Wassermodell festgehalten
 PASS [Zeit, Himmel, Klima] M6 Schwellen des Uferbands (40 Stichproben): Schwelle ≥ Boden und unter dem höchsten Hochwasser; über Spalten, deren Boden nicht über der Schwelle liegt, führt ein Weg zum Kartenrand (dem offenen Meer)
 PASS [Zeit, Himmel, Klima] M6 Ebbe und Flut am Strand der Insel (Neumond, 6 → 12 Uhr, Pegel −0.73 → +0.73 m): überflutete Spalten des Uferbands steigen von 4604 auf 18067; jede Spalte steht genau auf Pegelhöhe, liegt trocken oder ist als Tümpel bis zu ihrer Schwelle gefüllt (3333 Tümpelstände geprüft) | { 0.25: 4604, 0.3: 4604, 0.375: 8054, 0.44: 18067, 0.5: 18067 }
 PASS [Zeit, Himmel, Klima] M6 Buchung und Navigation: der Wasserzuwachs im Band ist genau der gebuchte Zufluss aus dem offenen Meer; gemeldet werden genau die Spalten, deren Tiefe eine Wattiefe der Navigation ([0.1, 0.25, 0.5] m) kreuzt (29201 Meldungen)
-PASS [Zeit, Himmel, Klima] M6 Kosten: nach dem ersten Durchgang setzt jeder Simulationsschritt nur ein Stück des Uferbands (302 von 18067 Spalten, ein Durchgang je 1.0 s); das tiefe Meer kostet nichts – gemessen 0.114 ms je Schritt (Grenze 2 ms)
+PASS [Zeit, Himmel, Klima] M6 Kosten: nach dem ersten Durchgang setzt jeder Simulationsschritt nur ein Stück des Uferbands (302 von 18067 Spalten, ein Durchgang je 1.0 s); das tiefe Meer kostet nichts – gemessen 0.128 ms je Schritt (Grenze 2 ms)
 PASS [Zeit, Himmel, Klima] M6 Im Spiel (20 s auf der Insel): der Pegel ist genau der des Modells; das Uferband folgt ihm mit höchstens einem Durchgang Verzug (größte Abweichung 0.009 m, Grenze 0.032 m); das tiefe Meer bleibt unberührt und rechnet im Wassermodell nicht mit (0 aktive Spalten dort) | Pegel 33.4520 / Modell 33.4520
 PASS [Zeit, Himmel, Klima] M6 Wasserbilanz mit Meer: Änderung der Wassermenge = Wasserkreislauf + Austausch mit dem offenen Meer (Rest -0.000000002 m³); Buchung des Wasserkreislaufs ohne Fehler; Gesamtprüfung ohne Befund; 50 Wesen leben | []
 PASS [Zeit, Himmel, Klima] M6 Anzeige: „Flut (steigt) · Pegel −0,5 m“ – Flut heißt steigendes, Ebbe fallendes Wasser (Änderung 5.25 m je Spieltag, rechnerisch geprüft); die Übersicht links zeigt den Pegel
@@ -930,7 +930,7 @@ PASS [Gelände, Geologie] E4 Abgebrochene Arbeit: der Fortschritt an der Zelle b
 PASS [Gelände, Geologie] Q Konsistenzprüfung nach dem Graben ohne Befund (Arbeitsfortschritt, Haufen, Massen der Gegenstände)
 PASS [Gelände, Geologie] A12 Die Karte (Hügelland, 64 m) trägt nahe der Oberfläche alles Gesuchte: Sand, Ton und Zellen mit Feuerstein, Fossil, Malachit, gediegenem Kupfer und Ocker | { "clay": 1, "ochre": 1, "malachite": 2, "native_copper": 2, "flint": 0, "fossil": 0 } | Sand (71, 61, 30), Ton (11, 68, 2)
 PASS [Gelände, Geologie] M4a/A12 Massenbilanz des Abbaus über 13 Zellen aus 6 Materialien: Masse der abgebauten Zellen = Masse der Haufen + Masse der Funde (3609.4 kg); je Material ein Haufen mit der Summe seiner Zellen | abgebaut 3609.375 kg = Haufen 3606.374 + Funde 3.001 | ["sand", "soil", "clay", "limestone", "stone", "ore_rock"]
-PASS [Gelände, Geologie] A12 Erz, Ton, Sand und Feuerstein sind abbaubar und als Material vorhanden: Haufen aus Sand, Ton, Kalkstein und Erzgestein; Feuerstein als Stück (Physikmaterial Stein), Malachit als Stück (Erzgestein), gediegenes Kupfer als Stück aus Kupfer, Ocker als Stück (Ton) | ["flint", "fossil", "malachite", "native_copper", "ochre"]
+PASS [Gelände, Geologie] A12 Erz, Ton, Sand und Feuerstein sind abbaubar und als Material vorhanden: Haufen aus Sand, Ton, Kalkstein und Erzgestein; Feuerstein, Malachit, gediegenes Kupfer und Ocker als Stücke aus dem Stoff ihrer Funddefinition | flint: flint, malachite: ore_rock, native_copper: copper, ochre: clay
 PASS [Gelände, Geologie] A13 Fossilien sind Fundobjekte: beim Abbau der Zelle liegt ein eigenes Stück „Fossil“ neben dem Haufen – frei am Boden, mit Namen, Herkunft und einer Masse aus der Spanne der Fundart; der Haufen der Zelle ist um diese Masse leichter | Fossil, 0.718 kg
 PASS [Gelände, Geologie] E3 Jede Zelle liefert ihren Fund genau einmal: dieselbe Zelle, wieder mit Kalkstein gefüllt und erneut abgebaut, gibt keinen zweiten Fund; aufgesetztes Material (wo vorher Luft war) trägt gar keinen | erneut: „“ | aufgesetzt: „“
 PASS [Gelände, Geologie] A14 Abschnitt der Erdarbeiten: Liste der Zellen, die ihren Fund schon geliefert haben, und die Zähler überstehen Speichern und Laden (über JSON) | 5 Zellen mit geliefertem Fund
@@ -1001,7 +1001,7 @@ PASS [Gelände, Geologie] M10 Arbeitsfortschritt am Block: eine Zelle zu einem D
 Härte 0.5 · 175 kg je Block · abgegraben zu 33 % · Arbeit von #7 · Zelle 70/66/64 | Block: Luft
  · verdichtet zu 50 % · Arbeit von #7 · Zelle 72/67/64 | 
 PASS [Gelände, Geologie] M10 Lebenssimulation: Hinweis am Mauszeiger (Block unter dem Zeiger) und Balken für den Arbeitsfortschritt sind eingebaut (Aufnahme: docs/bilder/alpha14_oberflaeche.png)
-PASS [Gelände, Geologie] A15/Ü4 50 Wesen auf „Weite Landschaft“, davon 20 mit Erdarbeiten (60 s, 19 Zellen abgegraben, 11 verdichtet): Takt im Mittel 8.49 ms gegenüber 6.94 ms in derselben Welt ohne Erdarbeiten (Grenze 8.94 ms und unter 16,7 ms), Modul „Erdarbeiten“ 0.008 ms je Takt | ohne: Ø 6.94 ms, längster 332.9 ms – actions 1.72, world.water 1.50, life 0.71, mind.perception 0.45, mind.decision 0.14 | mit: Ø 8.49 ms, längster 240.7 ms – actions 2.17, world.water 1.56, life 0.81, mind.perception 0.53, technology.perception 0.42 | versucht 29, noch dabei 12, Rutschen/Einsturz 0
+PASS [Gelände, Geologie] A15/Ü4 50 Wesen auf „Weite Landschaft“, davon 20 mit Erdarbeiten (60 s, 19 Zellen abgegraben, 11 verdichtet): Takt im Mittel 7.53 ms gegenüber 6.77 ms in derselben Welt ohne Erdarbeiten (Grenze 8.77 ms und unter 16,7 ms), Modul „Erdarbeiten“ 0.008 ms je Takt | ohne: Ø 6.77 ms, längster 241.7 ms – actions 1.68, world.water 1.39, life 0.70, mind.perception 0.46, mind.decision 0.15 | mit: Ø 7.53 ms, längster 236.4 ms – actions 1.96, world.water 1.38, life 0.69, mind.perception 0.48, technology.perception 0.38 | versucht 29, noch dabei 12, Rutschen/Einsturz 0
 PASS [Pflanzen, Pilze] Q1 Spielstand Alpha 1.4 (normales Spiel, echter Prüfling Format 6): lädt ohne Migration; Kartenvorlage und Version wie gespeichert, Abschnitt „world.terrain“ vorhanden | Geladen (Simulationszeit 90.0 s, 50 Wesen). Spielstand aus alpha-1.4; Abschnitte angehoben: ecology.plants: kein Abschnitt im Spielstand – Startzustand, ecology.fish: kein Abschnitt im Spielstand – Startzustand, bio.tree
 PASS [Pflanzen, Pilze] Q1 Spielstand Alpha 1.4 (normales Spiel): geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Gespräche, Erdarbeiten; Arbeitsketten mit Schritten und Zustand)
 PASS [Pflanzen, Pilze] Q1 Spielstand Alpha 1.4 (normales Spiel): läuft 5 s weiter ohne Befund der Konsistenzprüfung
@@ -1290,6 +1290,81 @@ PASS [Anderssein] V13 „Lichtung“ (Profil statisch) ohne Fremdteile: kein Wes
 PASS [Anderssein] V7 Speichern/Laden: Fremdteile mit Abnutzung, Gewohnheitsbild, Haltung und Selbstbild bleiben gleich | Geladen (Simulationszeit 30.0 s, 3 Wesen).
 PASS [Anderssein] V7 Echter Spielstand aus Alpha 1.6 mit Prothesen lädt: 2 Wesen, Speicher nur noch aus lebendem Gewebe, Energiebilanz geschlossen, läuft ohne Befund weiter | Geladen (Simulationszeit 60.0 s, 3 Wesen). Spielstand aus alpha-1.6; Abschnitte angehoben: keine Änderung nötig.
 PASS [Anderssein] V11 Körper mit Fremdteilen an allen 6 Stellen: gültig, sichtbar, alle Bewegungen laufen; neue Gesten „Bewunderung“, „Zurückschrecken“ und „Staunen“ lassen die Füße am Boden (höchstens 16 mm)
+PASS [Steinwerkzeug] K1 Feuerstein ist ein eigenes Material mit muscheligem Bruch (Härte 7, ρ 2600 kg/m³); Granit („Stein“) bricht unregelmäßig
+PASS [Steinwerkzeug] K1 Feuersteinknollen aus dem Kalkstein (Funde der Geologie, Alpha 1.4) sind jetzt aus Feuerstein
+PASS [Steinwerkzeug] K2 Schlagwinkel: Kante 95° – nichts löst sich (nothing); 40° – die Kante zerbröselt (crush); 70° – Abschlag 0.019 kg
+PASS [Steinwerkzeug] K2 Kraft: zu schwach (0,1 J) – nichts (nothing); zu stark (500 J) – der Kern zerspringt (shatter)
+PASS [Steinwerkzeug] K2 Schlagpunkt: tiefer an der Fläche (12 mm statt 3 mm) gibt einen schwereren Abschlag (0.032 statt 0.015 kg)
+PASS [Steinwerkzeug] K2 Gefüge: Granit gibt keinen gezielten Abschlag (irregular: Stein (Modell: Granit) bricht nicht muschelig – kein gezielter Abschlag)
+PASS [Steinwerkzeug] K3 Schlag mit 0,4-kg-Schlagstein bei 6 m/s (7.2 J): Abschlag 0.020 kg und Kern 0.580 kg – zusammen genau die Masse vorher (0.600 kg); Wärmeenergie aufgeteilt | { "ok": true, "result": "flake", "flake_id": 192, "flake_kg": 0.02025, "message": "Abschlag #192: 0.020 kg, Abschlag 0.020 kg, längste Kante 5.7 cm bei 24°, Funktionen: schneiden" }
+PASS [Steinwerkzeug] K3 Der Abschlag hat Maße aus seiner Masse (5.6 × 4.6 × 0.6 cm) und Kanten: längste 5.7 cm bei 24° → Schärfe 0.78 (aus der Geometrie)
+PASS [Steinwerkzeug] K3 Kernstein: eine Narbe mehr (1), die Schlagkante ist steiler (72° → 75°), eine neue Kante am Negativ
+PASS [Steinwerkzeug] K3 Abbau eines Kerns: 22 Abschläge, danach keine Kante unter 90° mehr oder Kern zu klein (Kern 0.472 kg); Masse aller Stücke = Ausgangsmasse | Summe 0.600000
+PASS [Steinwerkzeug] K4 Retusche ändert die Kante: 30° → 36°, 6.05 → 5.87 cm; die abgelöste Masse (0.0010 kg) liegt als Absplisse daneben – Masse erhalten
+PASS [Steinwerkzeug] K4 Weitere Retusche sammelt sich im selben Haufen Absplisse (keine neuen Stücke); Kante von beiden Flächen retuschiert (beidseitig: 1)
+PASS [Steinwerkzeug] K4 Zu geringer Druck retuschiert nicht (Druck zu gering für eine Retusche (0.01 J).)
+PASS [Steinwerkzeug] K5 Frischer Abschlag mit dünner Kante: Funktion „schneiden“ (Abschlag 0.034 kg, längste Kante 6.9 cm bei 22°, Funktionen: schneiden)
+PASS [Steinwerkzeug] K5 Endkante mehrfach steil retuschiert: Funktion „schaben“ kommt hinzu (Abschlag 0.026 kg, längste Kante 6.9 cm bei 22°, Funktionen: schneiden, schaben) | { "name": "Ende", "len_m": 0.0364, "angle_deg": 60.2, "retouch": 7, "faces": ["A"] }
+PASS [Steinwerkzeug] K5 Ein Klumpen mit dem Namen „Faustkeil“ hat keine Werkzeugfunktion – nur die Geometrie zählt
+PASS [Steinwerkzeug] K5 Der Kernstein selbst: Kernstein 0.866 kg, längste Kante 7.7 cm bei 105°, keine Werkzeugfunktion
+PASS [Steinwerkzeug] K6 Abschlag mit Kanten, Retusche und Herkunft übersteht Speichern/Laden; Stücke ohne Steinbearbeitung speichern nichts Neues
+PASS [Steinwerkzeug] K6 Bedarfe, Wurfübung und Vorratsgänge der Wesen überstehen Speichern/Laden (vorher gingen solche Einträge beim Laden verloren): Bedarf ["spitze"], Würfe 5
+PASS [Steinwerkzeug] K7 Handlung „knap“ über den ActionExecutor: Wesen mit Schlagstein (Granit 0,35 kg) in der Hand schlägt einen Abschlag vom Feuersteinkern (Abschlag #193: 0.011 kg, Abschlag 0.011 kg, längste Kante 4.1 cm bei 31°, Funktionen: schneiden) | { "action_id": 1, "actor": 141, "type": "knap", "target": 192, "status": "succeeded", "code": "ok", "message": "Abschlag #193: 0.011 kg, Abschlag 0.011 kg, längste Kante 4.1 cm bei 31°, Funktionen: schneiden", "duration_s": 1.2, "consumed": { "mode": "strike", "results": ["flake"], "flakes": [193], "target": 192, "hammer_material": "stone", "target_material": "flint", "last_message": "Abschlag #193: 0.011 kg, Abschlag 0.011 kg, längste Kante 4.1 cm bei 31°, Funktionen: schneiden" }, "t": 0.0 }
+PASS [Steinwerkzeug] K7 Mit einem Holzstab lässt sich Feuerstein nicht abschlagen (Der Schlagstein ist zu weich für dieses Stück.)
+PASS [Steinwerkzeug] A1 Schneiden: Holzstab 2,5 cm mit einem Feuersteinabschlag in 115 s durchgeschnitten (2 Teile); Holz der Teile + Späne = Holz vorher (0.2062 kg) | { "ok": true, "removed_kg": 0.000007548151, "done": true, "ratio": 3.5, "water": false, "depth_m": 0.02502456994111, "split": { "ok": true, "ids": [195, 196] }, "message": "durchgeschnitten" }
+PASS [Steinwerkzeug] A1 Das Werkzeug wird dabei stumpfer: Kante 24.30° → 25.19°
+PASS [Steinwerkzeug] A1 Schneiden braucht Härteunterschied: Holzschneide an Holz – kein Abtrag: Werkzeug (Härte 2.0) nicht härter als das Werkstück (2.0); Feuerstein an Kupfer (Härte 3) schneidet (Abtrag 64.401 mg je Sekunde)
+PASS [Steinwerkzeug] A1 Ohne Schneide (runde Knolle) kein Schnitt: das Werkzeug hat keine Geometrie für „schneiden“
+PASS [Steinwerkzeug] A2 Schaben am Stabende: nach 985 s Spitze 60° – der Stab hat jetzt die Funktion „stechen“ (angespitzter Stock, aus der Geometrie)
+PASS [Steinwerkzeug] A3 Bohren mit einer Spitze (31°): Brett 12 mm in 42 s durchgebohrt (durchgebohrt (1 Loch/Löcher))
+PASS [Steinwerkzeug] A4 Schleifen auf Sand (Quarzkörner, gleich hart wie Feuerstein): langsam – 0.98 g in 10 min, Kante 24.3° → 35.2° (Richtung Schleifwinkel 40°), Politur 73 %
+PASS [Steinwerkzeug] A4 Mit Wasser in der Nähe schleift es schneller: Granit am Ufer 2.38 g, ohne Wasser 1.58 g in 5 min (Faktor 1.50)
+PASS [Steinwerkzeug] F1 Fasern von W001: 7 g Blätter genommen (0.015 → 0.007 kg) – als Abfuhr im Ökosystem gebucht, beide Bilanzen geschlossen (TM 0.0, N 0.0) | { "ok": true, "piece_id": 1063, "kg": 0.00748560208082, "message": "7 g Fasern von Getreidehalme" }
+PASS [Steinwerkzeug] F1 Ein Beerenstrauch hat keine Fasern („fiber“ fehlt in ecology.json)
+PASS [Steinwerkzeug] F2 Schnur gedreht: 1.08 m, 4 mm, Reißkraft 124 N aus Querschnitt, Packung, Drall und Faserqualität; Masse unverändert
+PASS [Steinwerkzeug] F2 Schnur hält 90 % der Reißkraft (hält (112 von 124 N)) und reißt bei 110 % (gerissen bei 137 N (hält 124 N)) – zwei Faserreste, zusammen die Masse der Schnur
+PASS [Steinwerkzeug] F2 Sorgfältig gedreht hält mehr: 126 N statt 63 N (Drall-Wirkungsgrad)
+PASS [Steinwerkzeug] F3 Korb aus 1188 g Fasern geflochten: Hohlraum 23.8 l, trägt 392 N; die Fasern sind verbraucht (Masse gleich)
+PASS [Steinwerkzeug] F3 Zu wenig Fasern für einen Korb: zu wenig Material für ein Geflecht (5 g, nötig 80 g)
+PASS [Steinwerkzeug] F3 Mit dem Korb in der Hand nimmt das Wesen Sand auf: 2.46 kg liegen im Korb (begrenzt durch Hohlraum 23.8 l, Traglast und Tragegrenze); der Korb bleibt in der Hand
+PASS [Steinwerkzeug] F3 Korb ausschütten: der Sand liegt wieder auf einem Haufen, der Korb ist leer und noch in der Hand; Sand gesamt gleich (12.7218 kg)
+PASS [Steinwerkzeug] F4 Matte (Matte 1.408 kg, abdecken (Matte 1.76 m²)) und Netz (Netz 0.704 kg, fangen (Netz 4.69 m², Maschen 30 mm)): Funktion aus der Fläche – abdecken bzw. fangen
+PASS [Steinwerkzeug] W1 Abwurf aus dem Schwung: Stein 0,2 kg verlässt die Hand mit 4.5 m/s (Schwungenergie 1.98 J) – Reichweite bei 45° auf ebenem Boden 2.0 m
+PASS [Steinwerkzeug] W2 Wurf auf ein Ziel in 1.2 m: Treffer nach 0.21 s, 0.9 m weit, Wucht 2.61 J – Wucht 2.61 J = Abwurfenergie + Höhenunterschied (2.59 J, Abweichung 0.8 % durch die Zeitschritte) | { "ok": true, "hit": 192, "land": (13.4422, 6.291345, 21.49216), "impact_j": 2.60742878732338, "flight_s": 0.21, "release_m_s": 4.45156065907668, "angle_deg": -6.30381479363827, "in_range": true, "spear": false, "object": 191, "message": "Treffer nach 0.21 s, 0.9 m weit, Wucht 2.61 J" } | start (12.51302, 6.0, 21.49304) ziel (13.72503, 6.0, 21.49304)
+PASS [Steinwerkzeug] W3 Ziel außer Reichweite (6.1 m): Wurf mit 45° landet nach 2.5 m (Reichweite 2.0 m) – kein Treffer
+PASS [Steinwerkzeug] W3 Übung zählt: geübtes Wesen trifft 20 von 20, ungeübtes (Streuung sinkt mit jedem Wurf) 2 von 20
+PASS [Steinwerkzeug] W4 Ein Stock mit Spitze zählt als Speer (Geometrie „stechen“), ein Stein nicht
+PASS [Steinwerkzeug] W4 Speerwurf auf ein Wesen in 1,2 m: Treffer nach 0.12 s, 0.9 m weit, Wucht 5.07 J (Speer), Schaden 0.152 am Rumpf (Wucht × 0.01 × Speerfaktor 3)
+PASS [Steinwerkzeug] W5 Geschäftete Spitze: stumpfer Stab allein kein Speer (false), mit gebundenem Feuersteinabschlag (Spitze 35°) ein Speer – erkannt am Teil, nicht am Namen (Verbund #278: Stiel #274 + Kopf #275, 0.005 kg Fasern (Belastbarkeit 2.2 J je Schlag).)
+PASS [Steinwerkzeug] E1 Ocker auf Stein geschliffen: Farbpulver 5.1 g (Farbe #A64B2A); Ton gesamt gleich | { "ok": true, "removed_kg": 0.00004224, "done": false, "ratio": 6.0, "water": false, "message": "geschliffen, Politur 34 %" }
+PASS [Steinwerkzeug] E2 Farbe auf einen Stein aufgetragen (Farbe #A64B2A auf Gegenstand #194 aufgetragen (1.0 g)): 1 g wandert vom Pulver zum Stein; andere in der Nähe sehen es (15 Beobachtungen)
+PASS [Steinwerkzeug] E2 Farbe auf den eigenen Körper: Farbschicht { "#A64B2A": 0.0005 } am Wesen; keine eingebaute Bedeutung
+PASS [Steinwerkzeug] E2 Bemalung sichtbar (72 Eckpunkte in Ocker auf dem Rumpf), bleibt nach Speichern/Laden (#A64B2A), fällt auf (1.00: Bemalung (Körper)), Gene unverändert
+PASS [Steinwerkzeug] E3 Trommeln: Holz klingt weiter (hörbar bis 19 m) als Stein (5 m) – Hörweite aus Schlagenergie und Resonanz
+PASS [Steinwerkzeug] E3 Klang kommt ohne Sichtlinie an: in halber Hörweite gehört (true), in 1,5-facher nicht (false)
+PASS [Steinwerkzeug] P1 Bedarf aus der eigenen Erfahrung: nach 4 erfolglosen Fischversuchen braucht das Wesen eine Spitze (Bedarf 0.60)
+PASS [Steinwerkzeug] P2 Hindernis erkannt: für die Spitze fehlt eine Schneide → Teilbedarf „schneide“ (0.60); Idee „Abschlagen“ aus der Analogie (Mit Stein (Stück) auf Feuerstein schlagen), Nutzen 0.28
+PASS [Steinwerkzeug] P6 Die Schleife ist eine Option im DecisionSystem (kein zweiter Entscheider): Versuch mit Bedarfsanteil 0.28 (Bekomme ich eine scharfe Kante, wenn ich mit #1063 von #1064 abschlage?)
+PASS [Steinwerkzeug] P3 Versuch ausgeführt (equip, knap über den ActionExecutor): Abschlag mit scharfer Kante: Abschlag 0.007 kg, längste Kante 3.3 cm bei 36°, Funktionen: schneiden – Verfahren „Mit Stein Abschläge von Feuerstein lösen“ im Gedächtnis (erfolgreich, Sicherheit 0.38); Bedarf „schneide“ erfüllt | [{ "t": 0.0, "text": "Abschlag mit scharfer Kante: Abschlag 0.007 kg, längste Kante 3.3 cm bei 36°, Funktionen: schneiden" }]
+PASS [Steinwerkzeug] P5 Weitergabe durch Beobachtung: Zuschauer kennt „Mit Stein Abschläge von Feuerstein lösen“ als „zugesehen“; seine Idee stammt aus „Beobachtung“ (Sicherheit 0.60) statt aus Neugier
+PASS [Steinwerkzeug] P4 Mit der eigenen Schneide den Stab angespitzt in 2 Versuch(en) (Stab ist spitz (60°)): Bedarf „spitze“ erfüllt; Verfahren „Mit einer Schneide aus Feuerstein Holz anspitzen“ erfolgreich | [{ "i": 0, "op": "equip", "action": "-", "status": "übersprungen", "code": "ok", "message": "bereits in der Hand", "t": 0.0 }, { "i": 1, "op": "abrade", "action": "abrade", "status": "succeeded", "code": "ok", "message": "fertig: stechen", "t": 0.0, "duration_s": 99.57, "data": { "op": "scrape", "removed_kg": 0.00028338865286, "finished": true, "piece": 1068, "tool_material": "flint", "work_material": "wood", "tip_deg": 59.9982680167403, "split": [] } }][]
+PASS [Steinwerkzeug] P4 Nutzen messbar: mit der Spitze in der Hand ist die Fangwahrscheinlichkeit größer (0.438 statt 0.274 in 8 s)
+PASS [Steinwerkzeug] C1 Chronik erkennt an Ergebnissen: „Abschlag als Messer“ (Abschlag #192: Abschlag 0.019 kg, längste Kante 5.4 cm bei 24°, Funktionen: schneiden) und nach drei gezielten Abschlägen „Kernstein“ (Kern #191 mit 3 gezielten Abschlägen); verknüpft mit der Leitlinie (Z02-003)
+PASS [Steinwerkzeug] C2 Ein Name allein erzeugt keinen Eintrag: Klumpen „Faustkeil“ ohne Kanten → keine neue Erfindung (2 Einträge)
+PASS [Steinwerkzeug] C3 „Faustkeil“ erst bei beidseitiger Retusche zweier langer Kanten an einem Stück passender Masse: beidseitig retuschiert (2 Kanten), 0.45 kg, Kante 10.4 cm (Leitlinie Z03-001)
+PASS [Steinwerkzeug] C4 Herkunft: wer das Abschlagen vorher gesehen hat, steht in der Chronik mit „gelernt“ ([{ "creature": 142, "t": 0.0, "origin": "gelernt" }])
+PASS [Steinwerkzeug] C5 Unbekanntes Verfahren als eigene Erfindung mit Ablauf (bohren:flint>wood → in die Hand nehmen → Material abtragen → Loch durch ein Brett); der Spieler benennt sie („Brettlocher“)
+PASS [Steinwerkzeug] C6 Chronik übersteht Speichern/Laden (5 Einträge, Namen und Herkunft gleich)
+PASS [Steinwerkzeug] C7 Ideenkatalog: 2680 Erfindungen, 226 im Spiel möglich; Hinweise zum Bedarf „schneide“ nur aus möglichen (Kernstein, Abschlag als Messer, Geröllgerät, Zweiseitiges Geröllgerät, Einfacher Schaber)
+PASS [Steinwerkzeug] C7 Der Versuchskontext für das Modell enthält Katalog-Hinweise nur zum offenen Bedarf (3 Hinweise) und die neuen Vorgänge (knap, retouch, abrade)
+PASS [Steinwerkzeug] L1 Leiter gebunden (Verbund, Teile behalten ihre Masse): Leiter 2.40 m, 7 Sprossen, Bindung hält 400 N
+PASS [Steinwerkzeug] L1 Mit zwei Sprossen ist es keine Leiter (zu wenige Sprossen) – erkannt an der Geometrie, nicht am Namen
+PASS [Steinwerkzeug] L2 Schacht 2.0 m tief (4 Blöcke): ohne Leiter kein Weg vom Grund nach oben (Kein begehbarer Weg zum Ziel (Hindernisse, Wasser, Stufen > 1 Zelle).)
+PASS [Steinwerkzeug] L2 Leiter aufgestellt (Leiter steht: 2.00 m hinauf): jetzt führt ein Weg hinauf (1 Schritte), mit Kletterkosten
+PASS [Steinwerkzeug] L2 Wesen klettert hinaus: nach 7.0 s oben (Höhe 2.00 m, geklettert 2.02 m) – Klettern dauert länger als Gehen
+PASS [Steinwerkzeug] L4 Leiter übersteht Speichern/Laden: 1 Leiter, Weg aus dem Schacht nach dem Laden true (Geladen (Simulationszeit 0.0 s, 3 Wesen).)
+PASS [Steinwerkzeug] L3 Leiter wieder aufgenommen: der senkrechte Weg ist weg (Kein begehbarer Weg zum Ziel (Hindernisse, Wasser, Stufen > 1 Zelle).)
+PASS [Steinwerkzeug] L3 Schwache Bindung (Schnur 30 N, doppelt gewickelt) unter einem Wesen von 14.5 kg: Bindung gerissen bei 142 N (hielt 60 N)
 PASS [Prüflinge] Spielstand alpha-1.5.1, lichtung: lädt, Version und Karte wie gespeichert, kein neues Wesen erzeugt | Geladen (Simulationszeit 90.0 s, 50 Wesen). Spielstand aus alpha-1.5.1; Abschnitte angehoben: bio.tree: kein Abschnitt im Spielstand – Startzustand.
 PASS [Prüflinge] Spielstand alpha-1.5.1, lichtung: geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Erdarbeiten)
 PASS [Prüflinge] Spielstand alpha-1.5.1, lichtung: läuft 5 s weiter ohne Befund der Konsistenzprüfung
@@ -1308,6 +1383,19 @@ PASS [Prüflinge] Spielstand alpha-1.6, lichtung_jahreslauf: läuft 5 s weiter o
 PASS [Prüflinge] Spielstand alpha-1.6, seenland: lädt, Version und Karte wie gespeichert, kein neues Wesen erzeugt | Geladen (Simulationszeit 60.0 s, 3 Wesen). Spielstand aus alpha-1.6; Abschnitte angehoben: keine Änderung nötig.
 PASS [Prüflinge] Spielstand alpha-1.6, seenland: geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Erdarbeiten)
 PASS [Prüflinge] Spielstand alpha-1.6, seenland: läuft 5 s weiter ohne Befund der Konsistenzprüfung
+PASS [Prüflinge] Spielstand alpha-1.7, lichtung: lädt, Version und Karte wie gespeichert, kein neues Wesen erzeugt | Geladen (Simulationszeit 90.0 s, 50 Wesen). Spielstand aus alpha-1.7; Abschnitte angehoben: keine Änderung nötig.
+PASS [Prüflinge] Spielstand alpha-1.7, lichtung: geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Erdarbeiten)
+PASS [Prüflinge] Spielstand alpha-1.7, lichtung: läuft 5 s weiter ohne Befund der Konsistenzprüfung
+PASS [Prüflinge] Spielstand alpha-1.7, lichtung_jahreslauf: lädt, Version und Karte wie gespeichert, kein neues Wesen erzeugt | Geladen (Simulationszeit 90.0 s, 3 Wesen). Spielstand aus alpha-1.7; Abschnitte angehoben: keine Änderung nötig.
+PASS [Prüflinge] Spielstand alpha-1.7, lichtung_jahreslauf: geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Erdarbeiten)
+PASS [Prüflinge] Spielstand alpha-1.7, lichtung_jahreslauf: läuft 5 s weiter ohne Befund der Konsistenzprüfung
+PASS [Prüflinge] Spielstand alpha-1.7, seenland: lädt, Version und Karte wie gespeichert, kein neues Wesen erzeugt | Geladen (Simulationszeit 90.0 s, 3 Wesen). Spielstand aus alpha-1.7; Abschnitte angehoben: keine Änderung nötig.
+PASS [Prüflinge] Spielstand alpha-1.7, seenland: geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Erdarbeiten)
+PASS [Prüflinge] Spielstand alpha-1.7, seenland: läuft 5 s weiter ohne Befund der Konsistenzprüfung
+PASS [Prüflinge] Spielstand alpha-1.7, lichtung_jahreslauf (Einbauten): lädt, Version und Karte wie gespeichert, kein neues Wesen erzeugt | Geladen (Simulationszeit 150.0 s, 50 Wesen). Spielstand aus alpha-1.7; Abschnitte angehoben: keine Änderung nötig.
+PASS [Prüflinge] Spielstand alpha-1.7, lichtung_jahreslauf (Einbauten): geladener Zustand = Datei (Nahrung, Gegenstände, Bilanz, Material, Lager, Bauwerke, Soziales, Erdarbeiten)
+PASS [Prüflinge] Spielstand alpha-1.7, lichtung_jahreslauf (Einbauten): Einbauten und Haltungen (Bewunderung, Abscheu) wie gespeichert | 3 Wesen mit Einbauten, 15 Haltungen; 
+PASS [Prüflinge] Spielstand alpha-1.7, lichtung_jahreslauf (Einbauten): läuft 5 s weiter ohne Befund der Konsistenzprüfung
 PASS Physiklabor-Szene lädt
 PASS Labor initialisiert ohne Fehler | []
 PASS Labor enthält Testobjekte (erwartet 11) | Objekte 11, Körper 11
@@ -1330,7 +1418,7 @@ PASS C Heizung im Labor: Leistung · Simulationszeit seit Einschalten | zugefüh
 PASS Fehlerfall: Heizungsziel entfernt → Heizung meldet es, kein Absturz
 PASS Schnappschuss als reines JSON lesbar
 PASS Startbildschirm: Neues Spiel, Fortsetzen/Laden, Vorschau-/Testbereiche (inkl. Geistlabor), Beenden | ["Neues Spiel", "Fortsetzen / Laden", "Physiklabor", "Testwerkstatt (Testbereich)", "Testszene Werkzeugkette (Testbereich)", "Geistlabor (Testbereich)", "Weltvorschau", "Kreaturenvorschau", "Leistungsprobe (Messszene)", "Beenden"]
-PASS Startbildschirm (Alpha 1.1): zeigt „Alpha 1.N“; Neues-Spiel-Dialog mit Kartenwahl (Lichtung) und Startwert; ungültiger Startwert → Standardwert der Karte | Alpha 1.7 – Lebenssimulation m | { "mode": "new", "map": "lichtung", "seed": 12345 }
+PASS Startbildschirm (Alpha 1.1): zeigt „Alpha 1.N“; Neues-Spiel-Dialog mit Kartenwahl (Lichtung) und Startwert; ungültiger Startwert → Standardwert der Karte | Alpha 1.8 – Lebenssimulation m | { "mode": "new", "map": "lichtung", "seed": 12345 }
 PASS Neues-Spiel-Dialog (Alpha 1.2): Waldtal, Seenland, Hügelland zur Wahl; „Weite Landschaft“ zeigt Größe (144 × 144 m, 20,25-fache Fläche) und eine Vorschau; Startwert ändert die Vorschau | ["Lichtung (klein, wie v0.6)", "Weite Landschaft (Standard, 20-fache Fläche)", "Insel", "Waldtal", "Seenland", "Hügelland", "Lichtung im Jahreslauf (klein)", "Messvorlage: Tal 256 m"] | 144 × 144 m = 20.736 m² (20,25-fache Fläche der Lichtung) · 64 m hoch · Zellen 0,50 m · 288 × 128 × 288 Zellen
 PASS Neues-Spiel-Dialog (Alpha 1.6, D21): Startwesen wählbar (Standard 3.0), Wahl 7 → Auftrag 7; Prüfkarte „Lichtung“ ohne Startzahl | { "mode": "new", "map": "weite_landschaft", "seed": 2026, "start_population": 3 } | { "mode": "new", "map": "weite_landschaft", "seed": 4711, "start_population": 7 }
 PASS Weltvorschau startet ohne Fehler
@@ -1339,45 +1427,45 @@ PASS Welt zurücksetzen mit gleichem Startwert stellt Ursprungszustand her
 PASS Erneutes Zurücksetzen liefert identische Daten, keine doppelten Weltobjekte
 PASS Kreaturenvorschau startet mit einem Wesen
 PASS 10 Varianten nebeneinander
-PASS 50 Figuren erzeugt, alte Entitäten entfernt | Aufbau 99 ms
+PASS 50 Figuren erzeugt, alte Entitäten entfernt | Aufbau 271 ms
 PASS Vorschau: Konfiguration mit Prothese speichern und wiederherstellen
 PASS Lebenswelt: Neues Spiel startet ohne Fehler mit 50 Wesen und 50 Darstellungen | []
 PASS Lebenswelt (Alpha 1.1): Startmeldung nennt die Kartenvorlage; Leistungsanzeige kennt die Zeit je Modul | Neues Spiel: 50 Wesen erzeugt. Karte „Lichtung (klein, wie v0.6)“, Startwert 12345.
-PASS Lebenswelt: Simulation läuft im festen Physiktakt | 0.17 s → 4.15 s
+PASS Lebenswelt: Simulation läuft im festen Physiktakt | 0.25 s → 4.23 s
 PASS Gehanimation nur bei tatsächlicher Bewegung (move_to)
 PASS Beobachtungsfenster zeigt ausgewähltes Wesen aus Systemdaten
 PASS Populationsanzeige: lebend, gestorben, Nahrung, Zeit, Tagesphase
 PASS KI-Panel und Gesprächsansicht öffnen sich; Anzeige „AUS – Welt läuft lokal“, kein Dienst nötig | AUS – Welt läuft lokal
-PASS (11) Pause in der Szene: Zeit und Wesen stehen, Kamera/Oberfläche laufen weiter | t 4.783 → 4.783
+PASS (11) Pause in der Szene: Zeit und Wesen stehen, Kamera/Oberfläche laufen weiter | t 4.533 → 4.533
 PASS Entwicklermodus: Unterarm entfernt → Darstellung und Fähigkeiten aktualisiert | [ENTWICKLERMODUS] remove_forearm ausgeführt.
 PASS Göttermenü in der Szene: Gabe beim Wesen ausgeführt, bilanziert, sichtbar (Leuchten) | Eingriff #1 ausgeführt: Nahrung schenken. Wahrgenommen von 19 Wesen.
-PASS Göttermenü: Position per Klick (Strahl auf Gelände), Materialstück erscheint | Eingriff #2 ausgeführt: Material platzieren. Wahrgenommen von 16 Wesen.
+PASS Göttermenü: Position per Klick (Strahl auf Gelände), Materialstück erscheint | Eingriff #2 ausgeführt: Material platzieren. Wahrgenommen von 19 Wesen.
 PASS Göttermenü: „Teil in ein Wesen einbauen“ mit Material und Stelle, Vorschau mit Nutzen und Kosten, Kupfer sitzt an der Brust und steht im Beobachtungsfenster | Eingriff #3 ausgeführt: Teil in ein Wesen einbauen. Wahrgenommen von 21 Wesen.
-PASS Göttermenü: „Eingebautes Teil ausbauen“ legt das Teil neben das Wesen | Eingriff #4 ausgeführt: Eingebautes Teil ausbauen. Wahrgenommen von 22 Wesen.
+PASS Göttermenü: „Eingebautes Teil ausbauen“ legt das Teil neben das Wesen | Eingriff #4 ausgeführt: Eingebautes Teil ausbauen. Wahrgenommen von 21 Wesen.
 PASS Vergleichsansicht zeigt zwei Wesen mit gerichteten Beziehungen
 PASS Beobachtungsfenster trennt Weltfakt, Beobachtung, Erinnerung, Vermutung, Entscheidung
-PASS Speichern aus der Szene | Gespeichert: user://saves/_test_szene.json (Simulationszeit 6.1 s).
+PASS Speichern aus der Szene | Gespeichert: user://saves/_test_szene.json (Simulationszeit 5.6 s).
 PASS (12) Laden über die Szene: gleiche Wesen, keine zusätzlichen, Spawner nicht aufgerufen | []
-PASS Keine Offline-Zeit beim Laden über die Szene | 6.0833 / 6.0833
+PASS Keine Offline-Zeit beim Laden über die Szene | 5.5667 / 5.5667
 PASS Körperveränderung übersteht Speichern/Laden (Darstellung)
 PASS Eingriffe und Materialstück überstehen Speichern/Laden (Szene) | 4 Eingriffe, 2 Stücke
 PASS (14) Beschädigter Spielstand: Szene meldet Fehler verständlich, keine Wesen erzeugt | ["Spielstand konnte nicht geladen werden:\nPrüfsumme stimmt nicht – die Datei ist beschädigt oder unvollständig."]
 PASS Große Welt (AP10): Spielszene startet auf „Weite Landschaft“ mit 50 Wesen, Fernsicht über die ganze Karte (18 × 18 Kacheln, ohne Kollision) | []
 PASS Große Welt: Kamera sieht bis zur Sichtweite der Fernsicht, Zoom weiter, Dunst am Horizont | far 252, Nebel 86–212 m
-PASS Große Welt: genaue Darstellung um die Kamera, ringsum Fernsicht (Kacheln teils ausgeblendet, teils sichtbar) | { "built": 324, "rebuilt": 0, "build_ms": 81.83, "max_build_ms": 0.0, "visible": 221, "hidden_detail": 103, "hidden_range": 0, "tiles": 324, "dirty": 0, "step_cells": 2, "tile_cells": 16 }
-PASS W16 Leistungsanzeige nennt geladene Chunk-Spalten, Darstellungs-Chunks, Fernsicht und Zonen |  Wasser 0.64 · Geist: Erkundungswissen 0.14
+PASS Große Welt: genaue Darstellung um die Kamera, ringsum Fernsicht (Kacheln teils ausgeblendet, teils sichtbar) | { "built": 324, "rebuilt": 0, "build_ms": 123.425, "max_build_ms": 0.0, "visible": 221, "hidden_detail": 103, "hidden_range": 0, "tiles": 324, "dirty": 0, "step_cells": 2, "tile_cells": 16 }
+PASS W16 Leistungsanzeige nennt geladene Chunk-Spalten, Darstellungs-Chunks, Fernsicht und Zonen |  Wasser 0.62 · Geist: Entscheidung 0.50 · Geist: Erkundungswissen 0.13
 
-PASS M10b Übersichtskarte (Taste M) öffnet sich: 144 × 144 Bildpunkte, Weltgröße 144 × 144 m = 20.736 m², Blockgröße | (144, 144) · 144 × 144 m = 20.736 m² (20,25-fache Fläche der Lichtung) · 64 m hoch · Blockgröße 0,50 m · 256 ms
+PASS M10b Übersichtskarte (Taste M) öffnet sich: 144 × 144 Bildpunkte, Weltgröße 144 × 144 m = 20.736 m², Blockgröße | (144, 144) · 144 × 144 m = 20.736 m² (20,25-fache Fläche der Lichtung) · 64 m hoch · Blockgröße 0,50 m · 275 ms
 PASS M10b Spielmodus: Karte zeigt Lebensbaum, Wesen und Kamera, keine Entwickleranzeigen | ["baum", "wesen", "kamera"]
 PASS M10b Klick auf die Karte: Kamera springt an die Stelle | (20.0, 38.5, 30.0) / (20.0, 37.5, 30.0)
 PASS W16 Entwicklermodus getrennt: Karte zeigt zusätzlich geladene Chunk-Spalten und Sichtbereich, beschriftet als ENTWICKLERANSICHT
 PASS M12 Startbildschirm: Eintrag „Leistungsprobe (Messszene)“ öffnet die Auswahl der Messreihen
 PASS M12 Messszene startet „lichtung“ mit 50 Wesen; Speichern ist abgeschaltet | []
-PASS M12 Messszene „lichtung“: drei Phasen mit Bildern und Simulationstakten gemessen, Kamera fährt über die Karte, Wesen leben, Prüfung ohne Befund | Phasen 3, Kamera bis 18 m, ["start 74 Bilder", "flug 218 Bilder", "uebersicht 64 Bilder"]
+PASS M12 Messszene „lichtung“: drei Phasen mit Bildern und Simulationstakten gemessen, Kamera fährt über die Karte, Wesen leben, Prüfung ohne Befund | Phasen 3, Kamera bis 18 m, ["start 55 Bilder", "flug 153 Bilder", "uebersicht 26 Bilder"]
 PASS M12 Messszene startet „weite_landschaft“ mit 50 Wesen; Speichern ist abgeschaltet | []
 PASS M12 Messszene „weite_landschaft“: drei Phasen mit Bildern und Simulationstakten gemessen, Kamera fährt über die Karte, Wesen leben, Prüfung ohne Befund | Phasen 3, Kamera bis 105 m, ["start 6 Bilder", "flug 16 Bilder", "uebersicht 5 Bilder"]
-PASS A7 Standardkarte im Flug: Darstellungs-Chunks und geladene Chunk-Spalten gemessen, Netze im Hintergrund gebaut und übergeben, Simulation getrennt gemessen | Chunks max 672, Spalten max 142, Übergaben 32, Takt Ø 10.18 ms
-PASS M12 Bericht user://benchmark_report.txt geschrieben: beide Profile, Hardware, Grafik und Simulation getrennt; kein Spielstand angelegt | 6050 Zeichen, Spielstände 0 → 0
+PASS A7 Standardkarte im Flug: Darstellungs-Chunks und geladene Chunk-Spalten gemessen, Netze im Hintergrund gebaut und übergeben, Simulation getrennt gemessen | Chunks max 668, Spalten max 142, Übergaben 32, Takt Ø 9.69 ms
+PASS M12 Bericht user://benchmark_report.txt geschrieben: beide Profile, Hardware, Grafik und Simulation getrennt; kein Spielstand angelegt | 6062 Zeichen, Spielstände 0 → 0
 PASS Werkstatt-Szene: startet mit 2 Testwesen, Testausrüstung, Heizung und Werkstattfeld | []
 PASS Werkstatt-Szene: jedes Weltobjekt (Stück oder Verbund) hat genau ein Modell aus dem Generator | 13 Modelle / 13 Objekte
 PASS Werkstatt-Szene: Verbund aus Stiel, Kopf und Fasern wird mit allen Teilen gezeichnet und am Griffpunkt der Hand gehalten | Teile gezeichnet 3, Halter #141, Abstand Griff 0.0000 m
@@ -1407,15 +1495,15 @@ Messwerte:
 - Heizen 1000 W mit Umgebungsverlust, dt=0.0167 s: T(60 s)=926.268090 K (Δ zu 1/120: -1.53e-3 K), Flüssiganteil(150 s)=0.893888 (Δ -4.74e-6)
 - Heizen 1000 W mit Umgebungsverlust, dt=0.0333 s: T(60 s)=926.265031 K (Δ zu 1/120: -4.59e-3 K), Flüssiganteil(150 s)=0.893878 (Δ -1.42e-5)
 - Welt: 64×32×64 Zellen à 0.50 m, Chunks (16, 32, 16), Startwert 12345 → SHA-256 b54f34964bfa264b…
-- Weltgenerierung inkl. Netz und Kollision aller 16 Chunks: 265 ms
+- Weltgenerierung inkl. Netz und Kollision aller 16 Chunks: 162 ms
 - Wasser (Startwert 12345): 90.500 m³ = 90337 kg; nach Kanalgrabung 600 Schritte: rel. Abweichung 3.14e-16
 - Lebensbaum 8 m (0,2-m-Voxel): Holz 5191 kg, Laub 971 kg (Laub-Füllanteil 2 %)
-- Einzelfigur: 17 Körperteile, 2239 Voxel à 20 mm, Masse 16.665 kg, Aufbau 7.7 ms
+- Einzelfigur: 17 Körperteile, 2239 Voxel à 20 mm, Masse 16.665 kg, Aufbau 11.3 ms
 - Prothesen (Startwert 1001): Holz 0.208 kg, Kupfer 2.793 kg (Excel I002 nennt 3,5 kg – im Spiel gilt Material · Volumen)
 - Neues Spiel: 50 Wesen, 45 Nahrungsquellen (36.1 kg), Baum belegt 9 Spalten, Schatten 108 Spalten
 - Speichern/Laden: Zustand gleich innerhalb 1e-12 relativ (einzelne Gleitkommawerte in der letzten Binärstelle verschieden)
 - Laden: fortgesetzt 47; abgebrochen 1
-- Dauerlauf: 600 s Simulationszeit, 36000 Takte in 130.2 s Rechenzeit → 3.618 ms/Takt (max 22.05 ms); lebend 50, tot 0; Handlungen { "requested": 6803, "rejected": 15, "succeeded": 6711, "failed": 28, "cancelled": 0 }; Wegsuchen { "requests": 2892, "found": 2892, "failed": 0, "expansions": 76441, "column_updates": 0, "hier_requests": 0, "hier_found": 0, "abstract_expansions": 0 }
+- Dauerlauf: 600 s Simulationszeit, 36000 Takte in 150.2 s Rechenzeit → 4.173 ms/Takt (max 30.30 ms); lebend 50, tot 0; Handlungen { "requested": 6803, "rejected": 15, "succeeded": 6711, "failed": 28, "cancelled": 0 }; Wegsuchen { "requests": 2892, "found": 2892, "failed": 0, "expansions": 76441, "column_updates": 0, "hier_requests": 0, "hier_found": 0, "abstract_expansions": 0 }
 -   t=60 lebend 50, tot 0, Hunger Ø 0.48, Nahrung 35.3 kg, Handlungen 49
 -   t=120 lebend 50, tot 0, Hunger Ø 0.50, Nahrung 34.3 kg, Handlungen 50
 -   t=180 lebend 50, tot 0, Hunger Ø 0.48, Nahrung 32.1 kg, Handlungen 48
@@ -1460,7 +1548,7 @@ Messwerte:
 -   [G] ok G: Eingriffsprotokoll, Materialstücke, soziale Bitten und Bilanz identisch | []
 -   [G] ok G: gelernte Bewertung nach dem Laden gleich (Wiederholungsschätzung)
 -   [G] ok G: Konsistenzprüfung ohne Befund | []
-- 50-Wesen-Lauf mit SIMULIERTEM Dienst (1,5 s Antwortzeit, Echtzeit = Simulationszeit): gesendet 24, angenommen 23, abgelehnt 1, Anlässe { "talk": 23, "hard_choice": 8 }, Rechenzeit 36.9 s für 180 s.
+- 50-Wesen-Lauf mit SIMULIERTEM Dienst (1,5 s Antwortzeit, Echtzeit = Simulationszeit): gesendet 24, angenommen 23, abgelehnt 1, Anlässe { "talk": 21, "hard_choice": 7 }, Rechenzeit 43.4 s für 180 s.
 - HTTP-Attrappe ist KEIN Ollama: sie prüft nur den Netzwerkweg (Verbindung, Kopfzeilen, JSON-Antworten).
 - Technik: Stein in der Hand, 16 Schläge auf 20-mm-Kupferwürfel: ε = 0.0371 (Höhe 19.27 mm); bloße Hand 16 Schläge: ε = 0.0083
 - Technik: Umwicklung (erster Versuch, Geschick „none“) 0.0160 kg Fasern → Belastbarkeit 3.24 J/Schlag (Passung 100 %, Geschick 45 %)
@@ -1469,35 +1557,35 @@ Messwerte:
 - Technik-Beobachtungslauf 600 s (Verhalten AN, keine gezielten Auslöser): Versuche nach Herkunft { "eigene Idee": 4 }, abgeschlossen 4, fehlgeschlagen 0, abgebrochen 0; Versuchszeit A 0 %, B 8 %; gegessen 0.60 kg; Verfahren: keine
 - Arbeits-Beobachtungslauf 600 s (Verhalten AN nach einer gezielt ausgelösten Steinreihe): autonom gestartete Ketten 1, abgeschlossen 1; #2 bauen: abgeschlossen (3 Stücke); Wesen lebt true, Hunger 23 %
 - Nicht-quadratische Prüfkarte 48 × 32 × 80: 60 s mit 50 Wesen, Wegsuchen 289 (0 fehlgeschlagen), Wasser 62.5 m³
-- Spielstand Format 6 (50 Wesen, 22 s): 1115 kB, 10 Abschnitte, Region mit 2 geänderten Zellen in 2 Chunk(s)
+- Spielstand Format 6 (50 Wesen, 22 s): 1116 kB, 10 Abschnitte, Region mit 2 geänderten Zellen in 2 Chunk(s)
 - Determinismus 30 s: Zustandsprüfsumme 66a288f02e8d8e6c…, Messwerte [{"lebend":50,"wegknoten":4695,"wegsuchen":201,"wesen":50},{"nahrung_kg":35.917,"portionen":2,"quellen":45},358,{"cancelled":0,"failed":1,"rejected":0,"requeste
-- Simulationszeit je Modul (50 Wesen, 5 s, ohne Grafik): Takt Ø 2.74 ms; größte Anteile: actions 0.850 ms (37 %), mind.perception 0.649 ms (28 %), life 0.439 ms (19 %), mind.decision 0.106 ms (5 %), mind.exploration 0.083 ms (4 %)
+- Simulationszeit je Modul (50 Wesen, 5 s, ohne Grafik): Takt Ø 4.71 ms; größte Anteile: actions 1.440 ms (37 %), mind.perception 1.042 ms (27 %), life 0.773 ms (20 %), mind.decision 0.185 ms (5 %), mind.exploration 0.136 ms (3 %)
 - AP1 Speicher-Chunks „Lichtung“: { "dense_equiv": 131072, "pool": 122880, "index": 256, "chunks": 32, "uniform": 2, "dense": 30, "unloaded": 0, "unloaded_columns": 0, "stash": 0, "stash_bytes": 0, "profile": 0, "chunk_dims": [16, 16, 16], "packed": 12236 }
-- AP2 landschaft_v1 96 × 24 × 96 m (0,5 m): Erzeugung 861 ms, Biome { "Seeufer": 0.14713541666667, "Pilzwald": 0.14474826388889, "Wald": 0.36650933159722, "Berg": 0.14727105034722, "Wiese": 0.1943359375 }, 175 Pflanzen, 2152 Wasserspalten, 604 Bachspalten, Start { "x": 144, "z": 52, "h": 17, "radius_m": 4.5, "biome": 1, "root_r_cells": 4, "found": true, "near_water": true, "water_dist_m": 6.0 }
-- AP3a Streaming 48 × 24 × 48 m: 48 Spalten-Ladevorgänge, Ø 9.2 ms je Spalte (16 × 16 × 48 Zellen, Generator + Zurücklegen), max 10.9 ms; Speicher { "dense_equiv": 442368, "pool": 290816, "index": 864, "chunks": 108, "uniform": 37, "dense": 71, "unloaded": 0, "unloaded_columns": 0, "stash": 0, "stash_bytes": 0, "profile": 55296, "chunk_dims": [16, 16, 16] }
-- AP3a Spiel 96 × 24 × 96 m: { "loads": 89, "unloads": 1, "stashed": 1, "restored": 0, "updates": 4, "load_ms": 703.805000000001, "last_update_ms": 2.369, "max_load_ms": 12.182, "gen_submitted": 0, "gen_installed": 0, "gen_discarded": 0, "gen_job_ms": 0.0, "max_gen_job_ms": 0.0, "install_ms": 0.0, "max_install_ms": 0.0, "columns": 144, "loaded_columns": 88, "stash": 1, "gen_in_flight": 0, "gen_ready": 0 }
-- AP3b Darstellung 96 × 24 × 96 m: { "created": 374, "freed": 194, "submitted": 108, "completed": 108, "committed": 108, "discarded": 0, "job_ms": 1088.007, "max_job_ms": 22.55, "max_commit_ms": 1.458, "last_tick_ms": 0.587, "max_tick_ms": 18.552, "skipped_air": 93, "chunks": 180, "in_flight": 0, "dirty": 0, "ready": 0 }
-- AP3c Spalte 16 × 16 × 48 Zellen: synchron Ø 7.86 ms im Hauptthread; im Hintergrund Auftrag Ø 6.93 ms (max 12.03), Übergabe im Hauptthread Ø 0.035 ms (max 0.121)
-- AP3c Spiel 96 × 24 × 96 m, ferne Ecke: { "loads": 97, "unloads": 21, "stashed": 0, "restored": 0, "updates": 13, "load_ms": 445.124, "last_update_ms": 0.951, "max_load_ms": 8.411, "gen_submitted": 9, "gen_installed": 9, "gen_discarded": 0, "gen_job_ms": 45.841, "max_gen_job_ms": 9.022, "install_ms": 0.292, "max_install_ms": 0.094, "columns": 144, "loaded_columns": 76, "stash": 0, "gen_in_flight": 0, "gen_ready": 0 }
+- AP2 landschaft_v1 96 × 24 × 96 m (0,5 m): Erzeugung 817 ms, Biome { "Seeufer": 0.14713541666667, "Pilzwald": 0.14474826388889, "Wald": 0.36650933159722, "Berg": 0.14727105034722, "Wiese": 0.1943359375 }, 175 Pflanzen, 2152 Wasserspalten, 604 Bachspalten, Start { "x": 144, "z": 52, "h": 17, "radius_m": 4.5, "biome": 1, "root_r_cells": 4, "found": true, "near_water": true, "water_dist_m": 6.0 }
+- AP3a Streaming 48 × 24 × 48 m: 48 Spalten-Ladevorgänge, Ø 7.9 ms je Spalte (16 × 16 × 48 Zellen, Generator + Zurücklegen), max 11.9 ms; Speicher { "dense_equiv": 442368, "pool": 290816, "index": 864, "chunks": 108, "uniform": 37, "dense": 71, "unloaded": 0, "unloaded_columns": 0, "stash": 0, "stash_bytes": 0, "profile": 55296, "chunk_dims": [16, 16, 16] }
+- AP3a Spiel 96 × 24 × 96 m: { "loads": 89, "unloads": 1, "stashed": 1, "restored": 0, "updates": 4, "load_ms": 677.305, "last_update_ms": 2.439, "max_load_ms": 14.717, "gen_submitted": 0, "gen_installed": 0, "gen_discarded": 0, "gen_job_ms": 0.0, "max_gen_job_ms": 0.0, "install_ms": 0.0, "max_install_ms": 0.0, "columns": 144, "loaded_columns": 88, "stash": 1, "gen_in_flight": 0, "gen_ready": 0 }
+- AP3b Darstellung 96 × 24 × 96 m: { "created": 374, "freed": 194, "submitted": 108, "completed": 108, "committed": 108, "discarded": 0, "job_ms": 2081.982, "max_job_ms": 42.885, "max_commit_ms": 5.935, "last_tick_ms": 0.969, "max_tick_ms": 39.037, "skipped_air": 93, "chunks": 180, "in_flight": 0, "dirty": 0, "ready": 0 }
+- AP3c Spalte 16 × 16 × 48 Zellen: synchron Ø 8.82 ms im Hauptthread; im Hintergrund Auftrag Ø 8.62 ms (max 12.32), Übergabe im Hauptthread Ø 0.048 ms (max 0.265)
+- AP3c Spiel 96 × 24 × 96 m, ferne Ecke: { "loads": 97, "unloads": 21, "stashed": 0, "restored": 0, "updates": 13, "load_ms": 809.713, "last_update_ms": 1.817, "max_load_ms": 24.925, "gen_submitted": 9, "gen_installed": 9, "gen_discarded": 0, "gen_job_ms": 75.18, "max_gen_job_ms": 13.249, "install_ms": 0.527, "max_install_ms": 0.187, "columns": 144, "loaded_columns": 76, "stash": 0, "gen_in_flight": 0, "gen_ready": 0 }
 - AP4 Vorschau (Startwert der Vorlage): weite_landschaft: Wiese 31 % · Wald 27 % · Berg 18 % · Pilzwald 12 % · Seeufer 7 % · Wasser 5 %; waldtal: Wald 36 % · Wiese 19 % · Berg 13 % · Pilzwald 9 % · Seeufer 9 % · Wasser 15 %; seenland: Wiese 38 % · Seeufer 27 % · Wald 10 % · Pilzwald 7 % · Berg 0 % · Wasser 17 %; huegelland: Wald 32 % · Berg 31 % · Wiese 19 % · Pilzwald 11 % · Seeufer 3 % · Wasser 4 %; 
-- AP4 Neues Spiel „Weite Landschaft“ (headless, Arbeitsumgebung): 11831 ms; { "dense_equiv": 10616832, "pool": 2211840, "index": 20736, "chunks": 2592, "uniform": 356, "dense": 540, "unloaded": 1696, "unloaded_columns": 212, "stash": 0, "stash_bytes": 0, "profile": 497664, "chunk_dims": [16, 16, 16] }
-- AP5 Standardkarte: neues Spiel 13690 ms, Speichern 328 ms (2480 kB, 14 Zellen in 7 Chunks), Laden 12246 ms
-- AP6 Standardkarte (122,154) → (216,9): fein search_limit, hierarchisch kalt 649 ms, warm 32 ms, 154 Schritte, Verhältnis zum Optimum 1.033
-- AP7 Wasser Standardkarte (82.944 Spalten): aktive Spalten Ø 6.04 ms je Schritt, alle Spalten Ø 78.17 ms (60 Schritte)
+- AP4 Neues Spiel „Weite Landschaft“ (headless, Arbeitsumgebung): 11693 ms; { "dense_equiv": 10616832, "pool": 2211840, "index": 20736, "chunks": 2592, "uniform": 356, "dense": 540, "unloaded": 1696, "unloaded_columns": 212, "stash": 0, "stash_bytes": 0, "profile": 497664, "chunk_dims": [16, 16, 16] }
+- AP5 Standardkarte: neues Spiel 8776 ms, Speichern 241 ms (2480 kB, 14 Zellen in 7 Chunks), Laden 9141 ms
+- AP6 Standardkarte (122,154) → (216,9): fein search_limit, hierarchisch kalt 617 ms, warm 36 ms, 154 Schritte, Verhältnis zum Optimum 1.033
+- AP7 Wasser Standardkarte (82.944 Spalten): aktive Spalten Ø 6.23 ms je Schritt, alle Spalten Ø 81.59 ms (60 Schritte)
 - AP8 Erkundung (Landschaft 96 m, 23 s, 50 Wesen): gesehen Ø 15.2 von 144 Gebieten (nach 3 s Ø 11.5), Orte Ø 12.8, Randgänge 36, Nahrungsortgänge 0, abgewiesen Ziel 2 / Weg 2
 - AP9 Zonen (Landschaft 96 m, 50 Wesen): { "aktiv": true, "zone_a": 37, "zone_b": 13, "zone_c": 0, "fokuspunkte": 1, "takt_b_hz": 4.0, "takt_c_hz": 1.0, "aufstiege": 52, "abstiege": 115, "nachgeholt": 52, "seltene_takte": 520, "ausgelassen": 30775, "anhebungen": 0 }
-- AP10 Fernsicht Landschaft 96 m: 144 Kacheln à 16 Zellen, Raster 2 Zellen, Aufbau 61 ms
-- AP11 Blockgröße 32 × 24 × 32 m: 0,50 m neues Spiel 1602 ms, 5 s Simulation 1669 ms; 0,25 m neues Spiel 4819 ms, 5 s Simulation 2125 ms
-- Dauerlauf Standardkarte: neues Spiel 10376 ms; 600 s Simulationszeit, 36000 Takte in 356.7 s Rechenzeit → Ø 9.909 ms/Takt, 99 % 40.50 ms, längster 3092.4 ms; Wasser Ø 2.396 ms, Handlungen Ø 2.069 ms je Aufruf; lebend 50, tot 0; Wasser 2125.939 m³; Erkundung { "wesen": 50, "gebiete": 324, "gebiet_m": 8.0, "gesehen_avg": 59.84, "bekannt_avg": 59.84, "orte_avg": 47.28, "planung_nur_bekanntes": true, "abgewiesen_ziel": 0, "abgewiesen_weg": 70, "randgaenge": 550, "nahrungsort_gaenge": 1 }; Handlungen { "requested": 5714, "rejected": 0, "succeeded": 5505, "failed": 160, "cancelled": 0 }; Wegsuchen { "requests": 1442, "found": 1356, "failed": 86, "expansions": 426678, "column_updates": 0, "hier_requests": 494, "hier_found": 408, "abstract_expansions": 263475 }; Objekte +201, statischer Speicher +25.9 MB
--   t=60 lebend 50, tot 0, Hunger Ø 0.48, Nahrung 404.1 kg, Handlungen 50, geladene Spalten 121, Takt im Fenster Ø 11.62 ms
--   t=120 lebend 50, tot 0, Hunger Ø 0.50, Nahrung 410.1 kg, Handlungen 50, geladene Spalten 141, Takt im Fenster Ø 9.67 ms
--   t=180 lebend 50, tot 0, Hunger Ø 0.48, Nahrung 414.9 kg, Handlungen 50, geladene Spalten 169, Takt im Fenster Ø 7.90 ms
--   t=240 lebend 50, tot 0, Hunger Ø 0.46, Nahrung 418.2 kg, Handlungen 50, geladene Spalten 202, Takt im Fenster Ø 9.01 ms
--   t=300 lebend 50, tot 0, Hunger Ø 0.46, Nahrung 415.7 kg, Handlungen 49, geladene Spalten 245, Takt im Fenster Ø 10.26 ms
--   t=360 lebend 50, tot 0, Hunger Ø 0.47, Nahrung 411.6 kg, Handlungen 49, geladene Spalten 301, Takt im Fenster Ø 15.03 ms
--   t=420 lebend 50, tot 0, Hunger Ø 0.46, Nahrung 407.8 kg, Handlungen 49, geladene Spalten 324, Takt im Fenster Ø 9.54 ms
--   t=480 lebend 50, tot 0, Hunger Ø 0.46, Nahrung 404.9 kg, Handlungen 48, geladene Spalten 324, Takt im Fenster Ø 8.01 ms
--   t=540 lebend 50, tot 0, Hunger Ø 0.47, Nahrung 401.8 kg, Handlungen 49, geladene Spalten 324, Takt im Fenster Ø 8.98 ms
+- AP10 Fernsicht Landschaft 96 m: 144 Kacheln à 16 Zellen, Raster 2 Zellen, Aufbau 43 ms
+- AP11 Blockgröße 32 × 24 × 32 m: 0,50 m neues Spiel 1532 ms, 5 s Simulation 1599 ms; 0,25 m neues Spiel 4694 ms, 5 s Simulation 2087 ms
+- Dauerlauf Standardkarte: neues Spiel 7893 ms; 600 s Simulationszeit, 36000 Takte in 353.3 s Rechenzeit → Ø 9.814 ms/Takt, 99 % 39.85 ms, längster 2402.9 ms; Wasser Ø 2.547 ms, Handlungen Ø 1.972 ms je Aufruf; lebend 50, tot 0; Wasser 2125.939 m³; Erkundung { "wesen": 50, "gebiete": 324, "gebiet_m": 8.0, "gesehen_avg": 59.84, "bekannt_avg": 59.84, "orte_avg": 47.28, "planung_nur_bekanntes": true, "abgewiesen_ziel": 0, "abgewiesen_weg": 70, "randgaenge": 550, "nahrungsort_gaenge": 1 }; Handlungen { "requested": 5714, "rejected": 0, "succeeded": 5505, "failed": 160, "cancelled": 0 }; Wegsuchen { "requests": 1442, "found": 1356, "failed": 86, "expansions": 426678, "column_updates": 0, "hier_requests": 494, "hier_found": 408, "abstract_expansions": 263475 }; Objekte +201, statischer Speicher +25.9 MB
+-   t=60 lebend 50, tot 0, Hunger Ø 0.48, Nahrung 404.1 kg, Handlungen 50, geladene Spalten 121, Takt im Fenster Ø 8.40 ms
+-   t=120 lebend 50, tot 0, Hunger Ø 0.50, Nahrung 410.1 kg, Handlungen 50, geladene Spalten 141, Takt im Fenster Ø 8.92 ms
+-   t=180 lebend 50, tot 0, Hunger Ø 0.48, Nahrung 414.9 kg, Handlungen 50, geladene Spalten 169, Takt im Fenster Ø 11.29 ms
+-   t=240 lebend 50, tot 0, Hunger Ø 0.46, Nahrung 418.2 kg, Handlungen 50, geladene Spalten 202, Takt im Fenster Ø 9.51 ms
+-   t=300 lebend 50, tot 0, Hunger Ø 0.46, Nahrung 415.7 kg, Handlungen 49, geladene Spalten 245, Takt im Fenster Ø 9.28 ms
+-   t=360 lebend 50, tot 0, Hunger Ø 0.47, Nahrung 411.6 kg, Handlungen 49, geladene Spalten 301, Takt im Fenster Ø 10.18 ms
+-   t=420 lebend 50, tot 0, Hunger Ø 0.46, Nahrung 407.8 kg, Handlungen 49, geladene Spalten 324, Takt im Fenster Ø 11.76 ms
+-   t=480 lebend 50, tot 0, Hunger Ø 0.46, Nahrung 404.9 kg, Handlungen 48, geladene Spalten 324, Takt im Fenster Ø 9.83 ms
+-   t=540 lebend 50, tot 0, Hunger Ø 0.47, Nahrung 401.8 kg, Handlungen 49, geladene Spalten 324, Takt im Fenster Ø 9.91 ms
 -   t=600 lebend 50, tot 0, Hunger Ø 0.49, Nahrung 399.4 kg, Handlungen 49, geladene Spalten 324, Takt im Fenster Ø 8.90 ms
 - AP2 Sonne auf 50° Breite: Tageslicht Sommer 16.15 h, Winter 7.85 h; Lichtsumme je Tag relativ zum bisherigen Tag: Sommer 154 %, Winter 30 %
 - AP2 Lichtenergie von 50 Wesen in 180 s ab Spielbeginn (07:12): Sommer 29065 J, Winter 1669 J (6 %)
@@ -1505,11 +1593,13 @@ Messwerte:
 - AP5 Wetter (Strom 4711, 3 Jahre): klar 24 %, heiter 33 %, bewoelkt 24 %, regen 17 %, gewitter 3 %; Regenzeit 24 %; Regen 804 mm/Jahr, Schnee 59 mm/Jahr; 85 Blitze
 - AP6 Wasserkreislauf, Lichtung im Jahreslauf, 75 s Regen (Vorgabewerte): Niederschlag 12.288 m³, Bodenfeuchte 30.0 → 39.4 mm, Gewässer +1.339 m³
 - AP7 Wirkung der Temperatur, 150 s ab 07:12, klarer Himmel: Sommer 24.3 °C → Stoffwechselfaktor 1.34, Lichtenergie 26759 J; Winter 3.1 °C → Faktor 0.31, Lichtenergie 1594 J
-- Lastprobe Erdarbeiten (A15): ohne Ø 6.94 ms / längster 332.9 ms; mit 20 grabenden Wesen Ø 8.49 ms / längster 240.7 ms; Module mit: actions 2.17, world.water 1.56, life 0.81, mind.perception 0.53, technology.perception 0.42, mind.decision 0.18, mind.exploration 0.12, technology.tools 0.10
+- Lastprobe Erdarbeiten (A15): ohne Ø 6.77 ms / längster 241.7 ms; mit 20 grabenden Wesen Ø 7.53 ms / längster 236.4 ms; Module mit: actions 1.96, world.water 1.38, life 0.69, mind.perception 0.48, technology.perception 0.38, mind.decision 0.17, mind.exploration 0.11, technology.tools 0.09
 - Wasserbedarf der Wesen gibt es noch nicht (Plan 1.3 P2) – die Kosten größerer Blätter sind die Blattpflege, nicht Wasser.
+- C7 Kontext für das Modell: Hinweise [{ "name": "Kernstein", "funktion": "Rohstück, von dem gezielt scharfe Stücke gelöst werden", "kette": "Feuerstein (Silex) → Gezielt abschlagen/retuschieren ⇒ Rohstück, von dem gezielt scharfe Stücke gelöst werden" }, { "name": "Abschlag als Messer", "funktion": "dünner, scharfer Abschlag zum Zerteilen von Pflanzenteilen", "kette": "Feuerstein (Silex) → Gezielt abschlagen/retuschieren → Schneiden/Schaben ⇒ dünner, scharfer Abschlag zum Zerteilen von Pflanzenteilen" }, { "name": "Geröllgerät", "funktion": "Geröll mit einseitig geschlagener Kante zum Hacken", "kette": "Stein → Gezielt abschlagen/retuschieren ⇒ Geröll mit einseitig geschlagener Kante zum Hacken" }]
 - Falltest: gemessene Fallzeiten [0.8, 0.8, 0.8, 0.8] s, erwartet 0.7755 s, Tick 0.0167 s
-- 50 Figuren (headless, ohne Grafik): Aufbau 99 ms, 795 Netze, 104092 Voxel
-- AP10 Spielszene „Weite Landschaft“ (headless): Start 10542 ms, Fernsicht 324 Kacheln Aufbau 82 ms, Übersichtskarte 144 × 144 Aufbau 256 ms
-- AP11 Messszene headless (verkürzt 5 %): Lichtung 32 m (Ausgang, ganz geladen): Flug Ø 9.2 ms je Bild (109 Bilder/s), 99 % 12.4 ms; Simulation Ø 3.23 ms je Takt | Weite Landschaft 144 m, Blockgröße 0,50 m (Standard): Flug Ø 131.3 ms je Bild (8 Bilder/s), 99 % 150.0 ms; Simulation Ø 10.18 ms je Takt
+- 50 Figuren (headless, ohne Grafik): Aufbau 271 ms, 795 Netze, 104092 Voxel
+- AP10 Spielszene „Weite Landschaft“ (headless): Start 12933 ms, Fernsicht 324 Kacheln Aufbau 123 ms, Übersichtskarte 144 × 144 Aufbau 275 ms
+- AP11 Messszene headless (verkürzt 5 %): Lichtung 32 m (Ausgang, ganz geladen): Flug Ø 13.1 ms je Bild (76 Bilder/s), 99 % 27.3 ms; Simulation Ø 4.19 ms je Takt | Weite Landschaft 144 m, Blockgröße 0,50 m (Standard): Flug Ø 131.4 ms je Bild (8 Bilder/s), 99 % 150.0 ms; Simulation Ø 9.69 ms je Takt
 
-ERGEBNIS: 1331 von 1331 bestanden (2941.9 s)
+Gerechnet in Abschnitten (26 von 26 aus Zwischenständen desselben Codes; die Zeit ist die Summe der Abschnitte).
+ERGEBNIS: 1419 von 1419 bestanden (3230.5 s)

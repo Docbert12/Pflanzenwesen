@@ -8,15 +8,15 @@ Erzeugt von `tools/leitlinie_je_version.py` aus `design/leitlinie/*.txt` und dem
 
 | Version | Inhalt | neu möglich | kumuliert | Anteil |
 |---|---|---|---|---|
-| heute im Spiel (bis Alpha 1.5) | heute im Spiel (v0.6.1 bis zur zuletzt gelieferten Alpha-Version) | 139 | 139 | 5,2 % |
-| Alpha 1.1 | Fundament: modulare Architektur, Speicherformat 6, Kartenvorlagen | 0 | 139 | 5,2 % |
-| Alpha 1.2 | Große Welt I: Chunk-Streaming, große Karte, Biome | 0 | 139 | 5,2 % |
-| Alpha 1.3 | Zeit, Himmel und Klima: Kalender, Jahreszeiten, Mond, Sterne, Wetter | 0 | 139 | 5,2 % |
-| Alpha 1.4 | Gelände und Geologie: Abbau, Bau, Einsturz, Gesteinsschichten, Ton, Erz | 0 | 139 | 5,2 % |
-| Alpha 1.5 | Ökosystem I: Pflanzen und Pilze | 0 | 139 | 5,2 % |
-| Alpha 1.6 | Lebensbaum und Nachwuchs (Prompt 7, Teil 1) | 0 | 139 | 5,2 % |
-| Alpha 1.7 | Vererbung und Mutationen (Prompt 7, Teil 2) | 0 | 139 | 5,2 % |
-| Alpha 1.8 | Steinwerkzeuge, Schneiden, Fasern, Werfen; Erfindungs-Chronik | 96 | 235 | 8,8 % |
+| heute im Spiel (bis Alpha 1.5) | heute im Spiel (v0.6.1 bis zur zuletzt gelieferten Alpha-Version) | 226 | 226 | 8,4 % |
+| Alpha 1.1 | Fundament: modulare Architektur, Speicherformat 6, Kartenvorlagen | 0 | 226 | 8,4 % |
+| Alpha 1.2 | Große Welt I: Chunk-Streaming, große Karte, Biome | 0 | 226 | 8,4 % |
+| Alpha 1.3 | Zeit, Himmel und Klima: Kalender, Jahreszeiten, Mond, Sterne, Wetter | 0 | 226 | 8,4 % |
+| Alpha 1.4 | Gelände und Geologie: Abbau, Bau, Einsturz, Gesteinsschichten, Ton, Erz | 0 | 226 | 8,4 % |
+| Alpha 1.5 | Ökosystem I: Pflanzen und Pilze | 0 | 226 | 8,4 % |
+| Alpha 1.6 | Lebensbaum und Nachwuchs (Prompt 7, Teil 1) | 0 | 226 | 8,4 % |
+| Alpha 1.7 | Vererbung und Mutationen (Prompt 7, Teil 2) | 0 | 226 | 8,4 % |
+| Alpha 1.8 | Steinwerkzeuge, Schneiden, Fasern, Werfen; Erfindungs-Chronik | 9 | 235 | 8,8 % |
 | Alpha 1.9 | Ökosystem II: Tiere, Jagd, tierische Werkstoffe | 45 | 280 | 10,4 % |
 | Alpha 1.10 | Feuer: Verbrennung, Kochen, Licht, Wärme, Holzkohle | 40 | 320 | 11,9 % |
 | Alpha 1.11 | Zähmung, Zucht, Landwirtschaft, Haltbarmachen (Prompt 8, Teil 3) | 138 | 458 | 17,1 % |
@@ -51,23 +51,23 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 
 | Nr | Zeitalter | Erfindungen | heute | 1.8 | 1.11 | 1.13 | 1.16 | 1.21 | 1.24 | 1.25 | 1.26 | 1.27 | 1.28 | 1.29 | 1.30 | 1.31 | 1.32 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Tierwelt | 60 | 78 % | 80 % | 83 % | 85 % | 98 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 2 | Frühe Steinzeit | 54 | 67 % | 85 % | 87 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 3 | Altsteinzeit | 89 | 13 % | 36 % | 79 % | 84 % | 98 % | 99 % | 99 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 4 | Mittelsteinzeit | 69 | 7 % | 42 % | 72 % | 84 % | 97 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 5 | Jungsteinzeit / Steinzeit | 115 | 10 % | 24 % | 53 % | 90 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 6 | Kupferzeit | 79 | 13 % | 20 % | 44 % | 76 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 7 | Bronzezeit | 131 | 2 % | 8 % | 18 % | 44 % | 95 % | 98 % | 98 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 8 | Eisenzeit | 96 | 3 % | 5 % | 15 % | 33 % | 66 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 1 | Tierwelt | 60 | 80 % | 80 % | 83 % | 85 % | 98 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 2 | Frühe Steinzeit | 54 | 85 % | 85 % | 87 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 3 | Altsteinzeit | 89 | 36 % | 36 % | 79 % | 84 % | 98 % | 99 % | 99 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 4 | Mittelsteinzeit | 69 | 41 % | 42 % | 72 % | 84 % | 97 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 5 | Jungsteinzeit / Steinzeit | 115 | 23 % | 24 % | 53 % | 90 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 6 | Kupferzeit | 79 | 19 % | 20 % | 44 % | 76 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 7 | Bronzezeit | 131 | 7 % | 8 % | 18 % | 44 % | 95 % | 98 % | 98 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 8 | Eisenzeit | 96 | 4 % | 5 % | 15 % | 33 % | 66 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
 | 9 | Klassische Antike | 146 | 1 % | 1 % | 7 % | 23 % | 61 % | 84 % | 86 % | 88 % | 96 % | 99 % | 99 % | 100 % | 100 % | 100 % | 100 % |
-| 10 | Spätantike | 63 | 2 % | 3 % | 13 % | 35 % | 79 % | 90 % | 92 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 10 | Spätantike | 63 | 3 % | 3 % | 13 % | 35 % | 79 % | 90 % | 92 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
 | 11 | Frühmittelalter | 73 | 0 % | 1 % | 18 % | 32 % | 66 % | 79 % | 84 % | 89 % | 95 % | 95 % | 96 % | 97 % | 97 % | 97 % | 97 % |
-| 12 | Hochmittelalter | 101 | 1 % | 2 % | 9 % | 31 % | 63 % | 83 % | 87 % | 89 % | 98 % | 99 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 12 | Hochmittelalter | 101 | 2 % | 2 % | 9 % | 31 % | 63 % | 83 % | 87 % | 89 % | 98 % | 99 % | 100 % | 100 % | 100 % | 100 % | 100 % |
 | 13 | Spätmittelalter | 97 | 0 % | 1 % | 10 % | 26 % | 62 % | 76 % | 87 % | 89 % | 94 % | 94 % | 96 % | 96 % | 96 % | 96 % | 96 % |
 | 14 | Renaissance | 101 | 1 % | 1 % | 2 % | 23 % | 50 % | 69 % | 89 % | 93 % | 97 % | 97 % | 97 % | 97 % | 97 % | 97 % | 97 % |
 | 15 | Zeitalter der Entdeckungen | 107 | 2 % | 2 % | 9 % | 22 % | 58 % | 71 % | 84 % | 85 % | 91 % | 92 % | 95 % | 97 % | 97 % | 97 % | 97 % |
 | 16 | Aufklärung | 132 | 2 % | 3 % | 7 % | 17 % | 46 % | 62 % | 77 % | 81 % | 91 % | 95 % | 98 % | 99 % | 99 % | 99 % | 99 % |
-| 17 | Industrielle Revolution | 157 | 1 % | 2 % | 2 % | 6 % | 21 % | 48 % | 52 % | 63 % | 66 % | 85 % | 94 % | 96 % | 97 % | 97 % | 98 % |
+| 17 | Industrielle Revolution | 157 | 2 % | 2 % | 2 % | 6 % | 21 % | 48 % | 52 % | 63 % | 66 % | 85 % | 94 % | 96 % | 97 % | 97 % | 98 % |
 | 18 | Viktorianisches Zeitalter | 192 | 1 % | 1 % | 4 % | 5 % | 19 % | 41 % | 47 % | 57 % | 62 % | 77 % | 91 % | 93 % | 95 % | 97 % | 98 % |
 | 19 | Moderne / Erster Weltkrieg | 157 | 1 % | 1 % | 3 % | 5 % | 17 % | 32 % | 34 % | 40 % | 43 % | 55 % | 68 % | 69 % | 94 % | 95 % | 100 % |
 | 20 | Atomzeitalter | 148 | 0 % | 0 % | 1 % | 2 % | 9 % | 16 % | 17 % | 24 % | 25 % | 32 % | 34 % | 36 % | 77 % | 82 % | 100 % |
@@ -78,7 +78,7 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 
 ## 3. Grundlagen und Erfindungen je Version
 
-### heute im Spiel (bis Alpha 1.5) – heute im Spiel (v0.6.1 bis zur zuletzt gelieferten Alpha-Version) (139 neu)
+### heute im Spiel (bis Alpha 1.5) – heute im Spiel (v0.6.1 bis zur zuletzt gelieferten Alpha-Version) (226 neu)
 
 **1 Tierwelt**
 
@@ -121,6 +121,7 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 - Stock als Sonde – dünnen Zweig in Spalten und Löcher stecken, um Nahrung herauszuholen · Verfahren: Fundstück unverändert nutzen · Materialien: Holz
 - Stock als Stütze – Ast als Stütze beim Gehen auf unebenem Boden · Verfahren: Fundstück unverändert nutzen · Materialien: Holz
 - Trampelpfad – häufig begangene Wege werden fest und frei · Verfahren: Verdichten · Materialien: Erde/Boden
+- Trommeln auf Holz – Schlagen auf hohles Holz als weithin hörbares Signal · Verfahren: Schlagen, Klang erzeugen · Materialien: Holz
 - Um Nahrung bitten – durch Geste oder Mitteilung um Nahrung bitten · Verfahren: Übergeben/Teilen, Mitteilung/Signal · Materialien: Nahrung (Früchte, Pflanzenteile)
 - Ursache und Wirkung erkennen – bemerken, dass ein Schlag eine Schale öffnet · Verfahren: Beobachten und Ausprobieren, Schlagen · Materialien: Stein
 - Vorratsversteck – Nahrung an einem gemerkten Ort ablegen und später holen · Verfahren: Lagern · Materialien: Nahrung (Früchte, Pflanzenteile)
@@ -133,28 +134,35 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 **2 Frühe Steinzeit**
 
 - Abfall vom Rastplatz fernhalten – Reste abseits des Ruheplatzes ablegen · Verfahren: Lagern · Materialien: Nahrung (Früchte, Pflanzenteile)
+- Abschlag als Messer – dünner, scharfer Abschlag zum Zerteilen von Pflanzenteilen · Verfahren: Gezielt abschlagen/retuschieren, Schneiden/Schaben · Materialien: Feuerstein (Silex)
 - Amboss-Schlagtechnik – großen Stein auf einen Amboss schlagen, um Stücke abzusprengen · Verfahren: Schlagen, Zerschlagen/Bruch · Materialien: Stein
+- Angespitzter Stock – mit Steinkante angespitzter Stock zum Stochern und Graben · Verfahren: Schneiden/Schaben · Materialien: Holz, Feuerstein (Silex)
 - Arbeitsplatz – wiederholt genutzter Platz mit Amboss, Rohsteinen und Abfall · Verfahren: Lagern · Materialien: Stein
 - Bipolare Spaltung – Stein auf einen Amboss legen und von oben spalten · Verfahren: Schlagen, Zerschlagen/Bruch · Materialien: Stein
 - Bruchkanten verstehen – lernen, wie Schlagwinkel und Kraft die Kante formen · Verfahren: Beobachten und Ausprobieren, Zerschlagen/Bruch · Materialien: Feuerstein (Silex)
 - Dornenhecke um den Ruheplatz – dornige Zweige um den Ruheplatz legen · Verfahren: Aufsammeln und Tragen, Einzelbau (Teile setzen) · Materialien: Holz
+- Einfacher Schaber – Kante zum Abschaben von Rinde und Fasern · Verfahren: Gezielt abschlagen/retuschieren, Schneiden/Schaben · Materialien: Feuerstein (Silex)
 - Erlebnis mitteilen – von einem Fund oder einer Gefahr berichten · Verfahren: Mitteilung/Signal · Materialien: —
 - Feste Sammelrunde – wiederkehrender Weg zwischen Sammel-, Wasser- und Ruheplätzen · Verfahren: Beobachten und Ausprobieren · Materialien: Nahrung (Früchte, Pflanzenteile)
 - Fürsorge für Verletzte – verletzten Gruppenmitgliedern Nahrung bringen · Verfahren: Übergeben/Teilen · Materialien: Nahrung (Früchte, Pflanzenteile)
 - Gemeinsames Sammeln – in der Gruppe sammeln und das Gefundene teilen · Verfahren: Aufsammeln und Tragen, Übergeben/Teilen · Materialien: Nahrung (Früchte, Pflanzenteile)
+- Geröllgerät – Geröll mit einseitig geschlagener Kante zum Hacken · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Stein
 - Gesteinsauswahl nach Spaltbarkeit – feinkörnige, gut spaltbare Gesteine erkennen und bevorzugen · Verfahren: Beobachten und Ausprobieren · Materialien: Feuerstein (Silex)
 - Gesten beim Vorführen – Handgriffe mit Gesten erklären · Verfahren: Mitteilung/Signal, Vorführen, Zusehen, Üben · Materialien: —
 - Giftige Pflanzen meiden – bittere oder giftige Pflanzen erkennen und meiden · Verfahren: Beobachten und Ausprobieren · Materialien: Nahrung (Früchte, Pflanzenteile)
 - Gruppenwissen – Verfahren bleiben erhalten, weil viele in der Gruppe sie können · Verfahren: Vorführen, Zusehen, Üben · Materialien: —
 - Hammerstein – runder, harter Stein zum Abschlagen anderer Steine · Verfahren: Fundstück unverändert nutzen, Schlagen · Materialien: Stein
 - Hinweis auf entfernten Fundort – auf einen nicht sichtbaren Fundort hinweisen · Verfahren: Mitteilung/Signal · Materialien: —
+- Kernstein – Rohstück, von dem gezielt scharfe Stücke gelöst werden · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Knollen zerstampfen – stärkehaltige Knollen weich klopfen · Verfahren: Schlagen · Materialien: Nahrung (Früchte, Pflanzenteile), Stein
 - Lange Äste schleifen – lange Äste über den Boden ziehen statt sie zu tragen · Verfahren: Aufsammeln und Tragen · Materialien: Holz
 - Mark aus Stängeln holen – dicke Stängel aufbrechen, um an weiches Mark zu kommen · Verfahren: Zerschlagen/Bruch · Materialien: Nahrung (Früchte, Pflanzenteile), Stein
 - Mengen unterscheiden – wenige und viele Früchte sicher unterscheiden · Verfahren: Beobachten und Ausprobieren · Materialien: Nahrung (Früchte, Pflanzenteile)
 - Nüsse lagern – haltbare Nüsse und Samen für karge Zeiten zurücklegen · Verfahren: Lagern · Materialien: Nahrung (Früchte, Pflanzenteile)
+- Pflanzen zerlegen – große Pflanzen mit scharfem Abschlag zerteilen · Verfahren: Schneiden/Schaben · Materialien: Nahrung (Früchte, Pflanzenteile), Feuerstein (Silex)
 - Quarzit als Schlagstein – zähes, schwer spaltbares Gestein bewusst als Schlagstein wählen · Verfahren: Beobachten und Ausprobieren · Materialien: Stein
 - Rastplatz am Wasser – geschützter Rastplatz in Reichweite einer Wasserstelle · Verfahren: Beobachten und Ausprobieren · Materialien: Wasser
+- Rinde abschälen – Rinde und Bast mit einer Steinkante lösen · Verfahren: Schneiden/Schaben · Materialien: Rinde/Bast, Feuerstein (Silex)
 - Rohstein über weite Strecken tragen – gute Steine über Kilometer zum Arbeitsplatz tragen · Verfahren: Aufsammeln und Tragen · Materialien: Stein
 - Rohsteindepot – Rohsteine an häufig genutzten Arbeitsplätzen bereitlegen · Verfahren: Lagern · Materialien: Stein
 - Steinfundstelle – bekannte Fundstelle guter Steine wiederholt aufsuchen · Verfahren: Aufsammeln und Tragen, Beobachten und Ausprobieren · Materialien: Stein
@@ -162,168 +170,62 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 - Steinkreis – Steine im Kreis legen, um einen Platz abzugrenzen · Verfahren: Einzelbau (Teile setzen) · Materialien: Stein
 - Unterschiedliche Warnlaute – verschiedene Signale für verschiedene Gefahren · Verfahren: Mitteilung/Signal · Materialien: —
 - Verletzte Teile schonen – verletzte Teile nicht belasten, bis sie verheilt sind · Verfahren: Beobachten und Ausprobieren · Materialien: —
+- Vielflächiger Schlagstein – kantiger Schlagstein mit mehreren Arbeitsflächen · Verfahren: Gezielt abschlagen/retuschieren, Schlagen · Materialien: Stein
 - Vorführen des Abschlagens – geschickte Gruppenmitglieder zeigen, wie man Steine schlägt · Verfahren: Vorführen, Zusehen, Üben · Materialien: Stein
 - Werkzeug aufbewahren – gutes Werkzeug behalten statt jedes Mal neu zu suchen · Verfahren: Lagern · Materialien: Stein
 - Werkzeug vorausschauend mitnehmen – Werkzeug mitnehmen, bevor es gebraucht wird · Verfahren: Beobachten und Ausprobieren · Materialien: Stein
 - Werkzeuge vergleichen – zwei Werkzeuge an derselben Aufgabe vergleichen · Verfahren: Beobachten und Ausprobieren · Materialien: Stein
 - Windgeschützte Sonnenmulde – Mulde mit Sonne und ohne Wind zum Aufwärmen nutzen · Verfahren: Beobachten und Ausprobieren · Materialien: Sonnenlicht, Erde/Boden
-- Zweihändiges Tragen – schwere oder breite Stücke mit beiden Händen tragen · Verfahren: Aufsammeln und Tragen · Materialien: Stein
-
-**3 Altsteinzeit**
-
-- Erzählen – Erlebnisse und Wissen als Geschichten weitergeben · Verfahren: Mitteilung/Signal · Materialien: —
-- Fallgrube – getarnte Grube fängt Tiere · Verfahren: Graben/Abbauen im Gelände · Materialien: Erde/Boden, Holz
-- Feuersteinbergbau an der Oberfläche – Feuersteinknollen aus Kreide und Schotter graben · Verfahren: Graben/Abbauen im Gelände · Materialien: Feuerstein (Silex), Erde/Boden
-- Gepflasterter Wohnplatz – flache Steine machen den Boden trocken · Verfahren: Einzelbau (Teile setzen), Verdichten · Materialien: Stein
-- Heilpflanzen – Rinden und Kräuter gegen Schmerzen und Entzündung · Verfahren: Wirkstoffe nutzen · Materialien: Blätter/Pflanzengewebe, Rinde/Bast
-- Jahreszeiten-Wanderung – Lager nach Jahreszeit an andere Orte verlegen · Verfahren: Beobachten und Ausprobieren · Materialien: Nahrung (Früchte, Pflanzenteile), Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
-- Komplexe Lautsprache – viele Wörter für Dinge, Handlungen und Orte · Verfahren: Mitteilung/Signal · Materialien: —
-- Ockergewinnung – Erdfarbe an Fundstellen abbauen · Verfahren: Graben/Abbauen im Gelände, Aufsammeln und Tragen · Materialien: Ocker/Erdfarbe
-- Pflanzenkunde – essbare, giftige und heilende Pflanzen unterscheiden und weitergeben · Verfahren: Beobachten und Ausprobieren, Vorführen, Zusehen, Üben · Materialien: Blätter/Pflanzengewebe
-- Schild aus Rinde – Rindenplatte fängt Stöße und Würfe ab · Verfahren: Binden mit Fasern · Materialien: Rinde/Bast, Holz
-- Sonnenlauf beobachten – Tageslänge und Sonnenstand über das Jahr verfolgen · Verfahren: Beobachten und Ausprobieren · Materialien: Sonnenlicht, Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
-- Tragestange – Last an einer Stange zu zweit tragen · Verfahren: Aufsammeln und Tragen · Materialien: Holz
-
-**4 Mittelsteinzeit**
-
-- Holzarten unterscheiden – Holzarten nach Härte, Biegsamkeit und Brennwert wählen · Verfahren: Beobachten und Ausprobieren · Materialien: Holz
-- Holzvorrat für den Winter – großer, trockener Holzstapel · Verfahren: Aufsammeln und Tragen, Lagern · Materialien: Holz, Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
-- Sonnenstand für Jahreszeiten – Aufgangspunkte der Sonne markieren Jahreszeiten · Verfahren: Beobachten und Ausprobieren · Materialien: Sonnenlicht, Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
-- Steinsortieren nach Farbe – Herkunft der Steine an Farbe und Struktur erkennen · Verfahren: Beobachten und Ausprobieren · Materialien: Feuerstein (Silex)
-- Vorratsgrube – ausgekleidete Grube hält Vorräte kühl und trocken · Verfahren: Graben/Abbauen im Gelände, Lagern · Materialien: Nahrung (Früchte, Pflanzenteile), Erde/Boden
-
-**5 Jungsteinzeit / Steinzeit**
-
-- Abwasserrinne – steinerne Rinne führt Abwasser aus dem Dorf · Verfahren: Graben/Abbauen im Gelände, Einzelbau (Teile setzen) · Materialien: Stein
-- Bohlenweg – Bohlen machen sumpfigen Boden begehbar · Verfahren: Einzelbau (Teile setzen), Verdichten · Materialien: Holz
-- Grabenwerk – Graben und Wall umschließen einen Platz · Verfahren: Graben/Abbauen im Gelände, Aufschütten/Wall bauen · Materialien: Erde/Boden
-- Grünstein-Abbau – zähes Gestein für Beile wird gezielt abgebaut · Verfahren: Graben/Abbauen im Gelände, Schlagen · Materialien: Stein
-- Rohstoffkarten im Gedächtnis – Wissen über Ton-, Stein- und Salzstellen wird weitergegeben · Verfahren: Beobachten und Ausprobieren, Vorführen, Zusehen, Üben · Materialien: —
-- Saatkalender – Saat- und Erntezeiten nach Himmel und Wetter · Verfahren: Beobachten und Ausprobieren · Materialien: Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
-- Schattenstab – Schattenlänge eines Stabs zeigt Tageszeit · Verfahren: Beobachten und Ausprobieren · Materialien: Holz
-- Sonnenobservatorium – Kreisgraben mit Toren zeigt Sonnenwenden an · Verfahren: Graben/Abbauen im Gelände, Beobachten und Ausprobieren · Materialien: Holz, Erde/Boden, Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
-- Spaltkeil aus Holz – Holzkeile spalten Stämme in Bretter · Verfahren: Schlagen · Materialien: Holz
-- Terrassenfeld – Stützmauern halten ebene Felder am Hang · Verfahren: Aufschütten/Wall bauen, Einzelbau (Teile setzen) · Materialien: Stein, Erde/Boden
-- Tongrube – gezielter Abbau von Töpferton · Verfahren: Graben/Abbauen im Gelände · Materialien: Ton/Lehm
-
-**6 Kupferzeit**
-
-- Birkenporling als Heilmittel – Baumpilz gegen Darmparasiten mitgeführt · Verfahren: Wirkstoffe nutzen · Materialien: Blätter/Pflanzengewebe
-- Erz zerkleinern – Erz vor dem Schmelzen zerstoßen · Verfahren: Schlagen, Zerschlagen/Bruch · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Stein
-- Erzwissen – Farbe, Gewicht und Fundort von Erzen werden weitergegeben · Verfahren: Beobachten und Ausprobieren, Vorführen, Zusehen, Üben · Materialien: Erz (Kupfer-, Zinn-, Eisenerz)
-- Erzwäsche – leichtes Gestein im Wasser vom schweren Erz trennen · Verfahren: Aufsammeln und Tragen · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Wasser
-- Gediegenes Kupfer hämmern – reines Kupfer aus der Natur mit Steinen in Form schlagen · Verfahren: Kalt verformen (Hämmern) · Materialien: Kupfer, Stein
-- Kupferblech treiben – Kupfer zu dünnem Blech schlagen · Verfahren: Kalt verformen (Hämmern) · Materialien: Kupfer
-- Kupferperle – Kupferblech zu einer Perle gerollt · Verfahren: Kalt verformen (Hämmern) · Materialien: Kupfer
-- Malachit erkennen – grünes Kupfererz an Farbe und Gewicht erkennen · Verfahren: Beobachten und Ausprobieren · Materialien: Erz (Kupfer-, Zinn-, Eisenerz)
-- Rillenschlägel – Schlagstein mit Rille für die Schäftung · Verfahren: Binden mit Fasern, Schlagen · Materialien: Stein, Holz
-- Spiralschmuck – Armspiralen aus Kupferdraht · Verfahren: Kalt verformen (Hämmern) · Materialien: Kupfer
-
-**7 Bronzezeit**
-
-- Gepflasterte Straße – Steinpflaster für Lastwagen · Verfahren: Verdichten, Einzelbau (Teile setzen) · Materialien: Stein
-- Keilspaltung – trockene Holzkeile quellen und sprengen den Stein · Verfahren: Schlagen · Materialien: Stein, Holz, Wasser
-- Zinnerz erkennen – schweres, dunkles Zinnerz in Flusssand und Gestein finden · Verfahren: Beobachten und Ausprobieren · Materialien: Erz (Kupfer-, Zinn-, Eisenerz)
-
-**8 Eisenzeit**
-
-- Magnetstein beobachten – Magneteisenstein zieht Eisen an · Verfahren: Beobachten und Ausprobieren · Materialien: Erz (Kupfer-, Zinn-, Eisenerz)
-- Naturerklärung ohne Götter – Ursachen aus Beobachtung erklären · Verfahren: Beobachten und Ausprobieren, Vorführen, Zusehen, Üben · Materialien: —
-- Raseneisenerz – eisenhaltige Knollen aus feuchten Böden · Verfahren: Graben/Abbauen im Gelände · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Erde/Boden
-
-**9 Klassische Antike**
-
-- Erzaufbereitung mit Wasser – Waschtische trennen Erz nach Dichte · Verfahren: Aufsammeln und Tragen · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Wasser
-
-**10 Spätantike**
-
-- Zeigerpflanzen für Erz – bestimmte Pflanzen wachsen auf erzhaltigem Boden · Verfahren: Beobachten und Ausprobieren · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Erz (Kupfer-, Zinn-, Eisenerz)
-
-**12 Hochmittelalter**
-
-- Seedeich – Deiche schützen Land vor Sturmfluten · Verfahren: Aufschütten/Wall bauen, Verdichten · Materialien: Erde/Boden, Holz
-
-**14 Renaissance**
-
-- Laufgräben – Gräben nähern sich der Festung gedeckt · Verfahren: Graben/Abbauen im Gelände · Materialien: Erde/Boden
-
-**15 Zeitalter der Entdeckungen**
-
-- Chinarinde gegen Fieber – Rinde des Chinarindenbaums wirkt gegen Wechselfieber · Verfahren: Wirkstoffe nutzen · Materialien: Rinde/Bast
-- Zitrusfrüchte gegen Skorbut – frische Zitrusfrüchte verhindern Skorbut auf langen Fahrten · Verfahren: Wirkstoffe nutzen · Materialien: Nahrung (Früchte, Pflanzenteile)
-
-**16 Aufklärung**
-
-- Fossilien als Überreste deuten – versteinerte Reste früherer Lebewesen · Verfahren: Beobachten und Ausprobieren · Materialien: Stein, Gesteinsschichten, Fossilien, Erdbeben (Weltmodell)
-- Schichtenfolge im Gestein – untere Schichten sind älter · Verfahren: Beobachten und Ausprobieren · Materialien: Stein, Gesteinsschichten, Fossilien, Erdbeben (Weltmodell)
-
-**17 Industrielle Revolution**
-
-- Geologische Zeitskala – Gesteinsschichten werden nach Fossilien geordnet · Verfahren: Beobachten und Ausprobieren · Materialien: Stein, Gesteinsschichten, Fossilien, Erdbeben (Weltmodell)
-- Schotterstraße mit Bindung – kleine, verdichtete Steine ergeben eine glatte Decke · Verfahren: Verdichten · Materialien: Stein, Sand/Kies
-
-**18 Viktorianisches Zeitalter**
-
-- Eiszeittheorie – Gletscher bedeckten einst weite Gebiete · Verfahren: Beobachten und Ausprobieren · Materialien: Stein, Gesteinsschichten, Fossilien, Erdbeben (Weltmodell)
-
-**19 Moderne / Erster Weltkrieg**
-
-- Kontinentalverschiebung – Kontinente bewegen sich langsam · Verfahren: Beobachten und Ausprobieren · Materialien: Stein, Gesteinsschichten, Fossilien, Erdbeben (Weltmodell)
-
-### Alpha 1.8 – Steinwerkzeuge, Schneiden, Fasern, Werfen; Erfindungs-Chronik (96 neu)
-Neue Grundlagen – Verfahren: Grube/Tunnel mit Abstützung, Schüttgut im Behälter tragen, Gezielt abschlagen/retuschieren, Schneiden/Schaben, Bohren, Schleifen/Polieren, Schnur/Seil drehen, Flechten, Werfen/Schießen, Klang erzeugen, Farbe und Pigment; Materialien: Schnur/Seil.
-
-
-**1 Tierwelt**
-
-- Trommeln auf Holz – Schlagen auf hohles Holz als weithin hörbares Signal · Verfahren: Schlagen, Klang erzeugen · Materialien: Holz
-
-**2 Frühe Steinzeit**
-
-- Abschlag als Messer – dünner, scharfer Abschlag zum Zerteilen von Pflanzenteilen · Verfahren: Gezielt abschlagen/retuschieren, Schneiden/Schaben · Materialien: Feuerstein (Silex)
-- Angespitzter Stock – mit Steinkante angespitzter Stock zum Stochern und Graben · Verfahren: Schneiden/Schaben · Materialien: Holz, Feuerstein (Silex)
-- Einfacher Schaber – Kante zum Abschaben von Rinde und Fasern · Verfahren: Gezielt abschlagen/retuschieren, Schneiden/Schaben · Materialien: Feuerstein (Silex)
-- Geröllgerät – Geröll mit einseitig geschlagener Kante zum Hacken · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Stein
-- Kernstein – Rohstück, von dem gezielt scharfe Stücke gelöst werden · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
-- Pflanzen zerlegen – große Pflanzen mit scharfem Abschlag zerteilen · Verfahren: Schneiden/Schaben · Materialien: Nahrung (Früchte, Pflanzenteile), Feuerstein (Silex)
-- Rinde abschälen – Rinde und Bast mit einer Steinkante lösen · Verfahren: Schneiden/Schaben · Materialien: Rinde/Bast, Feuerstein (Silex)
-- Vielflächiger Schlagstein – kantiger Schlagstein mit mehreren Arbeitsflächen · Verfahren: Gezielt abschlagen/retuschieren, Schlagen · Materialien: Stein
 - Wurfsteinvorrat – Wurfsteine am Ruheplatz bereitlegen · Verfahren: Aufsammeln und Tragen, Werfen/Schießen · Materialien: Stein
+- Zweihändiges Tragen – schwere oder breite Stücke mit beiden Händen tragen · Verfahren: Aufsammeln und Tragen · Materialien: Stein
 - Zweiseitiges Geröllgerät – beidseitig geschlagene Kante, stabiler beim Hacken · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Stein
 
 **3 Altsteinzeit**
 
 - Blattspitze – dünne, flächig retuschierte Spitze in Blattform · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
+- Erzählen – Erlebnisse und Wissen als Geschichten weitergeben · Verfahren: Mitteilung/Signal · Materialien: —
+- Fallgrube – getarnte Grube fängt Tiere · Verfahren: Graben/Abbauen im Gelände · Materialien: Erde/Boden, Holz
 - Faustkeil – beidseitig flächig behauenes Allzweckgerät mit langer Schneide · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
+- Feuersteinbergbau an der Oberfläche – Feuersteinknollen aus Kreide und Schotter graben · Verfahren: Graben/Abbauen im Gelände · Materialien: Feuerstein (Silex), Erde/Boden
+- Gepflasterter Wohnplatz – flache Steine machen den Boden trocken · Verfahren: Einzelbau (Teile setzen), Verdichten · Materialien: Stein
 - Geschäftete Steinspitze – Steinspitze am Schaft festgebunden · Verfahren: Binden mit Fasern, Gezielt abschlagen/retuschieren · Materialien: Holz, Feuerstein (Silex), Pflanzenfaser
 - Handnegativ – Farbe um die aufgelegte Hand sprühen · Verfahren: Farbe und Pigment · Materialien: Ocker/Erdfarbe
+- Heilpflanzen – Rinden und Kräuter gegen Schmerzen und Entzündung · Verfahren: Wirkstoffe nutzen · Materialien: Blätter/Pflanzengewebe, Rinde/Bast
 - Holzspeer – gerader, angespitzter Speer aus einem Stamm · Verfahren: Schneiden/Schaben · Materialien: Holz, Feuerstein (Silex)
+- Jahreszeiten-Wanderung – Lager nach Jahreszeit an andere Orte verlegen · Verfahren: Beobachten und Ausprobieren · Materialien: Nahrung (Früchte, Pflanzenteile), Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
 - Klinge – langer, schmaler Abschlag mit parallelen Kanten · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Klingenkern – Kern, von dem viele Klingen nacheinander gelöst werden · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
+- Komplexe Lautsprache – viele Wörter für Dinge, Handlungen und Orte · Verfahren: Mitteilung/Signal · Materialien: —
 - Kratzer – steile Arbeitskante zum Abschaben von Häuten und Holz · Verfahren: Gezielt abschlagen/retuschieren, Schneiden/Schaben · Materialien: Feuerstein (Silex)
 - Levallois-Technik – Kern so vorbereiten, dass ein Abschlag mit geplanter Form entsteht · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Netz – Knotennetz zum Fangen und Tragen · Verfahren: Flechten · Materialien: Schnur/Seil
 - Ockerfarbe – Erdfarbe zerreiben und anrühren · Verfahren: Schlagen, Farbe und Pigment · Materialien: Ocker/Erdfarbe, Stein
+- Ockergewinnung – Erdfarbe an Fundstellen abbauen · Verfahren: Graben/Abbauen im Gelände, Aufsammeln und Tragen · Materialien: Ocker/Erdfarbe
+- Pflanzenkunde – essbare, giftige und heilende Pflanzen unterscheiden und weitergeben · Verfahren: Beobachten und Ausprobieren, Vorführen, Zusehen, Üben · Materialien: Blätter/Pflanzengewebe
 - Rückenmesser – Klinge mit abgestumpftem Rücken, sicher zu greifen · Verfahren: Gezielt abschlagen/retuschieren, Schneiden/Schaben · Materialien: Feuerstein (Silex)
+- Schild aus Rinde – Rindenplatte fängt Stöße und Würfe ab · Verfahren: Binden mit Fasern · Materialien: Rinde/Bast, Holz
 - Schlafmatte aus Gras – geflochtene Halme als trockene Unterlage · Verfahren: Flechten · Materialien: Blätter/Pflanzengewebe
 - Schleppe – zwei Stangen mit Querholz schleifen Lasten über den Boden · Verfahren: Binden mit Fasern · Materialien: Holz, Schnur/Seil
 - Schnur aus Pflanzenfasern – verdrillte Fasern halten Zugkräfte aus · Verfahren: Schnur/Seil drehen · Materialien: Pflanzenfaser
+- Sonnenlauf beobachten – Tageslänge und Sonnenstand über das Jahr verfolgen · Verfahren: Beobachten und Ausprobieren · Materialien: Sonnenlicht, Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
 - Spalter – Faustkeil-Form mit breiter, gerader Schneide zum Spalten · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Steinbohrer – spitzes Gerät zum Lochen und Bohren · Verfahren: Gezielt abschlagen/retuschieren, Bohren · Materialien: Feuerstein (Silex)
 - Steinkeil – keilförmiges Stück überträgt Schlagkraft in einen Spalt · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Stein
 - Stichel – meißelartige Spitze zum Einritzen von Holz, Knochen und Geweih · Verfahren: Gezielt abschlagen/retuschieren, Schneiden/Schaben · Materialien: Feuerstein (Silex)
 - Tragekorb – geflochtener Behälter für Sammelgut · Verfahren: Flechten · Materialien: Rinde/Bast, Pflanzenfaser
+- Tragestange – Last an einer Stange zu zweit tragen · Verfahren: Aufsammeln und Tragen · Materialien: Holz
 
 **4 Mittelsteinzeit**
 
 - Bastseil – starkes Seil aus Lindenbast · Verfahren: Schnur/Seil drehen · Materialien: Rinde/Bast
 - Dechsel – quer geschäftete Klinge zum Aushöhlen von Holz · Verfahren: Binden mit Fasern, Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex), Holz
 - Felsbilder – Szenen mit Booten, Tieren, Menschen · Verfahren: Farbe und Pigment · Materialien: Ocker/Erdfarbe
-- Feuerstein-Abbau mit Gruben – flache Gruben folgen der Feuersteinschicht · Verfahren: Graben/Abbauen im Gelände, Grube/Tunnel mit Abstützung · Materialien: Feuerstein (Silex), Erde/Boden
 - Fischreuse – Korbfalle, in die Fische hinein-, aber nicht hinausfinden · Verfahren: Flechten · Materialien: Holz, Pflanzenfaser
 - Fischzaun – Zaun aus Pfählen leitet Fische in eine Falle · Verfahren: Einzelbau (Teile setzen), Flechten · Materialien: Holz
 - Geometrischer Mikrolith – Dreiecke und Trapeze, die sich beliebig kombinieren lassen · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
+- Holzarten unterscheiden – Holzarten nach Härte, Biegsamkeit und Brennwert wählen · Verfahren: Beobachten und Ausprobieren · Materialien: Holz
 - Holzschale – ausgehöhltes Holz als Ess- und Vorratsgefäß · Verfahren: Schneiden/Schaben · Materialien: Holz
+- Holzvorrat für den Winter – großer, trockener Holzstapel · Verfahren: Aufsammeln und Tragen, Lagern · Materialien: Holz, Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
 - Kerbtechnik – Klinge an einer Kerbe gezielt brechen, um genormte Stücke zu erhalten · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Kernbeil – grobes Beil zum Fällen und Bearbeiten von Holz · Verfahren: Gezielt abschlagen/retuschieren, Binden mit Fasern · Materialien: Feuerstein (Silex), Holz
 - Korbflechterei – dichte Körbe für Vorräte · Verfahren: Flechten · Materialien: Pflanzenfaser, Holz
@@ -339,67 +241,153 @@ Neue Grundlagen – Verfahren: Grube/Tunnel mit Abstützung, Schüttgut im Behä
 - Schneeschuh – breite Sohle verhindert Einsinken · Verfahren: Flechten · Materialien: Holz, Schnur/Seil
 - Schwimmer aus Rinde – Rindenstück hält das Netz oben · Verfahren: Schneiden/Schaben · Materialien: Rinde/Bast
 - Ski – lange Gleitbretter für Schnee · Verfahren: Schneiden/Schaben · Materialien: Holz
+- Sonnenstand für Jahreszeiten – Aufgangspunkte der Sonne markieren Jahreszeiten · Verfahren: Beobachten und Ausprobieren · Materialien: Sonnenlicht, Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
+- Steinsortieren nach Farbe – Herkunft der Steine an Farbe und Struktur erkennen · Verfahren: Beobachten und Ausprobieren · Materialien: Feuerstein (Silex)
+- Vorratsgrube – ausgekleidete Grube hält Vorräte kühl und trocken · Verfahren: Graben/Abbauen im Gelände, Lagern · Materialien: Nahrung (Früchte, Pflanzenteile), Erde/Boden
 - Zeichen auf Kieseln – bemalte Kiesel mit wiederkehrenden Mustern · Verfahren: Farbe und Pigment · Materialien: Stein, Ocker/Erdfarbe
 
 **5 Jungsteinzeit / Steinzeit**
 
+- Abwasserrinne – steinerne Rinne führt Abwasser aus dem Dorf · Verfahren: Graben/Abbauen im Gelände, Einzelbau (Teile setzen) · Materialien: Stein
+- Bohlenweg – Bohlen machen sumpfigen Boden begehbar · Verfahren: Einzelbau (Teile setzen), Verdichten · Materialien: Holz
 - Brett und Bohle – gespaltene und geglättete Bretter · Verfahren: Schlagen, Schneiden/Schaben · Materialien: Holz
-- Feuersteinbergwerk – Schächte und Stollen zur Feuersteinschicht · Verfahren: Grube/Tunnel mit Abstützung, Graben/Abbauen im Gelände · Materialien: Feuerstein (Silex), Erde/Boden
 - Feuersteinsäge – gezähnte Klinge sägt Knochen und Holz · Verfahren: Gezielt abschlagen/retuschieren, Schneiden/Schaben · Materialien: Feuerstein (Silex), Holz
 - Geflügelte Pfeilspitze – Widerhaken halten die Spitze im Ziel · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Geschliffenes Steinbeil – geschliffene Schneide bricht seltener und fällt Bäume schneller · Verfahren: Gezielt abschlagen/retuschieren, Schleifen/Polieren, Binden mit Fasern · Materialien: Stein, Holz
+- Grabenwerk – Graben und Wall umschließen einen Platz · Verfahren: Graben/Abbauen im Gelände, Aufschütten/Wall bauen · Materialien: Erde/Boden
+- Grünstein-Abbau – zähes Gestein für Beile wird gezielt abgebaut · Verfahren: Graben/Abbauen im Gelände, Schlagen · Materialien: Stein
 - Hohlbohrung – Rohrbohrer mit Sand bohrt Löcher in Stein · Verfahren: Bohren · Materialien: Stein, Sand/Kies, Holz
 - Holzspaten – flaches Blatt zum Umgraben · Verfahren: Schneiden/Schaben, Graben/Abbauen im Gelände · Materialien: Holz
 - Löffel aus Holz – geschnitzter Löffel · Verfahren: Schneiden/Schaben · Materialien: Holz
 - Perlen aus Stein – geschliffene und gebohrte Steinperlen · Verfahren: Bohren, Schleifen/Polieren · Materialien: Stein
 - Reibmühle – Läuferstein auf flacher Unterlage mahlt Mehl · Verfahren: Schleifen/Polieren · Materialien: Stein
+- Rohstoffkarten im Gedächtnis – Wissen über Ton-, Stein- und Salzstellen wird weitergegeben · Verfahren: Beobachten und Ausprobieren, Vorführen, Zusehen, Üben · Materialien: —
+- Saatkalender – Saat- und Erntezeiten nach Himmel und Wetter · Verfahren: Beobachten und Ausprobieren · Materialien: Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
+- Schattenstab – Schattenlänge eines Stabs zeigt Tageszeit · Verfahren: Beobachten und Ausprobieren · Materialien: Holz
 - Schleifplatte – Sandstein und Wasser schleifen Klingen · Verfahren: Schleifen/Polieren · Materialien: Sandstein/Schleifstein, Wasser
 - Schleuder – Schlaufe beschleunigt den Wurfstein · Verfahren: Werfen/Schießen · Materialien: Schnur/Seil, Stein
+- Sonnenobservatorium – Kreisgraben mit Toren zeigt Sonnenwenden an · Verfahren: Graben/Abbauen im Gelände, Beobachten und Ausprobieren · Materialien: Holz, Erde/Boden, Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
+- Spaltkeil aus Holz – Holzkeile spalten Stämme in Bretter · Verfahren: Schlagen · Materialien: Holz
 - Spindel mit Wirtel – Schwunggewicht hält die Spindel gleichmäßig in Drehung · Verfahren: Schnur/Seil drehen · Materialien: Holz, Ton/Lehm
 - Steinaxt mit Schaftloch – gebohrtes Loch hält den Stiel sicher · Verfahren: Bohren, Schleifen/Polieren · Materialien: Stein, Holz
 - Steinkeule – durchbohrter Steinkopf auf einem Stiel · Verfahren: Bohren, Binden mit Fasern · Materialien: Stein, Holz
 - Sägen mit Sand – Holz- oder Steinstück mit Sand als Schleifmittel hin- und herziehen · Verfahren: Schleifen/Polieren · Materialien: Stein, Sand/Kies, Holz
+- Terrassenfeld – Stützmauern halten ebene Felder am Hang · Verfahren: Aufschütten/Wall bauen, Einzelbau (Teile setzen) · Materialien: Stein, Erde/Boden
+- Tongrube – gezielter Abbau von Töpferton · Verfahren: Graben/Abbauen im Gelände · Materialien: Ton/Lehm
 - Zaun aus Flechtwerk – geflochtener Zaun schützt Gärten · Verfahren: Flechten, Graben/Abbauen im Gelände · Materialien: Holz
 
 **6 Kupferzeit**
 
+- Birkenporling als Heilmittel – Baumpilz gegen Darmparasiten mitgeführt · Verfahren: Wirkstoffe nutzen · Materialien: Blätter/Pflanzengewebe
+- Erz zerkleinern – Erz vor dem Schmelzen zerstoßen · Verfahren: Schlagen, Zerschlagen/Bruch · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Stein
+- Erzwissen – Farbe, Gewicht und Fundort von Erzen werden weitergegeben · Verfahren: Beobachten und Ausprobieren, Vorführen, Zusehen, Üben · Materialien: Erz (Kupfer-, Zinn-, Eisenerz)
+- Erzwäsche – leichtes Gestein im Wasser vom schweren Erz trennen · Verfahren: Aufsammeln und Tragen · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Wasser
+- Gediegenes Kupfer hämmern – reines Kupfer aus der Natur mit Steinen in Form schlagen · Verfahren: Kalt verformen (Hämmern) · Materialien: Kupfer, Stein
 - Kupferahle – gehämmerte Kupferspitze zum Lochen · Verfahren: Kalt verformen (Hämmern), Schleifen/Polieren · Materialien: Kupfer
-- Kupferbergbau – Gänge folgen der Erzader · Verfahren: Grube/Tunnel mit Abstützung, Graben/Abbauen im Gelände · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Stein
+- Kupferblech treiben – Kupfer zu dünnem Blech schlagen · Verfahren: Kalt verformen (Hämmern) · Materialien: Kupfer
 - Kupfernadel – feine Nadel aus gehämmertem Draht · Verfahren: Kalt verformen (Hämmern), Schleifen/Polieren · Materialien: Kupfer
+- Kupferperle – Kupferblech zu einer Perle gerollt · Verfahren: Kalt verformen (Hämmern) · Materialien: Kupfer
 - Kupfersäge – gehämmerte Blechsäge mit Sand für Stein · Verfahren: Kalt verformen (Hämmern), Schneiden/Schaben · Materialien: Kupfer
+- Malachit erkennen – grünes Kupfererz an Farbe und Gewicht erkennen · Verfahren: Beobachten und Ausprobieren · Materialien: Erz (Kupfer-, Zinn-, Eisenerz)
 - Offene Gussform – ausgeschliffene Vertiefung im Stein nimmt flüssiges Metall auf · Verfahren: Schleifen/Polieren, Bohren · Materialien: Stein
+- Rillenschlägel – Schlagstein mit Rille für die Schäftung · Verfahren: Binden mit Fasern, Schlagen · Materialien: Stein, Holz
 - Schärfen auf dem Schleifstein – Schneide nachschleifen · Verfahren: Schleifen/Polieren · Materialien: Kupfer, Sandstein/Schleifstein, Wasser
+- Spiralschmuck – Armspiralen aus Kupferdraht · Verfahren: Kalt verformen (Hämmern) · Materialien: Kupfer
 
 **7 Bronzezeit**
 
 - Belagerungsleiter – Leiter zum Übersteigen von Mauern · Verfahren: Binden mit Fasern · Materialien: Holz, Schnur/Seil
 - Brettspiel – Spielbrett mit Figuren und Regeln · Verfahren: Schneiden/Schaben · Materialien: Holz, Stein
-- Grabkammer mit Felsgängen – in den Fels gehauene Grabanlage · Verfahren: Grube/Tunnel mit Abstützung · Materialien: Stein
+- Gepflasterte Straße – Steinpflaster für Lastwagen · Verfahren: Verdichten, Einzelbau (Teile setzen) · Materialien: Stein
+- Keilspaltung – trockene Holzkeile quellen und sprengen den Stein · Verfahren: Schlagen · Materialien: Stein, Holz, Wasser
 - Schminkpalette – Steinpalette zum Anreiben von Farbe · Verfahren: Schleifen/Polieren · Materialien: Stein
 - Schreibrohr – angeschnittenes Rohr als Feder · Verfahren: Schneiden/Schaben · Materialien: Blätter/Pflanzengewebe
 - Wasserrinne aus Stein – Rinne führt Quellwasser in die Stadt · Verfahren: Schneiden/Schaben, Einzelbau (Teile setzen) · Materialien: Stein, Wasser
+- Zinnerz erkennen – schweres, dunkles Zinnerz in Flusssand und Gestein finden · Verfahren: Beobachten und Ausprobieren · Materialien: Erz (Kupfer-, Zinn-, Eisenerz)
 - Zweischalige Gussform – zwei Formhälften ergeben beidseitig geformte Güsse · Verfahren: Schleifen/Polieren · Materialien: Stein
 
 **8 Eisenzeit**
 
+- Magnetstein beobachten – Magneteisenstein zieht Eisen an · Verfahren: Beobachten und Ausprobieren · Materialien: Erz (Kupfer-, Zinn-, Eisenerz)
+- Naturerklärung ohne Götter – Ursachen aus Beobachtung erklären · Verfahren: Beobachten und Ausprobieren, Vorführen, Zusehen, Üben · Materialien: —
+- Raseneisenerz – eisenhaltige Knollen aus feuchten Böden · Verfahren: Graben/Abbauen im Gelände · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Erde/Boden
 - Steinanker – schwerer gelochter Stein hält das Schiff · Verfahren: Bohren · Materialien: Stein, Schnur/Seil
+
+**9 Klassische Antike**
+
+- Erzaufbereitung mit Wasser – Waschtische trennen Erz nach Dichte · Verfahren: Aufsammeln und Tragen · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Wasser
+
+**10 Spätantike**
+
+- Schachspiel – Brettspiel mit Figuren unterschiedlicher Zugarten · Verfahren: Schneiden/Schaben · Materialien: Holz
+- Zeigerpflanzen für Erz – bestimmte Pflanzen wachsen auf erzhaltigem Boden · Verfahren: Beobachten und Ausprobieren · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Erz (Kupfer-, Zinn-, Eisenerz)
+
+**12 Hochmittelalter**
+
+- Holzschnitzaltar – geschnitzte Bilderwand · Verfahren: Schneiden/Schaben · Materialien: Holz
+- Seedeich – Deiche schützen Land vor Sturmfluten · Verfahren: Aufschütten/Wall bauen, Verdichten · Materialien: Erde/Boden, Holz
+
+**14 Renaissance**
+
+- Laufgräben – Gräben nähern sich der Festung gedeckt · Verfahren: Graben/Abbauen im Gelände · Materialien: Erde/Boden
+
+**15 Zeitalter der Entdeckungen**
+
+- Chinarinde gegen Fieber – Rinde des Chinarindenbaums wirkt gegen Wechselfieber · Verfahren: Wirkstoffe nutzen · Materialien: Rinde/Bast
+- Zitrusfrüchte gegen Skorbut – frische Zitrusfrüchte verhindern Skorbut auf langen Fahrten · Verfahren: Wirkstoffe nutzen · Materialien: Nahrung (Früchte, Pflanzenteile)
+
+**16 Aufklärung**
+
+- Bleistift – Graphitmine in Holz · Verfahren: Schneiden/Schaben · Materialien: Holz, Erz (Kupfer-, Zinn-, Eisenerz)
+- Fossilien als Überreste deuten – versteinerte Reste früherer Lebewesen · Verfahren: Beobachten und Ausprobieren · Materialien: Stein, Gesteinsschichten, Fossilien, Erdbeben (Weltmodell)
+- Schichtenfolge im Gestein – untere Schichten sind älter · Verfahren: Beobachten und Ausprobieren · Materialien: Stein, Gesteinsschichten, Fossilien, Erdbeben (Weltmodell)
+
+**17 Industrielle Revolution**
+
+- Geologische Zeitskala – Gesteinsschichten werden nach Fossilien geordnet · Verfahren: Beobachten und Ausprobieren · Materialien: Stein, Gesteinsschichten, Fossilien, Erdbeben (Weltmodell)
+- Schotterstraße mit Bindung – kleine, verdichtete Steine ergeben eine glatte Decke · Verfahren: Verdichten · Materialien: Stein, Sand/Kies
+- Schreibtafel aus Schiefer – wiederbeschreibbare Tafel für Schulen · Verfahren: Schneiden/Schaben · Materialien: Stein, Holz
+
+**18 Viktorianisches Zeitalter**
+
+- Doppler-Effekt – Frequenz ändert sich mit der Bewegung der Quelle · Verfahren: Klang erzeugen, Beobachten und Ausprobieren · Materialien: —
+- Eiszeittheorie – Gletscher bedeckten einst weite Gebiete · Verfahren: Beobachten und Ausprobieren · Materialien: Stein, Gesteinsschichten, Fossilien, Erdbeben (Weltmodell)
+
+**19 Moderne / Erster Weltkrieg**
+
+- Kontinentalverschiebung – Kontinente bewegen sich langsam · Verfahren: Beobachten und Ausprobieren · Materialien: Stein, Gesteinsschichten, Fossilien, Erdbeben (Weltmodell)
+
+### Alpha 1.8 – Steinwerkzeuge, Schneiden, Fasern, Werfen; Erfindungs-Chronik (9 neu)
+Neue Grundlagen – Verfahren: Grube/Tunnel mit Abstützung; Materialien: —.
+
+
+**4 Mittelsteinzeit**
+
+- Feuerstein-Abbau mit Gruben – flache Gruben folgen der Feuersteinschicht · Verfahren: Graben/Abbauen im Gelände, Grube/Tunnel mit Abstützung · Materialien: Feuerstein (Silex), Erde/Boden
+
+**5 Jungsteinzeit / Steinzeit**
+
+- Feuersteinbergwerk – Schächte und Stollen zur Feuersteinschicht · Verfahren: Grube/Tunnel mit Abstützung, Graben/Abbauen im Gelände · Materialien: Feuerstein (Silex), Erde/Boden
+
+**6 Kupferzeit**
+
+- Kupferbergbau – Gänge folgen der Erzader · Verfahren: Grube/Tunnel mit Abstützung, Graben/Abbauen im Gelände · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Stein
+
+**7 Bronzezeit**
+
+- Grabkammer mit Felsgängen – in den Fels gehauene Grabanlage · Verfahren: Grube/Tunnel mit Abstützung · Materialien: Stein
+
+**8 Eisenzeit**
+
 - Wassertunnel – in den Fels getriebener Tunnel führt Quellwasser · Verfahren: Grube/Tunnel mit Abstützung · Materialien: Stein, Wasser
 
 **9 Klassische Antike**
 
 - Silberbergwerk mit Schächten – tiefe Schächte und Stollen zu silberhaltigem Bleierz · Verfahren: Grube/Tunnel mit Abstützung · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Holz
 
-**10 Spätantike**
-
-- Schachspiel – Brettspiel mit Figuren unterschiedlicher Zugarten · Verfahren: Schneiden/Schaben · Materialien: Holz
-
 **11 Frühmittelalter**
 
 - Erzgang verfolgen – Stollen folgen dem Erzgang in die Tiefe · Verfahren: Grube/Tunnel mit Abstützung, Beobachten und Ausprobieren · Materialien: Erz (Kupfer-, Zinn-, Eisenerz)
-
-**12 Hochmittelalter**
-
-- Holzschnitzaltar – geschnitzte Bilderwand · Verfahren: Schneiden/Schaben · Materialien: Holz
 
 **13 Spätmittelalter**
 
@@ -407,16 +395,7 @@ Neue Grundlagen – Verfahren: Grube/Tunnel mit Abstützung, Schüttgut im Behä
 
 **16 Aufklärung**
 
-- Bleistift – Graphitmine in Holz · Verfahren: Schneiden/Schaben · Materialien: Holz, Erz (Kupfer-, Zinn-, Eisenerz)
 - Kanaltunnel – Kanal unterquert einen Berg · Verfahren: Grube/Tunnel mit Abstützung · Materialien: Stein, Wasser
-
-**17 Industrielle Revolution**
-
-- Schreibtafel aus Schiefer – wiederbeschreibbare Tafel für Schulen · Verfahren: Schneiden/Schaben · Materialien: Stein, Holz
-
-**18 Viktorianisches Zeitalter**
-
-- Doppler-Effekt – Frequenz ändert sich mit der Bewegung der Quelle · Verfahren: Klang erzeugen, Beobachten und Ausprobieren · Materialien: —
 
 ### Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe (45 neu)
 Neue Grundlagen – Verfahren: Nähen, Elastische Energie speichern, Körperhülle/Schutz; Materialien: Nutztier, Knochen, Geweih/Horn, Haut/Leder, Wolle/Fell, Sehne/Darm, Muschel/Schneckenhaus.

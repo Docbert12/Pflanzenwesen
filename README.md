@@ -1,6 +1,17 @@
 # Pflanzenwesen – 3D-Voxel-Zivilisationssimulation
 
-**Stand: Alpha 1.7 – Vererbung und Mutationen** (23.12.2026). Enthält alles aus Alpha 1.6 und älter; neu: Merkmale werden vererbt und verändern sich, ungewohntes Aussehen fällt auf und wird bewundert oder gemieden. Plan aller Versionen bis Alpha 1.33 (Steinzeit bis Zukunft): `docs/ROADMAP_ALPHA.md`, Bauvorlage für 1.24–1.33: `docs/planung_alpha_1_24_bis_1_33.md`. Gebaut im Chat (Entscheidung D11), ohne automatischen Dauerlauf.
+**Stand: Alpha 1.8 – Steinzeit I: Steinbearbeitung, Fasern, Werfen, Leiter** (23.12.2026). Enthält alles aus Alpha 1.7 und älter; neu: Die Wesen können Feuerstein schlagen, schneiden, bohren, Schnur drehen, flechten, werfen, malen, trommeln und Leitern bauen; eine Chronik hält fest, was sie selbst entdecken. Plan aller Versionen bis Alpha 1.33 (Steinzeit bis Zukunft): `docs/ROADMAP_ALPHA.md`, Bauvorlage für 1.24–1.33: `docs/planung_alpha_1_24_bis_1_33.md`. Gebaut im Chat (Entscheidung D11), ohne automatischen Dauerlauf.
+
+**Neu in Alpha 1.8** (Modelle und Grenzen: `docs/tools_and_construction.md`, `docs/experimentation.md`, `docs/inventions_catalog.md`; Nachweise: `docs/plan_alpha_1_8.md`; Bilder: `docs/bilder/alpha18_steinzeit.png`, `docs/bilder/alpha18_bevoelkerung.png`):
+- **Steinwerkzeuge:** Aus einer Feuersteinknolle lösen sich Abschläge mit scharfen Kanten, wenn Winkel, Kraft und Schlagpunkt stimmen. Was ein Stück kann (schneiden, schaben, hacken, bohren), folgt aus seiner Form, nicht aus einem Namen.
+- **Abtrag:** schneiden, schaben, bohren, schleifen – nur mit dem härteren Stoff, mit Wasser schneller; das Werkzeug wird stumpf.
+- **Fasern:** Schnur mit Reißkraft, Korb, Matte, Netz. Ein Korb trägt Sand und Erde.
+- **Werfen und Speer** mit Übung, **Farbe** auf Dingen und Körpern (zu sehen und auffällig), **Trommeln**, das man auch ohne Sicht hört.
+- **Leiter (dein D16):** aus zwei Holmen, Sprossen und Schnur; damit kommen Wesen aus tiefen Gruben.
+- **Problemlösen:** Aus einem Mangel („ich gehe zu oft zum Vorrat“) wird ein Bedarf, daraus ein Versuch.
+- **Chronik der Erfindungen (Taste J):** wer, wann, selbst entdeckt oder gelernt. Eigene Erfindungen kannst du benennen.
+- **Gemessen:** auf „Lichtung im Jahreslauf“ werden aus 3 Wesen in zwei Spieljahren 18, keine Toten (ein Lauf). Eigene Entdeckungen in zwei Spieljahren: ein Eintrag in der Chronik (Tragekorb (Tag 14,8)). Diese Karte hat keine Gesteinsschichten und damit keinen Feuerstein; Steinwerkzeuge können dort nicht entstehen.
+- **Bekannt und offen:** Aufgestellte Leitern sind noch nicht zu sehen, eine lose Schnur liegt als lange gerade Linie da, und beim Schlagen, Flechten oder Malen stehen die Wesen still – behoben in 1.9. Tunnel sind erst ab 1.15 begehbar. Grafikkarte, Windows und Bedienung von Hand sind nicht verifiziert.
 
 **Neu in Alpha 1.7** (Modelle und Grenzen: `docs/inheritance_and_mutations.md`, `docs/appearance_and_regard.md`; Nachweise: `docs/plan_alpha_1_7.md`; Bilder: `docs/bilder/alpha17_merkmale.png`, `docs/bilder/alpha17_anderssein.png`):
 - **Vererbung:** Jeder Nachkomme mischt den Grundbauplan des Lebensbaums mit eigener Streuung – zehn Merkmale, von Größe und Blattform bis zum Energiebedarf. Jeder Vorteil hat seinen Preis: große Blätter fangen mehr Licht, brauchen aber mehr Pflege.
