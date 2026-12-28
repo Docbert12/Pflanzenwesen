@@ -5,6 +5,18 @@ Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.9`. Arbeitspakete, Entschei
 Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/build_species_status.py`).
 - **Geänderte Prüfung:** `tests/test_modules.gd` – Modulliste, Abschnittsliste und Zeitmessung um das neue Modul `ecology.animals` ergänzt (26 Module, 20 Abschnitte); Reihenfolge und Strenge unverändert.
 - **Geändert:** `NutrientReturn` (1.6) rechnet von Tieren gefressene Nahrung heraus – Tiere geben ihren Stickstoff selbst über Kot und Kadaver zurück, sonst entstünde er zweimal. Neue Prüfung in `TestLifeTree._t10`.
+- **Behoben (Rechenzeit auf Karten mit Seen, Plan T29):** Ein See mit Bachzulauf kam nie zur Ruhe; auf „Seenland“ rechnete das Wassermodell
+  zehnmal je Sekunde alle 33.500 nassen Spalten durch (18 von 22,6 ms je Takt – mehr, als ein Bild bei 60 Bildern je Sekunde dauern darf).
+  Jetzt weckt der Wasserkreislauf nur noch den Rand der Gewässer, das überspülte Ufer folgt dem See, und unter 1 mm Spiegelunterschied fließt
+  nichts mehr: 0,14 ms für das Wasser, 2,8 ms für den ganzen Takt. Nur Welten mit Wasserkreislauf; „Lichtung“ bleibt bitgleich.
+  Neue Prüfungen: `tests/test_climate.gd` „M9 See im Regen kommt zur Ruhe“ bis „M9 Steigt der See …“ (geladen = ununterbrochen, bitgleich).
+- **Behoben (Wegsuche erfährt vom Seespiegel):** Hob Regen den See über eine Tiefengrenze, blieb eine Furt für die Wegsuche offen. Der
+  Wasserkreislauf meldet solche Spalten jetzt.
+- **Behoben (Tier vor unerreichbarem Futter, Plan T30):** Sah ein Tier Futter am anderen Ufer, versuchte es fünfmal je Sekunde denselben Weg und
+  fraß nichts anderes (1.237 gescheiterte Suchen in 150 Sekunden im Beobachtungslauf). Jetzt merkt es sich die Stelle für sechs Spielstunden
+  (`Animal.no_way`, nur wenn belegt im Spielstand) und sucht anderes Futter, andere Beute, einen anderen Partner. Prüfung Z26.
+- **Leistung:** Liegt im Ankunftskreis eines Ziels keine begehbare Spalte, weist die Wegsuche der großen Karten es sofort ab, statt vorher bis zu
+  2.500 Knoten zu durchsuchen (über 100 ms je Anfrage).
 - **Behoben (Raubtier am Spielbeginn, Plan T21):** Auf „Seenland“ tötete ein Schattenwolf in den ersten 130 Sekunden 3 von 10 Wesen, weil ein totes Pflanzenwesen kein Fleisch gibt und der Jäger hungrig blieb. Jetzt lernt der Jäger nach zwei Bissen, dass Wesen kein Fleisch geben (`Animal.taste`, `AnimalBehavior.taste_creature`), Tiere gehen als Beute vor, und Reviere von Jägern der Wesen liegen beim neuen Spiel mindestens 50 m vom Lebensbaum (`animals.json → start.predator_min_m`). Prüfungen Z22 (4 neue).
 - **Neu:** gemeinsame Akteursbasis `Actor` (`scripts/agents/actor.gd`: Körper, Stoffwechsel, Gesundheit, Bewegung,
   Handlungsfelder); `Creature` und das neue `Animal` erben davon. `LifeContext.actor(id)`, `animal(id)`; Fortbewegung, Prüfer und
