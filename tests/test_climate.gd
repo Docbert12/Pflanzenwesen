@@ -1272,6 +1272,20 @@ func _t14b_calm_lake() -> void:
 	var ld := SaveManager.load_into(c, path)
 	if sv.get("ok", false) and ld.get("ok", false):
 		var out0 := b.world.water.outside.size()
+		# Alpha 1.9 (T29, Nachtrag 2): der JSON-Leser der Engine verliert die letzten Stellen kleiner Zahlen – die Zahlen von Wetter und
+		# Wasserkreislauf stehen deshalb zusätzlich als Bytes im Spielstand
+		var c0: ClimateModule = c.modules.get_module("world.climate")
+		var n1: Array = []
+		var n2: Array = []
+		SaveManager._numbers(cb.save_section().get("hydro", {}), n1)
+		SaveManager._numbers(c0.save_section().get("hydro", {}), n2)
+		SaveManager._numbers(cb.save_section().get("weather", {}), n1)
+		SaveManager._numbers(c0.save_section().get("weather", {}), n2)
+		var damaged: Dictionary = cb.save_section()
+		damaged["weather"] = (damaged["weather"] as Dictionary).duplicate(true)
+		damaged["weather"]["wind_m_s"] = 3.25
+		_check("M9 Wetter und Wasserkreislauf: alle %d Zahlen sind nach dem Laden auf das letzte Bit gleich; eine von Hand geänderte Zahl gilt weiter" % n1.size(),
+			n1 == n2 and n1.size() > 60 and float(SaveManager.from_exact(damaged)["weather"]["wind_m_s"]) == 3.25)
 		_run(b, 75.0)
 		_run(c, 75.0)
 		var same := b.world.water.amount.size() == c.world.water.amount.size()

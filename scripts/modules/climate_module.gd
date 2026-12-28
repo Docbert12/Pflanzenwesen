@@ -418,10 +418,11 @@ func save_section() -> Dictionary:
 	var d := {"temperature": model.to_dict(), "weather": weather.to_dict(), "hydro": hydro.to_dict(), "organisms": bio.duplicate()}
 	if tide.enabled:
 		d["tide"] = tide.to_dict()      # nur auf Karten mit Meer – der Abschnitt aller anderen Welten bleibt unverändert
-	return d
+	return SaveManager.with_exact(d)          # Alpha 1.9 (T29, Nachtrag 2): Regen, Wind und Mengen auf das letzte Bit gleich
 
 
-func load_section(d: Dictionary) -> Dictionary:
+func load_section(p_d: Dictionary) -> Dictionary:
+	var d := SaveManager.from_exact(p_d)
 	var td = d.get("temperature", {})
 	if typeof(td) != TYPE_DICTIONARY:
 		return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: temperature muss ein Objekt sein."}
