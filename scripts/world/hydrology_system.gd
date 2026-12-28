@@ -22,7 +22,9 @@ extends RefCounted
 ## Beckens gleichmäßig: Zwischen zwei Nachbarn DESSELBEN Beckens ändert sich die Spiegeldifferenz nicht (Grundwasser
 ## verkleinert sie), dort fließt durch die Buchung nichts Neues. Alpha 1.9 (Leistung): Aktiviert werden deshalb nur
 ## Spalten am RAND eines Beckens (`edge`: Ufer, Bachbett, Nachbar mit anderer Buchung) und Spalten, die eine Buchung
-## nicht voll tragen konnten (fast trocken). Bis 1.8 weckte jede Spielstunde das ganze Gewässer.
+## nicht voll tragen konnten (fast trocken), dazu der Rand der überspülten Fläche am Ufer. Regel (geprüft in Test _t14b):
+## Kein Paar von Nachbarspalten schläft mit einem Gefälle über der Ruheschwelle – deshalb rechnet ein laufendes Spiel wie
+## ein geladenes, in dem jede nasse Spalte wach ist. Bis 1.8 weckte jede Spielstunde das ganze Gewässer.
 ## Zeitmaß: Das Spieljahr hat 32 Tage, die Jahresmengen (Regen ≈ 800 mm, Verdunstung ≈ 700 mm von offenen
 ## Flächen) sind die eines Erdjahres – je Spielstunde fällt und verdunstet deshalb rund elfmal so viel wie in der Natur.
 
@@ -470,6 +472,28 @@ func _is_edge(wa: WaterSystem, i: int) -> bool:
 	return false
 
 
+## Liegt die überspülte Uferspalte am Rand der überspülten Fläche ihres Gewässers – neben einer Spalte, die der Schritt
+## anders bucht (trocken, anderes Gewässer, höheres oder tieferes Land)?
+func _is_rim(wa: WaterSystem, i: int, body: int) -> bool:
+	var x := i % size_x
+	for nb in [i - 1 if x > 0 else -1, i + 1 if x + 1 < size_x else -1, i - size_x, i + size_x]:
+		var j: int = nb
+		if j < 0 or j >= size_x * size_z or col_body[j] == body:
+			continue
+		if shore_of[j] != body or wa.amount[j] <= 0.0:
+			return true
+	return false
+
+
+## Das Gelände einer Spalte hat sich geändert: Lag sie auf Seehöhe oder liegt sie jetzt dort, gehört sie zum Ufer oder nicht
+## mehr – vor dem nächsten Schritt neu zuordnen (so rechnet ein laufendes Spiel wie ein geladenes).
+func note_ground(wa: WaterSystem, col: int) -> void:
+	if gw == 0 or shore_of.size() != wa.ground.size() or col < 0 or col >= shore_of.size():
+		return
+	if shore_of[col] != -1 or absf(float(wa.ground[col]) * wa.cell - ref_level_m) < 1e-6:
+		_shore_dirty = true
+
+
 ## Fällige Schritte bis zur Zeit `now` rechnen. hour_s = Sekunden je Spielstunde.
 func run_due(now: float, dt: float, wa: WaterSystem, hour_s: float, air_c: float, wind_m_s: float, cloud: float) -> int:
 	changed_cols = PackedInt32Array()
@@ -637,26 +661,33 @@ func _step(wa: WaterSystem, hours: float, air_c: float, wind_m_s: float, cloud: 
 		var a := a0
 		var limit := film_m3
 		var sb := shore_of[i]
+		var wake := false
 		if sb != -1:
 			limit = film_m3 * 0.1
 			a += rain_col + body_share[sb]
 			var ev := minf(a, e_col)
 			evap += ev
 			a -= ev
-			var dv := maxf(-a, (ref_level_m - (gr[i] * wc + a / ar)) * gk * ar)
+			var want := (ref_level_m - (gr[i] * wc + a / ar)) * gk * ar
+			var dv := maxf(-a, want)
 			if dv >= 0.0:
 				g_in += dv
 			else:
 				g_out += -dv
 			a += dv
+			# Am Rand der überspülten Fläche ändert sich die Spiegeldifferenz zum Nachbarn: dort rechnet das Wassermodell nach.
+			wake = ev < e_col or dv != want or _is_rim(wa, i, sb)
 		if a < limit:
 			g_out += a
 			a = 0.0
 			wa.outside.erase(i)
+			wake = true                    # versickert: tiefer als seine Nachbarn, die noch Wasser tragen
 		if a == a0:
 			continue
 		net += a - a0
 		am[i] = a
+		if wake:
+			wa.active[i] = true
 		var d1 := a / ar
 		var d0 := a0 / ar
 		if d1 <= mark_max or d0 <= mark_max:
