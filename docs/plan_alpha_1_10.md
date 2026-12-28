@@ -37,6 +37,7 @@ und kann sich ausbreiten.
 | B12 | **Verbrennungen** in der Flamme über `Health.damage_part` (Wesen und Tiere); Pflanzen brennen über das Vegetationsfeuer | Muss 9 |
 | B13 | **Feuer im Entscheider der Wesen** (`FireBehavior`): ans Feuer setzen (kalt), Portion zum Garen hinlegen, nachlegen, Fackel am Feuer entzünden und heimtragen → Feuerstelle; Feuer gesehen wird gemerkt (`tech.fire`) | Muss 3, 4 |
 | B14 | Modul `technology.fire`, optionaler Abschnitt; ohne Feuer nur `{"fire_on": false}`; laufende Feuer im Spielstand | Abnahme, Format 6 |
+| B15 | **Holz und Steine in der Natur** (28.12.2026): Lesesteine, Feuersteinknollen, tote Äste zu Beginn eines neuen Spiels; Wesen brechen Äste, wenn ein Stab fehlt; Treibholz an Küsten | Befund aus den Beobachtungsläufen: Nach 14 Spieltagen lagen auf „Seenland“ nur Faserbündel als Stücke in der Welt; ohne Holz und Stein kann kein Feuer und kein Werkzeug von selbst entstehen (Leitgedanke D1, Roadmap 9.1 „Anlässe kommen aus der Welt“) |
 
 ## 3. Aufgabenliste mit Nachweis
 | Nr | Aufgabe | Nachweis | Status |
@@ -54,6 +55,7 @@ und kann sich ausbreiten.
 | F11 | Laufendes Feuer im Spielstand | F11 | Entwurf |
 | F12 | Feuer im Entscheider (wärmen, Fackel heimtragen → Feuerstelle) | F12 | Entwurf |
 | F13 | „Lichtung“ unverändert | F13, Prüfsummen | Entwurf |
+| M15 | Fundstücke: feste Plätze je Startwert, Ast mit geschlossener Bilanz, eigener Antrieb, Treibholz als gezählter Zufluss, Speichern (B15) | `tests/test_finds.gd` N1–N5 | erledigt |
 
 ## 4. Abweichungen und offene Punkte
 - **Kochen mit heißen Steinen** (Muss 6, zweiter Teil): die Wärmeübertragung Stein → Wasser über einen Kontakt ist vorhanden,

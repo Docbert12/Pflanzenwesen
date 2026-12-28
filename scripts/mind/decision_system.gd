@@ -259,6 +259,7 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 	# Alpha 1.10: Feuer – wärmen, garen, nachlegen, Glut holen und tragen (nur wenn ein Feuer brennt oder eine Fackel getragen wird)
 	if ctx.fire != null and (ctx.fire.active() or (cr.held_object_id != 0 and ctx.fire.is_burning(cr.held_object_id))):
 		options.append_array(FireBehavior.options(cr, ctx, food_u, free))
+	options.append_array(GatherBehavior.options(cr, ctx, free, hungry))      # Alpha 1.10 (Plan B15): Ast abbrechen, wenn ein Stab fehlt
 	# Alpha 1.9 (Plan T15): Tiere – Flucht, Jagd, Zerlegen (nur wenn Tiere aktiv sind)
 	if ctx.animals_sys != null and ctx.animals_sys.enabled:
 		options.append_array(AnimalEncounter.options(cr, ctx, food_u, surv, hungry))
@@ -300,6 +301,10 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			var fs2 := FoodStoreSystem.execute_fetch(cr, o, ctx)
 			fs2["reason"] = "Hunger %.0f %% → %s %s" % [hunger * 100, fs2["reason"], why]
 			return fs2
+		"break_branch":
+			var gb := GatherBehavior.execute(cr, o, ctx)
+			gb["reason"] = "%s. %s" % [str(gb.get("reason", "")), why]
+			return gb
 		"warm_at_fire", "cook", "feed_fire", "take_fire", "carry_fire":
 			var fr2 := FireBehavior.execute(cr, o, ctx)
 			fr2["reason"] = "%s. %s" % [str(fr2.get("reason", "")), why]

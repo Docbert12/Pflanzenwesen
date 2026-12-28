@@ -2,6 +2,11 @@
 
 ## Alpha 1.10 – Feuer (in Arbeit)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.10`. Entscheidungen B1–B14 und Nachweise: `docs/plan_alpha_1_10.md`; Modell und Grenzen: `docs/fire.md`.
+- **Neu (Plan B15): Holz und Steine in der Natur** (`NatureFinds`, `GatherBehavior`, `ecology.json → finds`). Bis 1.9 gab es im normalen Spiel keinen
+  einzigen losen Stein und kein Stück Holz – Werkzeuge, Feuer, Leitern und Bauten konnten nur mit Geschenken des Spielers entstehen. Neue Spiele mit
+  Jahreslauf haben jetzt Lesesteine, einzelne Feuersteinknollen und tote Äste unter Sträuchern; Wesen brechen selbst Äste ab, wenn ihnen ein Stab
+  fehlt (Holz und Stickstoff werden dem Strauch abgebucht); an Küsten spült das Meer Treibholz an. Niemand weiß von selbst, wozu die Dinge taugen.
+  „Lichtung“ und ältere Spielstände bleiben, wie sie sind. Prüfungen: `tests/test_finds.gd` N1–N5.
 - **Darstellung:** lose Matten, Netze und Häute liegen flach auf dem Boden (seit 1.8 standen sie auf der Kante).
 - **Behoben:** `FireSystem._covered` fragt das Gelände über `WorldAccess` statt über `VoxelData` (Regel „ein Geländezugriff“; gleiches Ergebnis).
 - **Geänderte Prüfung:** `tests/test_modules.gd` – Modulliste, Abschnittsliste und Zeitmessung um das neue Modul `technology.fire` ergänzt (27 Module, 21 Abschnitte); Reihenfolge und Strenge unverändert.

@@ -1546,6 +1546,9 @@ func from_dict(d: Dictionary) -> Array:
 	var bk: Dictionary = d.get("eco_book", {})
 	for k in BOOK_KEYS:
 		book[k] = float(bk.get(k, 0.0))
+	for k in ["wood_dm", "driftwood_kg"]:      # Alpha 1.10 (B15): nur wenn belegt
+		if bk.has(k):
+			book[k] = float(bk[k])
 	var st: Dictionary = d.get("eco_start", {})
 	start_dm = float(st.get("dm", 0.0))
 	start_n = float(st.get("n", 0.0))

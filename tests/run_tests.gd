@@ -157,6 +157,7 @@ func _sections() -> Array:
 		["Alpha 1.8: Steinwerkzeuge, Fasern, Werfen, Chronik, Leiter", func(): _suite(TestStoneTools.new())],
 		["Alpha 1.9: Tiere, Jagd, tierische Werkstoffe", func(): _suite(TestAnimals.new())],
 		["Alpha 1.10: Feuer", func(): _suite(TestFire.new())],
+		["Alpha 1.10: Fundstücke in der Natur (Steine, Äste, Treibholz)", func(): _suite(TestFinds.new())],
 		["Prüflinge der Vorversionen ab Alpha 1.5.1 (tests/test_save_fixtures.gd)", func(): _suite(TestSaveFixtures.new())],
 		["Szenentests (Physiklabor)", _scene_tests],
 		["Szenentests (Startbildschirm, Welt, Kreaturen)", _scene_tests_step2],

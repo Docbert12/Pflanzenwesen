@@ -391,6 +391,16 @@ Spieltag, Bedarf an Nahrung rund 345 kJ je Spieltag für 50 Wesen statt 660 kJ; 
 zweiten Jahreslauf (AP4).
 Auf der „Lichtung“ (Profil „statisch“) bleibt die Entscheidung unverändert (Gleichheitsnachweis).
 
+## 15. Fundstücke in der Natur (Alpha 1.10, Plan B15)
+`NatureFinds` (`scripts/ecology/nature_finds.gd`), Werte `ecology.json → finds` (Annahmen). Nur Profil „kreislauf“.
+- **Zu Beginn eines neuen Spiels:** 0,5 Lesesteine je 100 m² (mindestens 14, höchstens 60), davon einzelne Feuersteinknollen, häufiger auf Kies, Fels und
+  Sand; dazu tote Äste unter Sträuchern mit mindestens 0,3 kg Holz. Plätze und Größen folgen aus dem Startwert der Welt.
+- **Ast brechen** (Handlung `fiber_work`, Vorgang `branch`): höchstens ein Fünftel des Holzes; so dick, wie die Kraft des Wesens reicht (Biegebruch eines
+  Rundstabs, F·L = σ·π·d³/32, rund 2 cm). Holz und Stickstoff gehen aus der Pflanze ab (`wood_dm`), wie bei Fasern.
+- **Antrieb:** ein fehlender Stab beim Problemlösen (Bedarf `stab`) oder einmal am Tag Neugier (`GatherBehavior`).
+- **Treibholz** auf Karten mit Meer: je Spieltag mit 60 % ein Stamm (0,9–1,9 m, 7–14 cm) am Strand, höchstens acht liegen zugleich; gezählt als
+  äußerer Zufluss (`driftwood_kg`).
+
 ## 11. Grenzen (Stand Lieferung Alpha 1.5.1)
 
 - Ein Nährstoff „N“ steht für alle; kein Phosphor, kein Kalium, keine Bodenart.
