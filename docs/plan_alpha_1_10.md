@@ -55,7 +55,7 @@ und kann sich ausbreiten.
 | F11 | Laufendes Feuer im Spielstand | F11 | Entwurf |
 | F12 | Feuer im Entscheider (wärmen, Fackel heimtragen → Feuerstelle) | F12 | Entwurf |
 | F13 | „Lichtung“ unverändert | F13, Prüfsummen | Entwurf |
-| M15 | Fundstücke: feste Plätze je Startwert, Ast mit geschlossener Bilanz, eigener Antrieb, Treibholz als gezählter Zufluss, Speichern (B15) | `tests/test_finds.gd` N1–N5 | erledigt |
+| F14 | Fundstücke: feste Plätze je Startwert, Ast mit geschlossener Bilanz, eigener Antrieb, Treibholz als gezählter Zufluss, Speichern (B15) | `tests/test_finds.gd` N1–N5 | erledigt |
 
 ## 4. Abweichungen und offene Punkte
 - **Kochen mit heißen Steinen** (Muss 6, zweiter Teil): die Wärmeübertragung Stein → Wasser über einen Kontakt ist vorhanden,
