@@ -36,7 +36,7 @@ class SignSheet extends Control:
 
 func _ready() -> void:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.07, 0.05, 0.94)
+	sb.bg_color = Color(0.08, 0.07, 0.05, 0.985)
 	sb.set_content_margin_all(8)
 	add_theme_stylebox_override("panel", sb)
 	var v := VBoxContainer.new()

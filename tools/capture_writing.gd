@@ -91,6 +91,11 @@ func _run() -> void:
 	var board: MaterialPiece = mk.call("wood", "block", Vector3(0.4, 0.02, 0.22), Vector3(0.0, 0, 0.0), "Holztafel")
 	write.call(board, graver, {"type": "verfahren", "key": "verbinden:lashing:wood+stone", "result": "gut"})
 	write.call(board, graver, {"type": "ort", "what": "nahrung:P007", "pos": [6.0, 6.0]})
+	for n1 in [7, 12, 23]:
+		write.call(board, graver, {"type": "zahl", "what": "stoff:wood", "n": n1})
+	write.call(board, graver, {"type": "verfahren", "key": "abschlagen:stone>flint", "result": "gut"})
+	write.call(board, graver, {"type": "verfahren", "key": "anspitzen:flint>wood", "result": "gut"})
+	write.call(board, graver, {"type": "warnung", "what": "wasser", "pos": [14.0, 4.0]})
 	var clay: MaterialPiece = mk.call("clay", "block", Vector3(0.16, 0.025, 0.12), Vector3(0.38, 0, 0.0), "Tontafel")
 	clay.lithic["water"] = 0.25
 	clay.lithic["kind"] = "clay"
@@ -99,16 +104,24 @@ func _run() -> void:
 	var slab: MaterialPiece = mk.call("limestone", "block", Vector3(0.36, 0.05, 0.24), Vector3(0.0, 0, 0.32), "Kalksteinplatte")
 	write.call(slab, graver, {"type": "kalender", "pattern": "vollmond", "days": 8})
 	write.call(slab, graver, {"type": "warnung", "what": "wasser", "pos": [4.0, 4.0]})
+	write.call(slab, graver, {"type": "mass", "what": "stoff:wood", "n": 6, "unit": "stab"})
+	write.call(slab, graver, {"type": "zahl", "what": "stoff:stone", "n": 34})
+	write.call(slab, graver, {"type": "ort", "what": "stoff:clay", "pos": [8.0, 10.0]})
 	var sheet: MaterialPiece = mk.call("paper", "mat", Vector3(0.28, 0.2, 0.0002), Vector3(0.66, 0, 0.0), "Blatt")
 	sheet.lithic = {"kind": "paper", "gsm": 100.0, "wet": 0.05, "quality": 0.7, "press": 1.0}
 	write.call(sheet, pen, {"type": "verfahren", "key": "verbinden:lashing:wood+stone", "result": "gut"})
 	write.call(sheet, pen, {"type": "zahl", "what": "stoff:stone", "n": 12})
 	write.call(sheet, pen, {"type": "ort", "what": "nahrung:P007", "pos": [12.0, 8.0]})
+	for q1 in 4:
+		write.call(sheet, pen, {"type": "verfahren", "key": ["abschlagen:stone>flint", "anspitzen:flint>wood", "schlagen:stone:Brocken>flint", "flechten:korb"][q1], "result": "gut" if q1 != 2 else "schlecht"})
+		write.call(sheet, pen, {"type": "ort", "what": ["stoff:clay", "stoff:flint", "wasser", "nahrung:P007"][q1], "pos": [6.0 + 4.0 * q1, 8.0]})
+		write.call(sheet, pen, {"type": "zahl", "what": "stoff:stone", "n": 11 + 9 * q1})
 	# Buch aus drei Tafeln
 	var pages: Array = []
 	for i in 3:
 		var pg: MaterialPiece = mk.call("wood", "block", Vector3(0.2, 0.008, 0.14), Vector3(0.38, 0.0, 0.3), "Seite")
 		write.call(pg, graver, {"type": "zahl", "what": "stoff:wood", "n": 5 + i})
+		write.call(pg, graver, {"type": "ort", "what": "stoff:flint", "pos": [6.0, 4.0 + 2.0 * i]})
 		pg.lithic["holes"] = 1
 		pages.append(pg.id)
 	var cord: MaterialPiece = mk.call("plant_fiber", "cord", Vector3(0.6, 0.004, 0.004), Vector3(0.38, 0, 0.3), "Schnur")
@@ -147,7 +160,7 @@ func _run() -> void:
 	ink.position = o + Vector3(0.78, 0, 0.17)
 	ctx.rebuild_spatial_hash()
 	lw.selected_id = cr2.id
-	_view(lw, o + Vector3(0.36, 0.02, 0.16), 0.95, 0.0, -1.12)
+	_view(lw, o + Vector3(0.36, 0.02, 0.15), 0.86, 0.0, -1.2)
 	RenderingServer.render_loop_enabled = false
 	for i in 30:
 		lw._process(0.05)
