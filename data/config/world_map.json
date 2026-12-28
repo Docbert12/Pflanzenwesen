@@ -1,0 +1,31 @@
+{
+ "_note": "Alpha 1.17 – Weltkarte (Plan W1, W2): Raster, Klimazonen, Inseln. Alle Zahlen sind Spielwerte (unverified): die Welt ist ein kleines Modell (12 × 6 km), passend zu Wesen von 12 kg und Tagen von zehn Minuten; Nachbarinseln liegen 0,5 bis 1,5 km auseinander, damit eine Überfahrt Tage und nicht Monate dauert.",
+ "unverified": true,
+ "fields": [96, 48],
+ "field_m": 125.0,
+ "lat_max_deg": 65.0,
+ "land_share": 0.24,
+ "noise": {"freq": 0.055, "octaves": 4, "edge_fields": 4},
+ "islands": {
+  "_note": "Spielbare Inseln: auf offenem Meer, mindestens coast_fields vom Festland und min_dist_fields voneinander entfernt; je Breitenband höchstens per_band. near_fields: jede Insel hat, wenn möglich, eine Nachbarin in dieser Entfernung.",
+  "count": 14,
+  "min_dist_fields": 6.0,
+  "near_fields": 13.0,
+  "coast_fields": 3,
+  "per_band": 3,
+  "sizes_m": [160, 192, 192, 224]
+ },
+ "zones": [
+  {"id": "tropen", "name": "Tropen", "lat_max": 15.0, "color": "4d9e3f", "biomes": {"Wiese": 0.2, "Wald": 0.4, "Seeufer": 0.16, "Pilzwald": 0.18, "Berg": 0.06}, "weather": [[3.0, 3.0, 2.0, 3.0, 2.0], [3.0, 3.0, 2.0, 3.0, 2.0], [3.0, 3.0, 2.0, 3.0, 2.0], [3.0, 3.0, 2.0, 3.0, 2.0]]},
+  {"id": "subtropen", "name": "Subtropen", "lat_max": 30.0, "color": "b7b25a", "biomes": {"Wiese": 0.5, "Wald": 0.16, "Seeufer": 0.14, "Pilzwald": 0.04, "Berg": 0.16}, "weather": [[5.0, 4.0, 1.5, 1.5, 0.5], [6.0, 4.0, 1.0, 0.8, 0.8], [5.0, 4.0, 2.0, 2.0, 0.5], [4.0, 4.0, 2.5, 2.5, 0.2]]},
+  {"id": "warm", "name": "warm-gemäßigt", "lat_max": 45.0, "color": "7fae4b", "biomes": {"Wiese": 0.4, "Wald": 0.24, "Seeufer": 0.14, "Pilzwald": 0.1, "Berg": 0.12}, "weather": [[4.0, 4.0, 2.5, 2.5, 0.5], [5.0, 4.0, 1.5, 1.2, 1.2], [3.0, 4.0, 3.0, 3.0, 0.5], [2.5, 3.0, 3.5, 3.5, 0.0]]},
+  {"id": "kuehl", "name": "kühl-gemäßigt", "lat_max": 60.0, "color": "4f8f5a", "biomes": {"Wiese": 0.34, "Wald": 0.28, "Seeufer": 0.14, "Pilzwald": 0.12, "Berg": 0.12}, "weather": []},
+  {"id": "kalt", "name": "kalt", "lat_max": 90.0, "color": "9fb7a8", "biomes": {"Wiese": 0.36, "Wald": 0.2, "Seeufer": 0.14, "Pilzwald": 0.1, "Berg": 0.2}, "weather": [[3.0, 3.5, 4.0, 3.0, 0.1], [3.5, 4.0, 3.0, 2.5, 0.3], [2.0, 3.0, 4.5, 4.0, 0.0], [2.5, 3.0, 4.0, 3.5, 0.0]]}
+ ],
+ "names": {
+  "_note": "Silben für Inselnamen (erfunden).",
+  "a": ["Tal", "Ver", "Mor", "Sil", "Kar", "Nim", "Or", "Fen", "Lu", "Bra", "Es", "Ha", "Ru", "Il", "Dro", "Wen"],
+  "b": ["mo", "ve", "li", "ra", "du", "sa", "ne", "go", "ta", "ri", "bu", "ka"],
+  "c": ["ra", "sund", "holm", "lin", "dor", "wa", "nes", "mar", "tis", "ley", "ren", "va"]
+ }
+}

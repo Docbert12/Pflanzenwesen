@@ -208,6 +208,13 @@ func from_dict(d: Dictionary) -> Array:
 
 
 ## Himmelsrichtung, aus der der Wind weht, in Worten (N, NO, O, …).
+## Alpha 1.17: wohin der Wind weht, in Weltachsen (x, z), Länge 1 – die EINE Umrechnung von wind_dir_deg für alle (Wolken, Samen, Feuer,
+## Boote). wind_dir_deg = woher er weht, als Azimut dieses Spiels: 0° Süden (+Z), 90° Westen (+X), 180° Norden, 270° Osten.
+func blows_to() -> Vector2:
+	var a := deg_to_rad(wind_dir_deg)
+	return -Vector2(sin(a), cos(a))
+
+
 static func compass(dir_deg: float) -> String:
 	var names := ["S", "SW", "W", "NW", "N", "NO", "O", "SO"]
 	return names[int(floor(fposmod(dir_deg + 22.5, 360.0) / 45.0)) % 8]

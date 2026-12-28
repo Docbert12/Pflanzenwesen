@@ -34,6 +34,8 @@ var ferment_water_kg: float = 0.0 # Alpha 1.11 (D19): Wasser aus dem Gefäß in 
 var salt_added_kg: float = 0.0   # Alpha 1.11 (D19): Salz in Nahrung (Einsalzen, Gäransatz)
 var from_seed_kg: float = 0.0    # Alpha 1.11 (D19): Öl und Presskuchen aus gepressten Samen (Saatgut-Stücke)
 var honey_kg: float = 0.0        # Alpha 1.11 (D19): Honig aus einem Bienenvolk (Vorrat des Volkes)
+var exported_kg: float = 0.0     # Alpha 1.17: mit einem Boot zu einer anderen Insel gebracht
+var imported_kg: float = 0.0     # Alpha 1.17: mit einem Boot von einer anderen Insel gekommen
 var from_extract_kg: float = 0.0 # Alpha 1.13 (D19): Auszug aus einem Tongefäß getrunken (Wasser + gelöster Wirkstoff)
 
 
@@ -45,8 +47,8 @@ func balance_error(ctx: LifeContext) -> float:
 		s += ctx.items[id].mass_kg
 	if ctx.ferment != null:
 		s += ctx.ferment.food_mass_kg()        # Alpha 1.11 (D19): Nahrung in Gäransätzen
-	return (initial_kg + refill_kg + god_kg + grown_kg + caught_kg + from_carcass_kg + ferment_o2_kg + ferment_water_kg + salt_added_kg + from_seed_kg + honey_kg + from_extract_kg) \
-		- (s + eaten_kg + to_litter_kg + spoiled_kg + to_tree_kg + animal_eaten_kg + cooking_loss_kg + sown_kg + dried_loss_kg + used_kg + ferment_gas_kg)
+	return (initial_kg + refill_kg + god_kg + grown_kg + caught_kg + from_carcass_kg + ferment_o2_kg + ferment_water_kg + salt_added_kg + from_seed_kg + honey_kg + from_extract_kg + imported_kg) \
+		- (s + eaten_kg + to_litter_kg + spoiled_kg + to_tree_kg + animal_eaten_kg + cooking_loss_kg + sown_kg + dried_loss_kg + used_kg + ferment_gas_kg + exported_kg)
 
 
 func sources_total(ctx: LifeContext) -> float:
@@ -77,6 +79,10 @@ func to_dict() -> Dictionary:
 		d["cooking_loss_kg"] = cooking_loss_kg
 	if sown_kg != 0.0:
 		d["sown_kg"] = sown_kg
+	if exported_kg != 0.0:
+		d["exported_kg"] = exported_kg
+	if imported_kg != 0.0:
+		d["imported_kg"] = imported_kg
 	if dried_loss_kg != 0.0:
 		d["dried_loss_kg"] = dried_loss_kg
 	if used_kg != 0.0:

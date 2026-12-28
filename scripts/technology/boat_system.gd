@@ -39,10 +39,9 @@ func wind_m_s() -> float:
 	return float(ctx.climate.weather.wind_m_s) if ctx.climate != null and ctx.climate.enabled else 0.0
 
 
-## Richtung, aus der der Wind kommt, als Einheitsvektor in der Karte (0° = Norden = −z, 90° = Osten = +x).
+## Richtung, aus der der Wind kommt, als Einheitsvektor (x, z) in der Karte.
 func wind_from() -> Vector2:
-	var a := deg_to_rad(float(ctx.climate.weather.wind_dir_deg)) if ctx.climate != null and ctx.climate.enabled else 0.0
-	return Vector2(sin(a), -cos(a))
+	return -ctx.climate.weather.blows_to() if ctx.climate != null and ctx.climate.enabled else Vector2(0, -1)
 
 
 func surface_y(pos: Vector3) -> float:
@@ -492,26 +491,29 @@ func paddle_power(cr: Creature, depth: float) -> float:
 	return float(pc.get("w_per_kg", 1.8)) * cr.mass_kg * clampf(float(cr.caps.get("grasp", 1.0)), 0.0, 1.0) * eff
 
 
-## Fahrt über Grund [m/s] in Richtung dir (Einheitsvektor): Paddler und, wenn gesetzt, Segel – das Schnellere von beiden zählt
-## (gleichzeitig: Kräfte addieren sich über den Widerstand).
+## Fahrt über Grund [m/s] in Richtung dir (Einheitsvektor) beim Wind des Wetters. Paddel und Segel zugleich: Leistungen addieren sich.
 func speed_to(id: int, dir: Vector2, paddlers: Array) -> Dictionary:
-	var h := hull(id)
 	var b: Dictionary = boats[id]
+	var c := ctx.nav.world_to_col(pos3(b))
+	return speed_with(id, dir, paddlers, wind_from(), wind_m_s(), ctx.nav.water_depth(c) if ctx.nav.in_bounds(c) else 50.0)
+
+
+## Dieselbe Rechnung für beliebigen Wind (Überfahrt auf offener See, Alpha 1.17 W6).
+func speed_with(id: int, dir: Vector2, paddlers: Array, p_wind_from: Vector2, wind: float, depth: float) -> Dictionary:
+	var h := hull(id)
 	var st := state_of(id)
 	if h.is_empty() or not st["ok"]:
 		return {"v": 0.0, "by": "", "why": str(st.get("why", "kein Boot"))}
-	var rho := rho_at(pos3(b))
+	var rho := rho_at(pos3(boats[id]))
 	var k := BoatPhysics.drag_k(h, float(st["draught_m"]), rho, cfg)
-	var c := ctx.nav.world_to_col(pos3(b))
-	var depth := ctx.nav.water_depth(c) if ctx.nav.in_bounds(c) else 50.0
 	var pw := 0.0
 	for cr in paddlers:
 		pw += paddle_power(cr, depth)
 	var v := BoatPhysics.paddle_speed(pw, k)
 	var by := "paddel" if pw > 0.0 else ""
-	if float(h.get("sail_m2", 0.0)) > 0.0 and wind_m_s() > 0.3:
-		var g := absf(dir.angle_to(wind_from()))
-		var vs := BoatPhysics.course_speed(h, float(st["draught_m"]), float(h["sail_m2"]), float(h["keel_m2"]), wind_m_s(), g, rho, cfg)
+	if float(h.get("sail_m2", 0.0)) > 0.0 and wind > 0.3:
+		var g := absf(dir.angle_to(p_wind_from))
+		var vs := BoatPhysics.course_speed(h, float(st["draught_m"]), float(h["sail_m2"]), float(h["keel_m2"]), wind, g, rho, cfg)
 		if vs > 0.0:
 			var both := pow(pow(vs, 3.0) + pow(v, 3.0), 1.0 / 3.0)
 			by = "segel" if vs >= v else "paddel und segel"

@@ -20,6 +20,7 @@ var full_light_elevation_deg: float = 40.0
 var moon_period_days: float = 8.0      # Umlauf von Neumond zu Neumond in Spieltagen
 var moon_light_max: float = 0.12       # Licht des Vollmonds im Zenit, relativ zum vollen Sonnenlicht (Wahrnehmung, Darstellung)
 var star_background_count: int = 320   # Hintergrundsterne des Sternenhimmels (StarField)
+var star_seed: int = 0                 # Alpha 1.17: gemeinsamer Sternenhimmel aller Inseln einer Welt (0 = Startwert der Karte, wie bisher)
 var star_dusk_start_deg: float = 4.0   # Sterne erscheinen, wenn die Sonne tiefer als so viel Grad unter dem Horizont steht …
 var star_dusk_end_deg: float = 12.0    # … und sind ab hier voll sichtbar
 
@@ -52,10 +53,18 @@ func setup(d: Dictionary) -> Array:
 	moon_period_days = float(d.get("moon_period_days", 8.0))
 	moon_light_max = float(d.get("moon_light_max", 0.12))
 	star_background_count = int(d.get("star_background_count", 320))
+	star_seed = int(d.get("star_seed", 0))
 	return errs
 
 
 func to_dict() -> Dictionary:
+	var d := _values()
+	if star_seed > 0:
+		d["star_seed"] = star_seed          # nur bei Inseln einer Welt; alle anderen Spielstände bleiben unverändert
+	return d
+
+
+func _values() -> Dictionary:
 	return {"latitude_deg": latitude_deg, "axial_tilt_deg": axial_tilt_deg, "full_light_elevation_deg": full_light_elevation_deg,
 		"moon_period_days": moon_period_days, "moon_light_max": moon_light_max, "star_background_count": star_background_count}
 

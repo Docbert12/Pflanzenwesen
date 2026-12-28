@@ -95,6 +95,7 @@ func apply_profile(p_profile: String, overrides: Dictionary) -> Array:
 	if not sk.has("latitude_deg"):
 		sk["latitude_deg"] = 50.0
 	sky.setup(sk)
+	calendar.south = seasons and sky.latitude_deg < 0.0
 	cloud_dim = 1.0
 	_rebuild_stars()
 	return errs
@@ -108,7 +109,7 @@ func set_world_seed(p_seed: int) -> void:
 
 func _rebuild_stars() -> void:
 	if seasons:
-		stars.generate(world_seed, sky.axial_tilt_deg, sky.star_background_count)
+		stars.generate(sky.star_seed if sky.star_seed > 0 else world_seed, sky.axial_tilt_deg, sky.star_background_count)
 	else:
 		stars.stars.clear()
 		stars.constellations.clear()

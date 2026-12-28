@@ -376,9 +376,9 @@ func _b06_sail() -> void:
 		_check("B6 Wetter läuft auf dem Prüfsee", false)
 		return
 	ctx.climate.weather.wind_m_s = 7.0
-	ctx.climate.weather.wind_dir_deg = fposmod(rad_to_deg(atan2(-d.x, d.y)), 360.0)         # der Wind kommt vom Land her
+	ctx.climate.weather.wind_dir_deg = fposmod(rad_to_deg(atan2(-d.x, -d.y)), 360.0)         # der Wind kommt vom Land her
 	var sp := bs.speed_to(id, d, [])
-	ctx.climate.weather.wind_dir_deg = fposmod(rad_to_deg(atan2(d.x, -d.y)), 360.0)
+	ctx.climate.weather.wind_dir_deg = fposmod(rad_to_deg(atan2(d.x, d.y)), 360.0)
 	var against := bs.speed_to(id, d, [])
 	ctx.climate.weather.wind_m_s = 0.0
 	var still := bs.speed_to(id, d, [])

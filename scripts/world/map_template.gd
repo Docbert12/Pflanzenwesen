@@ -64,6 +64,13 @@ static func list_all(include_hidden: bool = false) -> Array:
 static func load_id(map_id: String) -> MapTemplate:
 	var t := MapTemplate.new()
 	t.id = map_id
+	# Alpha 1.17: Inseln der Weltkarte stehen in keiner Datei, sie folgen aus Startwert und Nummer in der Kennung
+	var wr := WorldMap.template_raw(map_id)
+	if not wr.is_empty():
+		t.raw = wr
+		t.sha256 = SaveSchema.sha256_text(JSON.stringify(wr, "", true, true))
+		t._read()
+		return t
 	var p := path_for(map_id)
 	if not FileAccess.file_exists(p):
 		t.errors.append("Kartenvorlage '%s' nicht gefunden (%s)." % [map_id, p])

@@ -11,6 +11,7 @@ var start_time_of_day: float = 0.3
 var days_per_season: int = 8
 var season_names: Array = ["Frühling", "Sommer", "Herbst", "Winter"]
 var start_day_of_year: int = 0
+var south: bool = false          # Alpha 1.17: südlich des Äquators liegen die Jahreszeiten ein halbes Jahr versetzt (setzt DayNightSystem aus der Breite)
 
 
 ## Prüft eine Kalenderangabe. Leere Liste = in Ordnung.
@@ -80,7 +81,8 @@ func day_of_year(sim_time: float) -> int:
 
 
 func season_index(sim_time: float) -> int:
-	return day_of_year(sim_time) / days_per_season
+	var i := day_of_year(sim_time) / days_per_season
+	return (i + season_count() / 2) % season_count() if south else i
 
 
 func season_name(sim_time: float) -> String:

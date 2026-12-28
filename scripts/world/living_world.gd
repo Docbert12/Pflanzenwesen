@@ -411,8 +411,8 @@ func _sync_views(delta: float) -> void:
 			work_yaw = ActionPoses.view_heading(ctx.executor.running[id], cr, ctx)      # Alpha 1.9: beim Arbeiten zum Ziel gewandt (nur Darstellung)
 		view.rotation.y = lerp_angle(view.rotation.y, work_yaw, 0.25) if work_yaw != cr.heading else cr.heading
 		if not cr.alive:
-			if cr.death.has("im_baum"):
-				view.visible = false         # Alpha 1.14 (D23): vom Lebensbaum aufgenommen
+			if cr.death.has("im_baum") or cr.death.has("verreist"):
+				view.visible = false         # Alpha 1.14 (D23): vom Lebensbaum aufgenommen; Alpha 1.17: verreist
 				continue
 			if not e["dead_pose"]:
 				view.animator.request("idle")

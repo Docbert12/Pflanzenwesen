@@ -423,7 +423,7 @@ func _step_cells(dt: float, raining: bool) -> void:
 			continue
 		# Ausbreitung: Nachbarzellen, wahrscheinlicher mit dem Wind und bei Trockenheit
 		var p := float(cfg.get("spread_per_s", 0.03)) * dryness() * dt
-		var wd := deg_to_rad(float(ctx.climate.weather.wind_dir_deg) + 180.0) if ctx.climate != null and ctx.climate.enabled else 0.0
+		var wto: Vector2 = ctx.climate.weather.blows_to() if ctx.climate != null and ctx.climate.enabled else Vector2(1, 0)          # Alpha 1.17: eine Umrechnung für alle
 		var wv := float(ctx.climate.weather.wind_m_s) if ctx.climate != null and ctx.climate.enabled else 0.0
 		var gx: int = int(c) % eco.gw
 		var gz: int = int(c) / eco.gw
@@ -432,7 +432,7 @@ func _step_cells(dt: float, raining: bool) -> void:
 			var nz: int = gz + off.y
 			if nx < 0 or nz < 0 or nx >= eco.gw or nz >= eco.gh:
 				continue
-			var align := cos(atan2(float(off.y), float(off.x)) - wd)
+			var align := Vector2(off).normalized().dot(wto)
 			var pp := p * (1.0 + float(cfg.get("wind_spread", 0.15)) * wv * maxf(0.0, align))
 			if rng.randf() < pp:
 				ignite_cell(cell_center(nx + nz * eco.gw), "Ausbreitung von Zelle %d" % c)

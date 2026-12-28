@@ -1,0 +1,547 @@
+class_name TestArchipelago
+extends TestBoats
+## Abnahmetests Alpha 1.17, Teil 2 – Weltkarte und Inselwelt (Plan: docs/plan_alpha_1_17.md; D3, D13 b).
+##   I1  Weltkarte: gleicher Startwert = gleiche Welt; Inseln im Meer mit Abstand; jede Insel ist eine gültige Kartenvorlage
+##   I2  Breiten: südlich des Äquators liegen die Jahreszeiten ein halbes Jahr versetzt; überall derselbe Sternenhimmel; Wärme nach Breite
+##   I3  Eine später begonnene Insel startet zur Weltzeit, ohne Nachholen und mit geschlossenen Bilanzen
+##   I4  Horizont: eine Nachbarinsel sieht nur, wer bei Tag und klarem Wetter am Ufer der richtigen Seite steht
+##   I5  Überfahrt: Boot, Besatzung und Ladung kommen drüben an – nichts fehlt, nichts doppelt, Bilanzen auf beiden Inseln geschlossen
+##   I6  Wissen: Können reist mit, Wissen über Orte und Wesen der alten Insel ruht und gilt nach der Rückkehr wieder; gleiche Nummer daheim
+##   I7  Genau einmal: Abbruch nach jedem Schritt (gespeichert, Datei geschrieben, angekommen) verliert und verdoppelt nichts
+##   I8  Auf See: Zeit aus Entfernung und Fahrt; ohne Vorrat verhungert die Besatzung; ein flacher Einbaum geht im Sturm unter
+
+const SEED := 4711
+
+
+func run_all(p_only: String = "") -> Array:
+	only = p_only
+	results.clear()
+	notes.clear()
+	db = DefinitionDB.new()
+	db.load_all()
+	sc = MindScenarios.new(db)
+	WorldStore.root = "user://saves/_test_welten"
+	_wipe(WorldStore.root)
+	for f in [_i01_map, _i02_latitude, _i03_start_time, _i04_horizon, _i05_crossing, _i06_knowledge, _i07_exactly_once, _i08_at_sea]:
+		if only != "" and not str(f.get_method()).contains(only):
+			continue
+		var t0 := Time.get_ticks_msec()
+		f.call()
+		print("  Inselwelt-Test: %s (%.1f s)" % [str(f.get_method()), float(Time.get_ticks_msec() - t0) / 1000.0])
+		sc.cleanup()
+	_wipe(WorldStore.root)
+	WorldStore.root = WorldStore.ROOT
+	return results
+
+
+func _check(name: String, ok: bool, detail: String = "") -> void:
+	results.append({"name": "[Inselwelt] " + name, "ok": ok, "detail": detail})
+
+
+## Eigenen Testordner leeren (nur unterhalb von user://saves/_test_welten).
+func _wipe(path: String) -> void:
+	if not path.begins_with("user://saves/_test_welten"):
+		return
+	var da := DirAccess.open(path)
+	if da == null:
+		return
+	for f in da.get_files():
+		da.remove(f)
+	for d in da.get_directories():
+		_wipe(path + "/" + d)
+		da.remove(d)
+
+
+# ── Hilfen ────────────────────────────────────────
+
+func _world(name: String = "Prüfwelt") -> Dictionary:
+	return WorldStore.create(name, SEED, true)
+
+
+## Insel nr der Welt als laufendes Spiel (ohne Darstellung). n < 0: übliche Startzahl.
+func _island(idx: Dictionary, nr: int, t0: float = 0.0, n: int = -1) -> LifeSimulation:
+	var life := _env()
+	life.start_time_s = t0
+	life.start_choice = n
+	life.start_empty = n == 0
+	var tid := WorldMap.template_id(int(idx["seed"]), nr, bool(idx["small"]))
+	var r := life.new_game(MapTemplate.load_id(tid).default_seed, tid)
+	if not r.get("ok", false):
+		_check("Insel %d startet" % nr, false, str(r) + str(life.errors))
+		return null
+	life.ctx.archipelago.bind(idx, nr)
+	(idx["islands"] as Dictionary)[str(nr)] = {"started_t": t0}
+	WorldStore.save_index(idx)
+	for cid in life.ctx.creatures:
+		(life.ctx.creatures[cid] as Creature).behavior_enabled = false
+	return life
+
+
+## Floß am Kartenrand vor der Zielinsel, mit Besatzung. Rückgabe Boot-ID.
+func _boat_at_edge(life: LifeSimulation, to: int, crew: Array, logs: int = 7, d: float = 0.16) -> int:
+	var ctx := life.ctx
+	var bs: BoatSystem = ctx.boats
+	var p: Vector3 = ctx.archipelago.edge_point(ctx.archipelago.dir_to(to), 0.4)
+	var e := {"life": life, "ctx": ctx, "bs": bs, "a": crew[0], "p": p}
+	var ids := _logs(e, p, logs, 1.9, d)
+	var r := bs.build_raft(crew[0], ids, [_cord(e, p, 0.012 * float(logs)).id])
+	var id := int(r.get("id", 0))
+	if not bs.boats.has(id):
+		bs.launch(crew[0], id)
+	if not bs.boats.has(id):
+		return 0
+	bs.boats[id]["pos"] = [p.x, p.z]
+	for cr in crew:
+		cr.position = p
+		(bs.boats[id]["crew"] as Array).append(cr.id)
+		cr.tech["aboard"] = id
+	bs._place(id)
+	return id
+
+
+func _food(life: LifeSimulation, kg: float, pos: Vector3) -> FoodItem:
+	var f: FoodSource = life.ctx.foods[life.ctx.foods.keys()[0]]
+	var it := FoodItem.new()
+	it.food_id = f.food_id
+	it.kind = f.kind
+	it.energy_j_per_kg = float(f.props()["energy_j_per_kg"])
+	it.nutrients_g_per_kg = float(f.props()["nutrients_g_per_kg"])
+	it.mass_kg = kg
+	it.position = pos
+	life.ctx.sim.add_entity(it, "food_item")
+	life.ctx.items[it.id] = it
+	life.ctx.ledger.god_kg += kg
+	return it
+
+
+## Energievorrat setzen, ohne die Bilanz des Wesens zu öffnen (der Unterschied gilt als Anfangsbestand).
+func _energy(cr: Creature, f: float) -> void:
+	var e := cr.metabolism.energy_capacity_j * f
+	cr.metabolism.start_energy_j += e - cr.metabolism.energy_j
+	cr.metabolism.energy_j = e
+
+
+## Jedem ein Paddel in die Hand.
+func _paddles(life: LifeSimulation, crew: Array) -> Array:
+	var out: Array = []
+	for cr in crew:
+		var pad := _piece(life, "wood", "block", Vector3(0.6, 0.02, 0.1), cr.position, "Paddel")
+		cr.held_object_id = pad.id
+		cr.hold_mode = "one"
+		ConstructionSystem.set_carrier(life.ctx, pad.id, cr.id)
+		out.append(pad)
+	return out
+
+
+func _alive(life: LifeSimulation) -> Array:
+	var out: Array = []
+	for cid in SaveManager.sorted_keys(life.ctx.creatures):
+		if (life.ctx.creatures[cid] as Creature).alive:
+			out.append(life.ctx.creatures[cid])
+	return out
+
+
+# ── I1–I4 ─────────────────────────────────────────
+
+func _i01_map() -> void:
+	var a := WorldMap.new()
+	a.generate(12345)
+	var b := WorldMap.new()
+	b.generate(12345)
+	var c := WorldMap.new()
+	c.generate(54321)
+	_check("I1 Gleicher Startwert = gleiche Welt, anderer = andere", a.height == b.height and str(a.islands) == str(b.islands) and str(a.islands) != str(c.islands))
+	var land := 0
+	for v in a.height:
+		if v >= a.sea_level:
+			land += 1
+	var dmin := INF
+	var sea := true
+	var north := 0
+	var south := 0
+	var trop := 0
+	for e in a.islands:
+		sea = sea and a.is_sea(int(e["x"]), int(e["y"]))
+		north += 1 if float(e["lat"]) > 20.0 else 0
+		south += 1 if float(e["lat"]) < -20.0 else 0
+		trop += 1 if absf(float(e["lat"])) <= 20.0 else 0
+		for f in a.islands:
+			if e != f:
+				dmin = minf(dmin, a.distance_m(int(e["nr"]), int(f["nr"])))
+	_check("I1 %d Inseln im offenen Meer, %.0f %% Land, kleinster Abstand %.1f km, Norden/Tropen/Süden %d/%d/%d" % [a.islands.size(), 100.0 * float(land) / float(a.height.size()), dmin / 1000.0, north, trop, south],
+		a.islands.size() >= 10 and sea and dmin >= 500.0 and north > 0 and south > 0 and trop > 0)
+	var bad: Array = []
+	for s in [12345, 7, 4711]:
+		for e in WorldMap.of(s).islands:
+			var t := MapTemplate.load_id(str(e["id"]))
+			var cfg := t.world_cfg(db.config("world")) if t.errors.is_empty() else {}
+			if not t.errors.is_empty() or not t.check_cfg(cfg).is_empty() or t.id != str(e["id"]) or t.latitude_deg != float(e["lat"]) or not t.sea:
+				bad.append("%s: %s" % [e["id"], str(t.errors)])
+	_check("I1 Jede Insel dreier Welten ist eine gültige Kartenvorlage (Meer, eigene Breite); unbekannte Kennungen bleiben Fehler", bad.is_empty() and not MapTemplate.load_id("welt12345_77").errors.is_empty() and not MapTemplate.load_id("weltx_01").errors.is_empty(), str(bad).left(300))
+	var im := a.image(6)
+	_check("I1 Die Weltkarte lässt sich zeichnen", im.get_width() == a.w * 6 and im.get_height() == a.h * 6)
+
+
+func _i02_latitude() -> void:
+	var m := WorldMap.of(12345)
+	var n := 0
+	var s := 0
+	var t := 0
+	for e in m.islands:
+		if float(e["lat"]) > 40.0 and n == 0: n = int(e["nr"])
+		if float(e["lat"]) < -25.0 and s == 0: s = int(e["nr"])
+		if absf(float(e["lat"])) < 12.0 and t == 0: t = int(e["nr"])
+	var dn := {}
+	for k in [n, s, t]:
+		var tp := MapTemplate.load_id(WorldMap.template_id(12345, k))
+		var x := DayNightSystem.new()
+		x.setup(db.config("life"))
+		x.setup_climate(db.config("climate"))
+		x.apply_profile(tp.climate_profile, DayNightSystem.template_overrides(tp.climate, tp.latitude_deg))
+		x.set_world_seed(tp.default_seed)
+		dn[k] = x
+	var day := 600.0
+	var midsummer := 12.0 * day
+	_check("I2 Tag 12: im Norden %s, im Süden %s" % [dn[n].season_name(midsummer), dn[s].season_name(midsummer)], dn[n].season_name(midsummer) == "Sommer" and dn[s].season_name(midsummer) == "Winter")
+	var cm := ClimateModel.new()
+	cm.setup(db.config("climate").get("temperature", {}))
+	var yf: float = dn[n].calendar.year_fraction(midsummer)
+	var tn := cm.day_mean_c(dn[n].sky, yf)
+	var ts := cm.day_mean_c(dn[s].sky, yf)
+	var tt := cm.day_mean_c(dn[t].sky, yf)
+	_check("I2 Tagesmittel zur selben Weltzeit: Norden %.0f °C (Sommer), Süden %.0f °C (Winter), Tropen %.0f °C" % [tn, ts, tt], tt > tn and tn > ts)
+	_check("I2 Derselbe Sternenhimmel auf allen Inseln", str(dn[n].stars.stars).hash() == str(dn[s].stars.stars).hash() and dn[n].stars.stars.size() > 10)
+	_check("I2 Tageslänge zur selben Weltzeit: Norden %.1f h, Süden %.1f h" % [dn[n].day_length_h(midsummer), dn[s].day_length_h(midsummer)], dn[n].day_length_h(midsummer) > 12.5 and dn[s].day_length_h(midsummer) < 11.5)
+
+
+func _i03_start_time() -> void:
+	var idx := _world()
+	var t0 := 40.0 * 600.0
+	var life := _island(idx, 2, t0)
+	if life == null:
+		return
+	var ctx := life.ctx
+	var born: bool = absf(ctx.now() - t0) < 1e-6
+	var u0 := Time.get_ticks_usec()
+	life.step(DT2)
+	var first := float(Time.get_ticks_usec() - u0) / 1000.0
+	for i in 240:
+		life.step(DT2)
+	var au := life.audit()
+	_check("I3 Insel beginnt zur Weltzeit (%s) mit %d Wesen, ohne Vergangenheit nachzuholen; eine Minute später Prüfung ohne Befund" % [ctx.day_night.date_text(t0), _alive(life).size()],
+		born and _alive(life).size() == 3 and au.is_empty() and ctx.day_night.date_text(ctx.now()).begins_with("Jahr 2"), "%s; erster Schritt %.0f ms" % [str(au).left(200), first])
+	notes.append("I3: erster Schritt %.1f ms" % first)
+	var r := Archipelago.save_island(life)
+	var l2 := _env()
+	var lr := SaveManager.load_into(l2, WorldStore.island_path(str(idx["slug"]), 2))
+	_check("I3 Gespeichert im Ordner der Welt und wieder geladen: Nummer, Welt und Zeit stimmen", r["ok"] and lr["ok"] and l2.ctx.archipelago.nr == 2 and l2.ctx.archipelago.slug == str(idx["slug"]) and absf(l2.ctx.now() - ctx.now()) < 1e-6 and l2.map.id == life.map.id,
+		"%s | %s" % [r["message"], lr["message"]])
+	var es := _island(idx, 3, t0, 0)
+	_check("I3 Eine Insel kann auch leer beginnen (für Siedler)", es != null and _alive(es).is_empty() and es.audit().is_empty())
+
+
+func _i04_horizon() -> void:
+	var idx := _world()
+	var life := _island(idx, 1, 0.12 * 600.0)
+	if life == null:
+		return
+	var ctx := life.ctx
+	var ar: Archipelago = ctx.archipelago
+	var cr: Creature = _alive(life)[0]
+	var near := ar.map().neighbours(1)
+	var to := int(near[0]["nr"])
+	ctx.climate.weather.kind = "klar"
+	var d := ar.dir_to(to)
+	var shore: Vector3 = ar.landing(ar.edge_point(d, 0.4))
+	var mid := ctx.nav.col_center(ctx.nav.world_to_col(Vector3(ar.size_m().x * 0.5, 0, ar.size_m().y * 0.5)))
+	cr.position = mid
+	var inland := ar.look_out(cr)
+	cr.position = ar.landing(ar.edge_point(-d, 0.4))
+	var behind: bool = to in ar.look_out(cr)
+	cr.position = shore
+	ctx.climate.weather.kind = "gewitter"
+	var storm := ar.look_out(cr)
+	ctx.climate.weather.kind = "klar"
+	var clear := ar.look_out(cr)
+	var again := ar.look_out(cr)
+	var kn: Dictionary = ar.known(cr).get(str(to), {})
+	_check("I4 Vom Ufer der zugewandten Seite ist bei klarem Wetter „%s“ zu sehen (geschätzt %.1f km, wirklich %.1f km)" % [ar.name_of(to), float(kn.get("dist_m", 0.0)) / 1000.0, float(near[0]["dist_m"]) / 1000.0],
+		to in clear and again.is_empty() and absf(float(kn.get("dist_m", 0.0)) - float(near[0]["dist_m"])) <= 0.27 * float(near[0]["dist_m"]), str(clear))
+	_check("I4 Nicht zu sehen: im Landesinneren, von der abgewandten Seite, im Gewitter", inland.is_empty() and not behind and storm.is_empty(), "%s %s %s" % [str(inland), str(behind), str(storm)])
+	ctx.sim.clock.sim_time_s = 0.75 * 600.0
+	var c2: Creature = _alive(life)[1]
+	c2.position = shore
+	_check("I4 Nachts sieht man nichts", ctx.day_night.light(ctx.now()) < 0.3 and ar.look_out(c2).is_empty(), str(ctx.day_night.light(ctx.now())))
+
+
+# ── I5–I7 ─────────────────────────────────────────
+
+## Zwei Inseln, auf der ersten ein beladenes Floß mit zwei Wesen am Rand.
+func _pair() -> Dictionary:
+	var idx := _world()
+	var a := _island(idx, 1)
+	var to := int(WorldMap.of(SEED, true).neighbours(1)[0]["nr"])
+	var b := _island(idx, to)
+	if a == null or b == null:
+		return {}
+	Archipelago.save_island(b)
+	var cr := _alive(a)
+	return {"idx": idx, "a": a, "b": b, "to": to, "c1": cr[0], "c2": cr[1], "c3": cr[2]}
+
+
+func _i05_crossing() -> void:
+	var e := _pair()
+	if e.is_empty():
+		return
+	var a: LifeSimulation = e["a"]
+	var b: LifeSimulation = e["b"]
+	var ctx := a.ctx
+	var c1: Creature = e["c1"]
+	var c2: Creature = e["c2"]
+	var id := _boat_at_edge(a, e["to"], [c1, c2])
+	var p: Vector3 = ctx.boats.pos3(ctx.boats.boats[id])
+	var food := _food(a, 14.0, p)
+	var axe := _piece(a, "flint", "block", Vector3(0.12, 0.05, 0.08), p, "Faustkeil")
+	axe.lithic = {"kind": "core_tool", "edges": [{"name": "links", "len_m": 0.1, "angle_deg": 50.0, "retouch": 6, "faces": ["A", "B"]}], "tip_deg": 45.0}
+	var pads := _paddles(a, [c1, c2])
+	var pad: MaterialPiece = pads[0]
+	ProceduralKnowledge.record_own(ctx, c1, KEY, true, ["wood", "stone"], 0, "Test")
+	ctx.boats.boats[id]["load"] = [food.id, axe.id]
+	var kg_a := _mass(ctx)
+	var boat_kg := ConstructionSystem.mass_of(ctx, id)
+	var part_n: int = (ctx.assemblies[id] as Assembly).part_ids.size()
+	var th0 := float(ctx.sim.thermal.ledger(ctx.sim.registry)["balance_j"])
+	var tb0 := float(b.ctx.sim.thermal.ledger(b.ctx.sim.registry)["balance_j"])
+	var name1 := c1.display_name
+	var mass1 := c1.mass_kg
+	var dep: Dictionary = ctx.archipelago.depart(id, e["to"], "erkunden")
+	var au := a.audit()
+	_check("I5 Abfahrt: Boot, Ladung und beide Wesen sind von der Insel; Nummern bleiben als „verreist“ stehen; Bilanzen geschlossen", dep["ok"] and not ctx.assemblies.has(id) and not ctx.items.has(food.id) and not ctx.material_pieces.has(axe.id)
+		and not c1.alive and c1.death.has("verreist") and au.is_empty() and absf(kg_a - _mass(ctx) - boat_kg - axe.mass_kg - 2.0 * pad.mass_kg) < 1e-9 and absf(float(ctx.sim.thermal.ledger(ctx.sim.registry)["balance_j"]) - th0) < 1e-3, "%s %s" % [str(dep), str(au).left(200)])
+	var v: Dictionary = ctx.archipelago.outbox[0]
+	var days := (float(v["t1"]) - float(v["t0"])) / 600.0
+	var sv := Archipelago.save_island(a)
+	var files := WorldStore.voyages(str(e["idx"]["slug"]))
+	_check("I5 Nach dem Speichern liegt genau eine Reisedatei vor (%.1f km, %.1f Tage)" % [float(v["dist_m"]) / 1000.0, days], sv["ok"] and files.size() == 1 and ctx.archipelago.outbox.is_empty() and days > 0.5 and days < 30.0, str(v["log"]))
+	# drüben: erst zur Ankunftszeit
+	var cb := b.ctx
+	cb.sim.clock.sim_time_s = float(v["t1"]) - 20.0
+	b.step(DT2)
+	var n0: int = cb.creatures.size()
+	var early: int = cb.boats.boats.size()
+	cb.sim.clock.sim_time_s = float(v["t1"]) + 0.1
+	cb.archipelago._scan_t = -1.0
+	cb.archipelago.tick(0.1)
+	var bid := int(cb.boats.boats.keys()[0]) if not cb.boats.boats.is_empty() else 0
+	_check("I5 Das Boot kommt nicht vor der Zeit und dann genau einmal an, auf See vor der Insel", early == 0 and bid != 0 and cb.archipelago.at_edge(cb.boats.pos3(cb.boats.boats[bid])))
+	if bid == 0:
+		return
+	var crew: Array = (cb.boats.boats[bid]["crew"] as Array).map(func(c): return cb.creatures[int(c)])
+	var n1: Creature = crew[0]
+	var load: Array = cb.boats.boats[bid]["load"]
+	var axe2: MaterialPiece = null
+	var food2: FoodItem = null
+	for oid in load:
+		if cb.material_pieces.has(int(oid)): axe2 = cb.material_pieces[int(oid)]
+		if cb.items.has(int(oid)): food2 = cb.items[int(oid)]
+	var held: MaterialPiece = cb.material_pieces.get(n1.held_object_id, null)
+	_check("I5 Drüben: dasselbe Floß (%d Teile, %.2f kg), zwei Wesen, Faustkeil mit seiner Schneide, Paddel in der Hand" % [part_n, boat_kg], (cb.assemblies[bid] as Assembly).part_ids.size() == part_n and absf(ConstructionSystem.mass_of(cb, bid) - boat_kg) < 1e-9 and crew.size() == 2
+		and cb.creatures.size() == n0 + 2 and n1.display_name == name1 and absf(n1.mass_kg - mass1) < 1e-6 and axe2 != null and LithicForm.can(axe2, "hacken", cb) and held != null and held.label == "Paddel" and held.carrier_id == n1.id,
+		"Teile %d, %.4f kg, Wesen %d+%d, Name %s/%s, Masse %.4f/%.4f, Keil %s, gehalten %s" % [(cb.assemblies[bid] as Assembly).part_ids.size(), ConstructionSystem.mass_of(cb, bid), n0, cb.creatures.size() - n0, n1.display_name, name1, n1.mass_kg, mass1, str(axe2 != null and LithicForm.can(axe2, "hacken", cb)), held.label if held != null else "-"])
+	_check("I5 Vom Vorrat ist gegessen worden, der Rest ist da: 14,00 kg = %.2f gegessen + %.2f übrig" % [float(v["eaten_kg"]), food2.mass_kg if food2 != null else 0.0], absf(14.0 - float(v["eaten_kg"]) - (food2.mass_kg if food2 != null else 0.0)) < 1e-6)
+	var ab := b.audit()
+	_check("I5 Bilanzen der Ankunftsinsel geschlossen (Nahrung, Stücke, Boote, Wärme %.4f J)" % (float(cb.sim.thermal.ledger(cb.sim.registry)["balance_j"]) - tb0), ab.is_empty() and absf(float(cb.sim.thermal.ledger(cb.sim.registry)["balance_j"]) - tb0) < 1.0, str(ab).left(300))
+	# an Land
+	for cr in crew:
+		cr.behavior_enabled = true
+	var k := 0
+	while cb.boats.boat_of(n1) != 0 and k < 2400:
+		b.step(DT2)
+		k += 1
+	_check("I5 Die Ankömmlinge fahren ans Ufer und gehen an Land (%.0f s)" % (float(k) * DT2), cb.boats.boat_of(n1) == 0 and cb.nav.is_walkable(cb.nav.world_to_col(n1.position)) and n1.alive, "%s %s" % [n1.behavior_state, n1.behavior_reason])
+
+
+## Alle ganzen Zahlen eines Datensatzes, die wie eine Nummer der alten Insel aussehen (Schlüssel und Werte), mit Pfad.
+func _refs(v, ids: Dictionary, path: String, out: Array) -> void:
+	match typeof(v):
+		TYPE_DICTIONARY:
+			for k in v:
+				if str(k).is_valid_int() and ids.has(int(str(k))):
+					out.append(path + "/" + str(k))
+				_refs(v[k], ids, path + "/" + str(k), out)
+		TYPE_ARRAY:
+			for i in (v as Array).size():
+				_refs(v[i], ids, path + "[%d]" % i, out)
+		TYPE_INT:
+			if ids.has(v):
+				out.append("%s = %d" % [path, v])
+
+
+func _i06_knowledge() -> void:
+	var e := _pair()
+	if e.is_empty():
+		return
+	var a: LifeSimulation = e["a"]
+	var b: LifeSimulation = e["b"]
+	var ctx := a.ctx
+	var c1: Creature = e["c1"]
+	var c3: Creature = e["c3"]
+	# Wissen auf der ersten Insel: Orte, Wesen, Dinge, ein Verfahren vom anderen gelernt, ein Zeichensystem
+	for i in 40:
+		a.step(DT2)
+	var stone := _piece(a, "stone", "lump", Vector3(0.1, 0.1, 0.1), c1.position, "Stein")
+	ProceduralKnowledge.see_object(ctx, c1, stone.id, 0.3)
+	ProceduralKnowledge.record_own(ctx, c1, KEY, true, ["wood", "stone"], 0, "Test")
+	c1.tech["procedures"][KEY]["observed"]["by"] = [c3.id]
+	c1.relations.ensure(c1, c3, ctx.now(), ctx.mind_cfg)
+	c1.relations.trust_update(c3.id, true, 3.0, ctx.mind_cfg)
+	var trust0 := c1.relations.trust(c3.id)
+	var foods0 := c1.food_memory.size()
+	var home_id := c1.id
+	var id := _boat_at_edge(a, e["to"], [c1])
+	var p: Vector3 = ctx.boats.pos3(ctx.boats.boats[id])
+	ctx.boats.boats[id]["load"] = [_food(a, 9.0, p).id]
+	_paddles(a, [c1])
+	ctx.archipelago.depart(id, e["to"], "erkunden")
+	var v1: Dictionary = ctx.archipelago.outbox[0]
+	Archipelago.save_island(a)
+	b.ctx.sim.clock.sim_time_s = float(v1["t1"]) + 0.1
+	b.ctx.archipelago._scan_t = -1.0
+	b.ctx.archipelago.tick(0.1)
+	Archipelago.save_island(b)
+	var bid := int(b.ctx.boats.boats.keys()[0]) if not b.ctx.boats.boats.is_empty() else 0
+	if bid == 0:
+		_check("I6 Ankunft", false, str(v1["log"]))
+		return
+	var g: Creature = b.ctx.creatures[int((b.ctx.boats.boats[bid]["crew"] as Array)[0])]
+	# keine Nummer der alten Insel in aktivem Wissen
+	var ids := {}
+	for x in ctx.creatures: ids[int(x)] = true
+	for x in ctx.material_pieces: ids[int(x)] = true
+	ids[stone.id] = true
+	for x in ctx.foods: ids[int(x)] = true
+	for x in ids.keys():
+		if int(x) < 40 or b.ctx.sim.registry.has_id(int(x)):
+			ids.erase(x)
+	var d := g.to_dict()
+	(d["mind"]["tech"] as Dictionary).erase("islands")
+	var hits: Array = []
+	_refs(d, ids, "", hits)
+	_check("I6 Drüben kennt es das Verfahren (%s), aber keine Orte, Dinge und Wesen der alten Insel" % ProceduralKnowledge.level(g, KEY), ProceduralKnowledge.level(g, KEY) == "erfolgreich" and g.food_memory.is_empty() and g.relations.rel.is_empty() and (g.tech["objects"] as Dictionary).is_empty() and hits.is_empty(), str(hits).left(300))
+	var by: Array = g.tech["procedures"][KEY]["observed"]["by"]
+	_check("I6 Von wem es das hat, bleibt als fremde Kennung stehen (%s)" % str(by), by.size() == 1 and int(by[0]) == CargoTransfer.foreign_id(1, c3.id))
+	# drüben etwas lernen, dann zurück
+	ProceduralKnowledge.record_own(b.ctx, g, "anspitzen:flint>wood", true, ["flint", "wood"], 0, "Test")
+	var native: Creature = _alive(b)[0] if _alive(b)[0] != g else _alive(b)[1]
+	g.relations.ensure(g, native, b.ctx.now(), b.ctx.mind_cfg)
+	var land: Vector3 = b.ctx.archipelago.edge_point(b.ctx.archipelago.dir_to(1), 0.4)
+	b.ctx.boats.boats[bid]["pos"] = [land.x, land.z]
+	b.ctx.boats._place(bid)
+	(b.ctx.boats.boats[bid]["load"] as Array).append(_food(b, 9.0, land).id)
+	var dep: Dictionary = b.ctx.archipelago.depart(bid, 1, "heimkehr")
+	var v2: Dictionary = b.ctx.archipelago.outbox[0]
+	Archipelago.save_island(b)
+	ctx.sim.clock.sim_time_s = float(v2["t1"]) + 0.1
+	ctx.archipelago._scan_t = -1.0
+	ctx.archipelago.tick(0.1)
+	var h: Creature = ctx.creatures.get(home_id, null)
+	_check("I6 Zurück daheim: dieselbe Nummer, Vertrauen (%.2f) und Nahrungsorte (%d) wieder da, das drüben Gelernte auch" % [h.relations.trust(c3.id), h.food_memory.size()], dep["ok"] and h != null and h.alive and absf(h.relations.trust(c3.id) - trust0) < 1e-9
+		and h.food_memory.size() == foods0 and ProceduralKnowledge.knows(h, "anspitzen:flint>wood") and (h.tech["objects"] as Dictionary).has(stone.id) and int(h.tech["procedures"][KEY]["observed"]["by"][0]) == c3.id, "%s | %s" % [str(dep), str(v2["log"])])
+	_check("I6 Prüfung beider Inseln ohne Befund", a.audit().is_empty() and b.audit().is_empty(), str(a.audit()).left(200) + str(b.audit()).left(200))
+	# Speichern und Laden mit ruhendem Wissen
+	Archipelago.save_island(a)
+	var l2 := _env()
+	var lr := SaveManager.load_into(l2, WorldStore.island_path(str(e["idx"]["slug"]), 1))
+	var h2: Creature = l2.ctx.creatures.get(home_id, null)
+	_check("I6 Gespeichert und geladen: das ruhende Wissen über die andere Insel bleibt erhalten", lr["ok"] and h2 != null and JSON.stringify(h2.tech["islands"]) == JSON.stringify(JSON.parse_string(JSON.stringify(h.tech["islands"]))), str(lr["message"]).left(200))
+
+
+func _i07_exactly_once() -> void:
+	var e := _pair()
+	if e.is_empty():
+		return
+	var slug := str(e["idx"]["slug"])
+	var a: LifeSimulation = e["a"]
+	var b: LifeSimulation = e["b"]
+	var pa := WorldStore.island_path(slug, 1)
+	var pb := WorldStore.island_path(slug, e["to"])
+	var id := _boat_at_edge(a, e["to"], [e["c1"]])
+	a.ctx.boats.boats[id]["load"] = [_food(a, 9.0, a.ctx.boats.pos3(a.ctx.boats.boats[id])).id]
+	_paddles(a, [e["c1"]])
+	a.ctx.archipelago.depart(id, e["to"], "erkunden")
+	var v: Dictionary = a.ctx.archipelago.outbox[0]
+	var t1 := float(v["t1"])
+	# Abbruch 1: Insel gespeichert, Reisedatei nicht mehr geschrieben
+	SaveManager.save(a, pa)
+	var none := WorldStore.voyages(slug).size()
+	var a2 := _env()
+	SaveManager.load_into(a2, pa)
+	var again: bool = a2.ctx.archipelago.want_save and a2.ctx.archipelago.outbox.size() == 1 and not (a2.ctx.creatures[e["c1"].id] as Creature).alive
+	Archipelago.save_island(a2)
+	_check("I7 Abbruch zwischen Speichern und Reisedatei: nach dem Laden wird die Datei nachgeholt, das Wesen ist nicht noch einmal da", none == 0 and again and WorldStore.voyages(slug).size() == 1)
+	# Abbruch 2: angekommen, aber die Ankunftsinsel nicht gespeichert
+	b.ctx.sim.clock.sim_time_s = t1 + 0.1
+	b.ctx.archipelago._scan_t = -1.0
+	b.ctx.archipelago.tick(0.1)
+	var n1 := _alive(b).size()
+	var still := WorldStore.voyages(slug).size()
+	var b2 := _env()
+	SaveManager.load_into(b2, pb)
+	var n0 := _alive(b2).size()
+	b2.ctx.sim.clock.sim_time_s = t1 + 0.1
+	b2.ctx.archipelago.tick(0.1)
+	_check("I7 Abbruch vor dem Speichern der Ankunft: die Datei ist noch da, das Boot kommt nach dem Laden wieder an (%d → %d Wesen)" % [n0, _alive(b2).size()], still == 1 and n1 == n0 + 1 and _alive(b2).size() == n0 + 1)
+	# Abbruch 3: Ankunft gespeichert, Datei nicht mehr gelöscht
+	var keep := WorldStore.voyages(slug)[0] as Dictionary
+	Archipelago.save_island(b2)
+	var gone := WorldStore.voyages(slug).size()
+	WorldStore.put_voyage(slug, keep)
+	var b3 := _env()
+	SaveManager.load_into(b3, pb)
+	b3.ctx.archipelago.tick(0.1)
+	_check("I7 Abbruch vor dem Aufräumen: die Datei wird erkannt und verworfen, niemand kommt doppelt an", gone == 0 and _alive(b3).size() == n0 + 1 and b3.ctx.boats.boats.size() == 1 and WorldStore.voyages(slug).is_empty())
+
+
+func _i08_at_sea() -> void:
+	var e := _pair()
+	if e.is_empty():
+		return
+	var a: LifeSimulation = e["a"]
+	var ctx := a.ctx
+	var c1: Creature = e["c1"]
+	var c2: Creature = e["c2"]
+	_energy(c1, 1.0)
+	_energy(c2, 1.0)
+	var id := _boat_at_edge(a, e["to"], [c1])
+	var est: Dictionary = ctx.archipelago.estimate(id, [c1], e["to"])
+	_check("I8 Schätzung vor der Fahrt: %.1f Tage bei %.2f m/s, Bedarf %.0f kJ" % [float(est.get("t_s", 0.0)) / 600.0, float(est.get("v", 0.0)), float(est.get("need_j", 0.0)) / 1000.0], est["ok"] and float(est["t_s"]) > 600.0 and absf(float(est["t_s"]) * float(est["v"]) - ctx.archipelago.map().distance_m(1, e["to"])) < 1.0)
+	_energy(c1, 0.05)
+	c1.health.starvation = 0.6
+	var dep: Dictionary = ctx.archipelago.depart(id, e["to"], "erkunden")
+	var v: Dictionary = ctx.archipelago.outbox[0]
+	_check("I8 Ohne Vorrat und fast verhungert aufgebrochen: niemand kommt an", dep["ok"] and v["lost"] and str(v["crew"][0]["dead"]) == "verhungert", str(v["log"]))
+	Archipelago.save_island(a)
+	ctx.sim.clock.sim_time_s = float(v["t1"]) + 0.1
+	ctx.archipelago._scan_t = -1.0
+	ctx.archipelago.tick(0.1)
+	_check("I8 Zu Hause gilt es danach als verschollen, die Datei ist nach dem Speichern weg", (ctx.creatures[c1.id] as Creature).death.get("verschollen", false) and Archipelago.save_island(a)["ok"] and WorldStore.voyages(str(e["idx"]["slug"])).is_empty() and a.audit().is_empty(), str(c1.death))
+	# flacher Einbaum im Sturm
+	var p: Vector3 = ctx.archipelago.edge_point(ctx.archipelago.dir_to(e["to"]), 0.4)
+	var can := _piece(a, "wood", "rod", Vector3(1.8, 0.25, 0.25), p, "Einbaum")
+	can.mass_kg *= 0.4
+	can.lithic = {"canoe": true, "hollow_m3": 0.03}
+	ctx.boats.launch(c2, can.id)
+	ctx.boats.boats[can.id]["pos"] = [p.x, p.z]
+	(ctx.boats.boats[can.id]["crew"] as Array).append(c2.id)
+	c2.tech["aboard"] = can.id
+	c2.position = p
+	ctx.climate.weather.wind_m_s = 2.0
+	var calm: bool = ctx.boats.state_of(can.id)["ok"]
+	if not calm:
+		notes.append("I8: Einbaum %s, Last %.1f kg" % [str(ctx.boats.state_of(can.id)), ctx.boats.load_kg(ctx.boats.boats[can.id])])
+	ctx.climate.weather.kind = "gewitter"
+	ctx.climate.weather.wind_m_s = 11.0
+	ctx.climate.weather.until_t = ctx.now() + 5000.0
+	ctx.archipelago.depart(can.id, e["to"], "erkunden")
+	var v2: Dictionary = ctx.archipelago.outbox[0]
+	_check("I8 Ein flacher Einbaum, der bei ruhigem Wetter trägt (%s), läuft im Sturm voll" % str(calm), calm and v2["lost"] and str(v2["crew"][0]["dead"]) == "ertrunken", str(v2["log"]))

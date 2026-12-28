@@ -1,0 +1,40 @@
+{
+ "_note": "Alpha 1.17 – Reisen zwischen Inseln (Plan W3–W8). Alle Zahlen sind Spielwerte (unverified).",
+ "unverified": true,
+ "horizon": {
+  "_note": "Sicht aufs Meer: Entfernung [m], bis zu der eine Nachbarinsel zu sehen ist, je Wetterlage; nur bei Tag, vom Ufer aus, auf der zugewandten Seite (max_angle_deg um die Richtung).",
+  "clear_m": 3000.0,
+  "by_kind": {"klar": 1.0, "heiter": 0.9, "bewoelkt": 0.6, "regen": 0.2, "gewitter": 0.05},
+  "min_light": 0.35,
+  "shore_m": 7.0,
+  "max_angle_deg": 70.0,
+  "guess_error": 0.25
+ },
+ "sea": {
+  "_note": "Überfahrt: Rechenschritt, Wind wie im Wettermodell der Zone. work_share: Anteil der hellen Zeit, in der gepaddelt wird.",
+  "step_s": 30.0,
+  "work_share": 0.75,
+  "max_days": 40.0,
+  "min_speed": 0.05
+ },
+ "edge": {"margin_m": 3.0, "arrive_band_m": 14.0},
+ "decision": {
+  "_note": "Verhalten: Gründe für eine Überfahrt. min_days: so lange muss ein Wesen seine Insel schon kennen; stay_days: Aufenthalt als Gast; food_reserve: Vorrat als Vielfaches des berechneten Bedarfs.",
+  "min_days": 6.0,
+  "weight": 0.2,
+  "stay_days": [2.0, 5.0],
+  "food_reserve": 1.2,
+  "wait_crew_s": 60.0,
+  "crew_trust": 0.55,
+  "gap_days": 6.0,
+  "max_wind": 7.0,
+  "give_up_days": 3.0
+ },
+ "fairness": {
+  "_note": "Vorschlag, der Nutzer entscheidet (D13): junge Inseln und stark unterlegene werden nicht überfallen. Gilt nur für Überfälle; besuchen und tauschen darf jeder.",
+  "protect_days": 32.0,
+  "protect_creatures": 8,
+  "max_ratio": 2.0,
+  "enabled": true
+ }
+}

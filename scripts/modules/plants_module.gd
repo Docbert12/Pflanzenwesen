@@ -91,11 +91,10 @@ func _near_points() -> Array:
 	return pts
 
 
-## Windbewegung in x/z [m/s]: wohin der Wind weht (Wetter: woher er kommt, 0° = Norden = −z, 90° = Osten = +x).
+## Windbewegung in x/z [m/s]: wohin der Wind weht (Alpha 1.17: dieselbe Umrechnung wie Wolken und Boote; bis 1.16 waren Nord und Süd vertauscht).
 func _wind() -> Vector2:
 	if ctx.climate != null and ctx.climate.enabled and ctx.climate.weather != null:
-		var to := deg_to_rad(float(ctx.climate.weather.wind_dir_deg) + 180.0)
-		return Vector2(sin(to), -cos(to)) * float(ctx.climate.weather.wind_m_s)
+		return ctx.climate.weather.blows_to() * float(ctx.climate.weather.wind_m_s)
 	return Vector2(2.0, 0.0)
 
 

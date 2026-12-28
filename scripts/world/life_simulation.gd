@@ -97,7 +97,7 @@ func _register_modules(extra: Array = []) -> bool:
 	for m in [CoreModule.new(), ZonesModule.new(), TimeModule.new(), ClimateModule.new(), ActorsModule.new(), ActionsModule.new(), ToolUseModule.new(), LifeModule.new(),
 			PerceptionModule.new(), TechPerceptionModule.new(), SettlementModule.new(), DecisionModule.new(), SocialModule.new(),
 			GodModule.new(), TechnologyModule.new(), WorkModule.new(), CommunicationModule.new(), FoodModule.new(),
-			ExplorationModule.new(), SkyAwarenessModule.new(), WaterModule.new(), EarthworksModule.new(), PlantsModule.new(), FishModule.new(), LifeTreeModule.new(), AnimalsModule.new(), FireModule.new(), FarmModule.new(), CommunityModule.new(), CeramicsModule.new(), MetallurgyModule.new(), SocietyModule.new(), WritingModule.new(), BoatsModule.new()] + extra:
+			ExplorationModule.new(), SkyAwarenessModule.new(), WaterModule.new(), EarthworksModule.new(), PlantsModule.new(), FishModule.new(), LifeTreeModule.new(), AnimalsModule.new(), FireModule.new(), FarmModule.new(), CommunityModule.new(), CeramicsModule.new(), MetallurgyModule.new(), SocietyModule.new(), WritingModule.new(), BoatsModule.new(), ArchipelagoModule.new()] + extra:
 		modules.register(m)
 	if not modules.errors.is_empty() or not modules.resolve():
 		errors.append_array(modules.errors)
@@ -262,11 +262,22 @@ func extra_food_spots(world_seed: int) -> Array:
 var start_choice := -1
 
 
+## Alpha 1.17: das nächste new_game beginnt ohne Wesen (Insel, die erst besiedelt wird).
+var start_empty := false
+
+## Alpha 1.17 (W4): Uhrzeit, zu der das nächste new_game beginnt (Sekunden Simulationszeit). Eine später begonnene Insel einer Welt startet
+## zur gemeinsamen Weltzeit; 0 = wie bisher.
+var start_time_s := 0.0
+
+
 ## Neues Spiel: Welt bauen, Nahrung anlegen, genau initial_population Wesen erzeugen (Alpha 1.5.1: im Profil „kreislauf“
 ## höchstens so viele, wie die gemessene Tragfähigkeit der Karte trägt – PopulationSpawner.start_count; Alpha 1.6, D21:
 ## im Profil „kreislauf“ höchstens life_tree.json → start_population, mehr nur durch Nachwuchs).
 ## map_id: Kartenvorlage aus data/maps ("" = Standard).
 func new_game(world_seed: int, map_id: String = "", template: MapTemplate = null) -> Dictionary:
+	if start_time_s > 0.0:
+		sim.clock.sim_time_s = start_time_s
+		start_time_s = 0.0
 	if not build_world(world_seed, map_id, template):
 		return {"ok": false, "message": "Kartenvorlage nicht ladbar: " + "; ".join(errors)}
 	_create_food_sources(world_seed)
@@ -291,6 +302,9 @@ func new_game(world_seed: int, map_id: String = "", template: MapTemplate = null
 		ctx.log_event("start_population", [], {"map": map.id, "requested": count, "count": start_n, "limit": int(ltc.get("population_limit", 50)), "reason": "D21", "chosen": chosen})
 		count = start_n
 	start_choice = -1
+	if start_empty:
+		start_empty = false
+		count = 0
 	var center: Vector3 = tree_node.position
 	var sr := PopulationSpawner.spawn(ctx, count, world_seed + int(ctx.c("population").get("seed_offset", 5000)), center)
 	if not sr["ok"]:
