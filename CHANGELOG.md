@@ -1,5 +1,21 @@
 # Changelog
 
+## Alpha 1.16 – Zeichen, Zählen, Maße, Schrift und Bücher (in Arbeit)
+- **Zeichen und Schrift:** Wesen prägen eigene Zeichen (Strichmuster) und halten damit fest, was ihnen wichtig ist: gelungene Verfahren, Fehlschläge, ergiebige Orte, Warnungen, Vorräte, Maße, Himmelsregeln, Regeln, Deutungen.
+- **Schreibträger sind wirkliche Dinge:** Holz, Knochen, Stein, Ton, Wachstafel, Kupfer, Blei, Papier, Papyrus, Pergament. Ritzen trägt Stoff ab und macht das Werkzeug stumpf, Tinte wird verbraucht, die Fläche ist begrenzt.
+- **Lesen muss gelernt werden:** Kenntnis je Zeichen und Wesen, Lehrer mit Rückfragen, gemeinsames Lesen, Entschlüsseln aus eigenem Wissen, Vergleich zweier Schriften. Nähe zu einem Buch gibt kein Wissen; Gelesenes ist höchstens „davon gehört“.
+- **Abschreiben** mit Quellenkette und drei benannten Fehlerarten; zehn Abschriften zählen als ein Beleg.
+- **Bücher** aus Tafeln oder Blättern mit Schnur, **Sammlungen** an einem Lagerplatz mit Ordnung, Verzeichnis und Zugangsregel.
+- **Beschädigung** je Zeichen: Abtrag, Bruch, Hitze, Nässe, Glätten; beim Teilen liegt jedes Zeichen auf genau einem Stück. Bekannte Aufzeichnungen nimmt ein Wesen nicht als Rohstoff.
+- **Zählen, Messen, Kalender:** Kerbholz, Zahlzeichen, Messstab nach dem eigenen Körper, Balkenwaage mit Fehlern, Gewichtssteine, Kalender aus eigenen Tageskerben und gesehenen Vollmonden.
+- **Papier (D19):** Fasern einweichen, stampfen, schöpfen, pressen, trocknen; Papyrus, Pergament, Tinte; Wasserbilanz geschlossen; nass zerfällt Papier.
+- **Fassungen vergleichen:** Ein Wesen misst zwei Fassungen eines Verfahrens an eigenen Ergebnissen und schreibt das Urteil auf; Leser prüfen es selbst.
+- **Fenster „Aufzeichnungen“ (Taste I):** Zeichen, Spielerdiagnose, Sicht des ausgewählten Wesens, Lernstand, Vergleich zweier Wesen, Sammlungen, verlorene Schriften. Zeichen sind auf Tafeln und Blättern in der Welt zu sehen.
+- **Göttermenü:** „Schreibplatz hinstellen“ (Tafeln, Stichel, Tinte, Papier, Lagerplatz).
+- **Darstellung:** lose Matten, Netze, Häute und Blätter liegen flach statt auf der Kante.
+- **Stoffnamen:** Verfahren und Aufzeichnungen nennen jeden Stoff auf Deutsch (vorher standen einige Kennungen da).
+- **Nicht verifiziert:** Grafikkarte, Windows, Bedienung von Hand, echtes Ollama.
+
 ## Alpha 1.15 – Erz, Verhüttung, Bronze, Metallwerkzeuge, Bergbau (in Arbeit)
 - **Erze:** Malachit, Zinnstein, Bleiglanz, Galmei mit eigenem Material und Mineralanteil, gediegenes Gold und Silber; neue Funde im Kalkstein (Bleiglanz, Galmei) und im Erzgestein (Silber). Funde aus älteren Spielständen werden beim Laden angehoben.
 - **Aufbereitung:** Schläge zerkleinern Erz (Korngröße), Waschen am Wasser trennt nach der Dichte, Rösten im Feuer – mit Stoff- und Wärmebilanz.

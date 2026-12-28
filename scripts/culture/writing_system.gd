@@ -528,6 +528,10 @@ func _apply(cr: Creature, doc: Dictionary, s: Dictionary, st: Dictionary, rec: D
 		"verfahren":
 			if origin_author != cr.id and str(st["result"]) == "gut":
 				ProceduralKnowledge.record_read(ctx, cr, str(st["key"]), int(doc["id"]), origin_author)
+		"vergleich":
+			# die bessere Fassung wird als „davon gelesen“ gemerkt – wert, sie selbst zu versuchen; geprüft wird sie nur durch eigene Ergebnisse
+			if origin_author != cr.id:
+				ProceduralKnowledge.record_read(ctx, cr, str(st["key"]), int(doc["id"]), origin_author)
 		"ort":
 			if str(st["what"]).begins_with("nahrung:") and origin_author != cr.id:
 				var y := ctx.nav.ground_y(ctx.nav.world_to_col(Vector3(float(st["pos"][0]), 0, float(st["pos"][1])))) if ctx.nav != null else 0.0
@@ -565,6 +569,11 @@ func record_status(cr: Creature, rec: Dictionary) -> String:
 			return "bestätigt (selbst gelungen)" if str(st["result"]) == "gut" else "widersprochen (selbst gelungen)"
 		if int(own["attempts"]) >= 2:
 			return "widersprochen (%d eigene Fehlschläge)" % int(own["attempts"]) if str(st["result"]) == "gut" else "bestätigt (misslingt auch selbst)"
+	elif str(st["type"]) == "vergleich":
+		var other := ProcedureReview.with_part(str(st["key"]), int(st["at"]), str(st["other"]))
+		var c := ProcedureReview.compare(ctx, cr, str(st["key"]), other)
+		if not c.is_empty():
+			return "bestätigt (eigene Ergebnisse)" if str(c["key"]) == str(st["key"]) else "widersprochen (eigene Ergebnisse)"
 	return "ungeprüft"
 
 
@@ -723,6 +732,16 @@ func topics(cr: Creature) -> Array:
 			continue
 		var own: Dictionary = e["own"]
 		out.append({"statement": {"type": "verfahren", "key": str(key), "result": "gut"}, "ref": {}, "w": 1.0 + 0.1 * minf(10.0, float(own["successes"])), "why": "selbst gelungen"})
+	for key2 in SaveManager.sorted_keys(cr.tech["procedures"]):      # §17: auf einen Fehlschlag hinweisen
+		var ow: Dictionary = cr.tech["procedures"][key2]["own"]
+		if int(ow["attempts"]) >= int(ProcedureReview.rcfg(ctx).get("min_attempts", 3)) and int(ow["successes"]) == 0 and not _recorded(cr, "verfahren", "%s|schlecht" % str(key2)):
+			out.append({"statement": {"type": "verfahren", "key": str(key2), "result": "schlecht"}, "ref": {}, "w": 0.8, "why": "mehrmals selbst misslungen"})
+			break
+	for rv in ProcedureReview.all(ctx, cr):                          # §17: eine bessere Fassung festhalten
+		var other := str(ProcedureReview.parts(str(rv["over"]))[int(rv["at"])])
+		if not _recorded(cr, "vergleich", "%s<%s" % [str(rv["key"]), other]):
+			out.append({"statement": {"type": "vergleich", "key": str(rv["key"]), "at": int(rv["at"]), "other": other, "by": str(rv["by"])}, "ref": {}, "w": 1.5, "why": "eigene Versuche verglichen"})
+			break
 	var best := {}
 	var bn := 0.0
 	for fid in cr.food_memory:
@@ -832,7 +851,9 @@ func note_recorded(cr: Creature, st: Dictionary, ref: Dictionary) -> void:
 func _topic_id(st: Dictionary, ref: Dictionary) -> String:
 	match str(st["type"]):
 		"verfahren":
-			return str(st["key"])
+			return str(st["key"]) + ("|schlecht" if str(st.get("result", "gut")) != "gut" else "")
+		"vergleich":
+			return "%s<%s" % [str(st["key"]), str(st["other"])]
 		"ort":
 			return str(int(ref.get("fid", 0)))
 		"kalender":

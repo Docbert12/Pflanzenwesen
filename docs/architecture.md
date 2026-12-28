@@ -712,3 +712,42 @@ Details: `docs/plan_alpha_1_15.md`, `docs/metallurgy.md`, `docs/terrain.md` Absc
 - `ToolUseSystem.tick`: Ein Holzstab ab 0,45 m Länge bleibt an der Brennstelle am Griff kühl, solange er unter 480 K hat (Holz zersetzt sich noch nicht) – wie bei der Fackel seit 1.10.
 - `InventionChronicle`: Erkenner der Metallurgie; Einträge mit geschenktem Gerät sagen das.
 - `FireBehavior`: keine Glut nach Hause tragen, solange eine Verhüttungskette läuft.
+
+# Ergänzungen aus Alpha 1.16 – Zeichen, Schrift, Bücher, Maße, Papier
+
+Details: `docs/plan_alpha_1_16.md`, `docs/writing_and_literacy.md`, `docs/documents_and_collections.md`, `docs/knowledge_preservation.md`.
+
+## Neues Modul (Alpha 1.16)
+| Modul-ID | Datei | Aufgabe | Abschnitt |
+|---|---|---|---|
+| `culture.writing` | `scripts/modules/writing_module.gd` `WritingModule` | `ctx.writing` (`WritingSystem`); Takt nach der Gesellschaft: Beschädigung, Trocknen von Papier; tut nichts, solange niemand schreibt, misst oder Papier macht; stellt `ctx.sky_sense` bereit (gesehener Mond) | `culture.writing`, optional |
+
+## Neue Teile (Alpha 1.16)
+| Teil | Datei | Aufgabe |
+|---|---|---|
+| Schreiben und Lesen | `scripts/culture/writing_system.gd` `WritingSystem` | Träger, Werkzeug, Tinte, Verstehen, Wirkung auf den Geist, Bücher, Tageskerbe, Themen |
+| Zeichen | `scripts/culture/symbol_system.gd` `SymbolSystem` | Zeichensysteme, Formen, Zahlzeichen |
+| Lesekenntnis | `scripts/culture/literacy_system.gd` `LiteracySystem` | Kenntnis je Wesen, Lehren, Entschlüsseln, Vergleichen (Zustand im Geist des Wesens) |
+| Aussage ↔ Zeichen | `scripts/culture/document_content.gd` `DocumentContent` | Übersetzung in beide Richtungen, ohne Ergänzen |
+| Aufzeichnungen | `scripts/culture/document_system.gd` `DocumentSystem` | Träger, Abschnitte, Lesbarkeit, Beschädigung, Teilen, Prüfung |
+| Abschreiben | `scripts/culture/copying_system.gd` `CopyingSystem` | Fehlermodell, Quellenkette |
+| Sammlungen | `scripts/culture/knowledge_collection.gd` `KnowledgeCollection` | Ordnung an einem Lagerplatz, Verzeichnis |
+| Fassungen | `scripts/culture/procedure_review.gd` `ProcedureReview` | Urteil aus eigenen Ergebnissen |
+| Maße | `scripts/culture/measure_system.gd` `MeasureSystem` | Messstab, Balkenwaage, Gewichte, Kalender |
+| Papier | `scripts/technology/paper_system.gd` `PaperSystem` | Papier, Papyrus, Pergament, Wasserbilanz |
+| Verhalten | `scripts/agents/writing_behavior.gd` `WritingBehavior` | Optionen für den einen Entscheider |
+| Handlungen | `scripts/actions/implementations/writing_action.gd`, `measure_action.gd` | 20 Handlungsarten |
+| Darstellung | `scripts/generation/sign_texture.gd` `SignTexture` | eine Textur je beschriebener Fläche |
+| Fenster | `scripts/ui/document_viewer.gd`, `learning_inspector.gd`, `knowledge_collection_viewer.gd` | Taste I: Spielerdiagnose, Sicht des Wesens, Lernstand, Vergleich, Sammlungen |
+| Göttermenü | `scripts/god/writing_kit.gd` `WritingKit` | Schreibplatz als Geschenk |
+
+## Änderungen an bestehendem Code (Alpha 1.16, mit Grund)
+- `AbrasionSystem` (`engrave`, `engrave_sharpness`): Rillen gehen über dasselbe Abtragsgesetz wie Schleifen und Schaben; beim Zerteilen meldet es die Anteile an die Aufzeichnungen.
+- `MaterialProcessSystem`: Ein Bruch meldet die Teilstücke an die Aufzeichnungen, damit kein Zeichen doppelt oder verloren ist.
+- `ProceduralKnowledge` (`record_read`, Herkunft „Aufzeichnung“, vollständige kurze Stoffnamen): Gelesenes ist höchstens „davon gehört“.
+- `ActionDefinition`, `ActionExecutor`, `DecisionSystem`, `Practice`, `ActionPoses`: neue Handlungen und Optionen im gemeinsamen System.
+- `Perception`: Wer beim Schreiben zusieht, kennt später den Autor.
+- `WorkSystem`, `MetalBehavior.near_pieces`, `CeramicsBehavior`, `DigPlanner`, `FireBehavior`: Bekannte Aufzeichnungen sind kein Rohstoff (`WritingSystem.kept`).
+- `ExplorationModule.explore_target`: Gebiete mit gelesener Warnung oder eigenem Biss werden gemieden; `AnimalEncounter.note_attack` merkt den Ort.
+- `ObjectGenerator`: lose Matten, Netze, Häute und Blätter liegen flach (vorher standen sie auf der Kante).
+- `ContextBuilder`: Das Sprachmodell bekommt nur Aussagen, die das Wesen verstanden hat, mit Quelle und Sicherheit.

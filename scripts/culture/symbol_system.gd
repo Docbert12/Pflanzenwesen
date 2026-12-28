@@ -117,7 +117,7 @@ static func number_value(meanings: Array) -> int:
 ## Lesbare Bedeutung für den Spieler.
 const TOKEN_NAME := {"gut": "gelungen", "schlecht": "misslungen", "warnung": "Warnung", "regel": "Regel", "deutung": "Deutung", "tag": "Tag", "wasser": "Wasser", "stab": "Maßeinheit",
 	"verbinden": "Verbinden", "schlagen": "Schlagen", "giessen": "Gießen", "abschlagen": "Abschlagen", "anspitzen": "Anspitzen", "flechten": "Flechten",
-	"lashing": "Umwickeln", "korb": "Korb", "matte": "Matte", "netz": "Netz"}
+	"besser_als": "besser als mit", "sicher": "gelingt öfter", "schnell": "geht schneller", "lashing": "Umwickeln", "korb": "Korb", "matte": "Matte", "netz": "Netz"}
 const CAUSE_NAME := {"handlung_vorher": "eigene Handlung davor", "baum": "Lebensbaum", "ort": "dieser Ort", "zufall": "Zufall", "jemand_anderes": "ein anderes Wesen"}
 
 

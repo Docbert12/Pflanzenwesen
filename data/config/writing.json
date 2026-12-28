@@ -164,6 +164,12 @@
   "clay_smear_per_s": 0.01,
   "rub_per_day": 0.01
  },
+ "review": {
+  "_note": "Fassungen eines Verfahrens vergleichen (Prompt 11 §17): mindestens min_attempts eigene Versuche je Fassung; ein Unterschied im Anteil geglückter Versuche ab rate_gap entscheidet, sonst die mittlere Dauer (Verhältnis höchstens time_ratio).",
+  "min_attempts": 3,
+  "rate_gap": 0.25,
+  "time_ratio": 0.75
+ },
  "collection": {
   "_note": "Wissenssammlung: ein Lagerplatz oder Lagergestell mit mindestens min_docs Aufzeichnungen, das jemand geordnet hat.",
   "min_docs": 2,

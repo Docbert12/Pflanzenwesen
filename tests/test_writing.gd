@@ -27,6 +27,7 @@ extends TestCeramics
 ##   W24 Chronik der Erfindungen
 ##   W25 Von sich aus: abschreiben, aufbewahren, Messstab kerben und messen; Warnungen und Bestandslisten
 ##   W26 Bekannte Aufzeichnungen sind kein Rohstoff; wer nichts davon weiß, nimmt sie; Anzeige (Zeichen, Fenster, Namen)
+##   W28 Fassungen eines Verfahrens: Urteil nur aus eigenen Ergebnissen, aufschreiben, lesen, prüfen (§17)
 ##   W27 Göttermenü „Schreibplatz hinstellen“: alles da, Bilanzen geschlossen, nichts entdeckt; ein Wesen macht etwas daraus
 
 const KEY := "verbinden:lashing:wood+stone"
@@ -40,7 +41,7 @@ func run_all(p_only: String = "") -> Array:
 	db.load_all()
 	sc = MindScenarios.new(db)
 	for f in [_w01_needs, _w02_carriers, _w03_unknown, _w04_scenario, _w05_false, _w06_copies, _w07_errors, _w08_damage, _w09_split, _w10_book, _w11_teaching,
-			_w12_collection, _w13_lost_script, _w14_numbers, _w15_ruler, _w16_balance, _w17_calendar, _w18_paper, _w19_papyrus, _w20_save, _w21_lichtung, _w22_model, _w23_autonomous, _w24_chronicle, _w25_more_behavior, _w26_kept_and_view, _w27_god_kit]:
+			_w12_collection, _w13_lost_script, _w14_numbers, _w15_ruler, _w16_balance, _w17_calendar, _w18_paper, _w19_papyrus, _w20_save, _w21_lichtung, _w22_model, _w23_autonomous, _w24_chronicle, _w25_more_behavior, _w26_kept_and_view, _w27_god_kit, _w28_variants]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		var t0 := Time.get_ticks_msec()
@@ -1273,3 +1274,41 @@ func _w27_god_kit() -> void:
 			ProceduralKnowledge.see_object(ctx, a, mp.id, 0.8)
 	var dr := _drive(e, a, "write_doc", func(): return w.docs.open_docs().any(func(d): return not (d["sections"] as Array).is_empty() and not (d["sections"][0] as Dictionary).has("open")))
 	_check("W27 Ein Wesen mit eigener Erfahrung schreibt an diesem Platz seine erste Aufzeichnung (%s)" % ", ".join(dr["ran"]), w.docs.open_docs().size() == 1 and w.symbols.systems.size() == 1, str(dr))
+
+
+# ── W28 ───────────────────────────────────────────
+
+func _w28_variants() -> void:
+	var e := _start(2)
+	var a: Creature = e["a"]
+	var b: Creature = e["b"]
+	var ctx: LifeContext = e["ctx"]
+	var w: WritingSystem = e["w"]
+	var ka := "abschlagen:stone>flint"
+	var kb := "abschlagen:antler>flint"
+	for i in 4:
+		ProceduralKnowledge.record_own(ctx, a, ka, i != 1, ["stone"], 0, "Testaufbau")
+	var few := ProcedureReview.compare(ctx, a, ka, kb)
+	for i in 4:
+		ProceduralKnowledge.record_own(ctx, a, kb, i == 0, ["antler"], 0, "Testaufbau")
+	var r := ProcedureReview.compare(ctx, a, kb, ka)
+	_check("W28 Fassungen vergleichen: ohne eigene Versuche kein Urteil; mit 3 von 4 gegen 1 von 4 geglückten ist Stein sicherer; verschiedene Vorgänge sind keine Fassungen",
+		few.is_empty() and str(r.get("key", "")) == ka and str(r.get("by", "")) == "sicher" and ProcedureReview.variant_at(ka, KEY) == 0 and ProcedureReview.with_part(ka, 1, "antler") == kb, str(r))
+	var tp := w.topics(a).filter(func(t): return str(t["statement"]["type"]) == "vergleich")
+	if tp.is_empty():
+		_check("W28 Der Vergleich wird ein Thema", false, str(w.topics(a)))
+		return
+	var bd := _board(e)
+	var d := _written(e, a, bd, tp[0]["statement"])
+	for sid in w.symbols.systems[1]["signs"]:
+		LiteracySystem.learn(ctx, b, 1, int(sid), 1.0, "Test", a.id)
+	b.position = bd.position + Vector3(0.3, 0, 0)
+	var rd := _act(e, b, "read_record", bd.id)
+	var rec: Dictionary = (b.tech["records"] as Array)[0] if not (b.tech["records"] as Array).is_empty() else {}
+	var st0 := w.record_status(b, rec) if not rec.is_empty() else ""
+	_check("W28 Aufgeschrieben und gelesen: „%s“ – der Leser hat davon gelesen (Stand „%s“), das Urteil ist ungeprüft" % [DocumentContent.text(rec.get("statement", {}), ctx), ProceduralKnowledge.level(b, ka)],
+		rd["ok"] and (d["sections"][0]["statement"] as Dictionary) == (rec.get("statement", {}) as Dictionary) and ProceduralKnowledge.level(b, ka) == "gehört" and st0 == "ungeprüft", str(rd["message"]) + st0)
+	for i in 3:
+		ProceduralKnowledge.record_own(ctx, b, ka, false, ["stone"], 0, "Testaufbau")
+		ProceduralKnowledge.record_own(ctx, b, kb, true, ["antler"], 0, "Testaufbau")
+	_check("W28 Eigene Ergebnisse entscheiden: bei diesem Leser ist es umgekehrt, die Aussage gilt ihm als widersprochen; dreimal misslungen wird ein Hinweis zum Aufschreiben", w.record_status(b, rec).begins_with("widersprochen") and w.topics(b).any(func(t): return str(t["statement"].get("result", "")) == "schlecht" and str(t["statement"]["key"]) == ka), w.record_status(b, rec))

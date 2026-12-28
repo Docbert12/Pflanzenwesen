@@ -88,6 +88,10 @@ static func normalize_mind(t: Dictionary) -> void:
 	for k in t.get("measured", {}):
 		for f in ["halves", "unit_by"]:
 			t["measured"][k][f] = int(t["measured"][k][f])
+	for k in t.get("warnings", {}):
+		t["warnings"][k]["doc"] = int(t["warnings"][k].get("doc", 0))
+	if t.has("own_ruler"):
+		t["own_ruler"] = int(t["own_ruler"])
 	for k in t.get("weighed", {}):
 		t["weighed"][k]["heavier"] = int(t["weighed"][k]["heavier"])
 	if t.has("day_count"):

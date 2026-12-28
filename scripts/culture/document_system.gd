@@ -419,6 +419,6 @@ func from_dict(d: Dictionary) -> Array:
 
 ## Zahlen einer Aussage nach JSON wieder als ganze Zahlen.
 static func normalize_statement(st: Dictionary) -> void:
-	for f in ["n", "days", "nid", "iid", "who"]:
+	for f in ["n", "days", "nid", "iid", "who", "at"]:
 		if st.has(f):
 			st[f] = int(st[f])

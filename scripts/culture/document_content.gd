@@ -5,6 +5,7 @@ extends RefCounted
 ## unleserlich, ausgelassen), gibt es keine Aussage; nichts wird ergänzt. Abschreibfehler ändern deshalb die Aussage mit.
 ## Arten (type):
 ##   verfahren {key, result}          Verfahrensschlüssel aus ProceduralKnowledge und Ergebnis gut/schlecht
+##   vergleich {key, at, other, by}   Fassung key ist besser als dieselbe mit Teil other an Stelle at (by sicher|schnell; ProcedureReview)
 ##   ort       {what, pos [x, z]}     „hier gibt es <what>“ (Raster RASTER_M)
 ##   warnung   {what, pos}            „hier droht <what>“
 ##   zahl      {what, n}              Menge von etwas (Kerbholz, Bestand)
@@ -17,7 +18,7 @@ extends RefCounted
 
 const RASTER_M := 2.0
 const DELIMS := ":>+"
-const TYPE_LABEL := {"verfahren": "Anleitung", "ort": "Ortshinweis", "warnung": "Warnung", "zahl": "Zählung", "mass": "Maßangabe",
+const TYPE_LABEL := {"verfahren": "Anleitung", "vergleich": "Vergleich", "ort": "Ortshinweis", "warnung": "Warnung", "zahl": "Zählung", "mass": "Maßangabe",
 	"kalender": "Kalender", "regel": "Regel", "deutung": "Deutung", "notiz": "Notiz", "katalog": "Verzeichnis"}
 
 
@@ -38,7 +39,7 @@ static func encode(st: Dictionary, bundles: Array) -> Dictionary:
 	var m: Array = []
 	var fmt := ""
 	match str(st.get("type", "")):
-		"verfahren":
+		"verfahren", "vergleich":
 			var key := str(st["key"])
 			var part := ""
 			var parts: Array = []
@@ -54,7 +55,11 @@ static func encode(st: Dictionary, bundles: Array) -> Dictionary:
 			m.append("tun:%s" % parts[0])
 			for i in range(1, parts.size()):
 				m.append("teil:%s" % parts[i])
-			m.append("gut" if str(st.get("result", "gut")) == "gut" else "schlecht")
+			if str(st["type"]) == "vergleich":
+				m.append_array(["besser_als", "teil:%s" % str(st["other"]), str(st["by"])])
+				fmt += "|%d" % int(st["at"])
+			else:
+				m.append("gut" if str(st.get("result", "gut")) == "gut" else "schlecht")
 		"ort":
 			m = [str(st["what"]), place_token(st["pos"])]
 		"warnung":
@@ -97,6 +102,17 @@ static func decode(type: String, fmt: String, meanings: Array, ref: Dictionary =
 					return {}
 				key += fmt[i] + t.substr(5)
 			return {"type": type, "key": key, "result": res}
+		"vergleich":
+			var fp := fmt.split("|")
+			if fp.size() != 2 or not first.begins_with("tun:") or meanings.size() != fp[0].length() + 4 or str(meanings[-3]) != "besser_als" or not str(meanings[-2]).begins_with("teil:") or not str(meanings[-1]) in ["sicher", "schnell"]:
+				return {}
+			var key2 := first.substr(4)
+			for i in fp[0].length():
+				var t2 := str(meanings[i + 1])
+				if not t2.begins_with("teil:"):
+					return {}
+				key2 += fp[0][i] + t2.substr(5)
+			return {"type": type, "key": key2, "at": int(fp[1]), "other": str(meanings[-2]).substr(5), "by": str(meanings[-1])}
 		"ort":
 			if meanings.size() != 2 or not str(meanings[1]).begins_with("ort:"):
 				return {}
@@ -140,6 +156,8 @@ static func text(st: Dictionary, ctx: LifeContext = null) -> String:
 	match str(st.get("type", "")):
 		"verfahren":
 			return "%s – %s" % [ProceduralKnowledge.describe_key(str(st["key"])), "gelingt" if str(st["result"]) == "gut" else "misslingt"]
+		"vergleich":
+			return "%s – %s als mit %s" % [ProceduralKnowledge.describe_key(str(st["key"])), "gelingt öfter" if str(st["by"]) == "sicher" else "geht schneller", SymbolSystem.label("teil:%s" % str(st["other"]), ctx)]
 		"ort":
 			return "%s bei (%.0f, %.0f)" % [SymbolSystem.label(str(st["what"]), ctx), float(st["pos"][0]), float(st["pos"][1])]
 		"warnung":

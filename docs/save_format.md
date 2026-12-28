@@ -195,6 +195,18 @@ Die Meldung nennt die geänderten Dateien.
 
 **Folge für dich:** Nach einem erneuten Excel-Import mit inhaltlichen Änderungen sind alte Spielstände nicht mehr ladbar. Das ist so gewollt.
 
+### Abschnitt `culture.writing` (Alpha 1.16, optional)
+Ohne Schrift, Maße und Papier `{"writing_on": false}`. Sonst `writing_on: true` und je Teil ein Unterabschnitt: `symbols` (Zeichensysteme mit Gründer, Zeit und Zeichen:
+Form als Strichmuster, Bedeutung, Präger, Verwendungen), `documents` (Aufzeichnungen: Zeichensystem, Autor, Ursprung und Kette, Träger mit Stücknummer, Platzzahl und
+Verfahren, Abschnitte mit Zeichenfolge, Lesbarkeit je Zeichen, Platz, Quelle, Fehlern, Bezugsnummern; unfertige Abschnitte mit `open`), `collections` (Lagerplatz, Ordnung,
+Beteiligte, Zugang), `measures` (Zähler), `paper` (Wasserbuch, Zähler) und `acc` (Rest des Rechentakts). Am Stück stehen nur Eigenschaften des Stoffs: `lithic.wet`,
+`gsm`, `quality`, `press`, `soak_t`, `pulp`, `ruler` (Einheit, Anzahl, Erbauer), Waagen als Verbund mit den Armlängen in der Verbindung.
+Im Geist des Wesens (`tech`, nur wenn belegt): `signs` (Kenntnis je System und Zeichen mit Herkunft), `records` (Gelesenes mit Aussage, Quelle, Sicherheit), `written`,
+`seen_writing`, `sign_guesses`, `sign_lessons`, `signs_shown`, `collections`, `catalogs`, `calendar`, `day_count`, `measured`, `weighed`, `own_ruler`, `warnings`,
+`writing_budget`; in `threats` zusätzlich `pos`. Laufendes Schreiben und Abschreiben steht im Zustand der Handlung (`write_record`, `copy_record`) und wird fortgesetzt.
+**Beim Laden** wird nichts ergänzt: fehlt ein Träger, meldet die Prüfung es; Zeichen, Fläche und Kenntnisse bleiben, wie sie waren. Ältere Spielstände haben den Abschnitt nicht
+und laden ohne Schrift. Keine Migration, Format 6 bleibt.
+
 ### Abschnitt `technology.metallurgy` (Alpha 1.15, optional)
 Ohne Metallurgie `{"metallurgy_on": false}`. Sonst `book` (Zähler für Verhüttungen, Legierungen, Güsse, Glühen; Massen von Metall, Schlacke, Zuschlag, Trübe,
 Metallkörnern, Holzkohle, Gasen, Zinkverlust und Luftsauerstoff; Zerkleinerungsarbeit und Reaktionswärme) und `acc` (Rest des Rechentakts). Die Stoffangaben selbst stehen am Stück: `lithic.ore` (Erzart, Anteile), `lithic.grain_mm`, `lithic.alloy`
