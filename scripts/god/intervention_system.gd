@@ -104,6 +104,20 @@ func execute(cmd_in: Dictionary) -> Dictionary:
 			rec["result"] = {"kiln": fr["kiln"], "kg": snappedf(fsum, 0.001), "pieces": (fr["pieces"] as Array).size(), "pos": [fpos.x, fpos.y, fpos.z]}
 			ev = {"type": "material_appeared", "actor": 0, "target": int(cmd.get("target_id", 0)), "position": fpos,
 				"consequences": {"material": "malachite", "kg": snappedf(fsum, 0.01), "intervention": id}, "visibility_m": vis}
+		"gift_writing":
+			# Alpha 1.16: Tafeln, Stichel, Tinte, Papier und ein Lagerplatz
+			var wpos: Vector3 = cmd["position"]
+			var wr := WritingKit.place(ctx, wpos, "eingriff:%d" % id)
+			if not wr["ok"]:
+				return {"ok": false, "message": "Schreibplatz nicht möglich: %s" % str(wr["message"]), "record": {}}
+			var wmk: Dictionary = totals["material_kg"]
+			var wsum := 0.0
+			for m in wr["kg"]:
+				wmk[m] = float(wmk.get(m, 0.0)) + float(wr["kg"][m])
+				wsum += float(wr["kg"][m])
+			rec["result"] = {"storage": wr["storage"], "kg": snappedf(wsum, 0.001), "pieces": (wr["pieces"] as Array).size(), "pos": [wpos.x, wpos.y, wpos.z]}
+			ev = {"type": "material_appeared", "actor": 0, "target": int(cmd.get("target_id", 0)), "position": wpos,
+				"consequences": {"material": "wood", "kg": snappedf(wsum, 0.01), "intervention": id}, "visibility_m": vis}
 		"remove_block", "place_block":
 			# AP9: göttlicher Eingriff ins Gelände (nicht über das Erdbuch der Wesen – das zählt nur, was Wesen graben)
 			var cell: Vector3i = cmd["cell"]

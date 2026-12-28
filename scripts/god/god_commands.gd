@@ -35,6 +35,7 @@ const PIECE_SHAPES := {
 const KINDS := {"gift_food": "Nahrung schenken", "place_material": "Material platzieren", "heal": "Verletzung heilen",
 	"build_in": "Teil in ein Wesen einbauen", "take_out": "Eingebautes Teil ausbauen", "tree_material": "Metall oder Stein in den Lebensbaum geben",
 	"gift_foundry": "Gießerei hinstellen (Ofen, Tiegel, Erz)",
+	"gift_writing": "Schreibplatz hinstellen (Tafeln, Stichel, Tinte, Papier)",
 	"remove_block": "Block entfernen (Gelände)", "place_block": "Block setzen (Gelände)",
 	"eco_seed": "Sandbox: Samen ausbringen", "eco_plant": "Sandbox: Pflanze setzen", "eco_soil": "Sandbox: Bodenstickstoff ergänzen",
 	"eco_litter": "Sandbox: Streu ergänzen"}
@@ -94,14 +95,14 @@ static func prepare(ctx: LifeContext, cmd_in: Dictionary) -> Dictionary:
 	if int(cmd.get("target_id", 0)) != 0 and target == null:
 		errs.append("Ziel-Wesen #%d existiert nicht." % int(cmd["target_id"]))
 	match kind:
-		"gift_foundry":
+		"gift_foundry", "gift_writing":
 			var fp = cmd.get("position", null)
 			if not (fp is Vector3) and target != null:
 				fp = target.position + Vector3(sin(target.heading), 0.0, cos(target.heading)) * 3.5
 			if not (fp is Vector3):
 				errs.append("weder Position noch Ziel-Wesen gewählt")
 			else:
-				var fk := FoundryKit.check(ctx, fp)
+				var fk := FoundryKit.check(ctx, fp) if kind == "gift_foundry" else WritingKit.check(ctx, fp)
 				if not fk["ok"]:
 					errs.append("Ungültige Position: " + str(fk["reason"]))
 				cmd["position"] = fp
@@ -309,6 +310,9 @@ static func describe(ctx: LifeContext, cmd: Dictionary) -> String:
 		"gift_foundry":
 			L.append("Umfang: " + FoundryKit.LIST)
 			L.append("Ein Geschenk: Verhütten und Gießen müssen die Wesen selbst.")
+		"gift_writing":
+			L.append("Umfang: " + WritingKit.LIST)
+			L.append("Ein Geschenk: Zeichen erfinden, schreiben und lesen lernen müssen die Wesen selbst.")
 		"remove_block", "place_block":
 			var cl = cmd.get("cell", null)
 			if cl is Vector3i:

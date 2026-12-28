@@ -27,6 +27,7 @@ extends TestCeramics
 ##   W24 Chronik der Erfindungen
 ##   W25 Von sich aus: abschreiben, aufbewahren, Messstab kerben und messen; Warnungen und Bestandslisten
 ##   W26 Bekannte Aufzeichnungen sind kein Rohstoff; wer nichts davon weiß, nimmt sie; Anzeige (Zeichen, Fenster, Namen)
+##   W27 Göttermenü „Schreibplatz hinstellen“: alles da, Bilanzen geschlossen, nichts entdeckt; ein Wesen macht etwas daraus
 
 const KEY := "verbinden:lashing:wood+stone"
 
@@ -39,7 +40,7 @@ func run_all(p_only: String = "") -> Array:
 	db.load_all()
 	sc = MindScenarios.new(db)
 	for f in [_w01_needs, _w02_carriers, _w03_unknown, _w04_scenario, _w05_false, _w06_copies, _w07_errors, _w08_damage, _w09_split, _w10_book, _w11_teaching,
-			_w12_collection, _w13_lost_script, _w14_numbers, _w15_ruler, _w16_balance, _w17_calendar, _w18_paper, _w19_papyrus, _w20_save, _w21_lichtung, _w22_model, _w23_autonomous, _w24_chronicle, _w25_more_behavior, _w26_kept_and_view]:
+			_w12_collection, _w13_lost_script, _w14_numbers, _w15_ruler, _w16_balance, _w17_calendar, _w18_paper, _w19_papyrus, _w20_save, _w21_lichtung, _w22_model, _w23_autonomous, _w24_chronicle, _w25_more_behavior, _w26_kept_and_view, _w27_god_kit]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		var t0 := Time.get_ticks_msec()
@@ -1236,3 +1237,39 @@ func _ink_sum(img: Image) -> float:
 		for x in img.get_width():
 			s += img.get_pixel(x, y).a
 	return s
+
+
+# ── W27 ───────────────────────────────────────────
+
+func _w27_god_kit() -> void:
+	var e := _start(2)
+	var a: Creature = e["a"]
+	var ctx: LifeContext = e["ctx"]
+	var w: WritingSystem = e["w"]
+	var spot := Vector3.ZERO
+	for i in ctx.nav.w * ctx.nav.d:
+		var c := Vector2i(i % ctx.nav.w, i / ctx.nav.w)
+		if ctx.nav.is_walkable(c) and WritingKit.check(ctx, ctx.nav.col_center(c))["ok"]:
+			spot = ctx.nav.col_center(c)
+			break
+	a.position = spot + Vector3(0, 0, 0.3)
+	(e["b"] as Creature).position = spot + Vector3(0.0, 0, -3.0)
+	var n_ch: int = ctx.chronicle.entries.size()
+	var r := ctx.interventions.execute({"kind": "gift_writing", "position": spot})
+	var res: Dictionary = r.get("record", {}).get("result", {})
+	var probs: Array = ConstructionSystem.audit(ctx) + w.audit() + (ctx.kilns.audit() if ctx.kilns != null else [])
+	_check("W27 Schreibplatz hingestellt: %d Stücke, %.2f kg, Lagerplatz #%d; Bilanzen ohne Befund; keine Schrift, keine Erfindung dadurch" % [int(res.get("pieces", 0)), float(res.get("kg", 0.0)), int(res.get("storage", 0))],
+		r["ok"] and int(res.get("pieces", 0)) >= 13 and ctx.storages.has(int(res.get("storage", 0))) and probs.is_empty() and w.symbols.systems.is_empty() and ctx.chronicle.entries.size() == n_ch, str(r.get("message", "")).left(200) + " " + "; ".join(probs).left(300))
+	var second := ctx.interventions.execute({"kind": "gift_writing", "position": spot + Vector3(0.5, 0, 0)})
+	_check("W27 Kein zweiter Schreibplatz an derselben Stelle („%s“)" % str(second["message"]).left(80), not second["ok"])
+	if not r["ok"]:
+		return
+	_knows_proc(e, a)
+	a.tech["stats"]["successes"] = 4
+	Perception.scan(a, ctx)
+	for id in ctx.material_pieces:
+		var mp: MaterialPiece = ctx.material_pieces[id]
+		if ctx.distance_xz(mp.position, spot) < 2.5:
+			ProceduralKnowledge.see_object(ctx, a, mp.id, 0.8)
+	var dr := _drive(e, a, "write_doc", func(): return w.docs.open_docs().any(func(d): return not (d["sections"] as Array).is_empty() and not (d["sections"][0] as Dictionary).has("open")))
+	_check("W27 Ein Wesen mit eigener Erfahrung schreibt an diesem Platz seine erste Aufzeichnung (%s)" % ", ".join(dr["ran"]), w.docs.open_docs().size() == 1 and w.symbols.systems.size() == 1, str(dr))
