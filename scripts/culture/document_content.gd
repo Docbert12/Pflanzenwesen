@@ -151,9 +151,9 @@ static func text(st: Dictionary, ctx: LifeContext = null) -> String:
 		"kalender":
 			return "%s alle %d Tage" % [SymbolSystem.label(str(st["pattern"]), ctx), int(st["days"])]
 		"regel":
-			return "Regel „%s“" % str(st.get("rule", ""))
+			return "Regel: %s" % NormSystem._expected(str(st.get("rule", "")))
 		"deutung":
-			return "„%s“ kommt von „%s“" % [str(st.get("event", "")), str(st.get("cause", ""))]
+			return "„%s“ kommt von: %s" % [str(st.get("event", "")), str(SymbolSystem.CAUSE_NAME.get(str(st.get("cause", "")), str(st.get("cause", ""))))]
 		"notiz":
 			return "Wesen #%d: %s" % [int(st.get("who", 0)), SymbolSystem.label(str(st.get("what", "")), ctx)]
 		"katalog":

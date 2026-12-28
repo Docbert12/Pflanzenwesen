@@ -331,7 +331,7 @@ func explore_target(cr: Creature, purpose: String) -> Dictionary:
 				continue
 			var c := Vector2((ax + 0.5) * area_m, (az + 0.5) * area_m)
 			var d2 := c.distance_to(Vector2(cr.position.x, cr.position.z))
-			if d2 <= fr:
+			if d2 <= fr and not (ctx.writing != null and ctx.writing.warned_at(cr, c.x, c.y)):      # Alpha 1.16: gelesene Warnungen
 				cands.append({"a": a, "d": d2})
 	if cands.is_empty():
 		return {}

@@ -35,7 +35,7 @@ static func _free_clay(cr: Creature, ctx: LifeContext, r: float, want: String) -
 	var bd := r
 	for mid in SaveManager.sorted_keys(ctx.material_pieces):
 		var mp: MaterialPiece = ctx.material_pieces[mid]
-		if mp.material_id != "clay" or mp.shape == "heap" or not mp.is_free() or mp.structure_id != 0 or mp.reserved_by != 0:
+		if mp.material_id != "clay" or mp.shape == "heap" or not mp.is_free() or mp.structure_id != 0 or mp.reserved_by != 0 or want == "raw" and WritingSystem.kept(ctx, cr, mp.id):
 			continue
 		var body := ClaySystem.is_body(mp)
 		var w := float(mp.lithic.get("water", ccfg(ctx).get("clay", {}).get("start_water", 0.10))) if body else float(ccfg(ctx).get("clay", {}).get("start_water", 0.10))

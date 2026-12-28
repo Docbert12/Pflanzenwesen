@@ -230,6 +230,13 @@
   "organize_weight": 0.12,
   "paper_weight": 0.18,
   "copy_weight": 0.12,
+  "store_weight": 0.14,
+  "store_max_kg": 4.0,
+  "measure_weight": 0.1,
+  "stock_min": 3,
+  "warn_radius_m": 12.0,
+  "warn_days": 10.0,
+  "warnings_max": 12,
   "calendar_weight": 0.15,
   "min_experience": 3
  }

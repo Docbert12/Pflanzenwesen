@@ -36,13 +36,13 @@ static func _spend(cr: Creature, ctx: LifeContext, key: String) -> void:
 
 
 ## Bekannte freie Stücke in der Nähe (gehaltenes zuerst), nach Entfernung.
-static func near_pieces(cr: Creature, ctx: LifeContext, r: float) -> Array:
+static func near_pieces(cr: Creature, ctx: LifeContext, r: float, with_records: bool = false) -> Array:
 	var list: Array = []
 	if ctx.material_pieces.has(cr.held_object_id):
 		list.append([-1.0, cr.held_object_id])
 	for id in (cr.tech.get("objects", {}) if not cr.tech.is_empty() else {}):
 		var p: MaterialPiece = ctx.material_pieces.get(int(id), null)
-		if p == null or not p.is_free() or p.structure_id != 0 or p.reserved_by != 0 or p.shape == "heap" or p.id == cr.held_object_id:
+		if p == null or not p.is_free() or p.structure_id != 0 or p.reserved_by != 0 or p.shape == "heap" or p.id == cr.held_object_id or not with_records and WritingSystem.kept(ctx, cr, p.id):
 			continue
 		var d := ctx.distance_xz(cr.position, p.position)
 		if d <= r:

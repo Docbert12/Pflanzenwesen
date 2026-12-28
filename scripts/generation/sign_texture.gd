@@ -54,11 +54,12 @@ static func _line(img: Image, a: Vector2, b: Vector2, c: Color) -> void:
 				img.set_pixel(q.x, q.y, c)
 
 
-## Farbe der Zeichen: Rillen und Eindrücke dunkel, Tinte schwarz oder ockerrot.
-static func ink_color(mp: MaterialPiece, method: String) -> Color:
+## Farbe der Zeichen: Tinte schwarz; Rillen und Eindrücke dunkel auf hellem, hell (frischer Bruch, frisches Holz) auf dunklem Stoff.
+static func ink_color(mp: MaterialPiece, method: String, materials: MaterialRegistry = null) -> Color:
 	if method == "tinte":
 		return Color(0.12, 0.08, 0.07)
-	return Color(0.93, 0.9, 0.82) if mp.material_id in ["blackstone", "lead"] else Color(0.1, 0.07, 0.05)
+	var c := MaterialVisuals.color(materials, mp.material_id) if materials != null else Color(0.6, 0.5, 0.4)
+	return c.lerp(Color(1.0, 0.95, 0.82), 0.72) if c.get_luminance() < 0.33 else c.darkened(0.78)
 
 
 ## Beschriftung an das Modell eines Gegenstands hängen (Stück oder Verbund). Nichts, wenn nichts darauf steht.
@@ -83,9 +84,10 @@ static func attach(n: Node3D, ctx: LifeContext, object_id: int) -> void:
 	var box := _bounds(n)
 	if box.size.x <= 0.0 or box.size.z <= 0.0:
 		return
-	var w := box.size.x * 0.92
-	var h := box.size.z * 0.92
-	var tex := ImageTexture.create_from_image(image(ctx, doc, carrier, w / h, ink_color(mp, str(doc["carriers"][carrier]["method"]))))
+	var flat := mp.shape in ObjectGenerator.FLAT_SHAPES
+	var w := minf(box.size.x, mp.dims_m.x) * 0.92            # die beschriebene Seite, nicht der ganze Verbund (Buch mit Schnur)
+	var h := minf(box.size.z, mp.dims_m.y if flat else mp.dims_m.z) * 0.92
+	var tex := ImageTexture.create_from_image(image(ctx, doc, carrier, w / h, ink_color(mp, str(doc["carriers"][carrier]["method"]), ctx.sim.materials)))
 	var mi := MeshInstance3D.new()
 	mi.name = "Schrift"
 	var pm := PlaneMesh.new()

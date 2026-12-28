@@ -35,7 +35,7 @@ static func hurt(ctx: LifeContext, an: Animal, cr: Creature, dmg: float, how: St
 ## Wesen wurde gebissen: Gefahr merken (Wissen des Wesens, gespeichert in tech).
 static func note_attack(ctx: LifeContext, cr: Creature, an: Animal) -> void:
 	var th: Dictionary = cr.tech.get("threats", {})
-	th[str(an.id)] = {"t": snappedf(ctx.now(), 0.1), "species": an.species_id}
+	th[str(an.id)] = {"t": snappedf(ctx.now(), 0.1), "species": an.species_id, "pos": [snappedf(cr.position.x, 0.1), snappedf(cr.position.z, 0.1)]}      # Alpha 1.16: wo – daraus kann eine Warnung werden
 	cr.tech["threats"] = th
 	cr.next_decision_t = ctx.now()
 

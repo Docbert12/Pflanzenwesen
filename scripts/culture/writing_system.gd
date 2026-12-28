@@ -240,7 +240,7 @@ func begin(cr: Creature, object_id: int, statement: Dictionary, opts: Dictionary
 		return {"ok": false, "message": "keine freie Zeichenform mehr"}
 	var doc := docs.doc_on(object_id)
 	if doc.is_empty():
-		doc = docs.create(sys, cr.id, mp, int(sf["cap"]), str(sf["method"]), str(opts.get("kind", "tafel")), str(opts.get("label", "")))
+		doc = docs.create(sys, cr.id, mp, int(sf["cap"]), str(sf["method"]), str(opts.get("kind", "blatt" if PaperSystem.is_sheet(mp) else "tafel")), str(opts.get("label", "")))
 		doc["carriers"][0]["mat"] = str(sf["mat"])
 	var k := _carrier_index(doc, mp.id)
 	var s := docs.add_section(doc, k, str(statement["type"]), str(p["fmt"]), [], {}, cr.id, opts.get("src", {"doc": int(doc["id"]), "author": cr.id, "t": ctx.now()}), 1.0, opts.get("ref", {}), [])
@@ -535,6 +535,8 @@ func _apply(cr: Creature, doc: Dictionary, s: Dictionary, st: Dictionary, rec: D
 					"statement": {"type": "food_source", "id": int(s.get("ref", {}).get("fid", 0)), "pos": [float(st["pos"][0]), y, float(st["pos"][1])], "kind": str(st["what"]).substr(8), "kg": 0.0},
 					"source": {"kind": "aufzeichnung", "creature": origin_author, "t": float(s["src"].get("t", s["t"])), "chain": []}}
 				ClaimEvaluator.hear(cr, u, ctx)
+		"warnung":
+			warn(cr, str(st["what"]), st["pos"], "gelesen", int(doc["id"]))
 		"kalender":
 			measures.learn_calendar(cr, str(st["pattern"]), int(st["days"]), "gelesen", int(doc["id"]))
 		"regel":
@@ -752,8 +754,73 @@ func topics(cr: Creature) -> Array:
 				var cl: Dictionary = ctx.society.religion.interpretations[iid]["claim"]
 				out.append({"statement": {"type": "deutung", "event": str(cl["event"]), "cause": str(cl["cause"]), "iid": int(iid)}, "ref": {"iid": int(iid)}, "w": 0.6, "why": "eigene Deutung"})
 				break
+	for aid in SaveManager.sorted_keys(cr.tech.get("threats", {})):
+		var th: Dictionary = cr.tech["threats"][aid]
+		if th.has("pos") and not _recorded(cr, "warnung", str(aid)) and ctx.now() - float(th["t"]) < 5.0 * 600.0:
+			out.append({"statement": {"type": "warnung", "what": "tier:%s" % str(th["species"]), "pos": [float(th["pos"][0]), float(th["pos"][1])]}, "ref": {"an": int(str(aid))}, "w": 1.3, "why": "dort gebissen worden"})
+	var stock := _stock_topic(cr)
+	if not stock.is_empty():
+		out.append(stock)
+	for oid in SaveManager.sorted_keys(cr.tech.get("measured", {})):
+		var mo: MaterialPiece = ctx.material_pieces.get(int(str(oid)), null)
+		if mo != null and int(cr.tech["measured"][oid]["halves"]) >= 2 and not _recorded(cr, "mass", str(oid)):
+			out.append({"statement": {"type": "mass", "what": "stoff:%s" % mo.material_id, "n": int(cr.tech["measured"][oid]["halves"]) / 2, "unit": "stab"}, "ref": {"obj": int(str(oid))}, "w": 0.5, "why": "selbst gemessen"})
+			break
 	out.sort_custom(func(a, b): return float(a["w"]) > float(b["w"]))
 	return out
+
+
+## Bestandsliste: gleiche Stücke an einem bekannten Lagerplatz in der Nähe zählen (die älteste Verwendung von Zahlzeichen im Spiel).
+func _stock_topic(cr: Creature) -> Dictionary:
+	for sid in SaveManager.sorted_keys(ctx.storages):
+		var sp: StoragePlace = ctx.storages[sid]
+		if ctx.distance_xz(cr.position, sp.position) > float(cfg.get("decision", {}).get("radius_m", 10.0)) or not (cr.tech["objects"].has(int(sid)) or sp.created_by == cr.id):
+			continue
+		var n := {}
+		for e in sp.contents:
+			var mp: MaterialPiece = ctx.material_pieces.get(int(e), null)
+			if mp != null and not docs.by_piece.has(mp.id):
+				n[mp.material_id] = int(n.get(mp.material_id, 0)) + 1
+		for mat in SaveManager.sorted_keys(n):
+			if int(n[mat]) >= int(cfg.get("decision", {}).get("stock_min", 3)) and not _recorded(cr, "zahl", "%d:%s" % [int(sid), mat]):
+				return {"statement": {"type": "zahl", "what": "stoff:%s" % mat, "n": int(n[mat])}, "ref": {"storage": int(sid)}, "w": 0.7, "why": "Vorrat gezählt"}
+	return {}
+
+
+## Eine Aufzeichnung, die das Wesen als solche kennt (selbst geschrieben, gelesen oder beim Schreiben gesehen), nimmt es nicht als Rohstoff.
+## Wer nichts davon weiß, sieht nur ein Stück Holz – so gehen Aufzeichnungen auch verloren.
+static func kept(p_ctx: LifeContext, cr: Creature, piece_id: int) -> bool:
+	if p_ctx.writing == null or cr == null or not p_ctx.writing.docs.by_piece.has(piece_id):
+		return false
+	var did := int(p_ctx.writing.docs.by_piece[piece_id])
+	if int(p_ctx.writing.docs.docs[did]["author"]) == cr.id or (cr.tech.get("seen_writing", {}) as Dictionary).has(str(did)):
+		return true
+	for r in cr.tech.get("records", []):
+		if int(r["doc"]) == did:
+			return true
+	return false
+
+
+## Gelesene Warnung und eigener Biss: Orte, die das Wesen beim Erkunden meidet.
+func warn(cr: Creature, what: String, pos: Array, src: String, doc: int) -> void:
+	var wd: Dictionary = cr.tech.get("warnings", {})
+	wd["%d,%d" % [int(roundf(float(pos[0]))), int(roundf(float(pos[1])))]] = {"what": what, "t": snappedf(ctx.now(), 0.1), "src": src, "doc": doc}
+	while wd.size() > int(cfg.get("decision", {}).get("warnings_max", 12)):
+		wd.erase(wd.keys()[0])
+	cr.tech["warnings"] = wd
+
+
+func warned_at(cr: Creature, x: float, z: float) -> bool:
+	var wd: Dictionary = cr.tech.get("warnings", {})
+	if wd.is_empty():
+		return false
+	var dc: Dictionary = cfg.get("decision", {})
+	var r := float(dc.get("warn_radius_m", 12.0))
+	for k in wd:
+		var xz := str(k).split(",")
+		if ctx.now() - float(wd[k]["t"]) < float(dc.get("warn_days", 10.0)) * 600.0 and Vector2(float(xz[0]) - x, float(xz[1]) - z).length() <= r:
+			return true
+	return false
 
 
 func note_recorded(cr: Creature, st: Dictionary, ref: Dictionary) -> void:
@@ -774,6 +841,12 @@ func _topic_id(st: Dictionary, ref: Dictionary) -> String:
 			return str(int(st.get("nid", 0)))
 		"deutung":
 			return str(int(st.get("iid", 0)))
+		"warnung":
+			return str(int(ref.get("an", 0)))
+		"zahl":
+			return "%d:%s" % [int(ref.get("storage", 0)), str(st["what"]).trim_prefix("stoff:")]
+		"mass":
+			return str(int(ref.get("obj", 0)))
 	return ""
 
 

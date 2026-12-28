@@ -60,7 +60,7 @@ static func dig_tool(ctx: LifeContext, cr: Creature, reach_cols: Dictionary) -> 
 	var best_d := INF
 	for id in known:
 		var p: MaterialPiece = ctx.material_pieces.get(int(id), null)
-		if p == null or not p.is_free() or p.shape != "rod" or p.material_id != "wood" or p.size_m < 0.25:
+		if p == null or not p.is_free() or p.shape != "rod" or p.material_id != "wood" or p.size_m < 0.25 or WritingSystem.kept(ctx, cr, p.id):
 			continue
 		if not reach_cols.is_empty() and not reach_cols.has(ctx.nav.world_to_col(p.position)):
 			continue
@@ -576,7 +576,7 @@ static func prop_rod(ctx: LifeContext, cr: Creature, gap: int) -> int:
 	var bd := float(ctx.tc("work").get("candidate_radius_m", 14.0))
 	for id in (cr.tech.get("objects", {}) if not cr.tech.is_empty() else {}):
 		var p: MaterialPiece = ctx.material_pieces.get(int(id), null)
-		if p == null or not p.is_free() or p.structure_id != 0 or p.storage_id != 0 or not st.check_prop_piece(p, gap)["ok"] or st.is_prop(p.id):
+		if p == null or not p.is_free() or p.structure_id != 0 or p.storage_id != 0 or not st.check_prop_piece(p, gap)["ok"] or st.is_prop(p.id) or WritingSystem.kept(ctx, cr, p.id):
 			continue
 		var d := ctx.distance_xz(cr.position, p.position)
 		if d < bd:

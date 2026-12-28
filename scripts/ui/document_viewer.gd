@@ -5,6 +5,9 @@ extends PanelContainer
 ##   Sicht des Wesens – nur, was das ausgewählte Wesen versteht; unbekannte Zeichen bleiben unbekannt.
 ## Darunter Lernstand, Vergleich mit einem zweiten Wesen und Sammlungen. Nur Anzeige, keine Befehle an Wesen.
 
+const KIND_NAME := {"tafel": "Tafel", "tafelbuch": "Tafelbuch", "kodex": "Kodex", "blatt": "Blatt", "fels": "Felsgravur", "kerbholz": "Kerbholz", "siegel": "Siegelabdruck"}
+const METHOD_NAME := {"ritzen": "geritzt", "gravieren": "in Stein graviert", "eindruecken": "in Ton gedrückt", "wachs": "in Wachs geritzt", "tinte": "mit Tinte", "kerben": "gekerbt"}
+
 var life: LifeSimulation
 var creature_id: int = 0
 var compare_id: int = 0
@@ -95,11 +98,11 @@ static func forms_of(p_life: LifeSimulation, doc: Dictionary, cr: Creature) -> A
 static func player_text(p_life: LifeSimulation, doc: Dictionary) -> String:
 	var ctx := p_life.ctx
 	var w: WritingSystem = ctx.writing
-	var L: Array = ["[b]Spielerdiagnose[/b] – %s von #%d, Schrift #%d, Tag %.1f; lesbar %.0f %%" % [str(doc["kind"]), int(doc["author"]), int(doc["sys"]), float(doc["t"]) / 600.0, w.docs.legibility(doc) * 100.0]]
+	var L: Array = ["[b]Spielerdiagnose[/b] – %s von #%d, Schrift #%d, Tag %.1f; lesbar %.0f %%" % [KIND_NAME.get(str(doc["kind"]), str(doc["kind"])), int(doc["author"]), int(doc["sys"]), float(doc["t"]) / 600.0, w.docs.legibility(doc) * 100.0]]
 	for k in (doc["carriers"] as Array).size():
 		var c: Dictionary = doc["carriers"][k]
 		var mp: MaterialPiece = ctx.material_pieces.get(int(c["piece"]), null)
-		L.append("  Seite %d: %s, %d von %d Plätzen beschrieben (%s)" % [k + 1, "%s #%d" % [ProceduralKnowledge._mat(mp.material_id), mp.id] if mp != null else "[color=#d86]verloren[/color] (%s)" % str(c.get("gone", "")), w.docs.used(doc, k), int(c["cap"]), str(c["method"])])
+		L.append("  Seite %d: %s, %d von %d Plätzen beschrieben (%s)" % [k + 1, "%s #%d" % [ProceduralKnowledge._mat(mp.material_id), mp.id] if mp != null else "[color=#d86]verloren[/color] (%s)" % str(c.get("gone", "")), w.docs.used(doc, k), int(c["cap"]), METHOD_NAME.get(str(c["method"]), str(c["method"]))])
 	for i in (doc["sections"] as Array).size():
 		var s: Dictionary = doc["sections"][i]
 		var m: Array = []

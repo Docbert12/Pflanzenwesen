@@ -25,6 +25,8 @@ extends TestCeramics
 ##   W22 Sprachmodell bekommt nur Verstandenes
 ##   W23 Von sich aus: ein Wesen hält Wissen fest, ein anderes liest es
 ##   W24 Chronik der Erfindungen
+##   W25 Von sich aus: abschreiben, aufbewahren, Messstab kerben und messen; Warnungen und Bestandslisten
+##   W26 Bekannte Aufzeichnungen sind kein Rohstoff; wer nichts davon weiß, nimmt sie; Anzeige (Zeichen, Fenster, Namen)
 
 const KEY := "verbinden:lashing:wood+stone"
 
@@ -37,7 +39,7 @@ func run_all(p_only: String = "") -> Array:
 	db.load_all()
 	sc = MindScenarios.new(db)
 	for f in [_w01_needs, _w02_carriers, _w03_unknown, _w04_scenario, _w05_false, _w06_copies, _w07_errors, _w08_damage, _w09_split, _w10_book, _w11_teaching,
-			_w12_collection, _w13_lost_script, _w14_numbers, _w15_ruler, _w16_balance, _w17_calendar, _w18_paper, _w19_papyrus, _w20_save, _w21_lichtung, _w22_model, _w23_autonomous, _w24_chronicle]:
+			_w12_collection, _w13_lost_script, _w14_numbers, _w15_ruler, _w16_balance, _w17_calendar, _w18_paper, _w19_papyrus, _w20_save, _w21_lichtung, _w22_model, _w23_autonomous, _w24_chronicle, _w25_more_behavior, _w26_kept_and_view]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		var t0 := Time.get_ticks_msec()
@@ -1085,3 +1087,152 @@ func _w24_chronicle() -> void:
 		names.append(str(en["invention"]))
 	_check("W24 Chronik nennt, was das Wesen selbst getan hat: %s; die Tageskerbe geht nur einmal je Tag („%s“)" % [", ".join(names), again["message"]],
 		r["ok"] and not again["ok"] and "Frühe Zeichen" in names and "Kerbholz" in names and "Felsgravur" in names, str(r["message"]))
+
+
+# ── W25, W26 ──────────────────────────────────────
+
+## Ein Wesen eine Art von Vorhaben zu Ende führen lassen (Option wählen → ausführen → warten). Rückgabe {"steps", "reason", "ran"}.
+func _drive(e: Dictionary, cr: Creature, id: String, until: Callable, max_steps: int = 14) -> Dictionary:
+	var ctx: LifeContext = e["ctx"]
+	var n := 0
+	var why := ""
+	var ran: Array = []
+	while n < max_steps and not until.call():
+		var o := WritingBehavior.options(cr, ctx, 1.0, false).filter(func(x): return str(x["id"]) == id)
+		if o.is_empty():
+			why = "keine Option %s" % id
+			break
+		var r := WritingBehavior.execute(cr, o[0], ctx)
+		why = str(r["reason"])
+		ran.append(str(r["state"]))
+		if not r["ok"]:
+			break
+		var t0 := ctx.now()
+		while ctx.executor.running.has(cr.id) and ctx.now() - t0 < 900.0:
+			(e["life"] as LifeSimulation).step(DT)
+			if e["feed"]:
+				_feed(cr)
+		n += 1
+	return {"steps": n, "reason": why, "ran": ran}
+
+
+func _w25_more_behavior() -> void:
+	var e := _start(2)
+	var a: Creature = e["a"]
+	var b: Creature = e["b"]
+	var ctx: LifeContext = e["ctx"]
+	var w: WritingSystem = e["w"]
+	var p: Vector3 = e["p"]
+	_knows_proc(e, a)
+	var src := _board(e, Vector3(0.0, 0, 0.6))
+	var d0 := _written(e, a, src, {"type": "verfahren", "key": KEY, "result": "gut"})
+	_hold(e, a, 0)
+	for sid in w.symbols.systems[1]["signs"]:
+		LiteracySystem.learn(ctx, b, 1, int(sid), 1.0, "Test", a.id)
+	b.tech["stats"]["successes"] = 4
+	var gb := _graver(e, b)
+	_hold(e, b, 0)
+	gb.position = p + Vector3(1.0, 0, 0.8)
+	var blank := _board(e, Vector3(1.9, 0, 0.7), Vector3(0.36, 0.02, 0.2))
+	for pid in [src.id, blank.id, gb.id]:
+		ProceduralKnowledge.see_object(ctx, b, pid, 0.8)
+	b.position = p + Vector3(0.3, 0, 0.6)
+	_act(e, b, "read_record", src.id)
+	var early := WritingBehavior.options(b, ctx, 1.0, false).filter(func(o): return str(o["id"]) == "copy_doc")
+	_knows_proc(e, b)             # B hat es inzwischen selbst geschafft: die Aufzeichnung hat sich bewährt
+	var dr := _drive(e, b, "copy_doc", func(): return not w.docs.doc_on(blank.id).is_empty() and not (w.docs.doc_on(blank.id)["sections"][0] as Dictionary).has("open"))
+	var dc := w.docs.doc_on(blank.id)
+	_check("W25 Abschreiben von sich aus: erst wenn sich das Gelesene bewährt hat; das Wesen trägt den leeren Träger zur Vorlage, nimmt den Stichel und schreibt ab (%s); Ursprung bleibt Aufzeichnung #%d; danach kein zweites Mal" % [", ".join(dr["ran"]), int(d0["id"])],
+		early.is_empty() and not dc.is_empty() and int(dc["origin"]["doc"]) == int(d0["id"]) and int(dc["author"]) == b.id and WritingBehavior.options(b, ctx, 1.0, false).filter(func(o): return str(o["id"]) == "copy_doc").is_empty(), str(dr) + str(early))
+	# Aufbewahren
+	var sp := StorageSystem.create(ctx, p + Vector3(-0.8, 0, 0.6), Vector2(1.0, 1.0), "Archiv", "test", b.id)
+	_hold(e, b, 0)
+	var ds := _drive(e, b, "store_doc", func(): return (ctx.material_pieces[blank.id] as MaterialPiece).storage_id == sp.id or (ctx.material_pieces[src.id] as MaterialPiece).storage_id == sp.id)
+	_check("W25 Aufbewahren: eine bekannte Aufzeichnung wird aufgehoben, zum Lagerplatz getragen und dort abgelegt (%s)" % ", ".join(ds["ran"]), w.collections.docs_at(sp.id).size() == 1, str(ds))
+	# Messstab
+	var stick := _piece(e["life"], "wood", "rod", Vector3(0.9, 0.025, 0.025), p + Vector3(0.6, 0, 1.0), "Stab")
+	ProceduralKnowledge.see_object(ctx, b, stick.id, 0.2)
+	var dm := _drive(e, b, "make_ruler", func(): return stick.lithic.has("ruler"))
+	var beam := _piece(e["life"], "wood", "rod", Vector3(1.3, 0.05, 0.05), p + Vector3(0.9, 0, 1.2), "Balken")
+	ProceduralKnowledge.see_object(ctx, b, beam.id, 1.0)
+	var de := _drive(e, b, "measure_piece", func(): return (b.tech.get("measured", {}) as Dictionary).size() > 0)
+	var tp := w.topics(b).filter(func(t): return str(t["statement"]["type"]) == "mass")
+	_check("W25 Messen: das Wesen kerbt sich einen Stab nach dem eigenen Körper (Einheit %.2f m) und misst damit ein Stück; das Maß wird ein Thema zum Aufschreiben" % float((stick.lithic.get("ruler", {}) as Dictionary).get("unit_m", 0.0)),
+		stick.lithic.has("ruler") and int(stick.lithic["ruler"]["by"]) == b.id and (b.tech.get("measured", {}) as Dictionary).size() == 1 and tp.size() == 1, "%s / %s" % [str(dm), str(de)])
+	# Bestandsliste und Warnung
+	for i in 3:
+		var st := _piece(e["life"], "stone", "lump", Vector3(0.08, 0.08, 0.08), p, "Stein")
+		StorageSystem.put_in(ctx, sp, st, StorageSystem.free_slot(ctx, sp), b.id)
+	var stock := w.topics(b).filter(func(t): return str(t["statement"]["type"]) == "zahl")
+	b.tech["threats"] = {"9001": {"t": ctx.now(), "species": str((ctx.animals_sys.cfg.get("species", {}) as Dictionary).keys()[0]) if ctx.animals_sys != null and not (ctx.animals_sys.cfg.get("species", {}) as Dictionary).is_empty() else "wolf", "pos": [p.x + 20.0, p.z]}}
+	var warn := w.topics(b).filter(func(t): return str(t["statement"]["type"]) == "warnung")
+	_check("W25 Themen: „%s“ (gezählter Vorrat) und „%s“ (dort gebissen)" % [DocumentContent.text(stock[0]["statement"], ctx) if stock.size() > 0 else "–", DocumentContent.text(warn[0]["statement"], ctx) if warn.size() > 0 else "–"],
+		stock.size() == 1 and int(stock[0]["statement"]["n"]) == 3 and warn.size() == 1)
+	if warn.size() == 1:
+		var sign := _board(e, Vector3(0.4, 0, -0.4))
+		_written(e, b, sign, warn[0]["statement"], warn[0]["ref"])
+		for sid in w.symbols.systems[1]["signs"]:
+			LiteracySystem.learn(ctx, a, 1, int(sid), 1.0, "Test", b.id)
+		a.position = sign.position + Vector3(0.3, 0, 0)
+		var at := p + Vector3(20.0, 0, 0)
+		var before := w.warned_at(a, at.x, at.z)
+		var rd := _act(e, a, "read_record", sign.id)
+		_check("W25 Gelesene Warnung: A meidet beim Erkunden diese Gegend (vorher nicht), eine andere nicht; in der Welt ändert sich nichts", rd["ok"] and not before and w.warned_at(a, at.x, at.z) and not w.warned_at(a, at.x - 40.0, at.z), str(rd["message"]))
+
+
+func _w26_kept_and_view() -> void:
+	var e := _start(2)
+	var a: Creature = e["a"]
+	var b: Creature = e["b"]
+	var ctx: LifeContext = e["ctx"]
+	var w: WritingSystem = e["w"]
+	var p: Vector3 = e["p"]
+	var stick := _piece(e["life"], "wood", "rod", Vector3(0.6, 0.03, 0.03), p + Vector3(0.2, 0, 0.4), "Stab")
+	_written(e, a, stick, {"type": "zahl", "what": "stoff:stone", "n": 5})
+	_hold(e, a, 0)
+	b.tech["seen_writing"] = {}
+	for cr in [a, b]:
+		ProceduralKnowledge.see_object(ctx, cr, stick.id, 0.4)
+	var ua := MetalBehavior.near_pieces(a, ctx, 5.0).any(func(x): return x.id == stick.id)
+	var ub := MetalBehavior.near_pieces(b, ctx, 5.0).any(func(x): return x.id == stick.id)
+	_check("W26 Wer eine Aufzeichnung kennt, nimmt sie nicht als Rohstoff; wer nichts davon weiß, sieht einen Holzstab", WritingSystem.kept(ctx, a, stick.id) and not WritingSystem.kept(ctx, b, stick.id) and not ua and ub)
+	# sichtbar: die Zeichen stehen als Textur auf dem Modell, ein Fleck Schaden macht sie blasser
+	var bd := _board(e)
+	_written(e, a, bd, {"type": "verfahren", "key": KEY, "result": "gut"})
+	var d := w.docs.doc_on(bd.id)
+	var sig0 := ObjectGenerator.signature(bd)
+	var ink := Color(0, 0, 0)
+	var i0 := SignTexture.image(ctx, d, 0, 1.8, ink)
+	w.docs._hurt(d, 0, 0.7, 0.0, 1.0)
+	var i1 := SignTexture.image(ctx, d, 0, 1.8, ink)
+	var node := ObjectGenerator.build_piece(bd, ctx.sim.materials)
+	SignTexture.attach(node, ctx, bd.id)
+	var plain := ObjectGenerator.build_piece(_board(e, Vector3(1, 0, 1)), ctx.sim.materials)
+	SignTexture.attach(plain, ctx, 0)
+	_check("W26 Sichtbarer Zustand = Lesbarkeit: %.0f Farbpunkte vor, %.0f nach dem Schaden (Deckung); das Modell wird neu gebaut; ein leeres Brett trägt keine Zeichen" % [_ink_sum(i0), _ink_sum(i1)],
+		_ink_sum(i0) > 50.0 and _ink_sum(i1) < 0.5 * _ink_sum(i0) and ObjectGenerator.signature(bd) != sig0 and node.has_node("Schrift") and not plain.has_node("Schrift"))
+	node.free()
+	plain.free()
+	# Fenster: Spielerdiagnose nennt den Inhalt, die Sicht des Wesens nur Verstandenes
+	var bd2 := _board(e, Vector3(0.5, 0, 0.8))
+	_written(e, a, bd2, {"type": "verfahren", "key": KEY, "result": "gut"})
+	var d2 := w.docs.doc_on(bd2.id)
+	var pt := DocumentViewer.player_text(e["life"], d2)
+	var ca := DocumentViewer.creature_text(e["life"], d2, a)
+	var cb := DocumentViewer.creature_text(e["life"], d2, b)
+	_check("W26 Fenster: Spielerdiagnose und Sicht des Autors nennen das Verfahren, die Sicht eines Schriftunkundigen nur Fragezeichen", "Umwickeln" in pt and "Umwickeln" in ca and "→" in ca and not "Umwickeln" in cb and "?" in cb and not "→" in cb, cb)
+	_check("W26 Vergleich zweier Wesen: gemeinsame und eigene Zeichen, Erfahrungsstand", "nur #%d" % a.id in LearningInspector.compare_text(e["life"], a.id, b.id))
+	# Namen: jeder Stoff der Datenbank hat einen kurzen deutschen Namen
+	var missing: Array = []
+	for m in ctx.sim.materials.ids():
+		if not ProceduralKnowledge.MAT_NAME.has(str(m)):
+			missing.append(m)
+	_check("W26 Kurze Stoffnamen vollständig", missing.is_empty(), str(missing))
+
+
+func _ink_sum(img: Image) -> float:
+	var s := 0.0
+	for y in img.get_height():
+		for x in img.get_width():
+			s += img.get_pixel(x, y).a
+	return s

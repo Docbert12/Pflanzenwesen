@@ -72,7 +72,7 @@ static func options(cr: Creature, ctx: LifeContext, food_u: float, free: float) 
 			var parts3 := {"garen": float(c.get("cook_weight", 0.5)) * free}
 			out.append({"id": "cook", "goal": "fire", "u": float(parts3["garen"]), "parts": parts3, "fire": near})
 	var held: MaterialPiece = ctx.material_pieces.get(cr.held_object_id, null)
-	if held != null and not FireSystem.fuel(held).is_empty() and float(near["d"]) <= float(c.get("feed_search_m", 6.0)):
+	if held != null and not FireSystem.fuel(held).is_empty() and not WritingSystem.kept(ctx, cr, held.id) and float(near["d"]) <= float(c.get("feed_search_m", 6.0)):
 		var fuel_kg := 0.0
 		for id in fs.burning:
 			var mp: MaterialPiece = ctx.material_pieces.get(id, null)

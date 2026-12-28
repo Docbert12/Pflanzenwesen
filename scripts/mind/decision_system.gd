@@ -332,7 +332,7 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			var met := MetalBehavior.execute(cr, o, ctx)
 			met["reason"] = "%s. %s" % [str(met.get("reason", "")), why]
 			return met
-		"read_doc", "write_doc", "teach_signs", "notch_day", "order_docs", "copy_doc", "make_ink", "soak_paper", "beat_paper", "sheet_paper", "press_paper":
+		"read_doc", "write_doc", "teach_signs", "notch_day", "order_docs", "copy_doc", "store_doc", "make_ruler", "measure_piece", "make_ink", "soak_paper", "beat_paper", "sheet_paper", "press_paper":
 			var wri := WritingBehavior.execute(cr, o, ctx)
 			wri["reason"] = "%s. %s" % [str(wri.get("reason", "")), why]
 			return wri

@@ -89,7 +89,7 @@ static func begin(ctx: LifeContext, cr: Creature, src_object: int, si: int, targ
 	if toks.size() > free:
 		return {"ok": false, "message": "zu wenig freie Fläche (%d Zeichen, Platz für %d)" % [toks.size(), free]}
 	if doc.is_empty():
-		doc = w.docs.create(int(src["sys"]), cr.id, mp, int(sf["cap"]), str(sf["method"]), str(opts.get("kind", "tafel")), "Abschrift")
+		doc = w.docs.create(int(src["sys"]), cr.id, mp, int(sf["cap"]), str(sf["method"]), str(opts.get("kind", "blatt" if PaperSystem.is_sheet(mp) else "tafel")), "Abschrift")
 		doc["carriers"][0]["mat"] = str(sf["mat"])
 		doc["origin"] = (src["origin"] as Dictionary).duplicate()
 		doc["chain"] = [{"doc": int(src["id"]), "by": int(src["author"]), "t": float(src["t"])}] + (src["chain"] as Array).duplicate(true)

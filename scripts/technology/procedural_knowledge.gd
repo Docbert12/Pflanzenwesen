@@ -18,6 +18,15 @@ extends RefCounted
 const LEVELS := ["gehört", "zugesehen", "versucht", "erfolgreich"]
 const LEVEL_LABEL := {"": "unbekannt", "gehört": "davon gehört", "zugesehen": "dabei zugesehen", "versucht": "selbst versucht", "erfolgreich": "selbst erfolgreich ausgeführt"}
 const ORIGIN_LABEL := {"eigener_versuch": "eigener Versuch", "beobachtung": "Beobachtung", "mitteilung": "Mitteilung (Hörensagen)", "unterricht": "Vorführung (Unterricht)", "aufzeichnung": "Aufzeichnung (gelesen)"}
+## Kurze Stoffnamen für Verfahren und Aufzeichnungen (vollständig für data/materials; geprüft in Test W22).
+const MAT_NAME := {"stone": "Stein", "wood": "Holz", "copper": "Kupfer", "plant_fiber": "Fasern", "plant_tissue": "Pflanzengewebe", "ceramic": "Keramik", "Hand": "bloßer Hand", "soil": "Erde",
+	"flint": "Feuerstein", "animal_tissue": "Fleisch", "antler": "Geweih", "ash": "Asche", "beeswax": "Bienenwachs", "blackstone": "Schwarzstein", "bone": "Knochen",
+	"brass": "Messing", "bronze": "Bronze", "calamine": "Galmei", "charcoal": "Holzkohle", "clay": "Ton", "copper_oxide": "geröstetes Kupfererz", "deepstone": "Tiefstein",
+	"earthenware": "Irdenware", "fat": "Fett", "galena": "Bleiglanz", "glass": "Glas", "glass_batch": "Glasgemenge", "gold": "Gold", "gravel": "Kies", "hide": "Haut",
+	"ink": "Tinte", "lead": "Blei", "lead_oxide": "geröstetes Bleierz", "lime_mortar": "Kalkmörtel", "limestone": "Kalkstein", "malachite": "Malachit", "ore_rock": "Erzgestein",
+	"paper": "Papier", "papyrus": "Papyrus", "pergament": "Pergament", "potash": "Pottasche", "pyrite": "Pyrit", "quicklime": "Branntkalk", "salt": "Salz", "sand": "Sand",
+	"silver": "Silber", "sinew": "Sehne", "slag": "Schlacke", "slaked_lime": "Löschkalk", "solder": "Weichlot", "tin": "Zinn", "tin_ore": "Zinnstein", "water": "Wasser",
+	"zinc_oxide": "gebrannter Galmei"}
 
 
 static func default_tech() -> Dictionary:
@@ -79,7 +88,7 @@ static func describe_key(key: String) -> String:
 
 
 static func _mat(m: String) -> String:
-	return {"stone": "Stein", "wood": "Holz", "copper": "Kupfer", "plant_fiber": "Fasern", "plant_tissue": "Pflanzengewebe", "ceramic": "Keramik", "Hand": "bloßer Hand", "soil": "Erde", "flint": "Feuerstein"}.get(m, m)
+	return MAT_NAME.get(m, m)
 
 
 ## Schrittvorlage (Rollen statt IDs) je Verfahrensart.

@@ -129,7 +129,7 @@ static func find_tool_parts(cr: Creature, ctx: LifeContext, exclude: Array = [])
 	var hd := INF
 	for id in _known(cr):
 		var p: MaterialPiece = ctx.material_pieces.get(int(id), null)
-		if p == null or not p.is_free() or p.storage_id != 0 or int(id) in exclude:
+		if p == null or not p.is_free() or p.storage_id != 0 or int(id) in exclude or WritingSystem.kept(ctx, cr, p.id):
 			continue
 		var d := ctx.distance_xz(cr.position, p.position)
 		if p.shape == "rod" and p.dims_m.x >= 0.25 and p.material_id in ["wood", "plant_tissue"] and handle == 0:
@@ -172,7 +172,7 @@ static func find_breakable(cr: Creature, ctx: LifeContext, max_kg: float) -> int
 	var bm := INF
 	for id in _known(cr):
 		var p: MaterialPiece = ctx.material_pieces.get(int(id), null)
-		if p == null or not p.is_free() or p.material_id != "stone" or p.storage_id != 0:
+		if p == null or not p.is_free() or p.material_id != "stone" or p.storage_id != 0 or WritingSystem.kept(ctx, cr, p.id):
 			continue
 		if p.mass_kg > max_kg:
 			var score := p.mass_kg + 0.01 * ctx.distance_xz(cr.position, p.position)
@@ -187,7 +187,7 @@ static func suitable_stones(cr: Creature, ctx: LifeContext, s: Structure, exclud
 	var out: Array = []
 	for id in _known(cr):
 		var p: MaterialPiece = ctx.material_pieces.get(int(id), null)
-		if p == null or not p.is_free() or p.storage_id != 0 or p.id in exclude:
+		if p == null or not p.is_free() or p.storage_id != 0 or p.id in exclude or WritingSystem.kept(ctx, cr, p.id):
 			continue
 		if StructureSystem.check_part(ctx, s, p.id).ok:
 			out.append(p.id)

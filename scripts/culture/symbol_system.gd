@@ -115,29 +115,39 @@ static func number_value(meanings: Array) -> int:
 
 
 ## Lesbare Bedeutung für den Spieler.
+const TOKEN_NAME := {"gut": "gelungen", "schlecht": "misslungen", "warnung": "Warnung", "regel": "Regel", "deutung": "Deutung", "tag": "Tag", "wasser": "Wasser", "stab": "Maßeinheit",
+	"verbinden": "Verbinden", "schlagen": "Schlagen", "giessen": "Gießen", "abschlagen": "Abschlagen", "anspitzen": "Anspitzen", "flechten": "Flechten",
+	"lashing": "Umwickeln", "korb": "Korb", "matte": "Matte", "netz": "Netz"}
+const CAUSE_NAME := {"handlung_vorher": "eigene Handlung davor", "baum": "Lebensbaum", "ort": "dieser Ort", "zufall": "Zufall", "jemand_anderes": "ein anderes Wesen"}
+
+
 static func label(m: String, ctx: LifeContext = null) -> String:
 	var p := m.split(":", true, 1)
 	var rest := p[1] if p.size() > 1 else ""
 	match p[0]:
 		"tun":
-			return "Vorgang „%s“" % rest
+			return str(TOKEN_NAME.get(rest, rest))
 		"teil", "stoff":
-			return ProceduralKnowledge._mat(rest)
+			return str(TOKEN_NAME.get(rest, ProceduralKnowledge._mat(rest)))
+		"tier":
+			return str(ctx.animals_sys.species(rest).get("name", rest)) if ctx != null and ctx.animals_sys != null else rest
 		"nahrung":
-			return "Nahrung %s" % (ctx.food_name(rest) if ctx != null and ctx.has_method("food_name") else rest)
+			return "Nahrung: %s" % PlantEffects._name(ctx, rest)
 		"ort":
 			return "Ort (%s)" % rest
 		"wer":
 			return "Wesen #%s" % rest
 		"zahl":
 			return rest
-		"r", "d":
-			return "„%s“" % rest
+		"r":
+			return "„%s“" % NormSystem._expected(rest)
+		"d":
+			return "„%s“" % str(CAUSE_NAME.get(rest, rest))
 		"mond":
 			return "voller Mond"
 		"dok":
 			return "Aufzeichnung (%s)" % rest
-	return {"gut": "gelungen", "schlecht": "misslungen", "warnung": "Warnung", "regel": "Regel", "deutung": "Deutung", "tag": "Tag", "wasser": "Wasser", "stab": "Maßeinheit"}.get(m, m)
+	return str(TOKEN_NAME.get(m, m))
 
 
 func to_dict() -> Dictionary:
