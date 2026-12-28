@@ -29,6 +29,10 @@ Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/bu
   Jetzt weckt der Wasserkreislauf nur noch den Rand der Gewässer, das überspülte Ufer folgt dem See, und unter 1 mm Spiegelunterschied fließt
   nichts mehr: 0,14 ms für das Wasser, 2,8 ms für den ganzen Takt. Nur Welten mit Wasserkreislauf; „Lichtung“ bleibt bitgleich.
   Neue Prüfungen: `tests/test_climate.gd` „M9 See im Regen kommt zur Ruhe“ bis „M9 Steigt der See …“ (geladen = ununterbrochen, bitgleich).
+- **Behoben (Genauigkeit gespeicherter Zahlen, Plan T29 Nachtrag 2):** Der JSON-Leser der Engine wertet nur rund 18 Ziffern einer Zahl aus und zählt führende Nullen mit. Gemessen kommen 29 % aller Kommazahlen auf Godot 4.7.2 und 49 % auf 4.5 nicht auf das letzte Bit genau zurück. Auf 4.5 wich dadurch nach dem Laden die Wassermenge dreier Uferspalten in der letzten Stelle ab (Prüfung M9 schlug dort fehl). Der Abschnitt `world.climate` trägt seine Zahlen jetzt zusätzlich als Bytes (`exact_b64`); ältere Spielstände laden wie bisher, eine von Hand geänderte Zahl gilt weiter.
+- **Behoben (gefunden durch die Prüfung A14/Ü2 im Gesamtlauf):** Auf dem überspülten Ufer schlief das Wasser am Rand der Fläche, auch wenn es höher
+  stand als die trockene Nachbarspalte; nach dem Laden floss es weiter, im laufenden Spiel nicht (320 Spalten Unterschied nach einer Spielstunde).
+  Jetzt wacht der Rand der überspülten Fläche mit, ebenso jede Spalte, deren Film versickert ist. Neue Prüfung „M9 Kein schlafendes Gefälle“.
 - **Behoben (Wegsuche erfährt vom Seespiegel):** Hob Regen den See über eine Tiefengrenze, blieb eine Furt für die Wegsuche offen. Der
   Wasserkreislauf meldet solche Spalten jetzt.
 - **Behoben (Tier vor unerreichbarem Futter, Plan T30):** Sah ein Tier Futter am anderen Ufer, versuchte es fünfmal je Sekunde denselben Weg und
