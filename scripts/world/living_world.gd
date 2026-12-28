@@ -101,6 +101,9 @@ var animal_views: AnimalViews         # Alpha 1.9: Tiere und Kadaver
 var tree_views: TreeViews             # Alpha 1.6: Keimlinge der Lebensbäume, gegründete Bäume
 var section_view: SectionView         # Alpha 1.15: Schnittansicht für Stollen (X)
 var _pv_accum: float = 0.0
+var world_session: WorldSession = null # Alpha 1.17: Inselwelt (null = einzelne Karte)
+var _world_panel: WorldPanel
+var _switch_label: Label
 var benchmark: BenchmarkScene = null # Alpha 1.2 (AP11): Messszene „Leistungsprobe“ (nur im Modus „messung“)
 
 
@@ -147,6 +150,17 @@ func _ready() -> void:
 		start_message = r["message"]
 		if not r.get("cancelled_actions", []).is_empty():
 			start_message += " Beim Laden abgebrochen: " + ", ".join(r["cancelled_actions"])
+	elif mode == "welt":
+		# Alpha 1.17: Insel einer Welt aus mehreren Inseln – laden oder zur Weltzeit neu beginnen
+		world_session = WorldSession.new()
+		var rs := world_session.open(life, str(pending.get("slug", "")), int(pending.get("nr", 1)), int(pending.get("start_population", -1)))
+		if not rs.get("ok", false):
+			world_session = null
+			_fail("Insel konnte nicht geöffnet werden:\n" + str(rs.get("message", "")))
+			return
+		save_path = WorldStore.island_path(world_session.slug, world_session.nr)
+		start_message = str(rs["message"])
+		_world_panel.setup(world_session)
 	elif mode == "workshop":
 		var seed_w := int(pending.get("seed", db.config("world").get("seed", 12345)))
 		save_path = SaveManager.path_for("werkstatt")
@@ -232,6 +246,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if world_session != null and world_session.switching.is_empty():
+		world_session.close()
 	life.dispose()
 
 
@@ -305,6 +321,14 @@ func cycle_time_lapse() -> void:
 func _process(delta: float) -> void:
 	if not start_ok:
 		return
+	if world_session != null and world_session.process(delta):
+		pending = {"mode": "welt", "slug": world_session.slug, "nr": int(world_session.switching["to"]), "start_population": _switch_population}
+		Nav.go(get_tree(), SCENE)
+		return
+	if _switch_label != null:
+		_switch_label.visible = world_session != null and not world_session.switching.is_empty()
+		if _switch_label.visible:
+			_switch_label.text = world_session.switch_text()
 	_measure_speed(delta)
 	_sync_views(0.0 if get_tree().paused else delta)
 	if animal_views != null:
@@ -994,7 +1018,7 @@ func do_save() -> void:
 	if benchmark != null or save_path == "":
 		_msg.text = "In der Messszene wird nicht gespeichert."
 		return
-	var r := SaveManager.save(life, save_path)
+	var r := SaveManager.save(life, save_path) if world_session == null else world_session.save()
 	_msg.text = r["message"]
 
 
@@ -1006,7 +1030,7 @@ func do_load() -> void:
 	if not check["ok"]:
 		_msg.text = "Laden nicht möglich: " + str(check["message"])
 		return
-	pending = {"mode": "load", "path": save_path}
+	pending = {"mode": "load", "path": save_path} if world_session == null else {"mode": "welt", "slug": world_session.slug, "nr": world_session.nr}
 	Nav.go(get_tree(), SCENE)                # frische Szene → keine doppelte Registrierung
 
 
@@ -1055,6 +1079,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			toggle_section()
 		KEY_I:
 			toggle_documents()
+		KEY_N:
+			toggle_world()
 		KEY_PAGEUP, KEY_PAGEDOWN:
 			if section_view != null and section_view.on:
 				section_view.offset += 1 if k.keycode == KEY_PAGEUP else -1
@@ -1148,6 +1174,28 @@ func toggle_documents() -> void:
 	if _doc_panel.visible:
 		_doc_panel.creature_id = selected_id
 		_doc_panel.refresh(true)
+
+
+## Alpha 1.17: Weltkarte, Stand der Inseln, Wechsel.
+var _switch_population := -1
+
+func toggle_world() -> void:
+	if world_session == null:
+		_msg.text = "Dieses Spiel hat nur eine Karte. Eine Welt aus mehreren Inseln beginnt im Startbildschirm unter „Inselwelt“."
+		return
+	_world_panel.visible = not _world_panel.visible
+	if _world_panel.visible:
+		_world_panel.refresh(true)
+
+
+func _on_switch_wanted(nr: int, start_population: int) -> void:
+	var r := world_session.request_switch(nr)
+	_msg.text = str(r["message"])
+	if r["ok"]:
+		_switch_population = start_population
+		if not get_tree().paused:
+			toggle_pause()
+		_world_panel.refresh(true)
 
 
 func toggle_society() -> void:
@@ -1250,6 +1298,7 @@ func _build_ui() -> void:
 	_window("Lebensbaum (B)", toggle_tree_panel)
 	_window("Chronik der Erfindungen (J)", toggle_chronicle)
 	_window("Aufzeichnungen (I)", toggle_documents)
+	_window("Welt (N)", toggle_world)
 	_top_label = Nav.label(top_rows, "", 14, false)
 	# Population links
 	_population = PopulationPanel.new()
@@ -1441,6 +1490,15 @@ func _build_ui() -> void:
 	_tree_panel.offset_right = 460
 	_tree_panel.offset_bottom = -120
 	_tree_panel.visible = false
+	_world_panel = WorldPanel.new()          # Alpha 1.17
+	root.add_child(_world_panel)
+	_world_panel.position = Vector2(330, PANEL_TOP)
+	_world_panel.visible = false
+	_world_panel.switch_wanted.connect(_on_switch_wanted)
+	_switch_label = Nav.label(root, "", 20, false)
+	_switch_label.position = Vector2(420, 60)
+	_switch_label.modulate = Color(1.0, 0.9, 0.5)
+	_switch_label.visible = false
 	_chronicle_panel = ChroniclePanel.new()
 	root.add_child(_chronicle_panel)
 	_chronicle_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -1511,6 +1569,8 @@ func _refresh_ui() -> void:
 	if _society_panel != null and _society_panel.visible:
 		_society_panel.creature_id = selected_id
 		_society_panel.refresh(life)
+	if _world_panel != null and _world_panel.visible:
+		_world_panel.refresh()
 	if _tree_panel != null and _tree_panel.visible:
 		_tree_panel.refresh(life)
 	if _chronicle_panel != null and _chronicle_panel.visible:

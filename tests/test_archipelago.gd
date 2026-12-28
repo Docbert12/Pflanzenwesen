@@ -8,6 +8,8 @@ extends TestBoats
 ##   I5  Überfahrt: Boot, Besatzung und Ladung kommen drüben an – nichts fehlt, nichts doppelt, Bilanzen auf beiden Inseln geschlossen
 ##   I6  Wissen: Können reist mit, Wissen über Orte und Wesen der alten Insel ruht und gilt nach der Rückkehr wieder; gleiche Nummer daheim
 ##   I7  Genau einmal: Abbruch nach jedem Schritt (gespeichert, Datei geschrieben, angekommen) verliert und verdoppelt nichts
+##   I9  Fernrechnung: andere Inseln laufen mit demselben Modell in groben Schritten mit; Boote dazwischen kommen an; höchstens drei im Speicher
+##   I10 Der Fernrechner als eigener Prozess: Auftrag, Stand, Wechsel, Ende
 ##   I8  Auf See: Zeit aus Entfernung und Fahrt; ohne Vorrat verhungert die Besatzung; ein flacher Einbaum geht im Sturm unter
 
 const SEED := 4711
@@ -22,7 +24,7 @@ func run_all(p_only: String = "") -> Array:
 	sc = MindScenarios.new(db)
 	WorldStore.root = "user://saves/_test_welten"
 	_wipe(WorldStore.root)
-	for f in [_i01_map, _i02_latitude, _i03_start_time, _i04_horizon, _i05_crossing, _i06_knowledge, _i07_exactly_once, _i08_at_sea]:
+	for f in [_i01_map, _i02_latitude, _i03_start_time, _i04_horizon, _i05_crossing, _i06_knowledge, _i07_exactly_once, _i08_at_sea, _i09_far, _i10_far_process]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		var t0 := Time.get_ticks_msec()
@@ -545,3 +547,103 @@ func _i08_at_sea() -> void:
 	ctx.archipelago.depart(can.id, e["to"], "erkunden")
 	var v2: Dictionary = ctx.archipelago.outbox[0]
 	_check("I8 Ein flacher Einbaum, der bei ruhigem Wetter trägt (%s), läuft im Sturm voll" % str(calm), calm and v2["lost"] and str(v2["crew"][0]["dead"]) == "ertrunken", str(v2["log"]))
+
+
+# ── I9, I10 ───────────────────────────────────────
+
+func _i09_far() -> void:
+	var idx := _world()
+	var slug := str(idx["slug"])
+	var to := int(WorldMap.of(SEED, true).neighbours(1)[0]["nr"])
+	var a := _island(idx, 1)
+	var b := _island(idx, to)
+	if a == null or b == null:
+		return
+	for l in [a, b]:
+		for cid in l.ctx.creatures:
+			(l.ctx.creatures[cid] as Creature).behavior_enabled = true
+	Archipelago.save_island(b)
+	# ein Boot der ersten Insel ist unterwegs zur zweiten
+	var c1: Creature = _alive(a)[0]
+	var id := _boat_at_edge(a, to, [c1])
+	_paddles(a, [c1])
+	a.ctx.boats.boats[id]["load"] = [_food(a, 9.0, a.ctx.boats.pos3(a.ctx.boats.boats[id])).id]
+	a.ctx.archipelago.depart(id, to, "erkunden")
+	var v: Dictionary = a.ctx.archipelago.outbox[0]
+	Archipelago.save_island(a)
+	# grob gegen fein: zwei Spielstunden derselben Insel
+	var fine := _env()
+	SaveManager.load_into(fine, WorldStore.island_path(slug, to))
+	_run(fine, 50.0)
+	var coarse := _env()
+	SaveManager.load_into(coarse, WorldStore.island_path(slug, to))
+	_run(coarse, 50.0, DT2)
+	var mf := 0.0
+	var mc := 0.0
+	for x in fine.ctx.foods: mf += (fine.ctx.foods[x] as FoodSource).amount_kg
+	for x in coarse.ctx.foods: mc += (coarse.ctx.foods[x] as FoodSource).amount_kg
+	_check("I9 Grobe Schritte rechnen dasselbe Modell: Nahrung nach zwei Spielstunden %.3f kg fein, %.3f kg grob" % [mf, mc], absf(mf - mc) < 0.01 * mf + 0.05 and coarse.audit().is_empty(), str(coarse.audit()).left(200))
+	var run := FarRunner.new()
+	run.setup(slug, db, 1)
+	var goal := float(v["t1"]) + 30.0
+	var u0 := Time.get_ticks_msec()
+	var part := run.advance(60.0, 40.0)
+	var r := run.advance(goal)
+	var ms := float(Time.get_ticks_msec() - u0)
+	run.dispose()
+	var chk := _env()
+	var lr := SaveManager.load_into(chk, WorldStore.island_path(slug, to))
+	var names := _alive(chk).map(func(c): return c.display_name)
+	_check("I9 Die zweite Insel ist bis zur Weltzeit nachgerechnet (%.1f Tage), das Boot ist angekommen" % (goal / 600.0), not part["done"] and r["done"] and lr["ok"] and absf(chk.ctx.now() - goal) < 0.3 and int(chk.ctx.archipelago.stats["arrived"]) == 1 and WorldStore.voyages(slug).is_empty() and run.errors.is_empty(),
+		"%s %s %s" % [str(run.errors), str(chk.ctx.now()), str(names)])
+	_check("I9 Prüfung der nachgerechneten Insel ohne Befund", chk.audit().is_empty(), str(chk.audit()).left(300))
+	_check("I9 Die bespielte Insel rührt die Fernrechnung nicht an", not run.times.has(1))
+	notes.append("I9: %.1f Spieltage kleine Insel in %.1f s nachgerechnet (%d Schritte, %.1f ms je Schritt)" % [goal / 600.0, ms / 1000.0, run.steps, ms / maxf(1.0, float(run.steps))])
+	# mehr Inseln, als in den Speicher dürfen
+	var r2 := FarRunner.new()
+	r2.max_loaded = 1
+	r2.setup(slug, db, 0)
+	r2.advance(goal + 20.0)
+	var both: bool = absf(float(r2.times[1]) - goal - 20.0) < 0.3 and absf(float(r2.times[to]) - goal - 20.0) < 0.3 and r2.loaded.size() == 1
+	r2.dispose()
+	_check("I9 Zwei Inseln, nur eine im Speicher: beide erreichen die Weltzeit", both and r2.errors.is_empty(), str(r2.times) + str(r2.errors))
+
+
+func _i10_far_process() -> void:
+	var idx := _world("Prozesswelt")
+	var slug := str(idx["slug"])
+	var a := _island(idx, 1)
+	var b := _island(idx, 2)
+	if a == null or b == null:
+		return
+	Archipelago.save_island(a)
+	Archipelago.save_island(b)
+	FarRunner.write_order(slug, 40.0, 1, 0, false, 1)
+	var args: Array = ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--", FarMain.PREFIX + slug, "--welten=" + WorldStore.root]
+	var pid := OS.create_process(OS.get_executable_path(), args)
+	if pid <= 0:
+		_check("I10 Fernrechner startet", false, "kein Prozess")
+		return
+	var ok1 := _wait_state(slug, func(s): return float((s.get("times", {}) as Dictionary).get("2", 0.0)) >= 39.7, 90.0)
+	var st := WorldStore.read_json(FarRunner.state_path(slug))
+	_check("I10 Ein eigener Prozess rechnet die andere Insel bis zur Weltzeit und meldet seinen Stand", ok1 and str(st["status"]) == "läuft" and int(st["pid"]) == pid and (st["errors"] as Array).is_empty(), str(st))
+	FarRunner.write_order(slug, 60.0, 1, 2, true, 2)
+	var ok2 := _wait_state(slug, func(s): return str(s.get("status", "")) == "fertig", 90.0)
+	var sm := WorldStore.read_json(Archipelago.summary_path(slug, 2))
+	for i in 50:
+		if not OS.is_process_running(pid):
+			break
+		OS.delay_msec(100)
+	_check("I10 Auf „Schluss“ rechnet er die verlangte Insel fertig (%.1f s), speichert und endet" % float(sm.get("t", 0.0)), ok2 and absf(float(sm.get("t", 0.0)) - 60.0) < 0.3 and not OS.is_process_running(pid), str(WorldStore.read_json(FarRunner.state_path(slug))))
+	if OS.is_process_running(pid):
+		OS.kill(pid)
+
+
+func _wait_state(slug: String, cond: Callable, max_s: float) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < int(max_s * 1000.0):
+		var s := WorldStore.read_json(FarRunner.state_path(slug))
+		if not s.is_empty() and cond.call(s):
+			return true
+		OS.delay_msec(200)
+	return false

@@ -4,6 +4,9 @@ extends Control
 
 
 func _ready() -> void:
+	if FarMain.requested() != "":          # Alpha 1.17: dieser Prozess rechnet nur ferne Inseln, ohne Oberfläche
+		add_child(FarMain.new())
+		return
 	get_tree().paused = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
@@ -36,6 +39,13 @@ func _ready() -> void:
 	ng.add_theme_font_size_override("font_size", 17)
 	ng.pressed.connect(open_new_game_dialog)
 	box.add_child(ng)
+	var iw := Button.new()          # Alpha 1.17
+	iw.name = "Inselwelt"
+	iw.text = "Inselwelt\nMehrere Inseln auf einer Weltkarte – Klimazonen, Boote, Reisen, Handel; Insel im Spiel wechseln"
+	iw.custom_minimum_size = Vector2(560, 70)
+	iw.add_theme_font_size_override("font_size", 17)
+	iw.pressed.connect(open_world_dialog)
+	box.add_child(iw)
 	_load_entry(box)
 	var sep := HSeparator.new()
 	box.add_child(sep)
@@ -58,6 +68,18 @@ func _ready() -> void:
 	quit.text = "Beenden"
 	quit.pressed.connect(func(): get_tree().quit())
 	box.add_child(quit)
+
+
+var world_dialog: WorldDialog
+
+
+func open_world_dialog() -> void:
+	if world_dialog == null:
+		world_dialog = WorldDialog.new()
+		add_child(world_dialog)
+	else:
+		world_dialog.reload_worlds()
+	world_dialog.popup_centered()
 
 
 static func version_text() -> String:
