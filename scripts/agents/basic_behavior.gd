@@ -9,7 +9,7 @@ extends RefCounted
 ## Nahrung aufsuchen. purpose "eat" (selbst essen) oder "share" (aufnehmen und tragen, nicht essen).
 static func pursue_food(cr: Creature, ctx: LifeContext, purpose: String = "eat", max_dist: float = INF) -> Dictionary:
 	var reach := float(ctx.c("food").get("reach_m", 1.1))
-	var target := choose_food(cr, ctx, max_dist)
+	var target := choose_food(cr, ctx, max_dist, purpose == "share")
 	if target == 0:
 		return {"ok": false, "state": "", "reason": "keine bekannte erreichbare Nahrung"}
 	var pos = ctx.position_of(target)
@@ -52,7 +52,8 @@ static func walk_in_vain(cr: Creature, ctx: LifeContext, target: int, dist: floa
 	return false
 
 
-static func choose_food(cr: Creature, ctx: LifeContext, max_dist: float = INF) -> int:
+## not_cargo (Alpha 1.17): was schon als Ladung in einem Boot liegt, zählt nicht – wer Vorrat zusammenträgt, nähme es sonst wieder heraus.
+static func choose_food(cr: Creature, ctx: LifeContext, max_dist: float = INF, not_cargo: bool = false) -> int:
 	var best := 0
 	var best_score := INF
 	for fid in cr.food_memory:
@@ -65,6 +66,8 @@ static func choose_food(cr: Creature, ctx: LifeContext, max_dist: float = INF) -
 		# dieselbe Regel, nach der die Wahrnehmung solche Erinnerungen beim nächsten Blick löscht (Perception.scan).
 		# Vorher lieferte ctx.position_of hier null und die Entscheidung brach mit einem Laufzeitfehler ab.
 		if not ctx.foods.has(fid) and not ctx.items.has(fid):
+			continue
+		if not_cargo and ctx.boats != null and ctx.boats.active() and ctx.items.has(fid) and ctx.boats.load_of(int(fid)) != 0:
 			continue
 		var p := Vector3(m["pos"][0], m["pos"][1], m["pos"][2])
 		var score := ctx.distance_xz(cr.position, p)

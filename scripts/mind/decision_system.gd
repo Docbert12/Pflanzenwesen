@@ -282,6 +282,9 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 	if ctx.writing != null:
 		options.append_array(WritingBehavior.options(cr, ctx, free, hungry))
 	options.append_array(BoatBehavior.options(cr, ctx, free, hungry, food_u))      # Alpha 1.17
+	options.append_array(SeaBehavior.options(cr, ctx, free, hungry))               # Alpha 1.17: Reisen zu anderen Inseln (nur in einer Inselwelt)
+	if ctx.ecology != null and ctx.ecology.enabled():
+		options.append_array(TradeBehavior.options(cr, ctx, free, critical))       # Alpha 1.17: Tausch aus eigenem Antrieb
 	# Alpha 1.14: Gemeinschaften, Konflikte, Gefangenschaft, Zwang, Fürsorge (nur mit Ökokreislauf oder laufendem Vorgang)
 	if ctx.society != null:
 		options.append_array(SocietyBehavior.options(cr, ctx, free, hungry, critical))
@@ -335,6 +338,14 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			var met := MetalBehavior.execute(cr, o, ctx)
 			met["reason"] = "%s. %s" % [str(met.get("reason", "")), why]
 			return met
+		"sea_plan", "sea_join", "sea_provision", "sea_go", "sea_board", "sea_unload", "sea_loot":
+			var sea := SeaBehavior.execute(cr, o, ctx)
+			sea["reason"] = "%s. %s" % [str(sea.get("reason", "")), why]
+			return sea
+		"offer_trade", "answer_trade", "hand_over", "wait_trade":
+			var tr := TradeBehavior.execute(cr, o, ctx)
+			tr["reason"] = "%s. %s" % [str(tr.get("reason", "")), why]
+			return tr
 		"build_boat", "hollow_boat", "rig_boat", "boat_trip", "aboard":
 			var bo := BoatBehavior.execute(cr, o, ctx)
 			bo["reason"] = "%s. %s" % [str(bo.get("reason", "")), why]

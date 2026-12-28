@@ -43,14 +43,9 @@ func open(p_life: LifeSimulation, p_slug: String, p_nr: int, start_population: i
 			return {"ok": false, "message": str(r.get("message", "")), "code": r.get("code", ""), "path": path}
 		msg = str(r["message"])
 	else:
-		var tid := WorldMap.template_id(int(index["seed"]), nr, bool(index.get("small", false)))
-		life.start_time_s = float(index.get("time_s", 0.0))
-		life.start_choice = start_population
-		life.start_empty = start_population == 0
-		var r2 := life.new_game(MapTemplate.load_id(tid).default_seed, tid)
+		var r2 := Archipelago.begin_island(life, index, nr, float(index.get("time_s", 0.0)), start_population)
 		if not r2.get("ok", false):
 			return {"ok": false, "message": str(r2.get("message", ""))}
-		life.ctx.archipelago.bind(index, nr)
 		(index["islands"] as Dictionary)[str(nr)] = {"started_t": life.ctx.now(), "by": "spieler"}
 		WorldStore.save_index(index)
 		Archipelago.save_island(life)
@@ -75,19 +70,34 @@ func _wait_for_old_runner() -> void:
 		OS.delay_msec(100)
 
 
+## Begonnene Inseln außer der bespielten. Eine Insel beginnt auch, wenn ein Boot dort ankommt (FarRunner) – dann steht sie noch nicht im Verzeichnis.
 func others() -> Array:
 	var out: Array = []
-	for k in index.get("islands", {}):
-		if int(k) != nr and WorldStore.has_island(slug, int(k)):
-			out.append(int(k))
-	out.sort()
+	for e in WorldStore.map_of(index).islands:
+		var n := int(e["nr"])
+		if n == nr or not WorldStore.has_island(slug, n):
+			continue
+		out.append(n)
+		if not (index["islands"] as Dictionary).has(str(n)):
+			var s := WorldStore.read_json(Archipelago.summary_path(slug, n))
+			(index["islands"] as Dictionary)[str(n)] = {"started_t": float(s.get("started_t", 0.0)), "by": "siedler"}
 	return out
+
+
+## Gibt es für den Fernrechner etwas zu tun? Andere Inseln oder ein Boot, das unterwegs zu einer unberührten ist.
+func _far_needed() -> bool:
+	if not others().is_empty():
+		return true
+	for v in WorldStore.voyages(slug):
+		if int(v["to"]) != nr:
+			return true
+	return false
 
 
 func start_far() -> void:
 	far_pid = -1
 	_seq = int(WorldStore.read_json(FarRunner.order_path(slug)).get("seq", 0)) + 1
-	if others().is_empty():
+	if not _far_needed():
 		far_note = "keine andere Insel begonnen"
 		return
 	if not use_process:
@@ -119,6 +129,8 @@ func process(delta: float) -> bool:
 		return _switch_step()
 	if life.ctx.archipelago.want_save:
 		save()
+		if far_pid <= 0 and use_process:
+			start_far()          # ein Boot ist unterwegs: jetzt gibt es dort etwas zu rechnen
 	_acc_order += delta
 	_acc_index += delta
 	if _acc_order >= 1.5 and far_pid > 0:
@@ -133,6 +145,7 @@ func process(delta: float) -> bool:
 			far_note = "rechnet mit" if float(far_state.get("behind_s", 0.0)) < life.ctx.day_night.day_length_s else "liegt %.1f Tage zurück" % (float(far_state["behind_s"]) / life.ctx.day_night.day_length_s)
 	if _acc_index >= 20.0:
 		_acc_index = 0.0
+		others()
 		index["time_s"] = life.ctx.now()
 		WorldStore.save_index(index)
 	return false

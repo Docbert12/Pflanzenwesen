@@ -3,7 +3,7 @@
  "unverified": true,
  "horizon": {
   "_note": "Sicht aufs Meer: Entfernung [m], bis zu der eine Nachbarinsel zu sehen ist, je Wetterlage; nur bei Tag, vom Ufer aus, auf der zugewandten Seite (max_angle_deg um die Richtung).",
-  "clear_m": 3000.0,
+  "clear_m": 1500.0,
   "by_kind": {"klar": 1.0, "heiter": 0.9, "bewoelkt": 0.6, "regen": 0.2, "gewitter": 0.05},
   "min_light": 0.35,
   "shore_m": 7.0,
@@ -15,20 +15,29 @@
   "step_s": 30.0,
   "work_share": 0.75,
   "max_days": 40.0,
-  "min_speed": 0.05
+  "min_speed": 0.05,
+  "wind_now_share": 0.35
  },
  "edge": {"margin_m": 3.0, "arrive_band_m": 14.0},
  "decision": {
-  "_note": "Verhalten: Gründe für eine Überfahrt. min_days: so lange muss ein Wesen seine Insel schon kennen; stay_days: Aufenthalt als Gast; food_reserve: Vorrat als Vielfaches des berechneten Bedarfs.",
-  "min_days": 6.0,
+  "_note": "Verhalten: weight = Gewicht einer Reiseidee; think_days: so lange kennt das Wesen die andere Insel schon; max_days: längere Überfahrten plant niemand; stay_days: Aufenthalt als Gast; food_reserve: Vorrat als Vielfaches des berechneten Bedarfs; crowd: Anteil der Bevölkerungsgrenze, ab dem jemand auswandern will.",
   "weight": 0.2,
+  "think_days": 0.5,
+  "max_days": 9.0,
   "stay_days": [2.0, 5.0],
-  "food_reserve": 1.2,
+  "food_reserve": 1.5,
+  "food_m": 60.0,
+  "prepare_u": 0.4,
+  "go_u": 0.55,
   "wait_crew_s": 60.0,
   "crew_trust": 0.55,
   "gap_days": 6.0,
   "max_wind": 7.0,
-  "give_up_days": 3.0
+  "give_up_days": 3.0,
+  "crowd": 0.85,
+  "max_loot": 4,
+  "raid_u": 0.5,
+  "raid_sight_m": 14.0
  },
  "fairness": {
   "_note": "Vorschlag, der Nutzer entscheidet (D13): junge Inseln und stark unterlegene werden nicht überfallen. Gilt nur für Überfälle; besuchen und tauschen darf jeder.",

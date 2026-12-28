@@ -14,6 +14,7 @@ var slug: String = ""
 var nr: int = 0                       # 0 = kein Teil einer Welt
 var world_seed: int = 0
 var small: bool = false
+var started_t: float = 0.0            # Weltzeit, zu der diese Insel begann
 var next_voyage: int = 1
 var outbox: Array = []                # Reisen, deren Datei noch geschrieben werden muss
 var received: Array = []              # Kennungen schon angekommener Reisen
@@ -44,6 +45,20 @@ func bind(index: Dictionary, p_nr: int) -> void:
 
 func map() -> WorldMap:
 	return WorldMap.of(world_seed, small)
+
+
+## Eine noch unberührte Insel der Welt beginnen: neues Spiel auf ihrer Vorlage zur Weltzeit t, ohne Vergangenheit nachzuholen.
+## start_population: −1 = übliche Startzahl, 0 = leer (Ankömmlinge aus einem Boot sind dann die ersten Wesen).
+static func begin_island(life: LifeSimulation, index: Dictionary, p_nr: int, t: float, start_population: int) -> Dictionary:
+	var tid := WorldMap.template_id(int(index["seed"]), p_nr, bool(index.get("small", false)))
+	life.start_time_s = t
+	life.start_choice = start_population
+	life.start_empty = start_population == 0
+	var r := life.new_game(MapTemplate.load_id(tid).default_seed, tid)
+	if r.get("ok", false):
+		life.ctx.archipelago.bind(index, p_nr)
+		life.ctx.archipelago.started_t = life.ctx.now()
+	return r
 
 
 func name_of(p_nr: int) -> String:
@@ -140,7 +155,7 @@ func look_out(cr: Creature) -> Array:
 			kn[key]["t"] = snappedf(ctx.now(), 0.1)
 			continue
 		var g := float(_c("horizon").get("guess_error", 0.25))
-		kn[key] = {"t": snappedf(ctx.now(), 0.1), "dist_m": snappedf(float(n["dist_m"]) * cr.rng.randf_range(1.0 - g, 1.0 + g), 10.0), "dir": [snappedf(d.x, 0.001), snappedf(d.y, 0.001)], "visited": false, "src": "gesehen"}
+		kn[key] = {"t": snappedf(ctx.now(), 0.1), "t0": snappedf(ctx.now(), 0.1), "dist_m": snappedf(float(n["dist_m"]) * cr.rng.randf_range(1.0 - g, 1.0 + g), 10.0), "dir": [snappedf(d.x, 0.001), snappedf(d.y, 0.001)], "visited": false, "src": "gesehen"}
 		out.append(int(n["nr"]))
 	return out
 
@@ -161,16 +176,21 @@ func _near_sea(p: Vector3, r: float) -> bool:
 
 # ── Abfahrt ───────────────────────────────────────
 
-## Geschätzte Dauer [s] und Nahrungsbedarf [J] einer Überfahrt mit diesem Boot und dieser Besatzung: Rechnung mit dem Wind von jetzt,
-## gepaddelt wird nur bei Tag und mit Pausen (work_share), das Segel zieht auch nachts.
+## Geschätzte Dauer [s] und Nahrungsbedarf [J] einer Überfahrt mit diesem Boot und dieser Besatzung: Rechnung mit dem Wind von jetzt und
+## wechselnden Richtungen, gepaddelt wird nur bei Tag und mit Pausen (work_share), das Segel zieht auch nachts.
 func estimate(boat_id: int, crew: Array, to: int) -> Dictionary:
 	var dir := dir_to(to)
 	var bs: BoatSystem = ctx.boats
 	var day := clampf(float(ctx.day_night.day_length_h(ctx.now())) / 24.0 - 0.08, 0.1, 0.95)
 	var work := float(_c("sea").get("work_share", 0.6)) * day
+	# Der Wind dreht unterwegs: ein Teil der Fahrt mit dem Wind von jetzt, der Rest mit gleich starkem Wind aus allen Richtungen
+	var now_part := float(_c("sea").get("wind_now_share", 0.35))
 	var with := bs.speed_with(boat_id, dir, crew, bs.wind_from(), bs.wind_m_s(), 50.0)
 	var sail := bs.speed_with(boat_id, dir, [], bs.wind_from(), bs.wind_m_s(), 50.0)
-	var v := float(with["v"]) * work + float(sail["v"]) * (1.0 - work)
+	var v := (float(with["v"]) * work + float(sail["v"]) * (1.0 - work)) * now_part
+	for k in 4:
+		var f := bs.wind_from().rotated(TAU / 4.0 * float(k))
+		v += (float(bs.speed_with(boat_id, dir, crew, f, bs.wind_m_s(), 50.0)["v"]) * work + float(bs.speed_with(boat_id, dir, [], f, bs.wind_m_s(), 50.0)["v"]) * (1.0 - work)) * (1.0 - now_part) / 4.0
 	if v < float(_c("sea").get("min_speed", 0.05)):
 		return {"ok": false, "why": str(with.get("why", "")) if str(with.get("why", "")) != "" else "kommt nicht voran"}
 	var t := map().distance_m(nr, to) / v
@@ -338,10 +358,11 @@ func arrive(v: Dictionary) -> void:
 		var home := int(cr.tech["islands"]["home"])
 		if home == nr:
 			cr.tech.erase("sea")
+			cr.tech["sea_last_t"] = snappedf(ctx.now(), 0.1)
 			stats["returned"] = int(stats["returned"]) + 1
 		else:
 			var sd: Array = _c("decision").get("stay_days", [2.0, 5.0])
-			cr.tech["sea"] = {"stage": "gast", "why": str(v["why"]), "home": home, "boat": boat, "t": ctx.now(),
+			cr.tech["sea"] = {"stage": "gast", "why": str(v["why"]), "home": home, "boat": boat, "t": ctx.now(), "captain": crew[0],
 				"until": ctx.now() + cr.rng.randf_range(float(sd[0]), float(sd[1])) * ctx.day_night.day_length_s}
 		cr.tech["aboard"] = boat
 		cr.tech["trip"] = {"to": [land.x, land.z], "from": [land.x, land.z], "there": false, "t": ctx.now(), "why": "ankunft"}
@@ -398,7 +419,7 @@ func summary() -> Dictionary:
 	for cid in ctx.creatures:
 		if (ctx.creatures[cid] as Creature).alive:
 			alive += 1
-	return {"nr": nr, "t": ctx.now(), "alive": alive, "development": development(), "date": ctx.day_night.date_text(ctx.now()), "contacts": contacts.size(), "boats": ctx.boats.boats.size() if ctx.boats != null else 0,
+	return {"nr": nr, "t": ctx.now(), "started_t": started_t, "alive": alive, "development": development(), "date": ctx.day_night.date_text(ctx.now()), "contacts": contacts.size(), "boats": ctx.boats.boats.size() if ctx.boats != null else 0,
 		"at_sea": outbox.size(), "stats": stats.duplicate()}
 
 
@@ -414,9 +435,7 @@ func may_raid(to: int) -> Dictionary:
 	var o := WorldStore.read_json(summary_path(slug, to))
 	if o.is_empty():
 		return {"ok": false, "why": "dort lebt niemand"}
-	var idx := WorldStore.load_index(slug)
-	var st := float((idx.get("islands", {}) as Dictionary).get(str(to), {}).get("started_t", 0.0))
-	if ctx.now() - st < float(fc.get("protect_days", 32.0)) * ctx.day_night.day_length_s:
+	if ctx.now() - float(o.get("started_t", 0.0)) < float(fc.get("protect_days", 32.0)) * ctx.day_night.day_length_s:
 		return {"ok": false, "why": "die Insel ist noch jung"}
 	if int(o["alive"]) < int(fc.get("protect_creatures", 8)):
 		return {"ok": false, "why": "dort leben zu wenige"}
@@ -431,7 +450,7 @@ func to_dict() -> Dictionary:
 	var ct := {}
 	for k in contacts:
 		ct[str(k)] = (contacts[k] as Dictionary).duplicate()
-	return {"slug": slug, "nr": nr, "seed": world_seed, "small": small, "next_voyage": next_voyage, "outbox": outbox.duplicate(true), "received": received.duplicate(), "contacts": ct, "stats": stats.duplicate()}
+	return {"slug": slug, "nr": nr, "seed": world_seed, "small": small, "next_voyage": next_voyage, "outbox": outbox.duplicate(true), "received": received.duplicate(), "contacts": ct, "stats": stats.duplicate(), "started_t": started_t}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -439,6 +458,7 @@ func from_dict(d: Dictionary) -> void:
 	nr = int(d.get("nr", 0))
 	world_seed = int(d.get("seed", 0))
 	small = bool(d.get("small", false))
+	started_t = float(d.get("started_t", 0.0))
 	next_voyage = int(d.get("next_voyage", 1))
 	outbox = (d.get("outbox", []) as Array).duplicate(true)
 	received = (d.get("received", []) as Array).duplicate()

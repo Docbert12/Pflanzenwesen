@@ -1,15 +1,15 @@
 {
- "_note": "Alpha 1.17 – Weltkarte (Plan W1, W2): Raster, Klimazonen, Inseln. Alle Zahlen sind Spielwerte (unverified): die Welt ist ein kleines Modell (12 × 6 km), passend zu Wesen von 12 kg und Tagen von zehn Minuten; Nachbarinseln liegen 0,5 bis 1,5 km auseinander, damit eine Überfahrt Tage und nicht Monate dauert.",
+ "_note": "Alpha 1.17 – Weltkarte (Plan W1, W2): Raster, Klimazonen, Inseln. Alle Zahlen sind Spielwerte (unverified): die Welt ist ein kleines Modell (6 × 3 km), passend zu Wesen von 12 kg und Tagen von zehn Minuten; zwischen Nachbarinseln liegen 0,2 bis 0,7 km Meer, damit eine Überfahrt mit dem Floß 2 bis 8 Tage dauert und nicht Monate.",
  "unverified": true,
  "fields": [96, 48],
- "field_m": 125.0,
+ "field_m": 60.0,
  "lat_max_deg": 65.0,
  "land_share": 0.24,
  "noise": {"freq": 0.055, "octaves": 4, "edge_fields": 4},
  "islands": {
   "_note": "Spielbare Inseln: auf offenem Meer, mindestens coast_fields vom Festland und min_dist_fields voneinander entfernt; je Breitenband höchstens per_band. near_fields: jede Insel hat, wenn möglich, eine Nachbarin in dieser Entfernung.",
   "count": 14,
-  "min_dist_fields": 6.0,
+  "min_dist_fields": 7.0,
   "near_fields": 13.0,
   "coast_fields": 3,
   "per_band": 3,

@@ -17,6 +17,7 @@ var save_every_s: float = 600.0
 var loaded: Dictionary = {}         # Nr → {"life", "nodes", "saved_t", "used"}
 var times: Dictionary = {}          # Nr → erreichte Zeit
 var errors: Array = []
+var due_new: Dictionary = {}        # unberührte Insel → Weltzeit, zu der das erste Boot dort ankommt
 var steps: int = 0
 var _use: int = 0
 
@@ -34,13 +35,41 @@ func refresh() -> bool:
 	if idx.is_empty():
 		errors.append("Welt „%s“ nicht gefunden." % slug)
 		return false
-	for k in idx["islands"]:
-		var n := int(k)
+	for e in WorldStore.map_of(idx).islands:
+		var n := int(e["nr"])
 		if n == played or times.has(n) or not WorldStore.has_island(slug, n):
 			continue
 		var s := WorldStore.read_json(Archipelago.summary_path(slug, n))
 		times[n] = float(s.get("t", 0.0))
+	due_new.clear()
+	for v in WorldStore.voyages(slug):
+		var to := int(v["to"])
+		if to != played and not times.has(to) and not WorldStore.has_island(slug, to):
+			due_new[to] = minf(float(due_new.get(to, INF)), float(v["t1"]))
 	return true
+
+
+## Boote, die zu unberührten Inseln fahren: ist eines da, beginnt die Insel zur Weltzeit der Ankunft – leer, die Ankömmlinge sind die ersten.
+func _found(target_t: float) -> void:
+	for n in due_new.keys():
+		if float(due_new[n]) > target_t:
+			continue
+		var t := float(due_new[n])
+		due_new.erase(n)
+		while loaded.size() >= max_loaded:
+			release(int(loaded.keys()[0]))
+		var e := make_env(db)
+		var r := Archipelago.begin_island(e["life"], WorldStore.load_index(slug), int(n), t, 0)
+		if not r.get("ok", false):
+			errors.append("Insel %d beginnen: %s" % [int(n), str(r.get("message", ""))])
+			free_env(e)
+			continue
+		_use += 1
+		e["saved_t"] = t
+		e["used"] = _use
+		loaded[int(n)] = e
+		times[int(n)] = t
+		_save(int(n))
 
 
 func behind_s(target_t: float) -> float:
@@ -68,6 +97,8 @@ func _next(target_t: float) -> int:
 ## Rechnet höchstens budget_ms Millisekunden weiter (< 0 = bis zum Ziel). Rückgabe {"done", "behind_s"}.
 func advance(target_t: float, budget_ms: float = -1.0) -> Dictionary:
 	var t0 := Time.get_ticks_usec()
+	if not due_new.is_empty():
+		_found(target_t)
 	while true:
 		var n := _next(target_t)
 		if n == 0:
@@ -96,6 +127,8 @@ func advance(target_t: float, budget_ms: float = -1.0) -> Dictionary:
 ## Nur eine bestimmte Insel weiterrechnen (Wechsel des Spielers).
 func advance_one(n: int, target_t: float, budget_ms: float = -1.0) -> bool:
 	var t0 := Time.get_ticks_usec()
+	if not due_new.is_empty():
+		_found(target_t)
 	var e := _load(n)
 	if e.is_empty():
 		times.erase(n)

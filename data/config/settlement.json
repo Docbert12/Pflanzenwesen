@@ -656,7 +656,11 @@
     "_note": "Tausch Gegenstand gegen Gegenstand (§13), subjektive Bewertung, Übergabe in Reichweite, sichere Rückabwicklung bis zur Übergabe.",
     "valid_s": 120.0,
     "reach_m": 1.5,
-    "accept_margin": 0.0
+    "accept_margin": 0.0,
+    "_note_behavior": "Alpha 1.17: Tausch aus eigenem Antrieb – offer_margin: so viel mehr muss dem Wesen das Fremde nützen; pause_s: Abstand zwischen eigenen Angeboten; offer_u: Gewicht (Annahmen).",
+    "offer_margin": 0.15,
+    "offer_u": 0.8,
+    "pause_s": 300.0
   },
   "lever": {
     "_note": "Hebelgesetz: F_Kraft × Kraftarm = F_Last × Lastarm. Schub eines Wesens = push_n_per_kg × Körpermasse (Annahme). Biegefestigkeit Holz aus Annahme.",

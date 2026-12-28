@@ -100,7 +100,7 @@ static func _cords(cr: Creature, ctx: LifeContext, r: float, need_kg: float) -> 
 
 static func options(cr: Creature, ctx: LifeContext, free: float, hungry: bool, food_u: float) -> Array:
 	var bs: BoatSystem = ctx.boats
-	if bs == null or bs.cfg.is_empty() or cr.tech.is_empty():
+	if bs == null or bs.cfg.is_empty() or cr.tech.is_empty() or cr.tech.has("sea"):          # wer eine Überfahrt vorhat, macht keine Ausflüge
 		return []
 	var out: Array = []
 	var dc := dcfg(ctx)
@@ -267,6 +267,9 @@ static func aboard(cr: Creature, ctx: LifeContext) -> Array:
 	if not bs.boats.has(id):
 		cr.tech.erase("aboard")
 		return []
+	var over := SeaBehavior.aboard(cr, ctx)
+	if not over.is_empty():
+		return [over]
 	var trip: Dictionary = cr.tech.get("trip", {})
 	if not trip.is_empty() and not bool(trip.get("there", false)):
 		return [{"id": "aboard", "goal": "travel", "u": 1.0, "parts": {"fahrt": 1.0}, "do": "sail", "to": trip["to"], "boat": id}]
@@ -360,6 +363,8 @@ static func execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionary
 			cr.tech["trip_day"] = _day(ctx)
 			return _req(cr, ctx, "board_boat", id, {}, "steigt_ein", "steigt ins Boot")
 		"aboard":
+			if str(o["do"]) in ["sea", "wait"]:
+				return SeaBehavior.execute(cr, o, ctx)
 			var bid := int(o["boat"])
 			var trip: Dictionary = cr.tech.get("trip", {})
 			if str(o["do"]) == "sail":

@@ -457,7 +457,8 @@ func stow(cr: Creature, id: int) -> Dictionary:
 		var it: FoodItem = ctx.items[oid]
 		it.carrier_id = 0
 		cr.carried_item_id = 0
-	(boats[id]["load"] as Array).append(oid)
+	if not oid in boats[id]["load"]:
+		(boats[id]["load"] as Array).append(oid)
 	_place(id)
 	return {"ok": true, "message": "verladen (%.1f kg)" % kg}
 
@@ -759,6 +760,23 @@ static func _heap_pop(h: Array) -> int:
 	return top
 
 
+## Boot, in dem ein Gegenstand als Ladung liegt (0 = in keinem).
+func load_of(oid: int) -> int:
+	for id in boats:
+		if oid in (boats[id]["load"] as Array):
+			return int(id)
+	return 0
+
+
+## Ladung, die jemand herausgenommen hat oder die es nicht mehr gibt (gegessen, verdorben), gehört nicht mehr zum Boot.
+func _prune(b: Dictionary) -> void:
+	for oid in (b["load"] as Array).duplicate():
+		var o := int(oid)
+		var there: bool = ctx.items.has(o) and (ctx.items[o] as FoodItem).carrier_id == 0 or ConstructionSystem.is_object(ctx, o) and ConstructionSystem.carrier_of(ctx, o) == 0
+		if not there:
+			(b["load"] as Array).erase(oid)
+
+
 # ── Takt, Speichern, Prüfung ──────────────────────
 
 func tick(_dt: float) -> void:
@@ -767,6 +785,7 @@ func tick(_dt: float) -> void:
 			swamp(int(id), "das Boot ist auseinandergegangen")
 			continue
 		var b: Dictionary = boats[id]
+		_prune(b)
 		for cid in (b["crew"] as Array).duplicate():
 			var cr: Creature = ctx.creatures.get(int(cid), null)
 			if cr == null or not cr.alive:
@@ -787,9 +806,11 @@ func audit() -> Array:
 			var cr: Creature = ctx.creatures.get(int(cid), null)
 			if cr == null or int(cr.tech.get("aboard", 0)) != int(id):
 				out.append("Boot #%d: Wesen #%d ist nicht an Bord" % [int(id), int(cid)])
+		var seen := {}
 		for oid in b["load"]:
-			if not (ctx.material_pieces.has(int(oid)) or ctx.assemblies.has(int(oid)) or ctx.items.has(int(oid))):
-				out.append("Boot #%d: Ladung #%d fehlt" % [int(id), int(oid)])
+			if seen.has(int(oid)):
+				out.append("Boot #%d: Ladung #%d steht doppelt" % [int(id), int(oid)])
+			seen[int(oid)] = true
 	for cid in ctx.creatures:
 		var a := int((ctx.creatures[cid] as Creature).tech.get("aboard", 0)) if not (ctx.creatures[cid] as Creature).tech.is_empty() else 0
 		if a != 0 and (not boats.has(a) or not int(cid) in boats[a]["crew"]):

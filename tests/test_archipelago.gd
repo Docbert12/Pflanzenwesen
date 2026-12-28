@@ -10,6 +10,11 @@ extends TestBoats
 ##   I7  Genau einmal: Abbruch nach jedem Schritt (gespeichert, Datei geschrieben, angekommen) verliert und verdoppelt nichts
 ##   I9  Fernrechnung: andere Inseln laufen mit demselben Modell in groben Schritten mit; Boote dazwischen kommen an; höchstens drei im Speicher
 ##   I10 Der Fernrechner als eigener Prozess: Auftrag, Stand, Wechsel, Ende
+##   I11 Ein Wesen reist aus eigenem Entschluss: Insel gesehen → Vorrat aufs Boot → einsteigen → hinaus; ein Freund fährt mit
+##   I12 Der Gast lebt drüben, plant die Heimfahrt und kommt mit derselben Nummer wieder heim
+##   I13 Tausch aus eigenem Antrieb: anbieten, antworten, übergeben – nur wenn es beiden nützt
+##   I14 Überfall: nur auf Inseln, die nach der Regel dürfen; Beute kommt aufs Boot, Schaden nur durch Angriffe
+##   I15 Ein Boot erreicht eine unberührte Insel: sie beginnt mit den Ankömmlingen; Siedler bleiben
 ##   I8  Auf See: Zeit aus Entfernung und Fahrt; ohne Vorrat verhungert die Besatzung; ein flacher Einbaum geht im Sturm unter
 
 const SEED := 4711
@@ -24,7 +29,8 @@ func run_all(p_only: String = "") -> Array:
 	sc = MindScenarios.new(db)
 	WorldStore.root = "user://saves/_test_welten"
 	_wipe(WorldStore.root)
-	for f in [_i01_map, _i02_latitude, _i03_start_time, _i04_horizon, _i05_crossing, _i06_knowledge, _i07_exactly_once, _i08_at_sea, _i09_far, _i10_far_process]:
+	for f in [_i01_map, _i02_latitude, _i03_start_time, _i04_horizon, _i05_crossing, _i06_knowledge, _i07_exactly_once, _i08_at_sea, _i09_far, _i10_far_process,
+			_i11_own_voyage, _i12_guest_home, _i13_trade, _i14_raid, _i15_settle]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		var t0 := Time.get_ticks_msec()
@@ -63,15 +69,10 @@ func _world(name: String = "Prüfwelt") -> Dictionary:
 ## Insel nr der Welt als laufendes Spiel (ohne Darstellung). n < 0: übliche Startzahl.
 func _island(idx: Dictionary, nr: int, t0: float = 0.0, n: int = -1) -> LifeSimulation:
 	var life := _env()
-	life.start_time_s = t0
-	life.start_choice = n
-	life.start_empty = n == 0
-	var tid := WorldMap.template_id(int(idx["seed"]), nr, bool(idx["small"]))
-	var r := life.new_game(MapTemplate.load_id(tid).default_seed, tid)
+	var r := Archipelago.begin_island(life, idx, nr, t0, n)
 	if not r.get("ok", false):
 		_check("Insel %d startet" % nr, false, str(r) + str(life.errors))
 		return null
-	life.ctx.archipelago.bind(idx, nr)
 	(idx["islands"] as Dictionary)[str(nr)] = {"started_t": t0}
 	WorldStore.save_index(idx)
 	for cid in life.ctx.creatures:
@@ -123,6 +124,12 @@ func _energy(cr: Creature, f: float) -> void:
 	cr.metabolism.energy_j = e
 
 
+func _nutrients(cr: Creature, f: float) -> void:
+	var n := cr.metabolism.nutrient_capacity_g * f
+	cr.metabolism.start_nutrients_g += n - cr.metabolism.nutrients_g
+	cr.metabolism.nutrients_g = n
+
+
 ## Jedem ein Paddel in die Hand.
 func _paddles(life: LifeSimulation, crew: Array) -> Array:
 	var out: Array = []
@@ -171,7 +178,7 @@ func _i01_map() -> void:
 			if e != f:
 				dmin = minf(dmin, a.distance_m(int(e["nr"]), int(f["nr"])))
 	_check("I1 %d Inseln im offenen Meer, %.0f %% Land, kleinster Abstand %.1f km, Norden/Tropen/Süden %d/%d/%d" % [a.islands.size(), 100.0 * float(land) / float(a.height.size()), dmin / 1000.0, north, trop, south],
-		a.islands.size() >= 10 and sea and dmin >= 500.0 and north > 0 and south > 0 and trop > 0)
+		a.islands.size() >= 10 and sea and dmin >= 150.0 and north > 0 and south > 0 and trop > 0)
 	var bad: Array = []
 	for s in [12345, 7, 4711]:
 		for e in WorldMap.of(s).islands:
@@ -647,3 +654,393 @@ func _wait_state(slug: String, cond: Callable, max_s: float) -> bool:
 			return true
 		OS.delay_msec(200)
 	return false
+
+
+# ── I11–I15: eigenes Verhalten ────────────────────
+
+## Ruhiger, heller Vormittag ohne Wind-Extreme; Tagesstunde h.
+func _fair(life: LifeSimulation, day: int, h: float) -> void:
+	var ctx := life.ctx
+	ctx.sim.clock.sim_time_s = (float(day) + h / 24.0) * 600.0
+	ctx.climate.weather.kind = "klar"
+
+
+## Floß im Wasser am Ufer, das zur Insel to zeigt; das Wesen steht daneben. Rückgabe {"boat", "land"}.
+func _boat_at_shore(life: LifeSimulation, cr: Creature, to: int) -> Dictionary:
+	var ctx := life.ctx
+	var ar: Archipelago = ctx.archipelago
+	var bs: BoatSystem = ctx.boats
+	var id := _boat_at_edge(life, to, [cr])
+	(bs.boats[id]["crew"] as Array).clear()
+	cr.tech.erase("aboard")
+	var land := ar.landing(ar.edge_point(ar.dir_to(to), 0.4))
+	var lc := ctx.nav.world_to_col(land)
+	var best := Vector3.INF
+	var bd := 1e9
+	for dz in range(-8, 9):
+		for dx in range(-8, 9):
+			var q := lc + Vector2i(dx, dz)
+			if not ctx.nav.in_bounds(q) or ctx.nav.water_depth(q) < 0.35:
+				continue
+			var d := Vector2(dx, dz).length()
+			if d < bd:
+				bd = d
+				best = ctx.nav.col_center(q)
+	if best == Vector3.INF:
+		return {"boat": 0, "land": land}
+	bs.boats[id]["pos"] = [best.x, best.z]
+	bs._place(id)
+	cr.position = land
+	return {"boat": id, "land": land}
+
+
+## Nahrung in Portionen um eine Stelle legen.
+func _larder(life: LifeSimulation, at: Vector3, n: int, kg: float) -> void:
+	var nav := life.ctx.nav
+	var k := 0
+	for r in range(2, 14):
+		for a in 12:
+			if k >= n:
+				return
+			var q := at + Vector3(cos(float(a) * 0.52) * r * 0.5, 0, sin(float(a) * 0.52) * r * 0.5)
+			var c := nav.world_to_col(q)
+			if nav.in_bounds(c) and nav.is_walkable(c) and nav.water_depth(c) <= 0.0:
+				_food(life, kg, nav.col_center(c))
+				k += 1
+
+
+func _mind(cr: Creature, traits: Dictionary) -> void:
+	for k in traits:
+		cr.personality.values[k] = traits[k]
+
+
+func _events(life: LifeSimulation, type: String) -> int:
+	var n := 0
+	for e in life.sim.event_log.all_entries():
+		if str(e.get("type", "")) == type:
+			n += 1
+	return n
+
+
+func _i11_own_voyage() -> void:
+	var e := _pair()
+	if e.is_empty():
+		return
+	var a: LifeSimulation = e["a"]
+	var ctx := a.ctx
+	var ar: Archipelago = ctx.archipelago
+	var to: int = e["to"]
+	var c1: Creature = e["c1"]
+	var c2: Creature = e["c2"]
+	_fair(a, 2, 8.0)
+	var bt := _boat_at_shore(a, c1, to)
+	if int(bt["boat"]) == 0:
+		_check("I11 Boot am Ufer", false)
+		return
+	c2.position = ctx.nav.col_center(ctx.nav.world_to_col(c1.position))
+	(e["c3"] as Creature).position = ar.landing(ar.edge_point(-ar.dir_to(to), 0.4))
+	_mind(c1, {"neugier": 0.95, "vorsicht": 0.1})
+	_mind(c2, {"neugier": 0.9, "vorsicht": 0.2})
+	c2.relations.ensure(c2, c1, ctx.now(), ctx.mind_cfg)
+	for k in 3:
+		c2.relations.trust_update(c1.id, true, 1.0, ctx.mind_cfg)          # c1 hat ihm geholfen
+	_energy(c1, 0.9)
+	_energy(c2, 0.9)
+	var seen: Array = ar.look_out(c1)
+	ar.known(c1)[str(to)]["t0"] = ctx.now() - 700.0
+	var kg0 := 0.45
+	_larder(a, c1.position, 34, kg0)
+	var dcfg: Dictionary = ar.cfg["decision"]
+	var w0 := float(dcfg["weight"])
+	dcfg["weight"] = 4.0          # gezielt ausgelöst: der Gedanke hat hier Vorrang vor Umherziehen und Ausruhen
+	for c in [c1, c2]:
+		c.behavior_enabled = true
+		c.next_decision_t = ctx.now()
+	var log: Array = []
+	var last := ""
+	var plan := {}
+	var cargo: Array = []
+	for i in 900:
+		_run(a, 1.0)
+		if c1.tech.has("sea") and ctx.boats.boats.has(int(bt["boat"])):
+			plan = (c1.tech["sea"] as Dictionary).duplicate()
+			cargo = (ctx.boats.boats[int(bt["boat"])]["load"] as Array).map(func(o): return [snappedf(float(ctx.items[int(o)].mass_kg), 0.01), ctx.items[int(o)].energy_j_per_kg, ctx.items[int(o)].kind] if ctx.items.has(int(o)) else [int(o)])
+		var st := "%s|%s" % [c1.behavior_state, str(c1.tech.get("sea", {}).get("stage", "-"))]
+		if st != last and log.size() < 60:
+			log.append("%.0f %s %s" % [ctx.now(), st, c1.behavior_reason.left(60)])
+			last = st
+		if not ar.outbox.is_empty():
+			break
+	dcfg["weight"] = w0
+	var ok: bool = ar.outbox.size() == 1
+	var v: Dictionary = ar.outbox[0] if ok else {}
+	var food := 0.0
+	for l in v.get("load", []):
+		if str(l["t"]) == "nahrung":
+			food += float(l["d"]["mass_kg"]) * float(l["d"]["energy_j_per_kg"]) * ctx.ledger.digest_efficiency
+	_check("I11 Ein Wesen reist aus eigenem Entschluss: Insel gesehen, geplant, %d kJ Vorrat verladen, zum Kartenrand gefahren und nach %.0f s aufgebrochen (Grund „%s“)" % [int(food / 1000.0), ctx.now() - (2.0 + 8.0 / 24.0) * 600.0, str(v.get("why", ""))],
+		seen.has(to) and ok and _events(a, "voyage_planned") >= 1 and str(v.get("why", "")) == "erkunden" and int(v.get("to", 0)) == to and food > 20000.0 and a.audit().is_empty(), "\n    ".join(log) + str(a.audit()).left(200))
+	_check("I11 Ein Freund fährt mit (%d an Bord)" % (v.get("crew", []) as Array).size(), (v.get("crew", []) as Array).size() == 2 and _events(a, "voyage_joined") == 1,
+		"c2: %s %s, Vertrauen %.2f, sieht %d" % [c2.behavior_state, c2.behavior_reason, c2.relations.trust(c1.id), c2.visible_creatures.size()])
+	notes.append("I11 Plan: %s Ladung %s" % [str(plan), str(cargo)])
+	if ok:
+		notes.append("I11: Überfahrt %.1f Tage, %.0f m, Vorrat %.0f kJ, Protokoll: %s" % [(float(v["t1"]) - float(v["t0"])) / 600.0, float(v["dist_m"]), food / 1000.0, str(v["log"]).left(200)])
+
+
+func _i12_guest_home() -> void:
+	var e := _pair()
+	if e.is_empty():
+		return
+	var a: LifeSimulation = e["a"]
+	var b: LifeSimulation = e["b"]
+	var to: int = e["to"]
+	var c1: Creature = e["c1"]
+	var id1 := c1.id
+	_energy(c1, 0.9)
+	_fair(a, 2, 8.0)
+	var id := _boat_at_edge(a, to, [c1])
+	var pad := _paddles(a, [c1])
+	a.ctx.boats.boats[id]["load"] = [_food(a, 6.0, a.ctx.boats.pos3(a.ctx.boats.boats[id])).id]
+	a.ctx.archipelago.depart(id, to, "erkunden")
+	var v: Dictionary = a.ctx.archipelago.outbox[0]
+	Archipelago.save_island(a)
+	var bc := b.ctx
+	var day := ceili(float(v["t1"]) / 600.0)
+	_fair(b, day, 6.0)
+	b.step(DT)
+	var g: Creature = null
+	for c in _alive(b):
+		if (c as Creature).tech.has("sea"):
+			g = c
+	if g == null:
+		_check("I12 Gast ist angekommen", false, str(v["log"]))
+		return
+	var stage := str(g.tech["sea"]["stage"])
+	g.behavior_enabled = true
+	_energy(g, 0.8)
+	# an Land gehen, dann Heimfahrt: der Aufenthalt ist hier auf eine halbe Minute gekürzt
+	for i in 240:
+		_run(b, 1.0)
+		if int(g.tech.get("aboard", 0)) == 0:
+			break
+	var ashore := int(g.tech.get("aboard", 0)) == 0
+	_larder(b, g.position, 14, 0.45)
+	g.tech["sea"]["until"] = bc.now() + 30.0
+	_fair(b, day + 1, 7.0)
+	g.tech["sea"]["until"] = bc.now() + 5.0
+	var log: Array = []
+	var last := ""
+	for i in 900:
+		_run(b, 1.0)
+		var st := "%s|%s" % [g.behavior_state, str(g.tech.get("sea", {}).get("stage", "-"))]
+		if st != last and log.size() < 50:
+			log.append("%.0f %s %s" % [bc.now(), st, g.behavior_reason.left(70)])
+			last = st
+		if not bc.archipelago.outbox.is_empty():
+			break
+	var ok: bool = bc.archipelago.outbox.size() == 1
+	_check("I12 Der Gast geht an Land, lebt dort und bricht dann von selbst nach Hause auf", stage == "gast" and ashore and ok and str(bc.archipelago.outbox[0]["why"]) == "heim" and int(bc.archipelago.outbox[0]["to"]) == 1 and b.audit().is_empty(),
+		"an Land %s\n    %s %s" % [str(ashore), "\n    ".join(log), str(b.audit()).left(200)])
+	if not ok:
+		return
+	var v2: Dictionary = bc.archipelago.outbox[0]
+	Archipelago.save_island(b)
+	a.ctx.sim.clock.sim_time_s = float(v2["t1"]) + 0.5
+	a.step(DT)
+	var back: Creature = a.ctx.creatures.get(id1, null)
+	_check("I12 Zu Hause dieselbe Nummer #%d, kein Gast mehr, kennt die andere Insel als besucht" % id1, back != null and back.alive and not back.tech.has("sea") and bool(a.ctx.archipelago.known(back).get(str(to), {}).get("visited", false)) and a.audit().is_empty(),
+		str(a.audit()).left(200))
+
+
+func _i13_trade() -> void:
+	var idx := _world()
+	var life := _island(idx, 1, 2.3 * 600.0)
+	if life == null:
+		return
+	var ctx := life.ctx
+	var al := _alive(life)
+	var c1: Creature = al[0]
+	var c2: Creature = al[1]
+	var spot := _dry(ctx, c1.position)
+	c1.position = spot
+	c2.position = _dry(ctx, spot + Vector3(2.0, 0, 0))
+	(al[2] as Creature).position = _dry(ctx, spot + Vector3(12.0, 0, 9.0))
+	_energy(c1, 0.98)
+	_nutrients(c1, 0.98)
+	_energy(c2, 0.5)
+	var tool := _piece(life, "flint", "block", Vector3(0.12, 0.05, 0.08), spot, "Faustkeil")
+	tool.lithic = {"kind": "core_tool", "edges": [{"name": "links", "len_m": 0.1, "angle_deg": 45.0, "retouch": 0, "faces": ["A", "B"]}], "tip_deg": 45.0}
+	c2.held_object_id = tool.id
+	c2.hold_mode = "one"
+	ConstructionSystem.set_carrier(ctx, tool.id, c2.id)
+	var food := _food(life, 0.72, c1.position)
+	food.carrier_id = c1.id
+	c1.carried_item_id = food.id
+	var gain := [snappedf(ctx.trades.value_for(c1, tool.id) - ctx.trades.value_for(c1, food.id), 0.01), snappedf(ctx.trades.value_for(c2, food.id) - ctx.trades.value_for(c2, tool.id), 0.01)]
+	for c in [c1, c2]:
+		_mind(c, {"geselligkeit": 0.9})
+		c.behavior_enabled = true
+		c.next_decision_t = ctx.now()
+	var log: Array = []
+	var opts: Array = []
+	for i in 60:
+		_run(life, 1.0)
+		if log.is_empty() or str(log.back()) != "%s / %s" % [c1.behavior_state, c2.behavior_state]:
+			log.append("%s / %s" % [c1.behavior_state, c2.behavior_state])
+		if i == 2:
+			opts = DecisionSystem.evaluate(c1, ctx).map(func(o): return "%s %.2f" % [o["id"], float(o["u"])])
+		if int(ctx.trades.stats["completed"]) > 0:
+			break
+	_check("I13 Tausch aus eigenem Antrieb: Nahrung gegen einen Faustkeil (Nutzen %s und %s), ein Angebot, eine Übergabe, nichts doppelt" % [str(gain[0]), str(gain[1])],
+		int(ctx.trades.stats["proposed"]) == 1 and int(ctx.trades.stats["completed"]) == 1 and ctx.trades.holder(tool.id) == c1.id and (not ctx.items.has(food.id) or ctx.trades.holder(food.id) == c2.id) and life.audit().is_empty(),
+		"%s %s %s | hält %d, sieht %s, Optionen %s" % [str(ctx.trades.stats), str(log.slice(0, 30)), str(life.audit()).left(200), c1.held_object_id, str(c1.visible_creatures.map(func(v): return [v["id"], snappedf(float(v["d"]), 0.1), v["carrying"]])), str(opts)])
+	# kein Nutzen, kein Angebot
+	var before := int(ctx.trades.stats["proposed"])
+	c1.tech["trade_t"] = -1e9
+	c2.tech["trade_t"] = -1e9
+	_energy(c1, 0.98)
+	_run(life, 20.0)
+	_check("I13 Nützt es nicht beiden Seiten, bietet niemand etwas an", int(ctx.trades.stats["proposed"]) == before, str(ctx.trades.stats))
+
+
+func _dry(ctx: LifeContext, p: Vector3) -> Vector3:
+	var c0 := ctx.nav.world_to_col(p)
+	for r in 20:
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var q := c0 + Vector2i(dx, dz)
+				if maxi(absi(dx), absi(dz)) == r and ctx.nav.in_bounds(q) and ctx.nav.is_walkable(q) and ctx.nav.water_depth(q) <= 0.0:
+					return ctx.nav.col_center(q)
+	return p
+
+
+func _i14_raid() -> void:
+	var idx := _world()
+	var slug := str(idx["slug"])
+	var to := int(WorldMap.of(SEED, true).neighbours(1)[0]["nr"])
+	var a := _island(idx, 1, 40.0 * 600.0)
+	if a == null:
+		return
+	var ar: Archipelago = a.ctx.archipelago
+	var sum := func(started: float, alive: int, dev: int) -> void:
+		WorldStore.write_json(Archipelago.summary_path(slug, to), {"nr": to, "t": a.ctx.now(), "started_t": started, "alive": alive, "development": dev})
+	var none: Dictionary = ar.may_raid(to)
+	sum.call(39.0 * 600.0, 20, 0)
+	var young: Dictionary = ar.may_raid(to)
+	sum.call(0.0, 5, 0)
+	var few: Dictionary = ar.may_raid(to)
+	sum.call(0.0, 20, 0)
+	for i in 12:
+		a.ctx.chronicle.entries.append({"id": "probe%d" % i, "t": 0.0, "own": false})
+	var weak: Dictionary = ar.may_raid(to)
+	sum.call(0.0, 20, 9)
+	var ok: Dictionary = ar.may_raid(to)
+	ar.cfg["fairness"]["enabled"] = false
+	sum.call(39.0 * 600.0, 2, 0)
+	var off: Dictionary = ar.may_raid(to)
+	ar.cfg["fairness"]["enabled"] = true
+	for i in 12:
+		a.ctx.chronicle.entries.pop_back()
+	_check("I14 Regel für Überfälle: leer („%s“), jung („%s“), zu klein („%s“), viel weniger weit („%s“) – nein; sonst ja; abschaltbar" % [none["why"], young["why"], few["why"], weak["why"]],
+		not none["ok"] and not young["ok"] and not few["ok"] and not weak["ok"] and ok["ok"] and off["ok"])
+	# drüben: Räuber nimmt herumliegende Nahrung und bringt sie aufs Boot
+	var al := _alive(a)
+	var r: Creature = al[0]
+	var w: Creature = al[1]
+	_fair(a, 41, 9.0)
+	var bt := _boat_at_shore(a, r, to)
+	if int(bt["boat"]) == 0:
+		_check("I14 Boot am Ufer", false)
+		return
+	r.tech["islands"] = {"home": to, "ids": {}, "parked": {}, "known": {}}
+	r.tech["sea"] = {"stage": "gast", "why": "überfall", "home": to, "boat": bt["boat"], "t": a.ctx.now(), "until": a.ctx.now() + 3000.0, "captain": r.id}
+	(al[2] as Creature).position = ar.landing(ar.edge_point(-ar.dir_to(to), 0.4))
+	_mind(r, {"hilfsbereitschaft": 0.1, "vorsicht": 0.2})
+	_energy(r, 0.95)
+	_energy(w, 0.95)
+	w.position = _dry(a.ctx, r.position + Vector3(2.5, 0, 0))
+	_larder(a, r.position, 6, 0.3)
+	ar.cfg["decision"]["max_loot"] = 2
+	r.behavior_enabled = true
+	r.next_decision_t = a.ctx.now()
+	var hp0 := w.health.vitality()
+	var log: Array = []
+	for i in 400:
+		_run(a, 1.0)
+		if log.is_empty() or str(log.back()) != r.behavior_state:
+			log.append(r.behavior_state)
+		if str(r.tech.get("sea", {}).get("stage", "")) != "gast":
+			break
+	ar.cfg["decision"]["max_loot"] = 4
+	var loot := 0
+	for oid in a.ctx.boats.boats.get(int(bt["boat"]), {}).get("load", []):
+		loot += int(a.ctx.items.has(int(oid)))
+	var cf := 0
+	var hits := 0
+	for k in a.ctx.society.conflicts.conflicts:
+		var c: Dictionary = a.ctx.society.conflicts.conflicts[k]
+		cf += int(str(c["cause"]) == "überfall")
+		for st in c["steps"]:
+			hits += int(str(st["step"]) == "angreifen")
+	_check("I14 Der Räuber bringt %d Portionen aufs Boot und will dann heim; %d Streit, %d Angriffe – Schaden nur durch Angriffe" % [loot, cf, hits],
+		loot == 2 and _events(a, "raid") >= 2 and cf >= 1 and str(r.tech.get("sea", {}).get("stage", "")) == "heim" and (hits > 0 or absf(w.health.vitality() - hp0) < 0.02) and a.audit().is_empty(),
+		str(log.slice(0, 40)) + str(a.audit()).left(200))
+
+
+func _i15_settle() -> void:
+	var idx := _world()
+	var slug := str(idx["slug"])
+	var a := _island(idx, 1)
+	var to := int(WorldMap.of(SEED, true).neighbours(1)[0]["nr"])
+	if a == null:
+		return
+	var al := _alive(a)
+	var c1: Creature = al[0]
+	var c2: Creature = al[1]
+	_energy(c1, 0.95)
+	_energy(c2, 0.95)
+	var id := _boat_at_edge(a, to, [c1, c2])
+	_paddles(a, [c1, c2])
+	a.ctx.boats.boats[id]["load"] = [_food(a, 12.0, a.ctx.boats.pos3(a.ctx.boats.boats[id])).id]
+	for c in [c1, c2]:
+		c.behavior_enabled = true
+	a.ctx.archipelago.depart(id, to, "siedeln")
+	var v: Dictionary = a.ctx.archipelago.outbox[0]
+	Archipelago.save_island(a)
+	var run := FarRunner.new()
+	run.setup(slug, db, 1)
+	var before := run.advance(float(v["t1"]) - 60.0)
+	var not_yet: bool = not WorldStore.has_island(slug, to)
+	run.refresh()
+	run.advance(float(v["t1"]) + 400.0)
+	run.dispose()
+	var b := _env()
+	var lr := SaveManager.load_into(b, WorldStore.island_path(slug, to))
+	var home: bool = lr["ok"]
+	for c in _alive(b):
+		home = home and int((c as Creature).tech["islands"]["home"]) == to and not (c as Creature).tech.has("sea")
+	_check("I15 Bis das Boot da ist, gibt es die Insel nicht; dann beginnt sie zur Weltzeit der Ankunft und die %d Siedler sind ihre einzigen Wesen und dort zu Hause" % _alive(b).size(),
+		before["done"] and not_yet and lr["ok"] and _alive(b).size() == 2 and home and absf(b.ctx.archipelago.started_t - float(v["t1"])) < 1.0 and b.audit().is_empty(), "%s %s %s %s" % [str(run.errors), str(b.ctx.archipelago.started_t), str(b.audit()).left(200), str(_alive(b).map(func(c): return [c.tech.get("islands", {}).get("home", -1), c.tech.get("sea", {}), c.tech.get("aboard", 0), c.behavior_enabled, c.behavior_state]))])
+	var ws := WorldSession.new()
+	WorldSession.use_process = false
+	var life := _env()
+	var o := ws.open(life, slug, 1)
+	var ov := ws.overview()
+	var st := ""
+	for x in ov:
+		if int(x["nr"]) == to:
+			st = "%s %d" % [str(x["state"]), int(x["alive"])]
+	var txt := WorldPanel.world_text(ws, to)
+	_check("I15 Das Spiel findet die neue Insel im Weltfenster (%s Wesen)" % st, o["ok"] and st == "begonnen 2" and txt.contains("läuft mit") and txt.contains(ws.island_name(to)), str(o))
+	# Wechsel ohne eigenen Prozess: speichern, nachrechnen, fertig
+	life.ctx.sim.clock.sim_time_s = float(v["t1"]) + 460.0          # die Weltzeit ist die Zeit der bespielten Insel; die anderen liegen nie davor
+	_run(life, 5.0)
+	var rq := ws.request_switch(to)
+	var n := 0
+	while not ws.process(0.02) and n < 4000:
+		n += 1
+	var idx2 := WorldStore.load_index(slug)
+	var t_to := float(WorldStore.read_json(Archipelago.summary_path(slug, to)).get("t", 0.0))
+	_check("I15 Inselwechsel: die alte Insel ist gespeichert, die neue steht zur Weltzeit bereit (%d Bilder)" % n, rq["ok"] and n < 4000 and str(ws.switching.get("phase", "")) == "fertig" and absf(t_to - life.ctx.now()) < 0.3 and float(idx2["time_s"]) >= life.ctx.now() - 0.5,
+		"%s %.2f %.2f" % [str(ws.switching), t_to, life.ctx.now()])
+	WorldSession.use_process = true

@@ -277,6 +277,8 @@ const TYPES := {
 		"description": "Das Gehaltene in ein Boot (Ziel) legen."},
 	"unload_cargo": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Ein Stück Ladung (params object) aus einem Boot (Ziel) an Land legen."},
+	"set_out": {"capabilities": [], "target": "entity", "interruptible": false, "reserves": false, "on_load": "cancel",
+		"description": "Mit dem Boot vom Kartenrand aus zu einer anderen Insel aufbrechen; Besatzung und Ladung verlassen die Insel."},
 	"sail_boat": {"capabilities": [], "target": "entity", "interruptible": true, "reserves": false, "on_load": "continue",
 		"description": "Mit einem Boot (Ziel) zu einer Stelle (params pos) fahren: paddeln, staken oder segeln."},
 	"rig_sail": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
@@ -379,7 +381,7 @@ const TYPES := {
 
 
 const LABELS := {"build_raft": "Floß binden", "hollow_log": "Stamm aushöhlen", "launch_boat": "Zu Wasser lassen", "board_boat": "Einsteigen", "leave_boat": "Aussteigen", "stow_cargo": "Verladen",
-	"unload_cargo": "Ausladen", "sail_boat": "Boot fahren", "rig_sail": "Segel setzen", "fit_keel": "Kielbrett anbringen",
+	"unload_cargo": "Ausladen", "sail_boat": "Boot fahren", "rig_sail": "Segel setzen", "fit_keel": "Kielbrett anbringen", "set_out": "Aufs Meer hinausfahren",
 	"move_to": "Gehen", "pick_up": "Aufnehmen", "eat": "Essen", "drop": "Ablegen", "wait": "Warten",
 	"request_food": "Um Nahrung bitten", "offer_food": "Nahrung anbieten", "give_food": "Nahrung geben",
 	"decline_request": "Bitte ablehnen", "raise_arms": "Arme heben", "talk": "Sprechen", "show_regard": "Bewunderung oder Abscheu zeigen",

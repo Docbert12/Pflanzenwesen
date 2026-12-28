@@ -70,6 +70,10 @@ func choose_step(me: Creature, cid: int) -> String:
 		return "abstand"
 	if last == "verhandeln" and last_by == other_id and trust > 0.35:
 		return "aufgeben" if str(c["cause"]) != "anspruch" or ratio < 1.0 else "verhandeln"
+	if str(c["cause"]) == "überfall" and int(c["a"]) == me.id:      # Alpha 1.17: der Räuber droht, greift nur Schwächere an und zieht sonst ab
+		if n == 0:
+			return "drohen"
+		return "angreifen" if ratio > 1.1 and me.personality.v("vorsicht") < 0.5 and n < 6 else "fliehen"
 	if n == 0:
 		return "widersprechen"
 	if trust > 0.5 or me.personality.v("hilfsbereitschaft") > 0.6:

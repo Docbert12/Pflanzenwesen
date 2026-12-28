@@ -7,6 +7,7 @@ extends ActionImpl
 ##   board_boat    target Boot · leave_boat (kein Ziel) · stow_cargo target Boot (Gehaltenes verladen)
 ##   unload_cargo  target Boot; params object (an Land oder ins seichte Wasser legen)
 ##   sail_boat     target Boot; params pos [x, z] – fährt, bis das Boot dort ist; wer an Bord ist, paddelt mit
+##   set_out       target Boot; params to (Insel), why – vom Kartenrand aus aufbrechen (Archipelago.depart, nur in einer Inselwelt)
 ##   rig_sail      target Boot; params mast, cloth, cord · fit_keel target Boot; params board, cord
 
 func estimate_s(a: GameAction, ctx: LifeContext) -> float:
@@ -51,6 +52,11 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 			var pp: Array = a.params.get("pos", [])
 			if pp.size() != 2:
 				return ActionResult.fail("no_target", "Kein Fahrtziel.")
+		"set_out":
+			if bs.boat_of(cr) != a.target_id or a.target_id == 0 or ctx.archipelago == null or not ctx.archipelago.on():
+				return ActionResult.fail("not_aboard", "Ist nicht an Bord oder die Karte gehört zu keiner Inselwelt.")
+			if not ctx.archipelago.at_edge(bs.pos3(bs.boats[a.target_id])):
+				return ActionResult.fail("not_at_sea", "Das Boot ist noch nicht auf offener See.")
 		"stow_cargo":
 			if cr.held_object_id == 0 and cr.carried_item_id == 0:
 				return ActionResult.fail("nothing_held", "Nichts zum Verladen in der Hand.")
@@ -90,6 +96,10 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 			r = bs.board(cr, a.target_id)
 		"leave_boat":
 			r = bs.leave(cr)
+		"set_out":
+			r = ctx.archipelago.depart(a.target_id, int(a.params.get("to", 0)), str(a.params.get("why", "erkunden")))
+			if r["ok"]:
+				r = {"ok": true, "id": a.target_id, "message": str(r["message"])}
 		"stow_cargo":
 			r = bs.stow(cr, a.target_id)
 		"unload_cargo":
