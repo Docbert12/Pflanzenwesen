@@ -1,5 +1,15 @@
 # Changelog
 
+## Alpha 1.17 – Große Welt II: Boote, Weltkarte und Inselwelt (in Arbeit)
+Plan: `docs/plan_alpha_1_17.md`.
+- **Neu (AP1, Boote):** Wesen kommen übers Wasser. Ein **Floß** ist ein Verbund aus mindestens drei Stämmen und Schnur, ein **Einbaum** ein mit einer Schneide ausgehöhlter Stamm (Späne sind wirkliche Masse, die Schneide wird stumpf). Beide schwimmen nach Archimedes: Tiefgang, Tragkraft und Freibord folgen aus Maßen und Last; überladen laufen sie voll, die Besatzung kommt ans Ufer, nichts geht verloren.
+- **Neu: Fahren.** Fahrt aus Muskelleistung und Wasserwiderstand; ein flaches Holz (Paddel) oder eine Stange ist besser als die Hände. **Segel** aus Stange, Tuch und Schnur nutzen den Wind des Wetters; gegen den Wind geht es nur mit Seitenwiderstand (Kielbrett) und im Zickzack.
+- **Neu: Wasserwege** (nie über Land, nie durch zu flaches Wasser), Ladung, Ein- und Aussteigen. Wer an Bord ist, hat nur die Fahrt als Möglichkeit – niemand läuft übers Wasser.
+- **Neu: Verhalten** ohne Freischalter: Floß bauen, Stamm aushöhlen (in Abschnitten über Tage), Segel setzen, hinausfahren und zurückkommen, zu Nahrung übersetzen, die zu Fuß nicht erreichbar ist.
+- **Geändert (Rechenzeit der Darstellung):** Stücke mit mehr als rund 20.000 Zellen werden gröber gezeichnet. Ein Stamm von 1,8 m brauchte vorher mehrere Sekunden, bis er zu sehen war. Viele Späne liegen als flacher Haufen da, nicht als Kugel.
+- Module: `technology.boats` (34 Module, optionaler Abschnitt).
+- Tests: `tests/test_boats.gd` (42 Prüfungen), Karte `pruefsee` (nur für Tests).
+
 ## Alpha 1.16 – Zeichen, Zählen, Maße, Schrift und Bücher (in Arbeit)
 - **Zeichen und Schrift:** Wesen prägen eigene Zeichen (Strichmuster) und halten damit fest, was ihnen wichtig ist: gelungene Verfahren, Fehlschläge, ergiebige Orte, Warnungen, Vorräte, Maße, Himmelsregeln, Regeln, Deutungen.
 - **Schreibträger sind wirkliche Dinge:** Holz, Knochen, Stein, Ton, Wachstafel, Kupfer, Blei, Papier, Papyrus, Pergament. Ritzen trägt Stoff ab und macht das Werkzeug stumpf, Tinte wird verbraucht, die Fläche ist begrenzt.

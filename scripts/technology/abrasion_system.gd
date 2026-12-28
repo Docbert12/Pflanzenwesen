@@ -269,8 +269,8 @@ static func engrave_sharpness(tool: MaterialPiece, ctx: LifeContext) -> float:
 
 ## Alpha 1.16: Rillen ritzen oder gravieren – dasselbe Abtragsgesetz wie beim Schaben (V = c · F · s · Schärfe · f(r) ÷ Härte), aber ohne
 ## Änderung von Form und Maßen (die Rillen sind Teil der Schrift). Rückgabe {"ok", "v_m3"}.
-static func engrave(ctx: LifeContext, tool: MaterialPiece, piece: MaterialPiece, dt: float, force_n: float, _actor: int = 0) -> Dictionary:
-	var s := engrave_sharpness(tool, ctx)
+static func engrave(ctx: LifeContext, tool: MaterialPiece, piece: MaterialPiece, dt: float, force_n: float, _actor: int = 0, sharp: float = -1.0, chips: float = 1.0) -> Dictionary:
+	var s := sharp if sharp >= 0.0 else engrave_sharpness(tool, ctx)          # sharp: schon bestimmte Schärfe (1.17: hackende Kante); chips: Späne statt Staub – so viel mehr Holz je Abnutzung
 	if s <= 0.0:
 		return {"ok": false, "message": "das Werkzeug hat keine Spitze oder Schneide mehr"}
 	var c := cfg(ctx)
@@ -281,7 +281,7 @@ static func engrave(ctx: LifeContext, tool: MaterialPiece, piece: MaterialPiece,
 		return {"ok": false, "message": "das Werkzeug ist nicht härter als der Träger"}
 	var oc: Dictionary = c.get("ops", {}).get("scrape", {})
 	var v := float(oc.get("c", 4.4e-9)) * force_n * float(oc.get("stroke_m_s", 0.3)) * dt * s * f / h_work
-	var kg := minf(v * piece.material().density, piece.mass_kg * 0.05)
+	var kg := minf(v * chips * piece.material().density, piece.mass_kg * 0.05)
 	if kg <= 0.0:
 		return {"ok": true, "v_m3": 0.0}
 	var debris := _debris(ctx, piece, str(DEBRIS["scrape"]))

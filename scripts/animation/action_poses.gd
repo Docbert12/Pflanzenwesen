@@ -45,7 +45,7 @@ const TABLE := {
 	"solder_parts": ["assemble_one", 1.0], "wash_ore": ["assemble", 1.0],
 	# Alpha 1.16
 	"write_record": ["assemble_one", 0.6], "mark_surface": ["assemble_one", 0.8], "copy_record": ["assemble_one", 0.6], "read_record": ["place_two", 3.0],
-	"organize_collection": ["place", 1.4], "make_ruler": ["assemble_one", 0.7], "measure_length": ["place_two", 1.8], "build_balance": ["assemble", 1.2],
+	"organize_collection": ["place", 1.4], "make_ruler": ["assemble_one", 0.7], "build_raft": ["assemble", 0.9], "hollow_log": ["strike", 0.9], "launch_boat": ["place_two", 1.4], "rig_sail": ["assemble", 0.9], "fit_keel": ["assemble", 0.9], "stow_cargo": ["place", 1.4], "unload_cargo": ["place", 1.4], "sail_boat": ["place_two", 0.8], "measure_length": ["place_two", 1.8], "build_balance": ["assemble", 1.2],
 	"weigh_items": ["place", 1.6], "notch_day": ["assemble_one", 0.7], "mix_ink": ["assemble", 0.9], "soak_fibers": ["place_two", 1.6], "beat_pulp": ["strike", 0.8],
 	"form_sheet": ["place_two", 1.8], "press_sheet": ["compact", 1.2], "make_papyrus": ["strike", 0.9], "stretch_parchment": ["assemble", 1.2], "bind_book": ["assemble", 1.0],
 }

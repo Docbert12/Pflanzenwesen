@@ -655,6 +655,9 @@ func _sync_pieces_and_effects() -> void:
 		elif props.has(id) and ctx.material_pieces.has(id):
 			n.position = pos + Vector3(0, (ctx.material_pieces[id] as MaterialPiece).dims_m.x * 0.5, 0)
 			n.rotation = Vector3(0.0, 0.0, PI * 0.5)
+		elif ctx.boats != null and ctx.boats.boats.has(id):
+			n.position = pos          # Alpha 1.17: schwimmt; Bug in Fahrtrichtung
+			n.rotation = Vector3(0.0, float(ctx.boats.boats[id]["heading"]), 0.0)
 		elif ctx.ladders.has(id):
 			n.transform = LadderSystem.placed_transform(ctx, id)      # Alpha 1.9: aufgestellte Leiter steht an der Wand
 		else:

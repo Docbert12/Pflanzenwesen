@@ -167,6 +167,7 @@ func _sections() -> Array:
 		["Alpha 1.15: Erz, Verhüttung, Legierungen, Metallwerkzeuge, Glasblasen", func(): _suite(TestMetallurgy.new())],
 		["Alpha 1.15: Stollen, Etagen der Wegsuche, Bergbau", func(): _suite(TestTunnels.new())],
 		["Alpha 1.16: Zeichen, Schrift, Bücher, Zählen, Maße, Kalender, Papier", func(): _suite(TestWriting.new())],
+		["Alpha 1.17: Boote und Wasserwege", func(): _suite(TestBoats.new())],
 		["Prüflinge der Vorversionen ab Alpha 1.5.1 (tests/test_save_fixtures.gd)", func(): _suite(TestSaveFixtures.new())],
 		["Szenentests (Physiklabor)", _scene_tests],
 		["Szenentests (Startbildschirm, Welt, Kreaturen)", _scene_tests_step2],

@@ -9,6 +9,7 @@ extends RefCounted
 ## Bauteilen an den Verbund-Abständen zusammengesetzt (stabile Anschluss- und Griffpunkte).
 
 const VOXEL := 0.005
+const MAX_CELLS := 20000.0          # Alpha 1.17: größere Stücke werden gröber gezeichnet (voxel_for)
 const COIL_FROM_M := 0.4       # Alpha 1.9: eine längere lose Schnur liegt aufgerollt da (vorher als gerade Linie quer durchs Gelände)
 
 
@@ -42,18 +43,36 @@ static func glow_color(mp: MaterialPiece, base: Color) -> Color:
 	return base
 
 
+## Alpha 1.17: Kantenlänge der Zellen eines Stücks. Kleine Stücke fein (VOXEL), Stämme und Balken gröber: höchstens rund MAX_CELLS Zellen,
+## sonst dauert das Zeichnen eines einzigen Stamms Sekunden.
+static func voxel_for(d: Vector3) -> float:
+	var n := (d.x / VOXEL) * maxf(1.0, d.y / VOXEL) * maxf(1.0, d.z / VOXEL)
+	if n <= MAX_CELLS:
+		return VOXEL
+	return minf(VOXEL * pow(n / MAX_CELLS, 1.0 / 3.0), maxf(VOXEL, minf(d.y, d.z) / 3.0))
+
+
 static func build_piece(mp: MaterialPiece, materials: MaterialRegistry) -> Node3D:
 	if mp.shape == "heap":
 		return _build_heap(mp, materials)
+	if mp.shape == "lump" and mp.origin.begins_with("abtrag:") and mp.size_m > 0.06 and mp.assembly_id == 0:
+		# Alpha 1.17: viele Späne liegen als flacher, lockerer Haufen da (dreifaches Volumen, Höhe ein Viertel der Breite), nicht als Kugel
+		var w := pow(mp.shape_volume_m3() * 3.0 * 12.0 / (PI * 0.25), 1.0 / 3.0)
+		return _build_heap(mp, materials, Vector3(w, w * 0.25, w))
+	if bool(mp.lithic.get("canoe", false)):
+		var cn := _build_canoe(mp, materials)          # Alpha 1.17
+		cn.set_meta("signature", signature(mp))
+		return cn
 	if mp.shape == "cord" and mp.assembly_id == 0 and mp.dims_m.x > COIL_FROM_M:
 		return _build_coil(mp, materials)
 	var d := mp.dims_m
 	if mp.shape in FLAT_SHAPES and mp.assembly_id == 0:
 		d = Vector3(d.x, d.z, d.y)          # Matten, Netze, Häute, Blätter: Maße Länge × Breite × Dicke – lose liegen sie flach, nicht auf der Kante
-	var nx := maxi(1, int(round(d.x / VOXEL)))
-	var ny := maxi(1, int(round(d.y / VOXEL)))
-	var nz := maxi(1, int(round(d.z / VOXEL)))
-	var vm := VoxelModel.new(Vector3i(nx, ny, nz), VOXEL, Vector3(-nx * VOXEL * 0.5, 0.0, -nz * VOXEL * 0.5))
+	var vx := voxel_for(d)
+	var nx := maxi(1, int(round(d.x / vx)))
+	var ny := maxi(1, int(round(d.y / vx)))
+	var nz := maxi(1, int(round(d.z / vx)))
+	var vm := VoxelModel.new(Vector3i(nx, ny, nz), vx, Vector3(-nx * vx * 0.5, 0.0, -nz * vx * 0.5))
 	var base := MaterialVisuals.color(materials, mp.material_id)
 	var col := glow_color(mp, base)
 	vm.define_type(1, mp.material_id, "", false, col)
@@ -90,7 +109,7 @@ static func build_piece(mp: MaterialPiece, materials: MaterialRegistry) -> Node3
 			var f := 0.17 if mp.shape == "cup" else 0.2
 			var wall := maxi(1, int(round(nx * f)))
 			var wall_z := maxi(1, int(round(nz * f)))
-			var floor_h := maxi(1, ny - int(round(mp.cavity_m3 / ((d.x * 0.6) * (d.z * 0.6)) / VOXEL))) if mp.shape == "mold" else wall
+			var floor_h := maxi(1, ny - int(round(mp.cavity_m3 / ((d.x * 0.6) * (d.z * 0.6)) / vx))) if mp.shape == "mold" else wall
 			for x in nx:
 				for y in ny:
 					for z in nz:
@@ -126,8 +145,8 @@ static func build_piece(mp: MaterialPiece, materials: MaterialRegistry) -> Node3
 
 ## Alpha 1.4: Haufen Schüttgut als grober Kegel (höchstens 16 Würfel Durchmesser – ein Haufen kann Meter
 ## messen, die feine Auflösung der Gegenstände wäre dafür zu teuer). Maße = MaterialPiece.dims_m.
-static func _build_heap(mp: MaterialPiece, materials: MaterialRegistry) -> Node3D:
-	var d := mp.dims_m
+static func _build_heap(mp: MaterialPiece, materials: MaterialRegistry, dims: Vector3 = Vector3.ZERO) -> Node3D:
+	var d := dims if dims != Vector3.ZERO else mp.dims_m
 	var vox := maxf(0.02, d.x / 16.0)
 	var n := maxi(2, int(ceil(d.x / vox)))
 	var ny := maxi(1, int(ceil(d.y / vox)))
@@ -194,6 +213,88 @@ static func _build_bow(stave: MaterialPiece, string: MaterialPiece, materials: M
 	return vm.build_node(materials, "Bogen", false)
 
 
+## Alpha 1.17: Boot aus seinen Teilen – Bug in Richtung +z. Stämme nebeneinander mit Bindungen an beiden Enden (Floß) oder der ausgehöhlte
+## Stamm; darüber Mast, Segel (Rahtuch) und Schot. Ursprung = Mitte der Unterseite.
+static func _build_boat(root: Node3D, a: Assembly, ctx: LifeContext, by_role: Dictionary) -> void:
+	var mats := ctx.sim.materials
+	var h := 0.1
+	var logs: Array = by_role.get("stamm", [])
+	var b := 0.0
+	for p in logs:
+		b += (p as MaterialPiece).dims_m.y
+	var x := -b * 0.5
+	for p in logs:
+		var mp := p as MaterialPiece
+		var n := build_piece(mp, mats)
+		n.rotation = Vector3(0, PI * 0.5, 0)
+		n.position = Vector3(x + mp.dims_m.y * 0.5, 0, 0)
+		x += mp.dims_m.y
+		h = maxf(h, mp.dims_m.y)
+		root.add_child(n)
+	if logs.size() > 0:
+		var L := (logs[0] as MaterialPiece).dims_m.x
+		for e in [-0.36, 0.36]:
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(b * 1.02, h * 1.12, 0.035)
+			mi.mesh = bm
+			var sm := StandardMaterial3D.new()
+			sm.albedo_color = MaterialVisuals.color(mats, "plant_fiber")
+			mi.material_override = sm
+			mi.position = Vector3(0, h * 0.5, L * e)
+			root.add_child(mi)
+	for p in by_role.get("rumpf", []):
+		var hull := _build_canoe(p, mats)
+		root.add_child(hull)
+		h = (p as MaterialPiece).dims_m.y * 0.75
+	for p in by_role.get("mast", []):
+		var mp2 := p as MaterialPiece
+		var mn := build_piece(mp2, mats)
+		mn.rotation = Vector3(0, 0, PI * 0.5)
+		mn.position = Vector3(0, h + mp2.dims_m.x * 0.5, 0)
+		root.add_child(mn)
+		for s in by_role.get("segel", []):
+			var cloth := s as MaterialPiece
+			var area := float(cloth.lithic.get("area_m2", cloth.dims_m.x * cloth.dims_m.y))
+			var sw := sqrt(area * 1.2)
+			var sh := minf(area / sw, mp2.dims_m.x * 0.8)
+			var sail := MeshInstance3D.new()
+			var pm := BoxMesh.new()
+			pm.size = Vector3(sw, sh, 0.008)
+			sail.mesh = pm
+			var sm2 := StandardMaterial3D.new()
+			sm2.albedo_color = MaterialVisuals.color(mats, cloth.material_id).lightened(0.25)
+			sm2.cull_mode = BaseMaterial3D.CULL_DISABLED
+			sail.material_override = sm2
+			sail.position = Vector3(0, h + mp2.dims_m.x * 0.95 - sh * 0.5, 0.03)
+			root.add_child(sail)
+
+
+## Einbaum: außen Rundung aus Stufen, innen ausgehöhlt (gleiches Voxelraster wie alle Stücke).
+static func _build_canoe(mp: MaterialPiece, materials: MaterialRegistry) -> Node3D:
+	var vox := maxf(0.02, mp.dims_m.y / 9.0)
+	var nl := maxi(6, int(roundf(mp.dims_m.x / vox)))
+	var nw := maxi(5, int(roundf(mp.dims_m.y / vox)))
+	var nh := maxi(3, int(roundf(mp.dims_m.y * 0.75 / vox)))
+	var vm := VoxelModel.new(Vector3i(nw, nh, nl), vox, Vector3(-nw * vox * 0.5, 0.0, -nl * vox * 0.5))
+	var col := MaterialVisuals.color(materials, mp.material_id)
+	vm.define_type(1, mp.material_id, "", false, col)
+	vm.define_type(2, mp.material_id, "", false, col.darkened(0.35))
+	for z in nl:
+		var u := absf((z + 0.5) / nl * 2.0 - 1.0)
+		var taper := 1.0 if u < 0.6 else 1.0 - (u - 0.6) / 0.4 * 0.75
+		for x in nw:
+			var w := absf((x + 0.5) / nw * 2.0 - 1.0)
+			for y in nh:
+				var r := sqrt(clampf(0.25 + 0.75 * (y + 1.0) / nh, 0.0, 1.0)) * taper
+				if w > r:
+					continue
+				var inside := w < r - 0.32 and y >= 1 and u < 0.86
+				if not inside:
+					vm.set_v(x, y, z, 1 if y > 0 else 2)
+	return vm.build_node(materials, "Einbaum", false)
+
+
 ## Verbund: Teile an ihren Abständen entlang +x vom Griffpunkt (Ursprung = Griffpunkt).
 static func build_assembly(a: Assembly, ctx: LifeContext) -> Node3D:
 	var root := Node3D.new()
@@ -203,6 +304,10 @@ static func build_assembly(a: Assembly, ctx: LifeContext) -> Node3D:
 		var p0: MaterialPiece = ctx.material_pieces.get(pid0, null)
 		if p0 != null:
 			by_role[p0.role] = by_role.get(p0.role, []) + [p0]
+	if by_role.has("stamm") or by_role.has("rumpf"):
+		_build_boat(root, a, ctx, by_role)          # Alpha 1.17
+		root.set_meta("signature", assembly_signature(a, ctx))
+		return root
 	if by_role.has("bogenstab"):
 		root.add_child(_build_bow(by_role["bogenstab"][0], by_role["sehne"][0] if by_role.has("sehne") else null, ctx.sim.materials))
 		root.set_meta("signature", assembly_signature(a, ctx))

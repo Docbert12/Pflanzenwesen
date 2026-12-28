@@ -1,0 +1,81 @@
+{
+ "_note": "Alpha 1.17 – Wasserwege: Auftrieb, Floß, Einbaum, Paddel, Segel (Roadmap 1.17, D13, D19). Beiwerte sind Größenordnungen für stumpfe und schlanke Körper; alle Zahlen sind Annahmen (unverified), soweit nichts anderes steht.",
+ "unverified": true,
+ "water": {
+  "_note": "Dichte: Süßwasser 1000, Meer 1025 kg/m³ (Lehrbuchwerte).",
+  "rho_fresh": 1000.0,
+  "rho_sea": 1025.0,
+  "rho_air": 1.2
+ },
+ "hull": {
+  "_note": "raft_cd: stumpfe Stirnfläche; dugout_cd: schlanker Rumpf; cf: Reibung an der benetzten Fläche. max_fill: ab diesem Tauchanteil liegt ein Floß unter Wasser; min_freeboard_m: darunter läuft ein Einbaum voll. wave_m_per_ms: Seegang je m/s Wind (offenes Meer).",
+  "raft_cd": 0.9,
+  "dugout_cd": 0.2,
+  "cf": 0.006,
+  "max_fill": 0.92,
+  "min_freeboard_m": 0.03,
+  "wave_m_per_ms": 0.012,
+  "min_logs": 3,
+  "max_logs": 14,
+  "log_min_len_m": 0.8,
+  "log_min_d_m": 0.035,
+  "log_len_tol": 0.45,
+  "cord_kg_per_log": 0.012,
+  "lash_s_per_log": 14.0,
+  "launch_reach_m": 3.0,
+  "keel_side_cd": 1.2
+ },
+ "hollow": {
+  "_note": "Einbaum: Holz mit einer Schneide aus dem Stamm nehmen (Abtragsgesetz der 1.8); Wand und Boden bleiben als Anteil des Durchmessers stehen. Spielwerte wie alle Arbeitszeiten: chop_factor (Hacken mit schwerer Kante) ist so gewählt, dass ein Stamm von 1,6 m und 22 cm mit einem Faustkeil in rund 20 bis 40 Minuten ausgehöhlt ist (wirklich: viele Stunden); mit einem Kratzer oder Abschlag geht es viel langsamer (scrape_factor); eine geschäftete Klinge arbeitet schneller (handle_factor).",
+  "min_d_m": 0.15,
+  "min_len_m": 1.0,
+  "wall_frac": 0.16,
+  "force_n": 60.0,
+  "chop_factor": 700.0,
+  "scrape_factor": 150.0,
+  "handle_factor": 1.5,
+  "spell_s": 120.0
+ },
+ "paddle": {
+  "_note": "Leistung je kg Körpermasse aus Muskelarbeit über Stunden; Wirkungsgrad: Paddel mit Blatt, Stange im flachen Wasser, Hände.",
+  "w_per_kg": 1.8,
+  "eff_blade": 0.45,
+  "eff_pole": 0.55,
+  "eff_hand": 0.1,
+  "blade_min_w_m": 0.07,
+  "pole_min_len_m": 1.0,
+  "pole_depth_m": 1.0
+ },
+ "sail": {
+  "_note": "Kraftbeiwerte eines Tuchs: Auftrieb bis cl_max bei Anstellwinkel, vor dem Wind reiner Widerstand cd_run. leeway_max_deg: mehr Abdrift gilt als „wird abgetrieben“. min_area_m2 je Tuch; tear_n_per_m: Tuch reißt über seiner Reißkraft (1.12).",
+  "cl_max": 1.1,
+  "cd_at_cl": 0.35,
+  "cd_run": 1.25,
+  "leeway_max_deg": 35.0,
+  "min_area_m2": 0.15,
+  "mast_min_len_m": 0.8,
+  "rig_s": 40.0
+ },
+ "nav": {
+  "_note": "Wasserwege: Raster von grid_m (über far_m Entfernung doppelt so grob), Tiefe mindestens Tiefgang + clearance_m; moor_m: so weit neben einem Ziel an Land legt das Boot an.",
+  "grid_m": 1.0,
+  "far_m": 60.0,
+  "clearance_m": 0.03,
+  "max_nodes": 40000,
+  "moor_m": 4.0
+ },
+ "crew": {
+  "board_reach_m": 1.8,
+  "deck_m_per_creature": 0.45,
+  "swim": false
+ },
+ "decision": {
+  "_note": "Verhalten: ein Floß baut, wer Stämme und Schnur am Wasser kennt und schon einmal etwas gebunden hat oder neugierig ist; fahren will, wer am anderen Ufer etwas weiß oder das Meer noch nicht kennt.",
+  "radius_m": 9.0,
+  "build_weight": 0.2,
+  "trip_weight": 0.22,
+  "rig_weight": 0.16,
+  "min_experience": 2,
+  "trip_day_gap": 1
+ }
+}

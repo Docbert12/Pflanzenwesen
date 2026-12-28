@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "pruefsee",
+  "name": "Prüfsee (Testbereich)",
+  "description": "Kleine Karte mit einem runden See, 40 × 16 × 40 m. Nur für die Tests der Boote (Alpha 1.17): Wasser zum Fahren, Wetter mit Wind, kein Meer.",
+  "listed": false,
+  "order": 910,
+  "cell_size_m": 0.5,
+  "size_m": [40, 16, 40],
+  "seed": 1717,
+  "generator": "lichtung_v0",
+  "generator_version": 1,
+  "latitude_deg": 50,
+  "sea": false,
+  "climate": {"profile": "jahreslauf"},
+  "biomes": {"Wiese": 1.0},
+  "start_area": {"biome": "Wiese", "near_water": true, "radius_m": 4.5},
+  "geology_profile": "keins",
+  "terrain_work": false,
+  "generator_params": {
+    "start_area": {"center": [18, 30], "radius_cells": 9},
+    "lake": {"center": [56, 44], "radius_cells": 22, "floor_cells": 5},
+    "plants": {"count": 40, "mushroom_share": 0.25}
+  }
+}

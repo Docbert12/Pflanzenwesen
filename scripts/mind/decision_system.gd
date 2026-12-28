@@ -61,6 +61,8 @@ static func _opt(id: String, goal: String, parts: Dictionary, extra: Dictionary 
 
 ## Alle gültigen Optionen mit Nutzwert und Beiträgen.
 static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
+	if ctx.boats != null and not cr.tech.is_empty() and int(cr.tech.get("aboard", 0)) != 0:      # Alpha 1.17: an Bord gibt es nur die Fahrt
+		return BoatBehavior.aboard(cr, ctx)
 	var dc: Dictionary = ctx.m("decision")
 	var sc: Dictionary = ctx.m("social")
 	var bc: Dictionary = ctx.c("behavior")
@@ -279,6 +281,7 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 	# Alpha 1.16: Lesen, Schreiben, Lehren, Kerben, Papier (aus dem, was das Wesen kennt)
 	if ctx.writing != null:
 		options.append_array(WritingBehavior.options(cr, ctx, free, hungry))
+	options.append_array(BoatBehavior.options(cr, ctx, free, hungry, food_u))      # Alpha 1.17
 	# Alpha 1.14: Gemeinschaften, Konflikte, Gefangenschaft, Zwang, Fürsorge (nur mit Ökokreislauf oder laufendem Vorgang)
 	if ctx.society != null:
 		options.append_array(SocietyBehavior.options(cr, ctx, free, hungry, critical))
@@ -332,6 +335,10 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			var met := MetalBehavior.execute(cr, o, ctx)
 			met["reason"] = "%s. %s" % [str(met.get("reason", "")), why]
 			return met
+		"build_boat", "hollow_boat", "rig_boat", "boat_trip", "aboard":
+			var bo := BoatBehavior.execute(cr, o, ctx)
+			bo["reason"] = "%s. %s" % [str(bo.get("reason", "")), why]
+			return bo
 		"read_doc", "write_doc", "teach_signs", "notch_day", "order_docs", "copy_doc", "store_doc", "make_ruler", "measure_piece", "make_ink", "soak_paper", "beat_paper", "sheet_paper", "press_paper":
 			var wri := WritingBehavior.execute(cr, o, ctx)
 			wri["reason"] = "%s. %s" % [str(wri.get("reason", "")), why]
