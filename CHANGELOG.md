@@ -6,8 +6,14 @@ Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.10`. Entscheidungen B1–B1
   einzigen losen Stein und kein Stück Holz – Werkzeuge, Feuer, Leitern und Bauten konnten nur mit Geschenken des Spielers entstehen. Neue Spiele mit
   Jahreslauf haben jetzt Lesesteine, einzelne Feuersteinknollen und tote Äste unter Sträuchern; Wesen brechen selbst Äste ab, wenn ihnen ein Stab
   fehlt (Holz und Stickstoff werden dem Strauch abgebucht); an Küsten spült das Meer Treibholz an. Niemand weiß von selbst, wozu die Dinge taugen.
-  „Lichtung“ und ältere Spielstände bleiben, wie sie sind. Prüfungen: `tests/test_finds.gd` N1–N5.
+  „Lichtung“ und ältere Spielstände bleiben, wie sie sind. Prüfungen: `tests/test_finds.gd` N1–N6.
 - **Darstellung:** lose Matten, Netze und Häute liegen flach auf dem Boden (seit 1.8 standen sie auf der Kante).
+- **Behoben (Wesen lief gegen ein unerreichbares Ziel an, Plan F15):** Sah ein Wesen einen Strauch am anderen Ufer, entschied es sich achtmal je Sekunde neu für
+  denselben versperrten Weg (36 vergebliche Wege in fünf Sekunden, gefunden durch den Dauerlauf A11 im Gesamtlauf). Jetzt ruht jedes Vorhaben, zu dessen
+  Ziel kein Weg führt, 45 Sekunden (`Creature.no_way`, nur wenn belegt im Spielstand); eine solche Pflanze gilt 300 Sekunden als unerreichbar und das
+  Wesen nimmt eine andere. Gilt für alle Vorhaben im Ökosystem-Profil, „Lichtung“ bleibt bitgleich. Prüfung N6.
+- **Geänderte Prüfungen:** `tests/test_terrain.gd` (M2b–M2d) – Pyrit im Erzgestein ist seit 1.10 eine Fundart mehr: acht statt sieben Arten, zehn statt neun Paare aus
+  Wirtsmaterial und Fund; Strenge unverändert.
 - **Behoben:** `FireSystem._covered` fragt das Gelände über `WorldAccess` statt über `VoxelData` (Regel „ein Geländezugriff“; gleiches Ergebnis).
 - **Geänderte Prüfung:** `tests/test_modules.gd` – Modulliste, Abschnittsliste und Zeitmessung um das neue Modul `technology.fire` ergänzt (27 Module, 21 Abschnitte); Reihenfolge und Strenge unverändert.
 - **Neu:** Verbrennung als begrenzte Reaktion (`FireSystem`, `scripts/technology/fire_system.gd`): brennende Stücke mit Abbrand je Oberfläche und Luft, Energie = Masse × Brennwert (Quelle der Wärmebilanz `ThermalSystem.fire_energy_j`), aufgeteilt auf das Stück (bis zur Flammentemperatur), Strahlung auf Nachbarstücke und Umgebung; Asche bleibt als Stück, Gase ins Atmosphärenreservoir (Sauerstoff unbegrenzt, CO₂/H₂O gebucht). Brennstoffdaten in den Materialdateien (`combustion`: Brennwert, Zündtemperatur, Asche, Abbrand, Kohleausbeute) für Holz, Pflanzenfaser, Pflanzengewebe, Fett; neue Stoffe **Holzkohle**, **Asche**, **Pyrit** (Fund im Erzgestein). Feuer endet ohne Brennstoff, im Regen (offen) und unter `min_kg`.

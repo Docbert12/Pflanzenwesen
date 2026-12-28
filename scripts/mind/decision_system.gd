@@ -11,6 +11,11 @@ static func decide(cr: Creature, ctx: LifeContext) -> void:
 		return
 	cr.stats["decisions"] = int(cr.stats.get("decisions", 0)) + 1
 	var options := evaluate(cr, ctx)
+	if not cr.no_way.is_empty():          # Alpha 1.10 (Plan F15): ein Vorhaben, zu dem gerade kein Weg führt, ruht
+		for k in cr.no_way.keys():
+			if ctx.now() >= float(cr.no_way[k]):
+				cr.no_way.erase(k)
+		options = options.filter(func(o): return not cr.no_way.has(str(o["id"])))
 	options.sort_custom(func(a, b): return float(a["u"]) > float(b["u"]))
 	var tried: Array = []
 	for o in options.slice(0, 4):

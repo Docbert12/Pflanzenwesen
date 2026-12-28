@@ -8,7 +8,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_n01_start, _n02_branch, _n03_behavior, _n04_driftwood, _n05_save]:
+	for f in [_n01_start, _n02_branch, _n03_behavior, _n04_driftwood, _n05_save, _n06_no_way]:
 		if p_only != "" and not str(f.get_method()).contains(p_only):
 			continue
 		f.call()
@@ -150,3 +150,98 @@ func _n05_save() -> void:
 	var pm2 = l2.modules.get_module("ecology.plants")
 	_nc("N5 Speichern und Laden: gleiche Fundstücke, gleiche Buchung, der heutige Tag wird nicht noch einmal geprüft", s["ok"] and r["ok"] and _finds(life, "natur:").size() == _finds(l2, "natur:").size()
 		and life.ctx.ecology.book.get("driftwood_kg", 0.0) == l2.ctx.ecology.book.get("driftwood_kg", 0.0) and pm._drift_day == pm2._drift_day and pm._drift_day >= 0 and l2.audit().is_empty(), str(r.get("message", "")) + str(l2.audit()).left(200))
+
+
+## N6: Zu einem Strauch führt kein Weg. Das Wesen versucht es einmal, tut dann anderes und nimmt später einen erreichbaren (Plan F15).
+func _n06_no_way() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var cr: Creature = ctx.creatures[int(SaveManager.sorted_keys(ctx.creatures)[0])]
+	for p in _finds(life, "natur:totholz"):
+		ConstructionSystem.remove_piece(ctx, p.id)
+	var all := NatureFinds.woody_plants(ctx, cr.position, 400.0, 1000)
+	if all.size() < 2:
+		_nc("N6 Sträucher gefunden", false)
+		return
+	# Strauch 1 steht im tiefen Wasser, Strauch 2 frei und weiter weg; nur diese beiden haben hier Holz
+	var near: Plant = all[0]
+	var second: Plant = all[1]
+	for q in all:
+		if q.id != near.id and q.id != second.id:
+			(q as Plant).wood = 0.0
+	near.position = _water_out(life, near.position)
+	cr.position = _dry_near(life, near.position)
+	var away := Vector3(cr.position.x - near.position.x, 0, cr.position.z - near.position.z).normalized()
+	for k in 24:
+		second.position = _dry_near(life, cr.position + away.rotated(Vector3.UP, 0.26 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)) * (ctx.distance_xz(cr.position, near.position) + 3.0))
+		if ctx.distance_xz(cr.position, second.position) > ctx.distance_xz(cr.position, near.position) + 0.5 and bool(ctx.nav.find_path(ctx.nav.world_to_col(cr.position), ctx.nav.world_to_col(second.position), 0.9)["ok"]):
+			break
+	var d1 := ctx.distance_xz(cr.position, near.position)
+	var opts := GatherBehavior.options(cr, ctx, 1.0, false)
+	ProblemSolver.note_need(cr, "stab", 1.0, "Testaufbau", ctx)
+	cr.behavior_enabled = false
+	# die Entscheidung selbst: nur diese Option anbieten, wie der Entscheider sie ausführt
+	var tries := 0
+	var rested := false
+	for k in 40:
+		if ctx.executor.running.has(cr.id):
+			_run(life, 0.5)
+			continue
+		if cr.no_way.has("break_branch") and ctx.now() < float(cr.no_way["break_branch"]):
+			rested = true
+			break
+		var o := GatherBehavior.options(cr, ctx, 1.0, false)
+		if o.is_empty() or int(o[0]["plant"]) != near.id:
+			break
+		cr.decision = {"t": ctx.now(), "chosen": "break_branch"}
+		GatherBehavior.execute(cr, o[0], ctx)
+		tries += 1
+		_run(life, 0.5)
+	_nc("N6 Zu einem Strauch im Wasser (%.0f m) führt kein Weg: ein Versuch, dann ruht das Vorhaben %.0f s" % [d1, float(cr.no_way.get("break_branch", 0.0)) - ctx.now()], not opts.is_empty() and tries == 1 and rested and cr.unreachable.has(near.id), "%d Versuche, %s" % [tries, str(cr.last_result)])
+	var back := Creature.from_dict(JSON.parse_string(JSON.stringify(cr.to_dict(), "", true, true)), life.sim.materials)
+	var c2: Creature = back.get("creature", null)
+	_nc("N6 Der Entscheider lässt es solange aus; es steht im Spielstand; danach nimmt das Wesen den anderen Strauch", c2 != null and c2.no_way.has("break_branch") and _chosen_without(cr, ctx) and int((GatherBehavior.options(cr, ctx, 1.0, false) + [{"plant": 0}])[0]["plant"]) == second.id,
+		str(GatherBehavior.options(cr, ctx, 1.0, false)))
+
+
+## Fasst der Entscheider das ruhende Vorhaben an? (Bewertung wie im Spiel, nur ohne Ausführung)
+func _chosen_without(cr: Creature, ctx: LifeContext) -> bool:
+	cr.behavior_enabled = true
+	DecisionSystem.decide(cr, ctx)
+	return str(cr.decision.get("chosen", "")) != "break_branch" and cr.no_way.has("break_branch")
+
+
+## Nächste begehbare, trockene Spalte zu einer Stelle.
+func _dry_near(life: LifeSimulation, p: Vector3) -> Vector3:
+	var nav := life.ctx.nav
+	var best := p
+	var bd := 1e9
+	for z in nav.d:
+		for x in nav.w:
+			var q := nav.col_center(Vector2i(x, z))
+			var d := Vector2(q.x - p.x, q.z - p.z).length()
+			if d < bd and nav.is_walkable(Vector2i(x, z)) and life.ctx.terrain.water_depth_m(x, z) <= 0.0:
+				bd = d
+				best = q
+	return best
+
+
+## Eine Stelle in tiefem Wasser, in deren Umkreis von 1 m nichts begehbar ist.
+func _water_out(life: LifeSimulation, p: Vector3) -> Vector3:
+	var nav := life.ctx.nav
+	var best := p
+	var bd := 1e9
+	for z in range(3, nav.d - 3):
+		for x in range(3, nav.w - 3):
+			if life.ctx.terrain.water_depth_m(x, z) < 0.6:
+				continue
+			var all := true
+			for dz in range(-2, 3):
+				for dx in range(-2, 3):
+					all = all and not nav.is_walkable(Vector2i(x + dx, z + dz))
+			var q := nav.col_center(Vector2i(x, z))
+			var d := Vector2(q.x - p.x, q.z - p.z).length()
+			if all and d < bd:
+				bd = d
+				best = q
+	return best

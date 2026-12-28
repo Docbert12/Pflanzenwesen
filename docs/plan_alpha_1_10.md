@@ -56,6 +56,7 @@ und kann sich ausbreiten.
 | F12 | Feuer im Entscheider (wärmen, Fackel heimtragen → Feuerstelle) | F12 | Entwurf |
 | F13 | „Lichtung“ unverändert | F13, Prüfsummen | Entwurf |
 | F14 | Fundstücke: feste Plätze je Startwert, Ast mit geschlossener Bilanz, eigener Antrieb, Treibholz als gezählter Zufluss, Speichern (B15) | `tests/test_finds.gd` N1–N5 | erledigt |
+| F15 | Vorhaben ohne Weg: Führt zu einem selbst gewählten Ziel kein Weg, ruht das Vorhaben 45 s (`Creature.no_way`), eine solche Pflanze gilt 300 s als unerreichbar (Fund im Gesamtlauf: 36 vergebliche Wege zu einem Strauch in fünf Sekunden) | `tests/test_finds.gd` N6, Dauerlauf A11 | erledigt |
 
 ## 4. Abweichungen und offene Punkte
 - **Kochen mit heißen Steinen** (Muss 6, zweiter Teil): die Wärmeübertragung Stein → Wasser über einen Kontakt ist vorhanden,

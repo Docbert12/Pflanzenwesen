@@ -19,7 +19,7 @@ static func options(cr: Creature, ctx: LifeContext, free: float, hungry: bool) -
 	var u := free * (float(c.get("need_weight", 0.5)) * need + float(c.get("curiosity_weight", 0.07)) * (0.3 + 0.7 * cr.personality.v("neugier")))
 	if u <= 0.01:
 		return []
-	var pls := NatureFinds.woody_plants(ctx, cr.position, r, 1)
+	var pls := NatureFinds.woody_plants(ctx, cr.position, r, 1 + cr.unreachable.size()).filter(func(q): return not cr.unreachable.has(q.id))
 	if pls.is_empty():
 		return []
 	return [{"id": "break_branch", "goal": "work", "u": u, "parts": {"stab_fehlt": free * float(c.get("need_weight", 0.5)) * need, "neugier": u - free * float(c.get("need_weight", 0.5)) * need}, "plant": (pls[0] as Plant).id}]
@@ -30,6 +30,7 @@ static func execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionary
 	if pl == null:
 		return {"ok": false, "state": "", "reason": "der Strauch ist weg"}
 	if ctx.distance_xz(cr.position, pl.position) > 1.1:
+		cr.goal = {"type": "plant", "id": pl.id}
 		var r := ctx.executor.request(cr.id, "move_to", 0, pl.position, {"arrive_radius_m": 0.9})
 		return {"ok": (r["result"] as ActionResult).ok, "state": "geht", "reason": "geht zu einem Strauch, um einen Ast zu brechen"}
 	var r2 := ctx.executor.request(cr.id, "fiber_work", 0, null, {"op": "branch", "plant": pl.id})
