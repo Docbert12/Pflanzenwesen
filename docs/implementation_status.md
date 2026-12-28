@@ -1,6 +1,24 @@
-# Implementierungsstand (Alpha 1.7; darunter Alpha 1.6, darunter Alpha 1.5.1, darunter Alpha 1.5, darunter Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
+# Implementierungsstand (Alpha 1.8; darunter Alpha 1.7, darunter Alpha 1.6, darunter Alpha 1.5.1, darunter Alpha 1.5, darunter Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
 
 Statuswerte: **fertig + getestet** · **fertig, Sichtprüfung** · **teilweise** · **nicht implementiert (bewusst)**
+
+## Alpha 1.8 – Steinzeit I: Steinbearbeitung, Fasern, Werfen, Leiter (23.12.2026)
+Aufgabenliste mit Nachweis: `docs/plan_alpha_1_8.md` Abschnitt 3. Prüfungen in `tests/test_stone_tools.gd`.
+
+| Bereich | Stand |
+|---|---|
+| Feuerstein, Abschlagen, Retusche, Funktion aus der Form | fertig + getestet; Werte sind Annahmen |
+| Schneiden, Schaben, Bohren, Schleifen | fertig + getestet |
+| Fasern, Schnur, Korb, Matte, Netz | fertig + getestet |
+| Werfen, Speer, Übung | fertig + getestet; ohne Luftwiderstand |
+| Farbe, Körperbemalung, Trommeln | fertig + getestet; keine vorgegebene Bedeutung |
+| Problemlöse-Schleife | fertig + getestet; wie oft Wesen damit etwas finden, ist ein Messwert |
+| Erfindungs-Chronik, Ideenkatalog | fertig + getestet; Modellvorschläge nur SIMULIERT geprüft |
+| Leiter (D16) | fertig + getestet; aufgestellt noch nicht zu sehen (Darstellung kommt mit 1.9) |
+| Mehrstöckige Wegsuche (Tunnel) | nicht in 1.8 (Alpha 1.15) |
+| Strickleiter | nicht gebaut (braucht Hängen an einer Kante) |
+| Bevölkerungsverlauf | Messwert: 3 → 18 Wesen in zwei Spieljahren, keine Toten (ein Lauf) |
+| Grafikkarte, Windows, Bedienung von Hand | nicht verifiziert |
 
 ## Alpha 1.7 – Vererbung und Mutationen (23.12.2026)
 Aufgabenliste mit Nachweis: `docs/plan_alpha_1_7.md` Abschnitt 3. Prüfungen in `tests/test_inheritance.gd`, `tests/test_appearance.gd`.

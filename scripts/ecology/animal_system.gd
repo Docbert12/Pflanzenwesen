@@ -741,8 +741,15 @@ func _decay_carcasses(dt: float, day_s: float) -> void:
 
 # ── Handlungs-Rückmeldung ───────────────────────
 
+## Kein Weg zum Ziel: Das Tier merkt sich die Stelle für eine Weile und lässt vom Ziel ab. Ohne das versuchte es bis
+## zum Verhungern fünfmal je Sekunde dieselbe Pflanze am anderen Ufer (Fund im Beobachtungslauf 1.9).
 func on_action_finished(a: Animal, act: GameAction) -> void:
-	if act.type == "move_to" and act.status == ActionDefinition.STATUS_FAILED and a.goal.get("type", "") in ["graze", "feed"]:
+	if act.type != "move_to" or act.status != ActionDefinition.STATUS_FAILED:
+		return
+	var gt := str(a.goal.get("type", ""))
+	if gt in ["graze", "feed", "approach_graze", "approach_feed", "search", "mate", "hunt"]:
+		if act.target_pos != null and act.result_code in AnimalBehavior.NO_WAY_CODES:
+			AnimalBehavior.note_no_way(a, act.target_pos, ctx, self)
 		a.goal = {}
 
 

@@ -18,6 +18,18 @@ Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.9`. Arbeitspakete, Entschei
 Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/build_species_status.py`).
 - **Geänderte Prüfung:** `tests/test_modules.gd` – Modulliste, Abschnittsliste und Zeitmessung um das neue Modul `ecology.animals` ergänzt (26 Module, 20 Abschnitte); Reihenfolge und Strenge unverändert.
 - **Geändert:** `NutrientReturn` (1.6) rechnet von Tieren gefressene Nahrung heraus – Tiere geben ihren Stickstoff selbst über Kot und Kadaver zurück, sonst entstünde er zweimal. Neue Prüfung in `TestLifeTree._t10`.
+- **Behoben (Rechenzeit auf Karten mit Seen, Plan T29):** Ein See mit Bachzulauf kam nie zur Ruhe; auf „Seenland“ rechnete das Wassermodell
+  zehnmal je Sekunde alle 33.500 nassen Spalten durch (18 von 22,6 ms je Takt – mehr, als ein Bild bei 60 Bildern je Sekunde dauern darf).
+  Jetzt weckt der Wasserkreislauf nur noch den Rand der Gewässer, das überspülte Ufer folgt dem See, und unter 1 mm Spiegelunterschied fließt
+  nichts mehr: 0,14 ms für das Wasser, 2,8 ms für den ganzen Takt. Nur Welten mit Wasserkreislauf; „Lichtung“ bleibt bitgleich.
+  Neue Prüfungen: `tests/test_climate.gd` „M9 See im Regen kommt zur Ruhe“ bis „M9 Steigt der See …“ (geladen = ununterbrochen, bitgleich).
+- **Behoben (Wegsuche erfährt vom Seespiegel):** Hob Regen den See über eine Tiefengrenze, blieb eine Furt für die Wegsuche offen. Der
+  Wasserkreislauf meldet solche Spalten jetzt.
+- **Behoben (Tier vor unerreichbarem Futter, Plan T30):** Sah ein Tier Futter am anderen Ufer, versuchte es fünfmal je Sekunde denselben Weg und
+  fraß nichts anderes (1.237 gescheiterte Suchen in 150 Sekunden im Beobachtungslauf). Jetzt merkt es sich die Stelle für sechs Spielstunden
+  (`Animal.no_way`, nur wenn belegt im Spielstand) und sucht anderes Futter, andere Beute, einen anderen Partner. Prüfung Z26.
+- **Leistung:** Liegt im Ankunftskreis eines Ziels keine begehbare Spalte, weist die Wegsuche der großen Karten es sofort ab, statt vorher bis zu
+  2.500 Knoten zu durchsuchen (über 100 ms je Anfrage).
 - **Behoben (Raubtier am Spielbeginn, Plan T21):** Auf „Seenland“ tötete ein Schattenwolf in den ersten 130 Sekunden 3 von 10 Wesen, weil ein totes Pflanzenwesen kein Fleisch gibt und der Jäger hungrig blieb. Jetzt lernt der Jäger nach zwei Bissen, dass Wesen kein Fleisch geben (`Animal.taste`, `AnimalBehavior.taste_creature`), Tiere gehen als Beute vor, und Reviere von Jägern der Wesen liegen beim neuen Spiel mindestens 50 m vom Lebensbaum (`animals.json → start.predator_min_m`). Prüfungen Z22 (4 neue).
 - **Neu:** gemeinsame Akteursbasis `Actor` (`scripts/agents/actor.gd`: Körper, Stoffwechsel, Gesundheit, Bewegung,
   Handlungsfelder); `Creature` und das neue `Animal` erben davon. `LifeContext.actor(id)`, `animal(id)`; Fortbewegung, Prüfer und
@@ -75,10 +87,11 @@ Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/bu
 - **Oberfläche:** Die Fenster stehen im Menü „Fenster ▾“ der Kopfzeile, weil die Schaltflächen nicht mehr auf 1600 px passten; Karte und Göttermenü bleiben einzeln, alle Tasten sind dieselben. Neu im Menü: Chronik der Erfindungen (J).
 - **Beobachtungslauf:** `tools/oekologie_jahr.gd` zeigt Tiere je Art, Herden, Geburten, gerissene Beute, Bisse auf Wesen und den Abstand des nächsten Jägers.
 
-## Alpha 1.8 – Steinzeit I: Steinbearbeitung, Fasern, Werfen, Leiter (in Arbeit)
+## Alpha 1.8 – Steinzeit I: Steinbearbeitung, Fasern, Werfen, Leiter (23.12.2026)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.8`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_8.md`;
 Fachdokumente `docs/tools_and_construction.md` (Abschnitt 1.8), `docs/experimentation.md` (Problemlöse-Schleife),
 `docs/inventions_catalog.md` (Chronik, Ideenkatalog).
+- **Abnahme und Lieferung:** Start 3 Wesen, 9 nach dem ersten Spieljahr, 18 nach dem zweiten (15 Geburten, keine Toten), mittlerer Hunger am Ende 0,47, Vorrat am Ende 1.927 kJ. Eigene Entdeckungen in zwei Spieljahren: ein Eintrag in der Chronik (Tragekorb (Tag 14,8)). Diese Karte hat keine Gesteinsschichten und damit keinen Feuerstein; Steinwerkzeuge können dort nicht entstehen. Tests 1.419/1.419 (3.179,9 s) auf Godot 4.7.2, 1.419/1.419 (3.230,5 s) auf 4.5, Szenen 10/10, Python 40/40. Leitlinie +87 (geplant +92, der Rest hängt an Leder, Sehnen und Knochen, 1.9). Versionsvergleich `reports/versionsvergleiche/versionsvergleich_alpha-1.7_zu_alpha-1.8.md`.
 - **Neu:** Feuerstein als eigenes Material (`data/materials/flint.json`, muscheliger Bruch; Werte als Annahmen), Funde im Kalkstein.
 - **Neu:** Abschlagen (`KnappingSystem`, Handlung `knap`): Kantenwinkel, Kraft, Schlagpunkt und Gefüge entscheiden; Abschlag mit
   Masse, Maßen und Kanten, Kernstein mit Narben, ein Kern ist irgendwann abgebaut; Retusche ändert die Kante, Absplisse werden
@@ -118,6 +131,8 @@ Fachdokumente `docs/tools_and_construction.md` (Abschnitt 1.8), `docs/experiment
   je Version (`MATERIALS`) und enthält neu den Feuerstein; verglichen wird weiter die vollständige Liste. `tests/test_world.gd` „Erde (soil)“
   nimmt die Anzahl der Stoffe aus derselben Liste (vorher fest 15). `tests/test_terrain.gd` A12 vergleicht den Stoff der Funde mit ihrer
   Definition in `geology.json` (vorher standen die Namen in der Prüfung; Feuerstein war bis 1.7 Modellmaterial Stein).
+- **Geänderte Prüfung:** `tools/tests/test_leitlinie.py` – der Faustkeil gehört jetzt zu „heute im Spiel“ (vorher geplant für 1.8); Alpha-Plan und Lücken-Gruppen der
+  Leitlinie enthalten die spielbaren Verfahren nicht mehr.
 - **Werkzeug:** `tests/run_tests.gd` ist in Abschnitte gegliedert (gleiche Prüfungen, gleiche Reihenfolge, gleicher Bericht). Ein Abschnitt lässt
   sich allein rechnen (`--abschnitte=5-5`), ein abgebrochener Lauf fortsetzen (`--stand=datei#kennung`, `--nur-bericht`); ein Teillauf
   meldet sich als „TEILLAUF“ und schreibt keinen Bericht.

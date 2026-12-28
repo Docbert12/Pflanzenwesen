@@ -155,6 +155,41 @@ static func _move(a: Animal, ctx: LifeContext, tgt: Vector3, fast: bool, arrive:
 	return ctx.executor.request(a.id, "move_to", 0, tgt, {"arrive_radius_m": arrive, "preempt": true})
 
 
+# ── Stellen ohne Weg (Alpha 1.9) ─────────────────
+
+const NO_WAY_CODES := ["unreachable", "search_limit", "path_blocked", "target_not_reached", "out_of_world"]
+
+
+## Zu dieser Stelle gab es keinen Weg: für no_way_s Sekunden nicht mehr versuchen (auch nichts im Umkreis no_way_radius_m).
+static func note_no_way(a: Animal, pos: Vector3, ctx: LifeContext, sys: AnimalSystem) -> void:
+	var b := sys.bcfg()
+	var now := ctx.now()
+	var near := float(b.get("no_way_radius_m", 2.0)) * 0.5
+	for i in range(a.no_way.size() - 1, -1, -1):
+		var e: Array = a.no_way[i]
+		if float(e[2]) <= now or Vector2(float(e[0]) - pos.x, float(e[1]) - pos.z).length() < near:
+			a.no_way.remove_at(i)
+	a.no_way.append([snappedf(pos.x, 0.01), snappedf(pos.z, 0.01), snappedf(now + float(b.get("no_way_s", 150.0)), 0.01)])
+	while a.no_way.size() > int(b.get("no_way_max", 16)):
+		a.no_way.pop_front()
+	# ein gemerkter Futterplatz, zu dem kein Weg mehr führt, ist keiner mehr
+	for i in range(a.food_places.size() - 1, -1, -1):
+		var p: Array = a.food_places[i]["pos"]
+		if Vector2(float(p[0]) - pos.x, float(p[2]) - pos.z).length() < near:
+			a.food_places.remove_at(i)
+
+
+static func no_way_to(a: Animal, pos: Vector3, ctx: LifeContext, b: Dictionary) -> bool:
+	if a.no_way.is_empty():
+		return false
+	var now := ctx.now()
+	var r := float(b.get("no_way_radius_m", 2.0))
+	for e in a.no_way:
+		if now < float(e[2]) and Vector2(float(e[0]) - pos.x, float(e[1]) - pos.z).length_squared() <= r * r:
+			return true
+	return false
+
+
 # ── Fressen ──────────────────────────────────────
 
 static func _eat_step(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dictionary, eats: Dictionary, running: GameAction) -> bool:
@@ -166,7 +201,7 @@ static func _eat_step(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Diction
 		for cid in sys.carcasses:
 			var c: Carcass = sys.carcasses[cid]
 			var d := ctx.distance_xz(a.position, c.position)
-			if d <= float(b.get("sight_m", 14.0)) and sys.edible_kg(c) > 0.01 and d < cd:
+			if d <= float(b.get("sight_m", 14.0)) and sys.edible_kg(c) > 0.01 and d < cd and (d <= reach or not no_way_to(a, c.position, ctx, b)):
 				cbest = cid
 				cd = d
 		if cbest != 0:
@@ -181,7 +216,7 @@ static func _eat_step(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Diction
 			if not f.food_id in foods or f.available_kg() < 0.01:
 				continue
 			var d := ctx.distance_xz(a.position, f.position)
-			if d <= float(b.get("sight_m", 14.0)) and d < fd:
+			if d <= float(b.get("sight_m", 14.0)) and d < fd and (d <= reach or not no_way_to(a, f.position, ctx, b)):
 				fbest = fid
 				fd = d
 		if fbest != 0:
@@ -196,7 +231,7 @@ static func _eat_step(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Diction
 			if not str(ctx.ecology.species(pl.species).get("form", "")) in forms or pl.leaf < 0.01:
 				continue
 			var d := ctx.distance_xz(a.position, pl.position)
-			if d < pd:
+			if d < pd and (d <= reach or not no_way_to(a, pl.position, ctx, b)):
 				pbest = pid
 				pd = d
 		if pbest != 0:
@@ -270,6 +305,9 @@ static func _start_hunt(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dicti
 			ok = "creature" in hunts and not avoids_creatures(a, ctx)
 		if not ok or float(v["mass"]) > maxm:
 			continue
+		var prey_pos = ctx.position_of(int(v["id"]))
+		if prey_pos == null or no_way_to(a, prey_pos, ctx, b):
+			continue
 		# Plan T21: Tiere (Fleisch) vor Pflanzenwesen, darunter die nächste Beute
 		if (is_animal and not best_animal) or (is_animal == best_animal and float(v["d"]) < bd):
 			best = int(v["id"])
@@ -338,7 +376,7 @@ static func _mate_step(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dictio
 		if v["kind"] != "animal" or str(v["species"]) != a.species_id:
 			continue
 		var o: Animal = ctx.animals[int(v["id"])]
-		if o.sex == want and sys.can_mate(o) and float(v["d"]) < bd:
+		if o.sex == want and sys.can_mate(o) and float(v["d"]) < bd and (float(v["d"]) <= 1.2 or not no_way_to(a, o.position, ctx, b)):
 			best = o
 			bd = float(v["d"])
 	if best == null:
