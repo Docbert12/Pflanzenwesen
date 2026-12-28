@@ -98,6 +98,8 @@ static func _decide(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dictionar
 			return
 		if bool(eats.get("meat", false)) and hunger >= float(b.get("hunger_hunt", 0.45)) and _start_hunt(a, ctx, sys, b, eats):
 			return
+		if _leave_step(a, ctx, sys, hunger, running):
+			return
 	# 4) Paarung
 	if sys.can_mate(a) and _mate_step(a, ctx, sys, b, running):
 		return
@@ -221,6 +223,9 @@ static func _eat_step(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Diction
 				fd = d
 		if fbest != 0:
 			return _approach_and(a, ctx, sys, b, fbest, (ctx.foods[fbest] as FoodSource).position, fd, "feed", "Nahrung %s (#%d)" % [(ctx.foods[fbest] as FoodSource).food_id, fbest])
+	# Plan T31: sehr hungrig – nicht mehr von Pflanze zu Pflanze laufen, sondern fressen, was da liegt
+	if a.metabolism.hunger() >= float(b.get("hunger_litter_first", 0.75)) and _litter_step(a, ctx, sys, b, running):
+		return true
 	# c) Blätter abweiden (Formen der Art)
 	var forms: Array = eats.get("graze_forms", [])
 	if not forms.is_empty() and ctx.ecology != null and ctx.ecology.enabled():
@@ -237,6 +242,9 @@ static func _eat_step(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Diction
 		if pbest != 0:
 			var pl2: Plant = ctx.ecology.plants[pbest]
 			return _approach_and(a, ctx, sys, b, pbest, pl2.position, pd, "graze", "Blätter von %s (%.0f g)" % [pl2.species, pl2.leaf * 1000.0])
+	# c2) Plan T31: nichts Grünes in Sicht – dürres Gras und Laub
+	if _litter_step(a, ctx, sys, b, running):
+		return true
 	# d) Erinnerter Futterplatz
 	if not a.food_places.is_empty():
 		var fp: Dictionary = a.food_places[a.food_places.size() - 1]
@@ -250,6 +258,50 @@ static func _eat_step(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Diction
 			return true
 		a.food_places.pop_back()
 	return false
+
+
+## Plan T31: dürres Gras und Laub (Streu) fressen, wo das Tier steht, sonst eine Bodenzelle weiter.
+static func _litter_step(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dictionary, running: GameAction) -> bool:
+	if a.metabolism.hunger() < float(b.get("hunger_litter", 0.5)) or not sys.eats_litter(a.species_id) or ctx.ecology == null or not ctx.ecology.enabled():
+		return false
+	var lm := float(b.get("litter_min_kg_m2", 0.05))
+	if ctx.ecology.litter_free(ctx.ecology.cell_of(a.position), lm) > 0.02:
+		a.goal = {"type": "graze", "id": 0}
+		a.target_id = 0
+		a.behavior_state = "Weiden"
+		a.behavior_reason = "hungrig (%.0f %%): dürres Gras und Laub" % (a.metabolism.hunger() * 100.0)
+		return (ctx.executor.request(a.id, "graze", 0, null, {"litter": true, "preempt": true})["result"] as ActionResult).ok
+	var g: float = ctx.ecology.grid_m
+	for o in [Vector2(g, 0), Vector2(-g, 0), Vector2(0, g), Vector2(0, -g)]:
+		var lp := a.position + Vector3(o.x, 0, o.y)
+		var lc := ctx.nav.world_to_col(lp)
+		if ctx.nav.in_bounds(lc) and ctx.nav.is_walkable(lc) and ctx.ecology.litter_free(ctx.ecology.cell_of(lp), lm) > 0.02 and not no_way_to(a, lp, ctx, b):
+			a.goal = {"type": "approach_graze", "id": 0}
+			a.behavior_state = "Annäherung"
+			a.behavior_reason = "hungrig (%.0f %%): sucht dürres Futter" % (a.metabolism.hunger() * 100.0)
+			if running == null or running.type != "move_to":
+				_move(a, ctx, lp, false, 0.6)
+			return true
+	return false
+
+
+## Plan T32: sehr hungrig und nichts zu fressen in Sicht – über den Kartenrand fortziehen, wo die Landschaft weitergeht.
+static func _leave_step(a: Animal, ctx: LifeContext, sys: AnimalSystem, hunger: float, running: GameAction) -> bool:
+	var mc := sys.mig()
+	if not bool(mc.get("enabled", false)) or hunger < float(mc.get("leave_hunger", 0.9)):
+		return false
+	var edge := sys.nearest_edge(a.position, float(mc.get("leave_max_m", 160.0)))
+	if edge == Vector3.INF or no_way_to(a, edge, ctx, sys.bcfg()):
+		return false
+	a.behavior_state = "Fortziehen"
+	a.behavior_reason = "hungrig (%.0f %%), nichts zu fressen in Sicht: zieht über den Kartenrand fort" % (hunger * 100.0)
+	if ctx.distance_xz(a.position, edge) <= 1.2:
+		sys.leave(a, "Hunger")
+		return true
+	if a.goal.get("type", "") != "leave" or running == null or running.type != "move_to":
+		a.goal = {"type": "leave", "pos": [snappedf(edge.x, 0.01), snappedf(edge.y, 0.01), snappedf(edge.z, 0.01)]}
+		_move(a, ctx, edge, false, 0.8)
+	return true
 
 
 ## Hingehen; in Reichweite die Fresshandlung starten.
@@ -375,8 +427,8 @@ static func _mate_step(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dictio
 	for v in a.visible:
 		if v["kind"] != "animal" or str(v["species"]) != a.species_id:
 			continue
-		var o: Animal = ctx.animals[int(v["id"])]
-		if o.sex == want and sys.can_mate(o) and float(v["d"]) < bd and (float(v["d"]) <= 1.2 or not no_way_to(a, o.position, ctx, b)):
+		var o: Animal = ctx.animals.get(int(v["id"]), null)
+		if o != null and o.sex == want and sys.can_mate(o) and float(v["d"]) < bd and (float(v["d"]) <= 1.2 or not no_way_to(a, o.position, ctx, b)):
 			best = o
 			bd = float(v["d"])
 	if best == null:

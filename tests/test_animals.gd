@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	sc = MindScenarios.new(db)
 	for f in [_t01_actor_base, _t02_species, _t03_body, _t04_graze, _t05_feed_reserve, _t06_autonomous, _t07_flee, _t08_reproduction,
 			_t09_growth_stage, _t10_death_carcass, _t11_hunt, _t12_save, _t13_creature_flee, _t14_creature_hunt, _t15_butcher,
-			_t16_bone_tools, _t17_hide_garment, _t18_bow, _t19_animal_traits, _t20_herds, _t21_all_playable, _t22_predators_and_creatures, _t23_animal_parts, _t24_copper_tree, _t25_performance, _t26_no_way]:
+			_t16_bone_tools, _t17_hide_garment, _t18_bow, _t19_animal_traits, _t20_herds, _t21_all_playable, _t22_predators_and_creatures, _t23_animal_parts, _t24_copper_tree, _t25_performance, _t26_no_way, _t27_winter_fodder, _t28_migration]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Tier-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1298,6 +1298,154 @@ func _t26_no_way() -> void:
 
 
 ## Knoten, die die Wegsuche der großen Karten für ein nicht begehbares Ziel aufwendet.
+
+
+# ── Z27 Startbestand und Winterfutter (Plan T31) ─────────
+
+func _t27_winter_fodder() -> void:
+	# a) Startbestand: nur die erste Stufe, Paare, Bedarf unter dem, was die Karte trägt
+	var big := _env()
+	big.new_game(12345, "seenland")
+	var bsys: AnimalSystem = big.ctx.animals_sys
+	var by := {}
+	var heavy := 0.0
+	var need_j := 0.0
+	var first := true
+	for id in big.ctx.animals:
+		var an: Animal = big.ctx.animals[id]
+		if not by.has(an.species_id):
+			by[an.species_id] = {"f": 0, "m": 0}
+		by[an.species_id][an.sex] += 1
+		first = first and an.stage == 0
+		heavy = maxf(heavy, an.mass_kg)
+		if bsys.eats_litter(an.species_id):
+			need_j += float(an.mcfg["basal_w_per_kg"]) * an.mass_kg * 600.0
+	var pairs := true
+	for k in by:
+		if int(by[k]["f"]) + int(by[k]["m"]) >= 2:
+			pairs = pairs and absi(int(by[k]["f"]) - int(by[k]["m"])) <= 1
+	var leaf := 0.0
+	for pid in big.ctx.ecology.plants:
+		leaf += (big.ctx.ecology.plants[pid] as Plant).leaf
+	var m: Dictionary = bsys.cfg["metabolism"]
+	var green := need_j / (float(m["leaf_energy_j_per_kg_dm"]) * float(m["digest"]["plant"]))
+	_check("Z27 Start auf „Seenland“: %d Tiere, nur die erste Stufe (schwerstes %.0f kg), Geschlechter ausgeglichen; Pflanzen- und Allesfresser brauchen %.1f kg Blätter am Tag von %.1f kg vorhandenen" % [big.ctx.animals.size(), heavy, green, leaf],
+		big.ctx.animals.size() >= 10 and first and heavy < 60.0 and pairs and green < 0.35 * leaf, str(by))
+	# b) dürres Gras und Laub
+	var life := _game()
+	_clear_creatures(life)
+	var ctx := life.ctx
+	var sys: AnimalSystem = ctx.animals_sys
+	var eco: EcologySystem = ctx.ecology
+	var p := _free_spot(life, Vector3(16, 0, 16), 2.0)
+	var a := _animal(life, "grasfresser", p, 0, 1.0, "f", 0.15)
+	a.behavior_enabled = false
+	var c := eco.cell_of(a.position)
+	var l0 := eco.litter[c]
+	var e0 := a.metabolism.energy_j
+	var started := AnimalBehavior._litter_step(a, ctx, sys, sys.bcfg(), null)
+	var why := a.behavior_reason
+	var t0 := a.metabolism.totals["food_energy_j"] as float
+	_run(life, 7.0)
+	var took := float(eco.book.get("grazed_litter_dm", 0.0))
+	var gain := (a.metabolism.totals["food_energy_j"] as float) - t0
+	var eb := eco.balance(ctx.foods)
+	_check("Z27 Ohne grüne Blätter frisst ein hungriges Tier dürres Gras und Laub (%.0f g, %.0f J = ein Viertel der Energie): %s" % [took * 1000.0, gain, why], started and took > 0.02 and absf(gain - took * float(m["leaf_energy_j_per_kg_dm"]) * float(m["digest"]["dry"])) < 1e-6 and a.metabolism.energy_j > e0 - 60.0
+		and absf(took - float(sys.book.get("litter_dm", 0.0))) < 1e-12)
+	_check("Z27 Beide Ökosystem-Bilanzen geschlossen (%.10f / %.10f), der Kot liegt wieder in der Streu (%.3f → %.3f kg)" % [float(eb["dm_err"]), float(eb["n_err"]), l0, eco.litter[c]], absf(float(eb["dm_err"])) < 1e-6 and absf(float(eb["n_err"])) < 1e-7 and eco.litter[c] < l0 and eco.litter[c] > l0 - took)
+	var rest := eco.graze_litter(a.position, 1000.0, float(sys.bcfg()["litter_min_kg_m2"]))
+	_check("Z27 Ein Rest bleibt immer liegen; satte Tiere und Fleischfresser fressen keine Streu", float(rest["dm"]) > 0.0 and absf(eco.litter[c] - float(sys.bcfg()["litter_min_kg_m2"]) * eco._cell_area_at(c % eco.gw, c / eco.gw)) < 1e-9
+		and not sys.eats_litter("schattenwolf") and not AnimalBehavior._litter_step(_animal(life, "grasfresser", _free_spot(life, p + Vector3(4, 0, 0), 1.0), 0, 1.0, "m", 0.9), ctx, sys, sys.bcfg(), null))
+
+
+# ── Z28 Zu- und Abwanderung am Kartenrand (Plan T32) ─────
+
+func _t28_migration() -> void:
+	var life := _env()
+	life.new_game(12345, "seenland")
+	var ctx := life.ctx
+	var sys: AnimalSystem = ctx.animals_sys
+	_clear_creatures(life)
+	var mc: Dictionary = sys.cfg["migration"]
+	var mc0 := mc.duplicate(true)
+	var edges := sys.edge_cells()
+	var on_edge := true
+	for c in edges:
+		on_edge = on_edge and (c.x == 0 or c.y == 0 or c.x == ctx.nav.w - 1 or c.y == ctx.nav.d - 1) and ctx.nav.is_walkable(c)
+	_check("Z28 „Seenland“ geht am Rand weiter: %d begehbare Randzellen; Maß für den Zuzug ist der Startbestand der Karte: %s" % [edges.size(), str(sys.wanted)],
+		edges.size() > 40 and on_edge and sys.wanted.size() == 5 and float(sys.wanted["grasfresser"]) > float(sys.wanted["schattenwolf"]))
+	# a) Zuzug: der Bestand fehlt, mit der Zeit kommen Tiere über den Rand
+	for id in sys.living_ids().duplicate():
+		sys.leave(ctx.animals[id], "Prüfung")
+	var gone := sys.alive_count() == 0 and ctx.animals.is_empty()
+	var au0 := sys.audit()
+	mc["in_per_missing_day"] = {"herbivore": 2.0, "omnivore": 2.0, "carnivore": 2.0}
+	var arrived: Array = []
+	for k in 8:
+		ctx.sim.clock.sim_time_s += 150.0
+		var before := ctx.animals.keys()
+		sys._migration_tick(600.0)
+		for id in ctx.animals:
+			if not id in before:
+				arrived.append(ctx.animals[id])
+	var at_rim := true
+	for a in arrived:
+		var col := ctx.nav.world_to_col((a as Animal).position)
+		at_rim = at_rim and (col.x == 0 or col.y == 0 or col.x == ctx.nav.w - 1 or col.y == ctx.nav.d - 1) and (a as Animal).stage == 0
+	var over := false
+	for k in 40:
+		ctx.sim.clock.sim_time_s += 150.0
+		sys._migration_tick(600.0)
+	var by: Dictionary = sys.metrics()["tiere_je_art"]
+	for key in by:
+		over = over or float(by[key]) > float(sys.wanted[key]) + 0.5
+	_check("Z28 Alle Tiere fort, Massenbilanz geschlossen; danach kommen über den Rand neue (%d in zwei Tagen bei hoher Rate), nie mehr als der Startbestand der Karte: %s" % [arrived.size(), str(by)],
+		gone and au0.is_empty() and arrived.size() >= 3 and at_rim and not over and by.size() == 5 and sys.audit().is_empty() and int(sys.stats["arrived"]) == sys.alive_count(), str(sys.audit()) + str(sys.balance()))
+	# b) gleicher Stand, gleiche Zeit → gleicher Zuzug (auch nach dem Laden)
+	mc["in_per_missing_day"] = mc0["in_per_missing_day"]
+	var d := sys.save_section()
+	_check("Z28 Der Startbestand als Maß und die Zeit der letzten Prüfung stehen im Spielstand", (d["animals_wanted"] as Dictionary).size() == 5 and float(d["animals_mig_t"]) > 0.0 and float(d["animals_book"]["arrived_kg"]) > 0.0)
+	# c) Abzug: hungrig und nichts zu fressen in Sicht → zum Rand und fort, kein Kadaver
+	for id in sys.living_ids().duplicate():
+		sys.leave(ctx.animals[id], "Prüfung")
+	mc["in_per_missing_day"] = {}
+	sys._edges = edges
+	var spot := Vector3.INF
+	for c in edges:
+		var q := ctx.nav.col_center(Vector2i(clampi(c.x, 10, ctx.nav.w - 11), clampi(c.y, 10, ctx.nav.d - 11)))
+		if spot == Vector3.INF and ctx.nav.is_walkable(ctx.nav.world_to_col(q)) and bool(ctx.nav.find_path(ctx.nav.world_to_col(q), c, 0.5)["ok"]):
+			spot = q
+	var wolf := _animal(life, "schattenwolf", spot, 0, 1.0, "m", 0.05)
+	var full := _animal(life, "schattenwolf", spot + Vector3(1.0, 0, 0), 0, 1.0, "f", 0.95)
+	full.rng.seed = 5
+	var kg := wolf.mass_kg
+	var left0 := float(sys.book["left_kg"])
+	var died0 := int(sys.stats["died"])
+	var why := ""
+	for i in 90:
+		_run(life, 1.0)
+		if ctx.animals.has(wolf.id):
+			why = wolf.behavior_reason
+		else:
+			break
+	_check("Z28 Ein hungriger Wolf ohne Beute zieht über den Rand fort (%s); ein satter bleibt; kein Kadaver, Masse gebucht" % why,
+		not ctx.animals.has(wolf.id) and ctx.animals.has(full.id) and int(sys.stats["died"]) == died0 and absf(float(sys.book["left_kg"]) - left0 - kg) < 0.2 and sys.audit().is_empty() and life.audit().is_empty(),
+		"%s %s" % [str(sys.audit()), str(life.audit()).left(200)])
+	# d) eine Insel hat keinen begehbaren Rand; abgeschaltet gibt es nichts davon
+	var isl := _env()
+	isl.new_game(12345, "insel")
+	mc["enabled"] = false
+	var t0 := ctx.animals.size()
+	sys._mig_t = -1.0
+	for k in 20:
+		ctx.sim.clock.sim_time_s += 150.0
+		sys._migration_tick(600.0)
+	_check("Z28 Eine Insel hat keinen begehbaren Rand (%d Zellen) – dort kommt und geht niemand; abgeschaltet kommt auch hier keines" % isl.ctx.animals_sys.edge_cells().size(),
+		isl.ctx.animals_sys.edge_cells().is_empty() and ctx.animals.size() == t0)
+	mc.clear()
+	mc.merge(mc0, true)
+
+
 func _far_goal_expansions(life: LifeSimulation, goal: Vector2i) -> int:
 	var nav: NavigationService = life.ctx.nav
 	var from := nav.world_to_col(_free_spot(life, Vector3(3, 0, 3), 1.0))
