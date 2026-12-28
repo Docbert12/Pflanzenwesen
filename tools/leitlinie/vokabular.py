@@ -491,8 +491,8 @@ MATERIALIEN = {
 # Die ersten beiden Gruppen sind die Vorschläge aus docs/plan_prompt_06b.md Abschnitt 8.
 LUECKEN_GRUPPEN = [
     ("Feuer, Ton und eigener Ofen",
-     ["ton_formen", "ton_brennen", "holzkohle", "luftzufuhr", "ziegel", "kalk_brennen", "schmelzen", "giessen"],
-     ["keramik", "holzkohle", "ziegel"],
+     ["ton_formen", "ton_brennen", "luftzufuhr", "ziegel", "kalk_brennen", "schmelzen", "giessen"],
+     ["keramik", "ziegel"],
      "Vorgeschlagener Zwischenschritt: Zündung aus Prompt 12 vorziehen, Holzkohle, Luftzufuhr, Ton formen und "
      "brennen, eigener Schmelzofen – ersetzt den Testofen."),
     ("Erz und Legierungen",
@@ -638,12 +638,11 @@ ALPHA_PLAN_VERFAHREN = {
     "regeln": "1.14", "religion": "1.14", "konflikt": "1.14",
     "zeichen": "1.16", "schrift": "1.16", "buch": "1.16", "zaehlen": "1.16",
     # Prompt 12, teils vorgezogen
-    "feuer_machen": "1.10", "feuer_nutzen": "1.10", "kochen": "1.10", "licht_feuer": "1.10", "oxidieren": "1.10",
+    "oxidieren": "1.10",
     "hebel": "1.12",
     "rad_achse": "1.18", "winde": "1.18", "getriebe": "1.18", "fahrzeug": "1.18",
     "gleichstrom": "1.20", "elektromotor": "1.20", "strahlung": "1.20",
     # Zwischenschritte aus der Leitlinie
-    "holzkohle": "1.10",
     "trocknen": "1.11", "gerben": "1.11",
     "weben": "1.12",
     "ton_formen": "1.13", "ton_brennen": "1.13", "luftzufuhr": "1.13", "ziegel": "1.13", "kalk_brennen": "1.13",
@@ -680,7 +679,7 @@ ALPHA_PLAN_MATERIALIEN = {
     "samen": "1.11", "harz": "1.10",
     "wolle": "1.9",
     "muschel": "1.9",
-    "holzkohle": "1.10", "luft": "1.10",
+    "luft": "1.10",
     "oel": "1.11",
     "textil": "1.12",
     "keramik": "1.13", "ziegel": "1.13", "moertel": "1.13",

@@ -2,6 +2,7 @@
 
 ## Alpha 1.10 – Feuer (in Arbeit)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.10`. Entscheidungen B1–B14 und Nachweise: `docs/plan_alpha_1_10.md`; Modell und Grenzen: `docs/fire.md`.
+- **Darstellung:** lose Matten, Netze und Häute liegen flach auf dem Boden (seit 1.8 standen sie auf der Kante).
 - **Behoben:** `FireSystem._covered` fragt das Gelände über `WorldAccess` statt über `VoxelData` (Regel „ein Geländezugriff“; gleiches Ergebnis).
 - **Geänderte Prüfung:** `tests/test_modules.gd` – Modulliste, Abschnittsliste und Zeitmessung um das neue Modul `technology.fire` ergänzt (27 Module, 21 Abschnitte); Reihenfolge und Strenge unverändert.
 - **Neu:** Verbrennung als begrenzte Reaktion (`FireSystem`, `scripts/technology/fire_system.gd`): brennende Stücke mit Abbrand je Oberfläche und Luft, Energie = Masse × Brennwert (Quelle der Wärmebilanz `ThermalSystem.fire_energy_j`), aufgeteilt auf das Stück (bis zur Flammentemperatur), Strahlung auf Nachbarstücke und Umgebung; Asche bleibt als Stück, Gase ins Atmosphärenreservoir (Sauerstoff unbegrenzt, CO₂/H₂O gebucht). Brennstoffdaten in den Materialdateien (`combustion`: Brennwert, Zündtemperatur, Asche, Abbrand, Kohleausbeute) für Holz, Pflanzenfaser, Pflanzengewebe, Fett; neue Stoffe **Holzkohle**, **Asche**, **Pyrit** (Fund im Erzgestein). Feuer endet ohne Brennstoff, im Regen (offen) und unter `min_kg`.

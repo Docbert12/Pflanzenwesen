@@ -12,6 +12,9 @@ const VOXEL := 0.005
 const COIL_FROM_M := 0.4       # Alpha 1.9: eine längere lose Schnur liegt aufgerollt da (vorher als gerade Linie quer durchs Gelände)
 
 
+const FLAT_SHAPES := ["mat", "net"]
+
+
 ## Signatur für Neuaufbau: ändert sich bei Verformung, Bruch, Glühen, Schmelzen.
 static func signature(mp: MaterialPiece) -> String:
 	return "%s|%s|%d|%d|%s|%d" % [mp.material_id, mp.shape, mp.visual_version, int(mp.damage * 4.0), _glow_state(mp), mp.assembly_id]
@@ -45,6 +48,8 @@ static func build_piece(mp: MaterialPiece, materials: MaterialRegistry) -> Node3
 	if mp.shape == "cord" and mp.assembly_id == 0 and mp.dims_m.x > COIL_FROM_M:
 		return _build_coil(mp, materials)
 	var d := mp.dims_m
+	if mp.shape in FLAT_SHAPES and mp.assembly_id == 0:
+		d = Vector3(d.x, d.z, d.y)          # Matten, Netze, Häute, Blätter: Maße Länge × Breite × Dicke – lose liegen sie flach, nicht auf der Kante
 	var nx := maxi(1, int(round(d.x / VOXEL)))
 	var ny := maxi(1, int(round(d.y / VOXEL)))
 	var nz := maxi(1, int(round(d.z / VOXEL)))

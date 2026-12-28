@@ -8,17 +8,17 @@ Erzeugt von `tools/leitlinie_je_version.py` aus `design/leitlinie/*.txt` und dem
 
 | Version | Inhalt | neu möglich | kumuliert | Anteil |
 |---|---|---|---|---|
-| heute im Spiel (bis Alpha 1.5) | heute im Spiel (v0.6.1 bis zur zuletzt gelieferten Alpha-Version) | 265 | 265 | 9,9 % |
-| Alpha 1.1 | Fundament: modulare Architektur, Speicherformat 6, Kartenvorlagen | 0 | 265 | 9,9 % |
-| Alpha 1.2 | Große Welt I: Chunk-Streaming, große Karte, Biome | 0 | 265 | 9,9 % |
-| Alpha 1.3 | Zeit, Himmel und Klima: Kalender, Jahreszeiten, Mond, Sterne, Wetter | 0 | 265 | 9,9 % |
-| Alpha 1.4 | Gelände und Geologie: Abbau, Bau, Einsturz, Gesteinsschichten, Ton, Erz | 0 | 265 | 9,9 % |
-| Alpha 1.5 | Ökosystem I: Pflanzen und Pilze | 0 | 265 | 9,9 % |
-| Alpha 1.6 | Lebensbaum und Nachwuchs (Prompt 7, Teil 1) | 0 | 265 | 9,9 % |
-| Alpha 1.7 | Vererbung und Mutationen (Prompt 7, Teil 2) | 0 | 265 | 9,9 % |
-| Alpha 1.8 | Steinwerkzeuge, Schneiden, Fasern, Werfen; Erfindungs-Chronik | 10 | 275 | 10,3 % |
-| Alpha 1.9 | Ökosystem II: Tiere, Jagd, tierische Werkstoffe | 5 | 280 | 10,4 % |
-| Alpha 1.10 | Feuer: Verbrennung, Kochen, Licht, Wärme, Holzkohle | 40 | 320 | 11,9 % |
+| heute im Spiel (bis Alpha 1.5) | heute im Spiel (v0.6.1 bis zur zuletzt gelieferten Alpha-Version) | 294 | 294 | 11,0 % |
+| Alpha 1.1 | Fundament: modulare Architektur, Speicherformat 6, Kartenvorlagen | 0 | 294 | 11,0 % |
+| Alpha 1.2 | Große Welt I: Chunk-Streaming, große Karte, Biome | 0 | 294 | 11,0 % |
+| Alpha 1.3 | Zeit, Himmel und Klima: Kalender, Jahreszeiten, Mond, Sterne, Wetter | 0 | 294 | 11,0 % |
+| Alpha 1.4 | Gelände und Geologie: Abbau, Bau, Einsturz, Gesteinsschichten, Ton, Erz | 0 | 294 | 11,0 % |
+| Alpha 1.5 | Ökosystem I: Pflanzen und Pilze | 0 | 294 | 11,0 % |
+| Alpha 1.6 | Lebensbaum und Nachwuchs (Prompt 7, Teil 1) | 0 | 294 | 11,0 % |
+| Alpha 1.7 | Vererbung und Mutationen (Prompt 7, Teil 2) | 0 | 294 | 11,0 % |
+| Alpha 1.8 | Steinwerkzeuge, Schneiden, Fasern, Werfen; Erfindungs-Chronik | 10 | 304 | 11,3 % |
+| Alpha 1.9 | Ökosystem II: Tiere, Jagd, tierische Werkstoffe | 5 | 309 | 11,5 % |
+| Alpha 1.10 | Feuer: Verbrennung, Kochen, Licht, Wärme, Holzkohle | 11 | 320 | 11,9 % |
 | Alpha 1.11 | Zähmung, Zucht, Landwirtschaft, Haltbarmachen (Prompt 8, Teil 3) | 138 | 458 | 17,1 % |
 | Alpha 1.12 | Siedlungen und gemeinsames Bauen (Prompt 9), Hebel, Spinnen und Weben | 153 | 611 | 22,8 % |
 | Alpha 1.13 | Ton, Keramik, eigener Ofen: Kupfer selbst schmelzen | 135 | 746 | 27,8 % |
@@ -53,17 +53,17 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | Tierwelt | 60 | 82 % | 82 % | 83 % | 85 % | 98 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
 | 2 | Frühe Steinzeit | 54 | 85 % | 85 % | 87 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 3 | Altsteinzeit | 89 | 51 % | 51 % | 79 % | 84 % | 98 % | 99 % | 99 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 4 | Mittelsteinzeit | 69 | 52 % | 54 % | 72 % | 84 % | 97 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 5 | Jungsteinzeit / Steinzeit | 115 | 29 % | 30 % | 53 % | 90 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 6 | Kupferzeit | 79 | 22 % | 23 % | 44 % | 76 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 7 | Bronzezeit | 131 | 9 % | 10 % | 18 % | 44 % | 95 % | 98 % | 98 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 8 | Eisenzeit | 96 | 4 % | 6 % | 15 % | 33 % | 66 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 3 | Altsteinzeit | 89 | 65 % | 65 % | 79 % | 84 % | 98 % | 99 % | 99 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 4 | Mittelsteinzeit | 69 | 57 % | 58 % | 72 % | 84 % | 97 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 5 | Jungsteinzeit / Steinzeit | 115 | 30 % | 31 % | 53 % | 90 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 6 | Kupferzeit | 79 | 29 % | 30 % | 44 % | 76 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 7 | Bronzezeit | 131 | 11 % | 11 % | 18 % | 44 % | 95 % | 98 % | 98 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 8 | Eisenzeit | 96 | 5 % | 7 % | 15 % | 33 % | 66 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
 | 9 | Klassische Antike | 146 | 3 % | 3 % | 7 % | 23 % | 61 % | 84 % | 86 % | 88 % | 96 % | 99 % | 99 % | 100 % | 100 % | 100 % | 100 % |
-| 10 | Spätantike | 63 | 3 % | 3 % | 13 % | 35 % | 79 % | 90 % | 92 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| 10 | Spätantike | 63 | 5 % | 5 % | 13 % | 35 % | 79 % | 90 % | 92 % | 94 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
 | 11 | Frühmittelalter | 73 | 1 % | 3 % | 18 % | 32 % | 66 % | 79 % | 84 % | 89 % | 95 % | 95 % | 96 % | 97 % | 97 % | 97 % | 97 % |
 | 12 | Hochmittelalter | 101 | 3 % | 3 % | 9 % | 31 % | 63 % | 83 % | 87 % | 89 % | 98 % | 99 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| 13 | Spätmittelalter | 97 | 1 % | 2 % | 10 % | 26 % | 62 % | 76 % | 87 % | 89 % | 94 % | 94 % | 96 % | 96 % | 96 % | 96 % | 96 % |
+| 13 | Spätmittelalter | 97 | 2 % | 3 % | 10 % | 26 % | 62 % | 76 % | 87 % | 89 % | 94 % | 94 % | 96 % | 96 % | 96 % | 96 % | 96 % |
 | 14 | Renaissance | 101 | 1 % | 1 % | 2 % | 23 % | 50 % | 69 % | 89 % | 93 % | 97 % | 97 % | 97 % | 97 % | 97 % | 97 % | 97 % |
 | 15 | Zeitalter der Entdeckungen | 107 | 2 % | 2 % | 9 % | 22 % | 58 % | 71 % | 84 % | 85 % | 91 % | 92 % | 95 % | 97 % | 97 % | 97 % | 97 % |
 | 16 | Aufklärung | 132 | 2 % | 3 % | 7 % | 17 % | 46 % | 62 % | 77 % | 81 % | 91 % | 95 % | 98 % | 99 % | 99 % | 99 % | 99 % |
@@ -78,7 +78,7 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 
 ## 3. Grundlagen und Erfindungen je Version
 
-### heute im Spiel (bis Alpha 1.5) – heute im Spiel (v0.6.1 bis zur zuletzt gelieferten Alpha-Version) (265 neu)
+### heute im Spiel (bis Alpha 1.5) – heute im Spiel (v0.6.1 bis zur zuletzt gelieferten Alpha-Version) (294 neu)
 
 **1 Tierwelt**
 
@@ -186,27 +186,37 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 - Ahle – spitzer Dorn zum Vorstechen von Löchern · Verfahren: Schleifen/Polieren · Materialien: Knochen
 - Blattspitze – dünne, flächig retuschierte Spitze in Blattform · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Bogenbohrer – Sehne eines Bogens dreht den Bohrstab schnell · Verfahren: Bohren, Elastische Energie speichern · Materialien: Holz, Schnur/Seil
+- Brennholzvorrat – trockenes Holz für die Nacht bereitlegen · Verfahren: Aufsammeln und Tragen, Lagern, Feuer unterhalten und nutzen · Materialien: Holz
 - Erzählen – Erlebnisse und Wissen als Geschichten weitergeben · Verfahren: Mitteilung/Signal · Materialien: —
 - Fallgrube – getarnte Grube fängt Tiere · Verfahren: Graben/Abbauen im Gelände · Materialien: Erde/Boden, Holz
 - Faustkeil – beidseitig flächig behauenes Allzweckgerät mit langer Schneide · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
+- Feuer nutzen – natürliches Feuer erhalten und nähren · Verfahren: Feuer unterhalten und nutzen · Materialien: Holz
+- Feuerbohren – Reibung eines drehenden Stabs erhitzt Holzmehl bis zur Glut · Verfahren: Feuer entzünden · Materialien: Holz
+- Feuergehärtete Spitze – Holzspitze im Feuer trocknen und härten · Verfahren: Feuer unterhalten und nutzen · Materialien: Holz
+- Feuerstein erhitzen – vorsichtiges Erhitzen verbessert die Spaltbarkeit · Verfahren: Feuer unterhalten und nutzen · Materialien: Feuerstein (Silex)
 - Feuersteinbergbau an der Oberfläche – Feuersteinknollen aus Kreide und Schotter graben · Verfahren: Graben/Abbauen im Gelände · Materialien: Feuerstein (Silex), Erde/Boden
+- Feuerstelle – Steinkranz hält das Feuer an einem festen Ort · Verfahren: Feuer unterhalten und nutzen, Einzelbau (Teile setzen) · Materialien: Holz, Stein
 - Figur aus Stein oder Elfenbein – kleine geschnitzte Figuren · Verfahren: Schneiden/Schaben, Schleifen/Polieren · Materialien: Geweih/Horn, Stein
 - Fischfang mit der Hand – Fische in seichtem Wasser greifen · Verfahren: Fundstück unverändert nutzen · Materialien: Wasser, Tier (wild; Nutztier ab 1.11)
 - Genähte Kleidung – passgenau genähte Teile wärmen besser · Verfahren: Nähen, Körperhülle/Schutz · Materialien: Haut/Leder, Sehne/Darm
 - Gepflasterter Wohnplatz – flache Steine machen den Boden trocken · Verfahren: Einzelbau (Teile setzen), Verdichten · Materialien: Stein
 - Geschäftete Steinspitze – Steinspitze am Schaft festgebunden · Verfahren: Binden mit Fasern, Gezielt abschlagen/retuschieren · Materialien: Holz, Feuerstein (Silex), Pflanzenfaser
+- Glut tragen – Glut in Rinde oder Pilz zum neuen Lagerplatz tragen · Verfahren: Feuer unterhalten und nutzen, Aufsammeln und Tragen · Materialien: Holz
 - Handnegativ – Farbe um die aufgelegte Hand sprühen · Verfahren: Farbe und Pigment · Materialien: Ocker/Erdfarbe
 - Harpune – Spitze mit Widerhaken für die Jagd am Wasser · Verfahren: Schneiden/Schaben, Binden mit Fasern · Materialien: Geweih/Horn, Holz
 - Heilpflanzen – Rinden und Kräuter gegen Schmerzen und Entzündung · Verfahren: Wirkstoffe nutzen · Materialien: Blätter/Pflanzengewebe, Rinde/Bast
 - Holzspeer – gerader, angespitzter Speer aus einem Stamm · Verfahren: Schneiden/Schaben · Materialien: Holz, Feuerstein (Silex)
+- Höhlenmalerei – Bilder mit Erdfarben und Kohle an Felswänden · Verfahren: Farbe und Pigment · Materialien: Ocker/Erdfarbe, Holzkohle
 - Jahreszeiten-Wanderung – Lager nach Jahreszeit an andere Orte verlegen · Verfahren: Beobachten und Ausprobieren · Materialien: Nahrung (Früchte, Pflanzenteile), Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
 - Klinge – langer, schmaler Abschlag mit parallelen Kanten · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Klingenkern – Kern, von dem viele Klingen nacheinander gelöst werden · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Knochenflöte – Röhrenknochen mit Grifflöchern · Verfahren: Bohren, Klang erzeugen · Materialien: Knochen
 - Knochennadel mit Öhr – feine Nadel mit Öhr zum Nähen · Verfahren: Schleifen/Polieren, Bohren · Materialien: Knochen
+- Kochen mit heißen Steinen – erhitzte Steine bringen Wasser in einem Hautbeutel zum Kochen · Verfahren: Garen/Kochen · Materialien: Stein, Wasser, Haut/Leder
 - Komplexe Lautsprache – viele Wörter für Dinge, Handlungen und Orte · Verfahren: Mitteilung/Signal · Materialien: —
 - Kratzer – steile Arbeitskante zum Abschaben von Häuten und Holz · Verfahren: Gezielt abschlagen/retuschieren, Schneiden/Schaben · Materialien: Feuerstein (Silex)
 - Levallois-Technik – Kern so vorbereiten, dass ein Abschlag mit geplanter Form entsteht · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
+- Nahrung rösten – Wärme macht Knollen weich und bekömmlich · Verfahren: Feuer unterhalten und nutzen, Garen/Kochen · Materialien: Nahrung (Früchte, Pflanzenteile)
 - Netz – Knotennetz zum Fangen und Tragen · Verfahren: Flechten · Materialien: Schnur/Seil
 - Ockerfarbe – Erdfarbe zerreiben und anrühren · Verfahren: Schlagen, Farbe und Pigment · Materialien: Ocker/Erdfarbe, Stein
 - Ockergewinnung – Erdfarbe an Fundstellen abbauen · Verfahren: Graben/Abbauen im Gelände, Aufsammeln und Tragen · Materialien: Ocker/Erdfarbe
@@ -215,6 +225,7 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 - Rückenmesser – Klinge mit abgestumpftem Rücken, sicher zu greifen · Verfahren: Gezielt abschlagen/retuschieren, Schneiden/Schaben · Materialien: Feuerstein (Silex)
 - Schild aus Rinde – Rindenplatte fängt Stöße und Würfe ab · Verfahren: Binden mit Fasern · Materialien: Rinde/Bast, Holz
 - Schlafmatte aus Gras – geflochtene Halme als trockene Unterlage · Verfahren: Flechten · Materialien: Blätter/Pflanzengewebe
+- Schlagfeuer – Funken aus Feuerstein und Eisenkies entzünden Zunder · Verfahren: Feuer entzünden · Materialien: Feuerstein (Silex), Stein
 - Schleppe – zwei Stangen mit Querholz schleifen Lasten über den Boden · Verfahren: Binden mit Fasern · Materialien: Holz, Schnur/Seil
 - Schnur aus Pflanzenfasern – verdrillte Fasern halten Zugkräfte aus · Verfahren: Schnur/Seil drehen · Materialien: Pflanzenfaser
 - Schuhwerk – Fußhülle gegen Kälte und Dornen · Verfahren: Nähen, Körperhülle/Schutz · Materialien: Haut/Leder, Sehne/Darm
@@ -228,6 +239,8 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 - Tragebeutel – Beutel zum Tragen von Nahrung und Werkzeug · Verfahren: Nähen · Materialien: Haut/Leder, Schnur/Seil
 - Tragekorb – geflochtener Behälter für Sammelgut · Verfahren: Flechten · Materialien: Rinde/Bast, Pflanzenfaser
 - Tragestange – Last an einer Stange zu zweit tragen · Verfahren: Aufsammeln und Tragen · Materialien: Holz
+- Windschirm am Feuer – Schirm lenkt Wärme zum Lagerplatz · Verfahren: Einzelbau (Teile setzen), Feuer unterhalten und nutzen · Materialien: Holz, Blätter/Pflanzengewebe
+- Wohnplatz in der Höhle – Höhle mit Feuerstelle als Wohnplatz · Verfahren: Feuer unterhalten und nutzen · Materialien: Stein, Holz
 
 **4 Mittelsteinzeit**
 
@@ -240,6 +253,7 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 - Fischzaun – Zaun aus Pfählen leitet Fische in eine Falle · Verfahren: Einzelbau (Teile setzen), Flechten · Materialien: Holz
 - Geometrischer Mikrolith – Dreiecke und Trapeze, die sich beliebig kombinieren lassen · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Geweihaxt – Axtkopf aus Geweih mit Stielloch · Verfahren: Bohren, Binden mit Fasern · Materialien: Geweih/Horn, Holz
+- Haselnuss-Röstgrube – große Mengen Nüsse in einer Grube rösten und haltbar machen · Verfahren: Graben/Abbauen im Gelände, Feuer unterhalten und nutzen · Materialien: Nahrung (Früchte, Pflanzenteile), Holz
 - Holzarten unterscheiden – Holzarten nach Härte, Biegsamkeit und Brennwert wählen · Verfahren: Beobachten und Ausprobieren · Materialien: Holz
 - Holzschale – ausgehöhltes Holz als Ess- und Vorratsgefäß · Verfahren: Schneiden/Schaben · Materialien: Holz
 - Holzvorrat für den Winter – großer, trockener Holzstapel · Verfahren: Aufsammeln und Tragen, Lagern · Materialien: Holz, Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
@@ -247,6 +261,7 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 - Kernbeil – grobes Beil zum Fällen und Bearbeiten von Holz · Verfahren: Gezielt abschlagen/retuschieren, Binden mit Fasern · Materialien: Feuerstein (Silex), Holz
 - Korbflechterei – dichte Körbe für Vorräte · Verfahren: Flechten · Materialien: Pflanzenfaser, Holz
 - Köcher – Behälter für Pfeile · Verfahren: Nähen · Materialien: Haut/Leder, Rinde/Bast
+- Landschaft durch Feuer pflegen – kontrolliertes Abbrennen fördert junge Pflanzen · Verfahren: Feuer unterhalten und nutzen · Materialien: Holz
 - Leister – Fischspeer mit mehreren Zinken · Verfahren: Binden mit Fasern · Materialien: Holz, Geweih/Horn
 - Mikrolith – sehr kleine, genormte Steinstücke als Einsätze für Spitzen und Schneiden · Verfahren: Gezielt abschlagen/retuschieren · Materialien: Feuerstein (Silex)
 - Mörser und Stößel – Körner in einer Steinmulde zerstoßen · Verfahren: Schlagen, Schleifen/Polieren · Materialien: Stein
@@ -266,6 +281,7 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 - Steinsortieren nach Farbe – Herkunft der Steine an Farbe und Struktur erkennen · Verfahren: Beobachten und Ausprobieren · Materialien: Feuerstein (Silex)
 - Vorratsgrube – ausgekleidete Grube hält Vorräte kühl und trocken · Verfahren: Graben/Abbauen im Gelände, Lagern · Materialien: Nahrung (Früchte, Pflanzenteile), Erde/Boden
 - Wissen über Wanderzeiten – Fisch- und Tierzüge werden vorhergesagt · Verfahren: Beobachten und Ausprobieren · Materialien: Tier (wild; Nutztier ab 1.11), Jahreszeiten, Mond, Sterne und Gezeiten (Weltmodell)
+- Wärmespeicher im Boden – heiße Steine in einer Grube geben lange Wärme ab · Verfahren: Graben/Abbauen im Gelände, Feuer unterhalten und nutzen · Materialien: Stein, Erde/Boden
 - Zeichen auf Kieseln – bemalte Kiesel mit wiederkehrenden Mustern · Verfahren: Farbe und Pigment · Materialien: Stein, Ocker/Erdfarbe
 
 **5 Jungsteinzeit / Steinzeit**
@@ -280,7 +296,9 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 - Geweihpicke – Geweihhacke lockert Kreide im Bergwerk · Verfahren: Schlagen, Graben/Abbauen im Gelände · Materialien: Geweih/Horn
 - Grabenwerk – Graben und Wall umschließen einen Platz · Verfahren: Graben/Abbauen im Gelände, Aufschütten/Wall bauen · Materialien: Erde/Boden
 - Grünstein-Abbau – zähes Gestein für Beile wird gezielt abgebaut · Verfahren: Graben/Abbauen im Gelände, Schlagen · Materialien: Stein
+- Herd im Haus – feste Feuerstelle im Wohnraum · Verfahren: Feuer unterhalten und nutzen · Materialien: Stein, Ton/Lehm
 - Hohlbohrung – Rohrbohrer mit Sand bohrt Löcher in Stein · Verfahren: Bohren · Materialien: Stein, Sand/Kies, Holz
+- Holzkohlemeiler – abgedeckter Holzstapel verkohlt unter Luftmangel · Verfahren: Holzkohle herstellen · Materialien: Holz, Erde/Boden
 - Holzspaten – flaches Blatt zum Umgraben · Verfahren: Schneiden/Schaben, Graben/Abbauen im Gelände · Materialien: Holz
 - Kamm – Zinken entwirren Fasern und Haare · Verfahren: Schneiden/Schaben · Materialien: Knochen, Holz
 - Löffel aus Holz – geschnitzter Löffel · Verfahren: Schneiden/Schaben · Materialien: Holz
@@ -311,10 +329,15 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 - Erz zerkleinern – Erz vor dem Schmelzen zerstoßen · Verfahren: Schlagen, Zerschlagen/Bruch · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Stein
 - Erzwissen – Farbe, Gewicht und Fundort von Erzen werden weitergegeben · Verfahren: Beobachten und Ausprobieren, Vorführen, Zusehen, Üben · Materialien: Erz (Kupfer-, Zinn-, Eisenerz)
 - Erzwäsche – leichtes Gestein im Wasser vom schweren Erz trennen · Verfahren: Aufsammeln und Tragen · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Wasser
+- Feuersetzen – Feuer an der Wand lässt Gestein mürbe werden · Verfahren: Feuer unterhalten und nutzen, Zerschlagen/Bruch · Materialien: Stein, Holz
 - Gediegenes Kupfer hämmern – reines Kupfer aus der Natur mit Steinen in Form schlagen · Verfahren: Kalt verformen (Hämmern) · Materialien: Kupfer, Stein
+- Glühen von Kupfer – Erhitzen macht verhärtetes Kupfer wieder weich · Verfahren: Feuer unterhalten und nutzen · Materialien: Kupfer, Holz
+- Glühfarben deuten – Farbe der Glut zeigt die Temperatur an · Verfahren: Beobachten und Ausprobieren, Feuer unterhalten und nutzen · Materialien: Kupfer
+- Holzkohle für Metall – Holzkohle in Mengen für Öfen · Verfahren: Holzkohle herstellen · Materialien: Holzkohle
 - Holzschild – Schild aus Brettern mit Lederbespannung · Verfahren: Binden mit Fasern · Materialien: Holz, Haut/Leder
 - Kupferahle – gehämmerte Kupferspitze zum Lochen · Verfahren: Kalt verformen (Hämmern), Schleifen/Polieren · Materialien: Kupfer
 - Kupferblech treiben – Kupfer zu dünnem Blech schlagen · Verfahren: Kalt verformen (Hämmern) · Materialien: Kupfer
+- Kupfergefäß – getriebenes Gefäß aus Kupferblech · Verfahren: Kalt verformen (Hämmern), Feuer unterhalten und nutzen · Materialien: Kupfer
 - Kupfernadel – feine Nadel aus gehämmertem Draht · Verfahren: Kalt verformen (Hämmern), Schleifen/Polieren · Materialien: Kupfer
 - Kupferperle – Kupferblech zu einer Perle gerollt · Verfahren: Kalt verformen (Hämmern) · Materialien: Kupfer
 - Kupfersäge – gehämmerte Blechsäge mit Sand für Stein · Verfahren: Kalt verformen (Hämmern), Schneiden/Schaben · Materialien: Kupfer
@@ -323,6 +346,7 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 - Rillenschlägel – Schlagstein mit Rille für die Schäftung · Verfahren: Binden mit Fasern, Schlagen · Materialien: Stein, Holz
 - Schärfen auf dem Schleifstein – Schneide nachschleifen · Verfahren: Schleifen/Polieren · Materialien: Kupfer, Sandstein/Schleifstein, Wasser
 - Spiralschmuck – Armspiralen aus Kupferdraht · Verfahren: Kalt verformen (Hämmern) · Materialien: Kupfer
+- Tätowierung – Kohlenstaub in Hautschnitte, vermutlich als Behandlung · Verfahren: Schneiden/Schaben, Farbe und Pigment · Materialien: Holzkohle
 
 **7 Bronzezeit**
 
@@ -331,6 +355,8 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 - Gepflasterte Straße – Steinpflaster für Lastwagen · Verfahren: Verdichten, Einzelbau (Teile setzen) · Materialien: Stein
 - Harfe – gespannte Saiten auf einem Rahmen · Verfahren: Klang erzeugen · Materialien: Holz, Sehne/Darm
 - Keilspaltung – trockene Holzkeile quellen und sprengen den Stein · Verfahren: Schlagen · Materialien: Stein, Holz, Wasser
+- Kupferkessel – großer getriebener Kessel · Verfahren: Kalt verformen (Hämmern), Feuer unterhalten und nutzen · Materialien: Kupfer
+- Leuchtfeuer – Feuer auf Anhöhen übermittelt Nachrichten · Verfahren: Feuer unterhalten und nutzen, Mitteilung/Signal · Materialien: Holz
 - Prothese aus Holz – Ersatz für einen fehlenden Zeh · Verfahren: Schneiden/Schaben, Binden mit Fasern · Materialien: Holz, Haut/Leder
 - Schminkpalette – Steinpalette zum Anreiben von Farbe · Verfahren: Schleifen/Polieren · Materialien: Stein
 - Schreibrohr – angeschnittenes Rohr als Feder · Verfahren: Schneiden/Schaben · Materialien: Blätter/Pflanzengewebe
@@ -341,6 +367,7 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 
 **8 Eisenzeit**
 
+- Holzkohle-Großmeiler – mehrere Meiler versorgen Rennöfen · Verfahren: Holzkohle herstellen · Materialien: Holz, Erde/Boden
 - Magnetstein beobachten – Magneteisenstein zieht Eisen an · Verfahren: Beobachten und Ausprobieren · Materialien: Erz (Kupfer-, Zinn-, Eisenerz)
 - Naturerklärung ohne Götter – Ursachen aus Beobachtung erklären · Verfahren: Beobachten und Ausprobieren, Vorführen, Zusehen, Üben · Materialien: —
 - Raseneisenerz – eisenhaltige Knollen aus feuchten Böden · Verfahren: Graben/Abbauen im Gelände · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Erde/Boden
@@ -355,6 +382,7 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 
 **10 Spätantike**
 
+- Feuersignal-Kette – Feuerstellen auf Bergen melden Angriffe über Hunderte Kilometer · Verfahren: Licht durch Flamme, Mitteilung/Signal · Materialien: Holz
 - Schachspiel – Brettspiel mit Figuren unterschiedlicher Zugarten · Verfahren: Schneiden/Schaben · Materialien: Holz
 - Zeigerpflanzen für Erz – bestimmte Pflanzen wachsen auf erzhaltigem Boden · Verfahren: Beobachten und Ausprobieren · Materialien: Pflanze (wild; Kulturpflanze ab 1.11), Erz (Kupfer-, Zinn-, Eisenerz)
 
@@ -371,6 +399,7 @@ Gesamt: 2.680 Erfindungen in 24 Zeitaltern.
 **13 Spätmittelalter**
 
 - Lederfeuereimer – genähte Eimer für die Löschkette · Verfahren: Nähen · Materialien: Haut/Leder, Wasser
+- Leuchtfeuer an der Küste – Feuertürme an Hafeneinfahrten · Verfahren: Licht durch Flamme · Materialien: Stein, Holz
 
 **14 Renaissance**
 
@@ -461,72 +490,34 @@ Neue Grundlagen – Verfahren: —; Materialien: Wolle/Fell, Muschel/Schneckenha
 
 - Satteldecke – Polster für das Reiten · Verfahren: Nähen · Materialien: Haut/Leder, Wolle/Fell
 
-### Alpha 1.10 – Feuer: Verbrennung, Kochen, Licht, Wärme, Holzkohle (40 neu)
-Neue Grundlagen – Verfahren: Feuer entzünden, Feuer unterhalten und nutzen, Oxidation, Holzkohle herstellen, Garen/Kochen, Licht durch Flamme; Materialien: Luft/Sauerstoff, Harz/Pech, Holzkohle.
+### Alpha 1.10 – Feuer: Verbrennung, Kochen, Licht, Wärme, Holzkohle (11 neu)
+Neue Grundlagen – Verfahren: Oxidation; Materialien: Luft/Sauerstoff, Harz/Pech.
 
 
 **3 Altsteinzeit**
 
-- Brennholzvorrat – trockenes Holz für die Nacht bereitlegen · Verfahren: Aufsammeln und Tragen, Lagern, Feuer unterhalten und nutzen · Materialien: Holz
 - Fackel – Holzstab mit brennbarem Kopf als tragbares Licht · Verfahren: Licht durch Flamme · Materialien: Holz, Harz/Pech
-- Feuer nutzen – natürliches Feuer erhalten und nähren · Verfahren: Feuer unterhalten und nutzen · Materialien: Holz
-- Feuerbohren – Reibung eines drehenden Stabs erhitzt Holzmehl bis zur Glut · Verfahren: Feuer entzünden · Materialien: Holz
-- Feuergehärtete Spitze – Holzspitze im Feuer trocknen und härten · Verfahren: Feuer unterhalten und nutzen · Materialien: Holz
-- Feuerstein erhitzen – vorsichtiges Erhitzen verbessert die Spaltbarkeit · Verfahren: Feuer unterhalten und nutzen · Materialien: Feuerstein (Silex)
-- Feuerstelle – Steinkranz hält das Feuer an einem festen Ort · Verfahren: Feuer unterhalten und nutzen, Einzelbau (Teile setzen) · Materialien: Holz, Stein
-- Glut tragen – Glut in Rinde oder Pilz zum neuen Lagerplatz tragen · Verfahren: Feuer unterhalten und nutzen, Aufsammeln und Tragen · Materialien: Holz
-- Höhlenmalerei – Bilder mit Erdfarben und Kohle an Felswänden · Verfahren: Farbe und Pigment · Materialien: Ocker/Erdfarbe, Holzkohle
-- Kochen mit heißen Steinen – erhitzte Steine bringen Wasser in einem Hautbeutel zum Kochen · Verfahren: Garen/Kochen · Materialien: Stein, Wasser, Haut/Leder
 - Messer mit Griff – Klinge mit Holzgriff für sicheren Kraftschluss · Verfahren: Binden mit Fasern · Materialien: Holz, Feuerstein (Silex), Harz/Pech
-- Nahrung rösten – Wärme macht Knollen weich und bekömmlich · Verfahren: Feuer unterhalten und nutzen, Garen/Kochen · Materialien: Nahrung (Früchte, Pflanzenteile)
 - Rindengefäß – gefaltete und verklebte Rinde hält Wasser · Verfahren: Binden mit Fasern · Materialien: Rinde/Bast, Harz/Pech
-- Schlagfeuer – Funken aus Feuerstein und Eisenkies entzünden Zunder · Verfahren: Feuer entzünden · Materialien: Feuerstein (Silex), Stein
 - Schäftung mit Pech – Klinge mit Pech und Bindung fest in einen Griff setzen · Verfahren: Binden mit Fasern · Materialien: Holz, Feuerstein (Silex), Harz/Pech
-- Windschirm am Feuer – Schirm lenkt Wärme zum Lagerplatz · Verfahren: Einzelbau (Teile setzen), Feuer unterhalten und nutzen · Materialien: Holz, Blätter/Pflanzengewebe
-- Wohnplatz in der Höhle – Höhle mit Feuerstelle als Wohnplatz · Verfahren: Feuer unterhalten und nutzen · Materialien: Stein, Holz
 
 **4 Mittelsteinzeit**
 
 - Bernsteinschmuck – fossiles Harz wird gebohrt und poliert · Verfahren: Bohren, Schleifen/Polieren · Materialien: Harz/Pech
-- Haselnuss-Röstgrube – große Mengen Nüsse in einer Grube rösten und haltbar machen · Verfahren: Graben/Abbauen im Gelände, Feuer unterhalten und nutzen · Materialien: Nahrung (Früchte, Pflanzenteile), Holz
-- Landschaft durch Feuer pflegen – kontrolliertes Abbrennen fördert junge Pflanzen · Verfahren: Feuer unterhalten und nutzen · Materialien: Holz
 - Sichel mit Feuersteinklingen – Klingen in einen Griff eingesetzt – erntet viele Halme auf einmal · Verfahren: Binden mit Fasern · Materialien: Feuerstein (Silex), Holz, Harz/Pech
-- Wärmespeicher im Boden – heiße Steine in einer Grube geben lange Wärme ab · Verfahren: Graben/Abbauen im Gelände, Feuer unterhalten und nutzen · Materialien: Stein, Erde/Boden
-
-**5 Jungsteinzeit / Steinzeit**
-
-- Herd im Haus – feste Feuerstelle im Wohnraum · Verfahren: Feuer unterhalten und nutzen · Materialien: Stein, Ton/Lehm
-- Holzkohlemeiler – abgedeckter Holzstapel verkohlt unter Luftmangel · Verfahren: Holzkohle herstellen · Materialien: Holz, Erde/Boden
 
 **6 Kupferzeit**
 
 - Erz rösten – Schwefel aus Erz durch Erhitzen an Luft austreiben · Verfahren: Feuer unterhalten und nutzen, Oxidation · Materialien: Erz (Kupfer-, Zinn-, Eisenerz), Holz
-- Feuersetzen – Feuer an der Wand lässt Gestein mürbe werden · Verfahren: Feuer unterhalten und nutzen, Zerschlagen/Bruch · Materialien: Stein, Holz
-- Glühen von Kupfer – Erhitzen macht verhärtetes Kupfer wieder weich · Verfahren: Feuer unterhalten und nutzen · Materialien: Kupfer, Holz
-- Glühfarben deuten – Farbe der Glut zeigt die Temperatur an · Verfahren: Beobachten und Ausprobieren, Feuer unterhalten und nutzen · Materialien: Kupfer
-- Holzkohle für Metall – Holzkohle in Mengen für Öfen · Verfahren: Holzkohle herstellen · Materialien: Holzkohle
-- Kupfergefäß – getriebenes Gefäß aus Kupferblech · Verfahren: Kalt verformen (Hämmern), Feuer unterhalten und nutzen · Materialien: Kupfer
 - Pech zum Abdichten – Pech dichtet Boote und Gefäße · Verfahren: Feuer unterhalten und nutzen · Materialien: Harz/Pech
-- Tätowierung – Kohlenstaub in Hautschnitte, vermutlich als Behandlung · Verfahren: Schneiden/Schaben, Farbe und Pigment · Materialien: Holzkohle
 
 **7 Bronzezeit**
 
 - Kompositbogen – Schichten aus Holz, Horn und Sehne speichern mehr Energie · Verfahren: Elastische Energie speichern, Binden mit Fasern · Materialien: Holz, Geweih/Horn, Sehne/Darm, Harz/Pech
-- Kupferkessel – großer getriebener Kessel · Verfahren: Kalt verformen (Hämmern), Feuer unterhalten und nutzen · Materialien: Kupfer
-- Leuchtfeuer – Feuer auf Anhöhen übermittelt Nachrichten · Verfahren: Feuer unterhalten und nutzen, Mitteilung/Signal · Materialien: Holz
 
 **8 Eisenzeit**
 
-- Holzkohle-Großmeiler – mehrere Meiler versorgen Rennöfen · Verfahren: Holzkohle herstellen · Materialien: Holz, Erde/Boden
 - Reibungselektrizität beobachten – geriebener Bernstein zieht leichte Teile an · Verfahren: Beobachten und Ausprobieren · Materialien: Harz/Pech, Wolle/Fell
-
-**10 Spätantike**
-
-- Feuersignal-Kette – Feuerstellen auf Bergen melden Angriffe über Hunderte Kilometer · Verfahren: Licht durch Flamme, Mitteilung/Signal · Materialien: Holz
-
-**13 Spätmittelalter**
-
-- Leuchtfeuer an der Küste – Feuertürme an Hafeneinfahrten · Verfahren: Licht durch Flamme · Materialien: Stein, Holz
 
 **16 Aufklärung**
 
