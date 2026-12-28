@@ -156,6 +156,10 @@
   "threat_decay_s": 600.0,
   "taste_bites": 2,
   "taste_memory_days": 8.0,
+  "no_way_s": 150.0,
+  "no_way_radius_m": 2.0,
+  "no_way_max": 16,
+  "_no_way_note": "Alpha 1.9: Findet ein Tier zu Futter, Beute oder Partner keinen Weg (Wasser, Steilhang), versucht es diese Stelle und alles im Umkreis no_way_radius_m für no_way_s Sekunden (6 Spielstunden) nicht mehr; höchstens no_way_max Stellen. Annahme (Spielwert).",
   "_taste_note": "Plan T21: Pflanzenwesen bestehen aus Pflanzengewebe und geben kein Fleisch. Ein Jäger, der taste_bites-mal in ein Wesen gebissen hat, ohne etwas zu fressen, jagt Wesen taste_memory_days Spieltage lang nicht mehr. Annahme (Spielwert).",
   "_note": "Spielwerte. damage_per_attack × Angriff/10 ÷ Verteidigung/10 des Opfers je Biss."
  },

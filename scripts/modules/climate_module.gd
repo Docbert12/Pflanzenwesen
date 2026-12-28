@@ -312,7 +312,9 @@ func tick(dt: float, _zone: int) -> void:
 		if hydro.structure_count != _hydro_seen:
 			_take_hydro()           # Gewässer nachgemessen (Geländeänderung am Wasser): Gewässernähe neu
 		if not hydro.changed_cols.is_empty() and w.is_inside_tree():
-			w.water_changed_cols(Array(hydro.changed_cols))
+			w.water_changed_cols(hydro.changed_cols)
+		if not hydro.crossed.is_empty() and ctx.nav != null:
+			ctx.nav.on_water_changed(Array(hydro.crossed))        # Regen oder Trockenheit hat eine Furt geöffnet oder geschlossen (Alpha 1.9)
 		# Gezeiten: nach dem Wasserkreislauf, vor dem Wassermodul dieses Takts – das Meer ist ein unerschöpflicher Vorrat
 		if tide.enabled:
 			tide.tick(dt, dn.time_of_day(now), dn.moon_phase(now), w.water)

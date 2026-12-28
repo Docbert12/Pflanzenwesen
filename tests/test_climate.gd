@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game, _t12_weather, _t13_weather_in_game, _t14_water_cycle, _t15_organisms, _t16_sky_view, _t17_sky_awareness, _t18_time_lapse, _t19_tides]:
+	for f in [_t01_calendar, _t02_profiles, _t03_new_game, _t04_save_date, _t05_fixtures_alpha12, _t06_sun, _t07_sun_in_game, _t08_moon, _t09_stars, _t10_temperature, _t11_temperature_in_game, _t12_weather, _t13_weather_in_game, _t14_water_cycle, _t14b_calm_lake, _t15_organisms, _t16_sky_view, _t17_sky_awareness, _t18_time_lapse, _t19_tides]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Klima-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1192,6 +1192,96 @@ func _t14_water_cycle() -> void:
 		var cl: ClimateModule = li.modules.get_module("world.climate")
 		_check("E1 „Lichtung“ (gleichmaessig): kein Wasserkreislauf – kein Schritt gerechnet, Wassermenge unverändert", cl.hydro.steps == 0 and li.world.water.total() == wl0 and float(cl.hydro.totals["precip_m3"]) == 0.0)
 	notes.append("AP6 Wasserkreislauf, Lichtung im Jahreslauf, 75 s Regen (Vorgabewerte): Niederschlag %.3f m³, Bodenfeuchte %.1f → %.1f mm, Gewässer %+.3f m³" % [float(t["precip_m3"]), soil0, cd.hydro.soil_mean_mm(), float(t["water_net_m3"])])
+
+
+# ── Alpha 1.9 (Leistung): Der See kommt zur Ruhe ───
+
+func _t14b_calm_lake() -> void:
+	var a := _cycle_game("pruef_see_ruhe", 9, "regen", {})
+	var b := _env()                          # zum Speichern eine ausgelieferte Karte („Lichtung im Jahreslauf“)
+	var rb := b.new_game(12345, "lichtung_jahreslauf")
+	if a == null or not rb.get("ok", false):
+		_check("M9 Ruhe am See", false, "Spiel nicht gestartet")
+		return
+	var cb: ClimateModule = b.modules.get_module("world.climate")
+	var ca: ClimateModule = a.modules.get_module("world.climate")
+	var wa: WaterSystem = a.world.water
+	_run(a, 145.0)         # sechs Spielstunden Regen (4 mm je Stunde), 20 s nach der letzten Buchung
+	_run(b, 20.0)
+	cb.hydro.add_precip(25.0, false)         # Platzregen: das Ufer wird überspült
+	_run(b, 50.0)
+	var act := wa.active.size()
+	var worst := 0.0
+	var lake_mm := 0.0
+	var lake_n := 0
+	var shore_mm := 0.0
+	var shore_n := 0
+	for i in ca.hydro.all_wet:
+		if float(wa.ground[i]) * wa.cell < ca.hydro.ref_level_m - 1e-9:
+			lake_mm += (wa.level_m(i) - ca.hydro.ref_level_m) * 1000.0
+			lake_n += 1
+	for i in wa.outside:
+		if ca.hydro.shore_of[int(i)] != -1:
+			shore_mm += (wa.level_m(int(i)) - ca.hydro.ref_level_m) * 1000.0
+			shore_n += 1
+	lake_mm /= maxf(float(lake_n), 1.0)
+	shore_mm /= maxf(float(shore_n), 1.0)
+	for i in wa.amount.size():
+		if wa.amount[i] <= 0.0 or wa.active.has(i):
+			continue
+		for j in [i + 1 if i % wa.w + 1 < wa.w else -1, i + wa.w]:
+			if int(j) >= 0 and int(j) < wa.amount.size() and wa.amount[int(j)] > 0.0 and not wa.active.has(int(j)):
+				worst = maxf(worst, absf(wa.level_m(i) - wa.level_m(int(j))))
+	_check("M9 See im Regen kommt zur Ruhe: nach sechs Spielstunden (See %.1f mm über dem Bezug) rechnet das Wassermodell %d von %d nassen Spalten; ruhende Nachbarn unterscheiden sich um höchstens %.2f mm (Ruheschwelle %.2f mm)" % [lake_mm, act, ca.hydro.all_wet.size() + shore_n, worst * 1000.0, wa.rest_m * 1000.0],
+		lake_mm > 2.0 and float(act) < 0.25 * float(ca.hydro.all_wet.size() + shore_n) and worst <= wa.rest_m + 1e-9 and absf(wa.rest_m - 0.001) < 1e-12)
+	_check("M9 Überspültes Ufer: %d Spalten auf Seehöhe stehen unter Wasser und folgen dem See (%.1f mm / See %.1f mm); Regen darauf zählt einmal; Buchung geht auf (%s m³)" % [shore_n, shore_mm, lake_mm, str(ca.hydro.balance_error_m3())],
+		(shore_n == 0 or absf(shore_mm - lake_mm) <= 2.0) and absf(ca.hydro.balance_error_m3()) < 1e-9 and a.audit().is_empty(), str(a.audit()).left(200))
+	# Verzeichnis = Zustand: alles Wasser außerhalb der Gewässer und nur das
+	var dir_ok := true
+	for i in wa.amount.size():
+		if wa.body_mask[i] == 0 and (wa.amount[i] > 0.0) != wa.outside.has(i):
+			dir_ok = false
+	_check("M9 Das Verzeichnis des Wassers außerhalb der Gewässer stimmt nach %d Wasserschritten mit den Mengen überein (%d Spalten)" % [wa.steps, wa.outside.size()], dir_ok)
+	# geladen = ununterbrochen: gleiche Wassermengen, bitgleich, über weitere drei Buchungen
+	var path := "user://saves/_see_ruhe.json"
+	var sv := SaveManager.save(b, path)
+	var c := _env()
+	var ld := SaveManager.load_into(c, path)
+	if sv.get("ok", false) and ld.get("ok", false):
+		var out0 := b.world.water.outside.size()
+		_run(b, 75.0)
+		_run(c, 75.0)
+		var same := b.world.water.amount.size() == c.world.water.amount.size()
+		var first := ""
+		if same:
+			for i in b.world.water.amount.size():
+				if b.world.water.amount[i] != c.world.water.amount[i]:
+					same = false
+					first = "Spalte %d: %s / %s" % [i, str(b.world.water.amount[i]), str(c.world.water.amount[i])]
+					break
+		var cc: ClimateModule = c.modules.get_module("world.climate")
+		_check("M9 Ruhender See mit überspültem Ufer (%d Spalten beim Speichern): geladenes Spiel = ununterbrochenes Spiel, jede Wassermenge nach drei weiteren Spielstunden bitgleich; Bodenfeuchte ebenso" % out0,
+			out0 > 0 and same and cb.hydro.soil_mm == cc.hydro.soil_mm and cb.hydro.steps == cc.hydro.steps, first)
+	else:
+		_check("M9 Ruhender See: speichern und laden", false, str(sv.get("message", "")) + " / " + str(ld.get("message", "")))
+	# Navigation: hebt der Regen den Spiegel über eine Tiefengrenze, erfährt es die Wegsuche (bis 1.8 nicht)
+	var h: HydrologySystem = ca.hydro
+	var col := -1
+	for i in h.all_wet:
+		if float(wa.ground[i]) * wa.cell < h.ref_level_m - 1e-9 and h.edge[i] == 0:
+			col = i
+			break
+	if col >= 0 and not wa.depth_marks.is_empty():
+		var keep := wa.depth_marks
+		h._step(wa, 1.0, 0.0, 0.0, 1.0)              # vorgemerkten Regen verbrauchen (ein Schritt bei 0 °C: keine Verdunstung)
+		var dep := wa.depth_m(col)
+		wa.depth_marks = PackedFloat64Array([dep + 0.002])
+		h.add_precip(20.0, false)
+		h.crossed = PackedInt32Array()
+		h._step(wa, 1.0, 0.0, 0.0, 1.0)
+		_check("M9 Steigt der See durch Regen über eine Tiefengrenze der Navigation, meldet der Wasserkreislauf die Spalte (%.3f → %.3f m, Grenze %.3f m; %d Spalten gemeldet)" % [dep, wa.depth_m(col), dep + 0.002, h.crossed.size()],
+			wa.depth_m(col) > dep + 0.002 and col in Array(h.crossed))
+		wa.depth_marks = keep
 
 
 # ── AP7 / M7b: Wirkung der Temperatur auf Wesen ───

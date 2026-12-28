@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	sc = MindScenarios.new(db)
 	for f in [_t01_actor_base, _t02_species, _t03_body, _t04_graze, _t05_feed_reserve, _t06_autonomous, _t07_flee, _t08_reproduction,
 			_t09_growth_stage, _t10_death_carcass, _t11_hunt, _t12_save, _t13_creature_flee, _t14_creature_hunt, _t15_butcher,
-			_t16_bone_tools, _t17_hide_garment, _t18_bow, _t19_animal_traits, _t20_herds, _t21_all_playable, _t22_predators_and_creatures, _t23_animal_parts, _t24_copper_tree, _t25_performance]:
+			_t16_bone_tools, _t17_hide_garment, _t18_bow, _t19_animal_traits, _t20_herds, _t21_all_playable, _t22_predators_and_creatures, _t23_animal_parts, _t24_copper_tree, _t25_performance, _t26_no_way]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Tier-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1218,3 +1218,88 @@ func _t25_performance() -> void:
 		ctx.creatures.size() >= 50 and ctx.animals.size() >= 10 and avg < 16.7 and life.audit().is_empty(), "; ".join(life.audit()).substr(0, 300))
 	notes.append("Z25 Takt mit 50 Wesen und %d Tieren auf „Seenland“: %.2f ms, Tiere %.2f ms (abhängig von Rechner und Auslastung)" % [ctx.animals.size(), avg, an])
 
+
+# ── Z26 Unerreichbares Futter (Fund im Beobachtungslauf 1.9) ───
+
+func _t26_no_way() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var sys: AnimalSystem = ctx.animals_sys
+	_clear_creatures(life)
+	var cs := ctx.terrain.cell_size()
+	var berries: Array = []
+	for fid in ctx.foods:
+		if (ctx.foods[fid] as FoodSource).food_id == "N001":
+			berries.append(ctx.foods[fid])
+	# Stelle im See, in deren Umkreis von 1,3 m nichts begehbar ist, und ein Uferplatz 3 bis 8 m davon entfernt
+	var lake := Vector2i(-1, -1)
+	var shore := Vector2i(-1, -1)
+	var n := ceili(1.3 / cs)
+	for z in range(n, ctx.nav.d - n):
+		for x in range(n, ctx.nav.w - n):
+			if lake.x >= 0 or ctx.terrain.water_depth_m(x, z) < 0.3:
+				continue
+			var wet := true
+			for dz in range(-n, n + 1):
+				for dx in range(-n, n + 1):
+					wet = wet and not ctx.nav.is_walkable(Vector2i(x + dx, z + dz))
+			if wet:
+				lake = Vector2i(x, z)
+	if lake.x >= 0:
+		var best := 1e9
+		for z in ctx.nav.d:
+			for x in ctx.nav.w:
+				var c := Vector2i(x, z)
+				var dl := Vector2(c - lake).length() * cs
+				if ctx.nav.is_walkable(c) and ctx.terrain.water_depth_m(x, z) <= 0.0 and dl >= 3.0 and dl < best:
+					best = dl
+					shore = c
+	if lake.x < 0 or shore.x < 0 or berries.size() < 2:
+		_check("Z26 Prüfstelle am See gefunden", false, "See %s, Ufer %s, Beeren %d" % [str(lake), str(shore), berries.size()])
+		return
+	for f in berries:
+		(f as FoodSource).amount_kg = 0.0
+	var far: FoodSource = berries[0]
+	var near: FoodSource = berries[1]
+	far.position = ctx.nav.col_center(lake)
+	far.amount_kg = 1.0
+	var a := _animal(life, "beerenesser", ctx.nav.col_center(shore), 0, 1.0, "f", 0.2)
+	# das erreichbare Futter liegt weiter weg als das im See
+	var d_lake := ctx.distance_xz(a.position, far.position)
+	var spot := Vector2i(-1, -1)
+	for z in ctx.nav.d:
+		for x in ctx.nav.w:
+			var c := Vector2i(x, z)
+			var dd := ctx.distance_xz(a.position, ctx.nav.col_center(c))
+			if spot.x < 0 and ctx.nav.is_walkable(c) and dd > d_lake + 2.5 and dd < 12.0 and bool(ctx.nav.find_path(shore, c, 0.3)["ok"]):
+				spot = c
+	near.position = ctx.nav.col_center(spot)
+	near.position.y = ctx.nav.ground_y(spot)
+	near.amount_kg = 1.0
+	var failed0 := int(ctx.nav.stats["failed"])
+	var exp0 := int(ctx.nav.stats["expansions"])
+	var probe: Dictionary = ctx.nav.find_path(shore, lake, 0.8)
+	var probe_exp := int(ctx.nav.stats["expansions"]) - exp0
+	_run(life, 45.0)
+	var tries := int(ctx.nav.stats["failed"]) - failed0 - 1
+	_check("Z26 Futter im See (%.1f m) ist näher als das erreichbare (%.1f m): Das Tier versucht es %d-mal, merkt sich die Stelle und frisst dann vom erreichbaren (%.0f g gefressen)" % [d_lake, ctx.distance_xz(ctx.nav.col_center(shore), near.position), tries, float(a.book["eaten_kg"]) * 1000.0],
+		not probe["ok"] and tries >= 1 and tries <= 4 and float(a.book["eaten_kg"]) > 0.1 and 1.0 - near.amount_kg > 0.1 and absf(far.amount_kg - 1.0) < 0.02 and a.no_way.size() >= 1,
+		"im See noch %.4f kg, am anderen Platz %.4f kg / %s / %s / %s" % [far.amount_kg, near.amount_kg, a.behavior_state, a.behavior_reason, str(a.no_way)])
+	_check("Z26 Ein Ziel, in dessen Ankunftskreis nichts begehbar ist, weist die Wegsuche der großen Karten ohne Suche ab (%d Knoten; Meldung „%s“)" % [_far_goal_expansions(life, lake), str(probe["reason"])],
+		_far_goal_expansions(life, lake) == 0 and probe_exp >= 0)
+	var back := Animal.from_dict(JSON.parse_string(JSON.stringify(a.to_dict(), "", true, true)), life.sim.materials)
+	var b: Dictionary = sys.bcfg()
+	var here := AnimalBehavior.no_way_to(a, far.position, ctx, b)
+	for e in a.no_way:
+		e[2] = ctx.now() - 1.0
+	_check("Z26 Die Erinnerung steht im Spielstand und verfällt nach %.0f s; ohne Erinnerung steht nichts im Spielstand" % float(b["no_way_s"]),
+		(back["errors"] as Array).is_empty() and (back["animal"] as Animal).no_way.size() == a.no_way.size() and here and not AnimalBehavior.no_way_to(a, far.position, ctx, b)
+		and not _animal(life, "beerenesser", a.position).to_dict().has("no_way"))
+
+
+## Knoten, die die Wegsuche der großen Karten für ein nicht begehbares Ziel aufwendet.
+func _far_goal_expansions(life: LifeSimulation, goal: Vector2i) -> int:
+	var nav: NavigationService = life.ctx.nav
+	var from := nav.world_to_col(_free_spot(life, Vector3(3, 0, 3), 1.0))
+	var r: Dictionary = nav._find_path_h(from, goal, 0.8, "mittel")
+	return int(r["expansions"]) if not r["ok"] else -1
