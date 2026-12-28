@@ -225,6 +225,8 @@ static func fracture_piece(ctx: LifeContext, mp: MaterialPiece) -> Dictionary:
 			cr.held_object_id = 0
 			cr.hold_mode = ""
 			cr.hold_side = ""
+	if ctx.writing != null:
+		ctx.writing.docs.on_split(mp.id, ids, shares.map(func(x): return float(x[0]) / mass_before))      # Alpha 1.16: Inhalt nach Bruchstücken
 	StorageSystem.forget_piece(ctx, mp.id)
 	StructureSystem.forget_piece(ctx, mp.id)
 	ConstructionSystem.remove_piece(ctx, mp.id)

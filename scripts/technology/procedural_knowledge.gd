@@ -17,7 +17,7 @@ extends RefCounted
 
 const LEVELS := ["gehört", "zugesehen", "versucht", "erfolgreich"]
 const LEVEL_LABEL := {"": "unbekannt", "gehört": "davon gehört", "zugesehen": "dabei zugesehen", "versucht": "selbst versucht", "erfolgreich": "selbst erfolgreich ausgeführt"}
-const ORIGIN_LABEL := {"eigener_versuch": "eigener Versuch", "beobachtung": "Beobachtung", "mitteilung": "Mitteilung (Hörensagen)", "unterricht": "Vorführung (Unterricht)"}
+const ORIGIN_LABEL := {"eigener_versuch": "eigener Versuch", "beobachtung": "Beobachtung", "mitteilung": "Mitteilung (Hörensagen)", "unterricht": "Vorführung (Unterricht)", "aufzeichnung": "Aufzeichnung (gelesen)"}
 
 
 static func default_tech() -> Dictionary:
@@ -208,6 +208,21 @@ static func record_heard(ctx: LifeContext, cr: Creature, key: String, speaker: i
 	return e
 
 
+## Alpha 1.16: Verfahren aus einer verstandenen Aufzeichnung – wie eine Mitteilung höchstens „gehört“. Quelle ist der Ursprungsautor:
+## Abschriften derselben Aufzeichnung (und ein Gespräch mit dem Autor) zählen zusammen einmal.
+static func record_read(ctx: LifeContext, cr: Creature, key: String, doc: int, origin_author: int) -> Dictionary:
+	var e := _entry(ctx, cr, key, "aufzeichnung")
+	var h: Dictionary = e["heard"]
+	h["count"] = int(h["count"]) + 1
+	h["sources"].append({"doc": doc, "origin": origin_author, "speaker": 0, "speaker_level": "", "t": ctx.now()})
+	while h["sources"].size() > 6:
+		h["sources"].pop_front()
+	if not (origin_author in h["origins"]):
+		h["origins"].append(origin_author)
+	_raise(ctx, cr, e, "gehört", "Aufzeichnung #%d gelesen" % doc)
+	return e
+
+
 ## Hypothese ablegen (ungeprüft). source: "eigene Idee", "Modell (Ollama)", "Modell (SIMULIERT)".
 static func add_hypothesis(ctx: LifeContext, cr: Creature, h: Dictionary) -> Dictionary:
 	var hs: Array = cr.tech["hypotheses"]
@@ -377,4 +392,5 @@ static func from_save(src: Dictionary) -> Dictionary:
 			t[k] = v.duplicate(true) if (v is Dictionary or v is Array) else v
 	if t.has("throw_count"):
 		t["throw_count"] = int(t["throw_count"])
+	WritingModule.normalize_mind(t)          # Alpha 1.16: Zeichenkenntnis, Gelesenes, Zählungen wieder mit ganzen Zahlen
 	return t

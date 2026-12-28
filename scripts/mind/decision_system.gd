@@ -276,6 +276,9 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 	# Alpha 1.15: Erz und Metall (nur wenn es welches gibt; aus dem, was das Wesen kennt)
 	if ctx.metallurgy != null:
 		options.append_array(MetalBehavior.options(cr, ctx, free, hungry))
+	# Alpha 1.16: Lesen, Schreiben, Lehren, Kerben, Papier (aus dem, was das Wesen kennt)
+	if ctx.writing != null:
+		options.append_array(WritingBehavior.options(cr, ctx, free, hungry))
 	# Alpha 1.14: Gemeinschaften, Konflikte, Gefangenschaft, Zwang, Fürsorge (nur mit Ökokreislauf oder laufendem Vorgang)
 	if ctx.society != null:
 		options.append_array(SocietyBehavior.options(cr, ctx, free, hungry, critical))
@@ -329,6 +332,10 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			var met := MetalBehavior.execute(cr, o, ctx)
 			met["reason"] = "%s. %s" % [str(met.get("reason", "")), why]
 			return met
+		"read_doc", "write_doc", "teach_signs", "notch_day", "order_docs", "copy_doc", "make_ink", "soak_paper", "beat_paper", "sheet_paper", "press_paper":
+			var wri := WritingBehavior.execute(cr, o, ctx)
+			wri["reason"] = "%s. %s" % [str(wri.get("reason", "")), why]
+			return wri
 		"form_clay", "wet_clay", "fire_pottery":
 			var cer := CeramicsBehavior.execute(cr, o, ctx)
 			cer["reason"] = "%s. %s" % [str(cer.get("reason", "")), why]

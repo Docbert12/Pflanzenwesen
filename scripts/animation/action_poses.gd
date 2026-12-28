@@ -43,6 +43,11 @@ const TABLE := {
 	"cover_crucible": ["place", 1.4], "uncover_crucible": ["place", 1.4], "haft_tool": ["assemble", 1.0], "join_mold": ["assemble", 1.2],
 	"open_mold": ["assemble", 1.2], "pick_prills": ["place", 0.9], "roll_pipe": ["assemble", 1.0], "skim_slag": ["assemble_one", 1.0],
 	"solder_parts": ["assemble_one", 1.0], "wash_ore": ["assemble", 1.0],
+	# Alpha 1.16
+	"write_record": ["assemble_one", 0.6], "mark_surface": ["assemble_one", 0.8], "copy_record": ["assemble_one", 0.6], "read_record": ["place_two", 3.0],
+	"organize_collection": ["place", 1.4], "make_ruler": ["assemble_one", 0.7], "measure_length": ["place_two", 1.8], "build_balance": ["assemble", 1.2],
+	"weigh_items": ["place", 1.6], "notch_day": ["assemble_one", 0.7], "mix_ink": ["assemble", 0.9], "soak_fibers": ["place_two", 1.6], "beat_pulp": ["strike", 0.8],
+	"form_sheet": ["place_two", 1.8], "press_sheet": ["compact", 1.2], "make_papyrus": ["strike", 0.9], "stretch_parchment": ["assemble", 1.2], "bind_book": ["assemble", 1.0],
 }
 const NEAR_M := 1.6            # weiter entfernte Ziele: Bewegung vor dem Körper
 

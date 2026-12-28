@@ -9,7 +9,8 @@ const KINDS := {"place_building_part": "bauen", "connect_building_parts": "bauen
 	"prepare_soil": "pflanzen", "water_plant": "pflanzen", "harvest_part": "pflanzen", "knap": "herstellen", "fiber_work": "herstellen",
 	"hide_work": "herstellen", "form_clay": "toepfern", "wet_clay": "toepfern", "make_bellows": "herstellen", "mix_mortar": "bauen", "blow_air": "brennen",
 	"load_kiln": "brennen", "wash_ore": "schmelzen", "pick_prills": "schmelzen", "skim_slag": "schmelzen", "pour_into_mold": "schmelzen", "join_mold": "schmelzen",
-	"haft_tool": "herstellen", "solder_parts": "herstellen", "roll_pipe": "herstellen"}
+	"haft_tool": "herstellen", "solder_parts": "herstellen", "roll_pipe": "herstellen",
+	"write_record": "schreiben", "copy_record": "schreiben", "mark_surface": "schreiben", "form_sheet": "papier", "press_sheet": "papier", "beat_pulp": "papier"}
 
 
 static func kind_of(action_type: String) -> String:

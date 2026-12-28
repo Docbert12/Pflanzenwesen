@@ -171,6 +171,48 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 					_add(ctx, "Zinnbronze", actor, "Kupfer und Zinn zusammengeschmolzen: %s" % str(cs.get("text", "")), "legieren:")
 				"brass":
 					_add(ctx, "Messingherstellung mit Galmei", actor, "Kupfer hat im Tiegel Zink aus Galmei aufgenommen (%.0f %%)" % (float(cs.get("zn", 0.0)) * 100.0), "legieren:")
+		# ── Alpha 1.16: Zeichen, Schrift, Bücher, Maße, Papier ──
+		"script_founded":
+			_add(ctx, "Frühe Zeichen", actor, "eigene Zeichen, um etwas außerhalb des Gedächtnisses festzuhalten", "")
+		"record_written":
+			match str(cs.get("mat", "")):
+				"clay":
+					_add(ctx, "Tontafel", actor, "%s in weichen Ton gedrückt (%d Zeichen)" % [DocumentContent.TYPE_LABEL.get(str(cs.get("type", "")), "Aufzeichnung"), int(cs.get("signs", 0))], "")
+				"stone", "limestone", "blackstone":
+					_add(ctx, "Felsgravur", actor, "%s in Stein geritzt (%d Zeichen)" % [DocumentContent.TYPE_LABEL.get(str(cs.get("type", "")), "Aufzeichnung"), int(cs.get("signs", 0))], "")
+				"wood", "bone", "antler":
+					if str(cs.get("type", "")) == "zahl":
+						_add(ctx, "Kerbholz", actor, "eine Zählung in Holz oder Knochen gekerbt", "")
+		"tally_notched":
+			_add(ctx, "Kerbholz", actor, "eine Kerbe für jeden Tag", "")
+		"number_sign_coined":
+			_add(ctx, "Zahlzeichen", actor, "ein eigenes Zeichen für %d statt vieler Striche" % int(cs.get("value", 0)), "")
+		"seal_pressed":
+			_add(ctx, "Stempelsiegel", actor, "Zeichen mit einem Stempel in Ton gedrückt", "")
+		"ink_made":
+			if str(cs.get("color", "")) == "schwarz":
+				_add(ctx, "Tinte aus Ruß", actor, "Holzkohlepulver mit Wasser%s angerührt" % (" und Bindemittel" if bool(cs.get("bound", false)) else ""), "")
+		"paper_made":
+			_add(ctx, "Papier", actor, "ein Blatt aus zerstampften Fasern geschöpft (%.0f g/m²)" % float(cs.get("gsm", 0.0)), "")
+		"papyrus_made":
+			_add(ctx, "Papyrus", actor, "Schilfstreifen kreuzweise zu einem Blatt geklopft", "")
+		"parchment_made":
+			_add(ctx, "Pergament", actor, "geschabte Haut gespannt getrocknet", "")
+		"book_bound":
+			_add(ctx, "Kodex" if str(cs.get("label", "")) == "Kodex" else "Tafelbuch", actor, "%d Seiten mit einer Schnur verbunden" % int(cs.get("pages", 0)), "")
+		"ruler_made":
+			if not bool(cs.get("copy", false)):
+				_add(ctx, "Längenmaß Elle", actor, "Stab mit gleich weiten Kerben, Einheit %.0f cm" % (float(cs.get("unit_m", 0.0)) * 100.0), "")
+		"balance_built":
+			_add(ctx, "Balkenwaage", actor, "Balken mit zwei Schalen", "")
+		"weighed":
+			if cs.has("n"):
+				_add(ctx, "Gewichtssteine", actor, "ein Ding mit %d gleichen Steinen aufgewogen" % int(cs["n"]), "")
+		"calendar_found":
+			_add(ctx, "Mondphasen verfolgen", actor, "aus eigenen Tageskerben: voller Mond alle %d Tage" % int(cs.get("days", 0)), "")
+		"collection_organized":
+			if bool(cs.get("new", false)):
+				_add(ctx, "Wissenssammlung", actor, "%d Aufzeichnungen an einem Ort geordnet" % int(cs.get("docs", 0)), "")
 		"mold_joined":
 			_add(ctx, "Zweischalige Gussform", actor, "zwei gebrannte Hälften (%s) zusammengesetzt" % str(MetalCraft.kind_cfg(str(cs.get("cast", ""))).get("name", cs.get("cast", ""))), "toepfern:")
 		"metal_cast":

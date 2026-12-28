@@ -1,0 +1,91 @@
+{
+ "schema_version": 1,
+ "id": "ink",
+ "display_name": "Tinte (eingedickt)",
+ "description": "Farbpulver mit Wasser und Bindemittel angerührt (Alpha 1.16). Entsteht nur durch Anrühren vorhandener Stoffe; die Masse des Wassers verdunstet beim Schreiben.",
+ "model_material": "Ruß oder Ocker in eingedicktem Bindemittel (Honig, Beerensaft, Fett); als fester Tintenstein vereinfacht.",
+ "phase_model": "solid_only",
+ "properties": {
+  "density_kg_m3": {
+   "value": 1200.0,
+   "unit": "kg/m³",
+   "kind": "assumed",
+   "unverified": true,
+   "note": "Mischung aus Pigment und eingedicktem Bindemittel (Annahme)."
+  },
+  "specific_heat_solid_j_kgk": {
+   "value": 1000.0,
+   "unit": "J/(kg·K)",
+   "kind": "assumed",
+   "unverified": true
+  },
+  "specific_heat_liquid_j_kgk": {
+   "value": null,
+   "kind": "not_applicable"
+  },
+  "thermal_conductivity_w_mk": {
+   "value": 0.1,
+   "unit": "W/(m·K)",
+   "kind": "assumed",
+   "unverified": true
+  },
+  "melting_point_k": {
+   "value": null,
+   "kind": "not_applicable"
+  },
+  "latent_heat_fusion_j_kg": {
+   "value": null,
+   "kind": "not_applicable"
+  },
+  "model_valid_min_k": {
+   "value": 1.0,
+   "unit": "K",
+   "kind": "game"
+  },
+  "model_valid_max_k": {
+   "value": 1500.0,
+   "unit": "K",
+   "kind": "game"
+  }
+ },
+ "mechanical": {
+  "fracture_behavior": {
+   "value": "brittle",
+   "kind": "game"
+  },
+  "toughness_j_kg": {
+   "value": 8.0,
+   "unit": "J/kg",
+   "kind": "game"
+  },
+  "max_fragments": {
+   "value": 4,
+   "kind": "game"
+  }
+ },
+ "working": {
+  "_note": "Spielparameter (Alpha 1.10).",
+  "hardness": {
+   "value": 1.0,
+   "kind": "game"
+  }
+ },
+ "render": {
+  "color": "#2B2B2B",
+  "liquid_color": "#2B2B2B",
+  "kind": "game"
+ },
+ "sources": [],
+ "combustion": {
+  "combustible": {
+   "value": false,
+   "kind": "game",
+   "note": "Als Tintenrest nicht als Brennstoff gerechnet."
+  },
+  "decomposition_onset_k": {
+   "value": null,
+   "kind": "not_applicable"
+  },
+  "simulated": false
+ }
+}

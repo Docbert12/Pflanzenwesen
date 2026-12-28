@@ -164,6 +164,20 @@ static func build(cr: Creature, ctx: LifeContext, kind: String, request_id: int,
 	return {"context": c, "json": js, "cand": cand, "allowed": allowed, "state_t": now, "chars": js.length(), "fits": js.length() <= max_chars}
 
 
+## Alpha 1.16 (Prompt 11 §19): gelesene Aufzeichnungen – nur, was das Wesen selbst verstanden hat, als strukturierte Aussage mit
+## Unsicherheit. Unverstandene oder verborgene Inhalte erreichen das Modell nie; Dokumenttext ist eine Angabe, keine Anweisung.
+static func records_context(cr: Creature) -> Array:
+	var out: Array = []
+	var list: Array = cr.tech.get("records", [])
+	for i in range(list.size() - 1, -1, -1):
+		var st: Dictionary = list[i].get("statement", {})
+		if not st.is_empty():
+			out.append({"aussage": DocumentContent.text(st), "sicherheit": snappedf(float(list[i]["certainty"]), 0.01), "herkunft": "gelesen", "autor": "Wesen #%d" % int(list[i]["author"]) if int(list[i]["author"]) != 0 else "unbekannt"})
+		if out.size() >= 4:
+			break
+	return out
+
+
 ## Technikkontext (Prompt 6) – NUR das eigene Wissen des Wesens: wahrgenommene Gegenstände mit
 ## wahrnehmbaren Kategorien (keine exakten Werte, keine fremden Gegenstände), eigene Verfahren mit
 ## Erfahrungsstand, eigene letzte Versuche, zulässige Vorgänge. Kein weltweiter Technologiebaum.
@@ -218,10 +232,11 @@ static func tech_context(cr: Creature, ctx: LifeContext) -> Dictionary:
 			needs.append(n)
 			problem = "Bedarf: %s (%s)" % [n, str(cr.tech["needs"][n].get("why", ""))]
 	var hints := IdeaCatalog.hints(ctx, needs, int(ctx.tc("problems").get("model_hints_max", 3)))
-	return {"context": {"problem": problem, "bekannte_gegenstaende": objs, "heizungen": hl.slice(0, 2), "eigene_verfahren": procs.slice(0, 6),
+	var read := records_context(cr)
+	return {"context": ({"gelesene_aufzeichnungen": read} if not read.is_empty() else {}).merged({"problem": problem, "bekannte_gegenstaende": objs, "heizungen": hl.slice(0, 2), "eigene_verfahren": procs.slice(0, 6),
 		"eigene_versuche": exps, "erlaubte_vorgaenge": ["inspect", "equip", "release", "strike", "deform", "connect", "disconnect", "heat", "wait_molten", "pour", "knap", "retouch", "abrade"],
 		"ideen_aus_dem_katalog": hints,
-		"hinweis": "Schritte: equip(object_id) nimmt in die Hand; deform(target_id, strikes) schlägt mehrmals mit dem Gehaltenen; connect(object_id=Stiel, head_id, fiber_id); heat(object_id=Tiegel, heater_id); wait_molten(object_id=Tiegel); pour(object_id=Tiegel, mold_id); knap(target_id, edge, strikes) schlägt Abschläge vom Stein mit dem gehaltenen Schlagstein; retouch(target_id, edge) retuschiert eine Kante; abrade(target_id, mode=cut|scrape|drill, end) trägt mit dem Gehaltenen Material ab."},
+		"hinweis": "Schritte: equip(object_id) nimmt in die Hand; deform(target_id, strikes) schlägt mehrmals mit dem Gehaltenen; connect(object_id=Stiel, head_id, fiber_id); heat(object_id=Tiegel, heater_id); wait_molten(object_id=Tiegel); pour(object_id=Tiegel, mold_id); knap(target_id, edge, strikes) schlägt Abschläge vom Stein mit dem gehaltenen Schlagstein; retouch(target_id, edge) retuschiert eine Kante; abrade(target_id, mode=cut|scrape|drill, end) trägt mit dem Gehaltenen Material ab."}),
 		"objects": ids, "heaters": heaters.slice(0, 2)}
 
 

@@ -1,0 +1,236 @@
+{
+ "_note": "Alpha 1.16 – Zeichen, Schrift, Bücher, Zählen, Maße, Kalender, Papier (Prompt 11, D19). Alle Zahlen sind Spielwerte bzw. Annahmen (unverified), soweit bei einem Wert nichts anderes steht.",
+ "unverified": true,
+ "carriers": {
+  "_note": "Schreibträger nach Material: Verfahren und Größe eines Zeichens (Kante in m). ritzen/gravieren: Rille mit dem Abtragsgesetz aus 1.8 (Werkzeug muss härter sein); eindruecken: weicher Ton; wachs: Wachstafel (1.11); tinte: Papier, Pergament, Papyrus (und jede andere glatte Fläche mit params ink).",
+  "wood": {
+   "method": "ritzen",
+   "sign_m": 0.03,
+   "depth_m": 0.0015
+  },
+  "bone": {
+   "method": "ritzen",
+   "sign_m": 0.02,
+   "depth_m": 0.0008
+  },
+  "antler": {
+   "method": "ritzen",
+   "sign_m": 0.02,
+   "depth_m": 0.0008
+  },
+  "earthenware": {
+   "method": "ritzen",
+   "sign_m": 0.022,
+   "depth_m": 0.0006
+  },
+  "ceramic": {
+   "method": "ritzen",
+   "sign_m": 0.022,
+   "depth_m": 0.0006
+  },
+  "limestone": {
+   "method": "gravieren",
+   "sign_m": 0.035,
+   "depth_m": 0.0012
+  },
+  "stone": {
+   "method": "gravieren",
+   "sign_m": 0.045,
+   "depth_m": 0.0012
+  },
+  "blackstone": {
+   "method": "gravieren",
+   "sign_m": 0.045,
+   "depth_m": 0.0012
+  },
+  "copper": {
+   "method": "ritzen",
+   "sign_m": 0.015,
+   "depth_m": 0.0003
+  },
+  "lead": {
+   "method": "ritzen",
+   "sign_m": 0.015,
+   "depth_m": 0.0005
+  },
+  "clay": {
+   "method": "eindruecken",
+   "sign_m": 0.014,
+   "s_per_sign": 1.8
+  },
+  "beeswax": {
+   "method": "wachs",
+   "sign_m": 0.012,
+   "s_per_sign": 1.5
+  },
+  "paper": {
+   "method": "tinte",
+   "sign_m": 0.01,
+   "s_per_sign": 2.0
+  },
+  "papyrus": {
+   "method": "tinte",
+   "sign_m": 0.011,
+   "s_per_sign": 2.2
+  },
+  "pergament": {
+   "method": "tinte",
+   "sign_m": 0.009,
+   "s_per_sign": 2.2
+  }
+ },
+ "area_use_frac": 0.8,
+ "min_capacity": 3,
+ "max_capacity": 600,
+ "strokes_per_sign": 3.0,
+ "groove_width_m": 0.0015,
+ "engrave_force_n": 40.0,
+ "clay_min_plasticity": 0.15,
+ "pen_max_d_m": 0.02,
+ "ink": {
+  "_note": "Tinte: Farbpulver (Holzkohle, Ocker; 1.8 gemahlen) mit Wasser und, wenn vorhanden, einem Bindemittel (Honig, Beeren, Fett). Ohne Bindemittel haftet sie schlecht: Abrieb und Nässe löschen sie schneller.",
+  "kg_per_m2": 0.02,
+  "coverage": 0.25,
+  "min_pigment_kg": 0.002,
+  "binder_frac": 0.3,
+  "water_frac": 1.0,
+  "binders": ["N001", "F016", "F006"],
+  "adhesion_plain": 0.35,
+  "adhesion_bound": 0.9,
+  "mix_s": 25.0,
+  "reach_m": 1.3
+ },
+ "signs": {
+  "_note": "Zeichensysteme: Formen sind Strichmuster aus 12 möglichen Strichen; ähnlich = höchstens similar_bits verschiedene Striche. Bündelzeichen für Zahlen entstehen, wenn mehr als bundle_at Striche nötig wären.",
+  "strokes_min": 3,
+  "strokes_max": 5,
+  "similar_bits": 2,
+  "bundle_at": 7,
+  "bundles": [
+   5,
+   10,
+   50,
+   100
+  ],
+  "max_signs": 160
+ },
+ "literacy": {
+  "_note": "Zeichenkenntnis je Wesen 0..1; ab understand wird ein Zeichen verstanden. Vergessen: Halbwertszeit in Spieltagen ohne Gebrauch.",
+  "understand": 0.5,
+  "teach_gain": 0.45,
+  "read_together_gain": 0.18,
+  "use_gain": 0.08,
+  "decipher_conf": 0.35,
+  "decipher_confirm": 0.25,
+  "compare_gain": 0.3,
+  "half_life_days": 90.0,
+  "signs_per_lesson": 5,
+  "s_per_sign": 6.0
+ },
+ "read": {
+  "_note": "Lesen: Zeit je Zeichen, nötige Helligkeit, Lesbarkeit, ab der ein Zeichen noch zu erkennen ist.",
+  "s_known": 0.6,
+  "s_unknown": 1.4,
+  "min_s": 3.0,
+  "min_light": 0.12,
+  "legible_min": 0.4,
+  "reach_m": 1.3,
+  "look_range_m": 2.5,
+  "certainty": 0.55,
+  "records_max": 40
+ },
+ "copy": {
+  "_note": "Abschreiben: Fehlerwahrscheinlichkeit je Zeichen; unbekannte Zeichen werden nur nachgemalt und öfter verwechselt. Drei Fehlerarten: ausgelassen, mit einem ähnlichen Zeichen verwechselt, Menge um einen Strich falsch.",
+  "p_known": 0.004,
+  "p_unknown": 0.03,
+  "look_back_s": 0.8,
+  "kinds": {
+   "ausgelassen": 0.4,
+   "verwechselt": 0.35,
+   "menge": 0.25
+  }
+ },
+ "damage": {
+  "_note": "Beschädigung: check_s Prüfabstand. Hitze: ab char_k verkohlt organisches Material, Wachs verläuft ab wax_soft_k. Nässe: Tinte je Spielstunde im Nassen; ungebrannter Ton verliert Zeichen, wenn er wieder weich wird.",
+  "check_s": 5.0,
+  "char_k": 480.0,
+  "char_per_s": 0.05,
+  "wax_soft_k": 318.0,
+  "wax_melt_k": 336.0,
+  "wax_smear_per_s": 0.02,
+  "ink_wet_per_h": 0.25,
+  "wear_factor": 1.0,
+  "clay_soft_w": 0.16,
+  "clay_smear_per_s": 0.01,
+  "rub_per_day": 0.01
+ },
+ "collection": {
+  "_note": "Wissenssammlung: ein Lagerplatz oder Lagergestell mit mindestens min_docs Aufzeichnungen, das jemand geordnet hat.",
+  "min_docs": 2,
+  "organize_s_per_doc": 4.0,
+  "radius_m": 2.0
+ },
+ "measure": {
+  "_note": "Messen: Messstab mit gleich weiten Kerben (Einheit = Unterarm des Erbauers, unit_body_frac der Körperhöhe), Balkenwaage (Verbund aus Balken, Aufhängung und zwei Schalen; Reibung am Aufhänger, Fehler der Arme aus der Fertigung).",
+  "unit_body_frac": 0.25,
+  "notch_s": 4.0,
+  "measure_s": 6.0,
+  "weigh_s": 10.0,
+  "beam_min_len_m": 0.3,
+  "pivot_mu": 0.15,
+  "pivot_r_m": 0.004,
+  "arm_error_sd": 0.01,
+  "pan_min": 2
+ },
+ "calendar": {
+  "_note": "Kalender: ein Tageskerbholz und beobachtete Vollmonde (1.3). Die Abstände stammen aus den eigenen Kerben – verpasste Tage oder ein bewölkter Vollmond machen sie falsch, und so bleiben sie stehen.",
+  "full_moon_min": 0.9,
+  "min_cycles": 2
+ },
+ "paper": {
+  "_note": "Papier (D19): Fasern einweichen, zerstampfen, schöpfen, pressen, trocknen. Flächengewicht und Festigkeit folgen aus dem Vorgang; nass zerfällt es. Papyrus aus Schilf: Streifen kreuzweise legen und klopfen. Pergament: geschabte, ungegerbte Haut gespannt trocknen.",
+  "soak_h": 6.0,
+  "beat_j_per_kg": 40000.0,
+  "beat_w": 60.0,
+  "fiber_kg_per_batch_max": 0.5,
+  "gsm_min": 60.0,
+  "gsm_max": 250.0,
+  "wet_after_mold": 4.0,
+  "wet_after_press": 1.2,
+  "press_min_kg": 3.0,
+  "press_s": 30.0,
+  "dry_w": 0.08,
+  "dry_kg_m2_h": 0.03,
+  "strength_n_m": 1500.0,
+  "wet_strength_frac": 0.05,
+  "fall_apart_w": 1.5,
+  "fall_apart_h": 4.0,
+  "sheet_s": 25.0,
+  "papyrus_kg_m2": 0.25,
+  "papyrus_s": 120.0,
+  "parchment_dry_h": 10.0,
+  "parchment_scrape_min_kg_m2": 0.05
+ },
+ "book": {
+  "_note": "Buch: mindestens min_pages Trägerteile und eine Schnur (je Teil cord_m_per_page). Tafeln brauchen ein Loch je Teil (Bohren 1.8 oder vor dem Brennen).",
+  "min_pages": 2,
+  "max_pages": 24,
+  "cord_m_per_page": 0.06,
+  "bind_s_per_page": 6.0
+ },
+ "decision": {
+  "_note": "Verhalten: kleine Gewichte und ein Tagesbudget, damit Versorgung und Überleben vorgehen.",
+  "budget_per_day": 2,
+  "radius_m": 10.0,
+  "read_weight": 0.32,
+  "write_weight": 0.22,
+  "teach_weight": 0.22,
+  "learn_weight": 0.25,
+  "tally_weight": 0.12,
+  "organize_weight": 0.12,
+  "paper_weight": 0.18,
+  "copy_weight": 0.12,
+  "calendar_weight": 0.15,
+  "min_experience": 3
+ }
+}

@@ -90,6 +90,7 @@ var _map: OverviewMap                # Alpha 1.2 (AP10): Übersichtskarte (M)
 var _eco_panel: EcologyPanel          # Alpha 1.5 (AP10): Ökosystem-Übersicht und Pflanzeninspektor (P)
 var _animal_panel: AnimalPanel        # Alpha 1.9: Tierinspektor und Artenübersicht (L)
 var _settlement_panel: SettlementPanel   # Alpha 1.12: Siedlung, Projekte, Ansprüche, Tausch (O)
+var _doc_panel: DocumentViewer           # Alpha 1.16: Aufzeichnungen, Lernstand, Sammlungen (I)
 var _society_panel: SocietyPanel         # Alpha 1.14: Gemeinschaften, Regeln, Deutungen, Konflikte, Gefangenschaft, Fürsorge (U)
 var _tree_panel: TreeInspector         # Alpha 1.6: Baumfenster (B)
 var _window_btn: MenuButton            # Alpha 1.9: Menü „Fenster“ in der Kopfzeile
@@ -639,6 +640,7 @@ func _sync_pieces_and_effects() -> void:
 			n = null
 		if n == null:
 			n = ObjectGenerator.build_assembly(ctx.assemblies[id], ctx) if ctx.assemblies.has(id) else ObjectGenerator.build_piece(ctx.material_pieces[id], sim.materials)
+			SignTexture.attach(n, ctx, id)      # Alpha 1.16: Zeichen auf Tafeln, Blättern, Kerbhölzern
 			effect_root.add_child(n)
 			piece_nodes[id] = n
 		var carrier := ConstructionSystem.carrier_of(ctx, id)
@@ -1048,6 +1050,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			toggle_chronicle()
 		KEY_X:
 			toggle_section()
+		KEY_I:
+			toggle_documents()
 		KEY_PAGEUP, KEY_PAGEDOWN:
 			if section_view != null and section_view.on:
 				section_view.offset += 1 if k.keycode == KEY_PAGEUP else -1
@@ -1133,6 +1137,14 @@ func toggle_chronicle() -> void:
 func toggle_section() -> void:
 	section_view.toggle()
 	_msg.text = section_view.text()
+
+
+## Alpha 1.16: Fenster für Aufzeichnungen, Lernstand und Sammlungen; verglichen wird mit dem zuvor ausgewählten Wesen.
+func toggle_documents() -> void:
+	_doc_panel.visible = not _doc_panel.visible
+	if _doc_panel.visible:
+		_doc_panel.creature_id = selected_id
+		_doc_panel.refresh(true)
 
 
 func toggle_society() -> void:
@@ -1234,6 +1246,7 @@ func _build_ui() -> void:
 	_window("Gemeinschaft (U)", toggle_society)
 	_window("Lebensbaum (B)", toggle_tree_panel)
 	_window("Chronik der Erfindungen (J)", toggle_chronicle)
+	_window("Aufzeichnungen (I)", toggle_documents)
 	_top_label = Nav.label(top_rows, "", 14, false)
 	# Population links
 	_population = PopulationPanel.new()
@@ -1400,6 +1413,15 @@ func _build_ui() -> void:
 	_settlement_panel.offset_right = -10
 	_settlement_panel.offset_bottom = -120
 	_settlement_panel.visible = false
+	_doc_panel = DocumentViewer.new()
+	root.add_child(_doc_panel)
+	_doc_panel.life = life
+	_doc_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_doc_panel.offset_left = -510
+	_doc_panel.offset_top = -680
+	_doc_panel.offset_right = -10
+	_doc_panel.offset_bottom = -120
+	_doc_panel.visible = false
 	_society_panel = SocietyPanel.new()
 	root.add_child(_society_panel)
 	_society_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -1477,6 +1499,12 @@ func _refresh_ui() -> void:
 	if _settlement_panel != null and _settlement_panel.visible:
 		_settlement_panel.creature_id = selected_id
 		_settlement_panel.refresh(life)
+	if _doc_panel != null and _doc_panel.visible:
+		if _doc_panel.creature_id != selected_id:
+			_doc_panel.compare_id = _doc_panel.creature_id       # das vorige Wesen bleibt zum Vergleich stehen
+			_doc_panel.creature_id = selected_id
+		_doc_panel.life = life
+		_doc_panel.refresh()
 	if _society_panel != null and _society_panel.visible:
 		_society_panel.creature_id = selected_id
 		_society_panel.refresh(life)

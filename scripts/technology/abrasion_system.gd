@@ -220,6 +220,8 @@ static func split_piece(ctx: LifeContext, piece: MaterialPiece, frac: float) -> 
 			cr.held_object_id = 0
 			cr.hold_mode = ""
 			cr.hold_side = ""
+	if ctx.writing != null:
+		ctx.writing.docs.on_split(piece.id, ids, shares)          # Alpha 1.16: Schrift bleibt auf dem Teil, auf dem sie steht
 	StorageSystem.forget_piece(ctx, piece.id)
 	StructureSystem.forget_piece(ctx, piece.id)
 	ConstructionSystem.remove_piece(ctx, piece.id)
@@ -253,3 +255,47 @@ static func _debris(ctx: LifeContext, near: MaterialPiece, label: String) -> Mat
 	ch.size_m = 0.01
 	ch.created_t = ctx.now()
 	return ch
+
+
+## Alpha 1.16: Güte einer Schneide oder Spitze zum Ritzen von Zeichen (0 = ungeeignet). Bohrspitze, Schneide oder Schabkante.
+static func engrave_sharpness(tool: MaterialPiece, ctx: LifeContext) -> float:
+	var best := 0.0
+	for op in ["drill", "cut", "scrape"]:
+		var ts := tool_sharpness(tool, op, ctx)
+		if ts["ok"]:
+			best = maxf(best, float(ts["s"]))
+	return best
+
+
+## Alpha 1.16: Rillen ritzen oder gravieren – dasselbe Abtragsgesetz wie beim Schaben (V = c · F · s · Schärfe · f(r) ÷ Härte), aber ohne
+## Änderung von Form und Maßen (die Rillen sind Teil der Schrift). Rückgabe {"ok", "v_m3"}.
+static func engrave(ctx: LifeContext, tool: MaterialPiece, piece: MaterialPiece, dt: float, force_n: float, _actor: int = 0) -> Dictionary:
+	var s := engrave_sharpness(tool, ctx)
+	if s <= 0.0:
+		return {"ok": false, "message": "das Werkzeug hat keine Spitze oder Schneide mehr"}
+	var c := cfg(ctx)
+	var h_tool := hardness(tool)
+	var h_work := maxf(0.05, hardness(piece))
+	var f := ratio_factor(h_tool / h_work, "scrape", c)
+	if f <= 0.0:
+		return {"ok": false, "message": "das Werkzeug ist nicht härter als der Träger"}
+	var oc: Dictionary = c.get("ops", {}).get("scrape", {})
+	var v := float(oc.get("c", 4.4e-9)) * force_n * float(oc.get("stroke_m_s", 0.3)) * dt * s * f / h_work
+	var kg := minf(v * piece.material().density, piece.mass_kg * 0.05)
+	if kg <= 0.0:
+		return {"ok": true, "v_m3": 0.0}
+	var debris := _debris(ctx, piece, str(DEBRIS["scrape"]))
+	var de := piece.thermal_energy_j * kg / piece.mass_kg
+	piece.mass_kg -= kg
+	piece.thermal_energy_j -= de
+	debris.mass_kg += kg
+	debris.thermal_energy_j += de
+	debris.rescale_to_mass()
+	if debris.id == 0:
+		debris.id = ConstructionSystem.add_piece(ctx, debris)
+	if not tool.lithic.is_empty():
+		var tw := v * float(c.get("tool_wear", 0.05)) * h_work / maxf(0.05, h_tool)
+		tool.wear = clampf(tool.wear + tw / maxf(1e-9, tool.shape_volume_m3()), 0.0, 1.0)
+		for e in tool.lithic.get("edges", []):
+			e["angle_deg"] = float(e["angle_deg"]) + tw * float(c.get("dull_deg_per_m3", 2.0e6))
+	return {"ok": true, "v_m3": kg / piece.material().density}
