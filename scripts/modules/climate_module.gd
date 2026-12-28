@@ -181,6 +181,7 @@ func _on_terrain_changed(cell: Vector3i) -> void:
 		if not ch.is_empty() or tide.mask[i] != was_mask:
 			w.set_sea(tide.mask if tide.enabled else PackedByteArray(), tide.level_m)
 	if hydro.gw > 0:
+		hydro.note_ground(wa, i)
 		var wet := wa.amount[i] > 0.0 or hydro.col_body[i] != -1
 		if not wet:
 			for nb in [i - 1 if cell.x > 0 else -1, i + 1 if cell.x + 1 < wa.w else -1, i - wa.w, i + wa.w]:

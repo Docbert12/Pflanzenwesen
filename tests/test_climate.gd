@@ -1196,6 +1196,23 @@ func _t14_water_cycle() -> void:
 
 # ── Alpha 1.9 (Leistung): Der See kommt zur Ruhe ───
 
+## Größtes Gefälle [m], über das Wasser fließen könnte, an Nachbarpaaren, die das Wassermodell nicht rechnet (beide ruhen).
+static func _sleeping_slope(wa: WaterSystem) -> float:
+	var worst := 0.0
+	var fz := not wa.frozen.is_empty()
+	for i in wa.amount.size():
+		if wa.active.has(i):
+			continue
+		for n0 in [i + 1 if i % wa.w + 1 < wa.w else -1, i + wa.w]:
+			var j: int = n0
+			if j < 0 or j >= wa.amount.size() or wa.active.has(j) or fz and wa.frozen[i] == 1 and wa.frozen[j] == 1:
+				continue
+			var dl := wa.level_m(i) - wa.level_m(j)
+			if dl > 0.0 and wa.amount[i] > 0.0 or dl < 0.0 and wa.amount[j] > 0.0:
+				worst = maxf(worst, absf(dl))
+	return worst
+
+
 func _t14b_calm_lake() -> void:
 	var a := _cycle_game("pruef_see_ruhe", 9, "regen", {})
 	var b := _env()                          # zum Speichern eine ausgelieferte Karte („Lichtung im Jahreslauf“)
@@ -1236,6 +1253,12 @@ func _t14b_calm_lake() -> void:
 		lake_mm > 2.0 and float(act) < 0.25 * float(ca.hydro.all_wet.size() + shore_n) and worst <= wa.rest_m + 1e-9 and absf(wa.rest_m - 0.001) < 1e-12)
 	_check("M9 Überspültes Ufer: %d Spalten auf Seehöhe stehen unter Wasser und folgen dem See (%.1f mm / See %.1f mm); Regen darauf zählt einmal; Buchung geht auf (%s m³)" % [shore_n, shore_mm, lake_mm, str(ca.hydro.balance_error_m3())],
 		(shore_n == 0 or absf(shore_mm - lake_mm) <= 2.0) and absf(ca.hydro.balance_error_m3()) < 1e-9 and a.audit().is_empty(), str(a.audit()).left(200))
+	# Alpha 1.9 (T29, Nachtrag): auch der Rand der überspülten Fläche – kein Paar (nass–trocken eingeschlossen) schläft mit
+	# einem Gefälle, das in einem geladenen Spiel (dort ist jede nasse Spalte wach) sofort fließen würde
+	var sa := _sleeping_slope(wa)
+	var sb := _sleeping_slope(b.world.water)
+	_check("M9 Kein schlafendes Gefälle: an keinem ruhenden Paar von Nachbarspalten – auch zwischen überspültem und trockenem Ufer – steht das Wasser um mehr als die Ruheschwelle höher (größte Differenz %.3f mm im See im Regen, %.3f mm nach dem Platzregen; Schwelle %.2f mm)" % [sa * 1000.0, sb * 1000.0, wa.rest_m * 1000.0],
+		sa <= wa.rest_m + 1e-9 and sb <= b.world.water.rest_m + 1e-9 and b.world.water.outside.size() > 0)
 	# Verzeichnis = Zustand: alles Wasser außerhalb der Gewässer und nur das
 	var dir_ok := true
 	for i in wa.amount.size():
