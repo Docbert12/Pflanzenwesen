@@ -1,7 +1,7 @@
 # Feuer (Alpha 1.10)
 
 Plan: `docs/plan_alpha_1_10.md`. Werte: `data/config/fire.json` (Spielwerte und Annahmen), Brennstoffdaten in den Materialdateien
-(`combustion`). Prüfungen: `tests/test_fire.gd` (F1–F13, F16–F21).
+(`combustion`). Prüfungen: `tests/test_fire.gd` (F1–F13, F16–F22).
 
 ## Verbrennung
 Ein Stück aus brennbarem Stoff brennt ab seiner **Zündtemperatur**. Je Schritt verbrennt `dm = Abbrand × Oberfläche × Luft × dt`
@@ -49,8 +49,11 @@ die eigene Fackel verbrennt ihren Träger nicht.
 Nur wenn ein Feuer brennt oder ein Wesen eine Fackel trägt: ans Feuer setzen (kalt), Portion zum Garen hinlegen, nachlegen,
 Fackel entzünden und heimtragen (Feuerstelle). Wer ein Feuer sieht, merkt es sich (`tech.fire`).
 **Flucht:** Kommt ein Vegetationsfeuer näher als 2,5 m, bricht ein Wesen ab, was es tut, und läuft an die sicherste erreichbare Stelle;
-Tiere fliehen ab 6 m. **Zusehen:** Neugierige Wesen sehen aus 5 m Abstand zu, zusammen höchstens 60 s in ihrem Leben. **Glut holen:** Brennt
-am Lebensbaum noch nichts, hebt ein Wesen mit freien Händen einen brennenden Ast am kalten Ende auf und trägt ihn zur Feuerstelle.
+wer in der Flamme eines brennenden Stücks steht, tritt zurück. Tiere fliehen ab 6 m. Wege führen um Flammen herum, solange es einen Umweg gibt.
+**Zusehen:** Neugierige Wesen sehen aus 5 m Abstand zu, zusammen höchstens 60 s in ihrem Leben. **Glut holen:** Brennt am Lebensbaum noch
+nichts, hebt ein Wesen mit freien Händen einen brennenden Ast am kalten Ende auf und trägt ihn zur Feuerstelle. **Feuer erhalten:** Liegt dort
+weniger als 1 kg Holz, holt jemand einen Ast, den er kennt, vor allem bei Kälte, und legt ihn nach. Werkzeug, Körbe und Speere kommen nicht ins Feuer.
+**Verbrannte Teile:** Verbrennt der Stiel eines Werkzeugs, fällt es auseinander; Lager, Bauwerk, Behälter und Hand lassen das Stück los.
 
 ## Darstellung (`FireViews`)
 Gezeichnet wird, was im `FireSystem` brennt: Stücke, die höchstens 0,5 m auseinanderliegen, sind ein Feuer, jede brennende Rasterzelle ist

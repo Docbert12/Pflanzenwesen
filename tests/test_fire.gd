@@ -21,7 +21,7 @@ func run_all(p_only: String = "") -> Array:
 	db.load_all()
 	sc = MindScenarios.new(db)
 	for f in [_t01_burn, _t02_spread_pieces, _t03_lightning, _t04_vegetation, _t05_drill, _t06_strike, _t07_cook, _t08_charcoal,
-			_t09_warmth_light, _t10_burns, _t11_save, _t12_behavior, _t13_lichtung, _t16_views, _t17_water, _t18_smolder, _t19_moisture, _t20_flee, _t21_take]:
+			_t09_warmth_light, _t10_burns, _t11_save, _t12_behavior, _t13_lichtung, _t16_views, _t17_water, _t18_smolder, _t19_moisture, _t20_flee, _t21_take, _t22_lose]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Feuer-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -762,6 +762,14 @@ func _t20_flee() -> void:
 	_check("F20 Auch Tiere fliehen vor dem Feuer (%s, Verbrennung %.2f)" % [an_why if an_why != "" else "nicht geflohen", an.health.damage_of("torso")], an_why != "" and an.alive and an.health.damage_of("torso") < 0.2)
 
 
+func _fire_dist(ctx: LifeContext, mp: MaterialPiece) -> float:
+	var d := INF
+	for id in ctx.fire.burning:
+		if int(id) != mp.id and ctx.material_pieces.has(id):
+			d = minf(d, (ctx.material_pieces[id] as MaterialPiece).position.distance_to(mp.position))
+	return d
+
+
 # ── F21 Zusehen, brennenden Ast heimtragen (Plan B20, B21) ─
 
 func _t21_take() -> void:
@@ -821,6 +829,18 @@ func _t21_take() -> void:
 		held = held or (cr.held_object_id != 0 and fs.is_burning(cr.held_object_id))
 	_check("F21 Solange der Bewuchs brennt, sieht das neugierige Wesen aus der Ferne zu (%.0f s, nie näher als %.1f m) und merkt es sich" % [watched, nearest], "watch_fire" in ids0 and not "take_fire" in ids0 and watched > 0.0 and nearest > 1.0 and cr.tech.get("fire", {}).has("seen_t"))
 	_check("F21 Danach hebt es einen brennenden Ast am kalten Ende auf und trägt ihn an die Feuerstelle beim Lebensbaum (nach %.0f s, Verbrennung %.2f)" % [t, cr.health.damage_of("torso")], held and int(fs.book.get("hearths", 0)) == 1 and cr.health.damage_of("torso") == 0.0)
+	# Brennholz: Es ist kalt, das Feuer daheim ist klein, ein toter Ast liegt in der Nähe
+	fs.cfg["behavior"]["cold_c"] = 60.0          # Prüfung: jede Luft gilt als kalt
+	var wp := _free_spot(life, FireBehavior.home(ctx) + Vector3(4.0, 0, 2.0), 1.5)
+	var dead := _rod(ctx, "wood", 0.7, 0.03, wp)
+	dead.origin = "natur:totholz"
+	ExperimentSystem.perceive_objects(cr, ctx)
+	ProceduralKnowledge.see_object(ctx, cr, dead.id, 1.0)
+	t = 0.0
+	while t < 90.0 and not (dead.carrier_id == 0 and dead.position.distance_to(wp) > 1.0) and ctx.material_pieces.has(dead.id):
+		_run(life, 0.5)
+		t += 0.5
+	_check("F21 Bei Kälte holt es einen toten Ast und legt ihn nach (nach %.0f s, %.2f m neben der Glut)" % [t, _fire_dist(ctx, dead)], ctx.material_pieces.has(dead.id) and _fire_dist(ctx, dead) < 0.6 or fs.is_burning(dead.id) or not ctx.material_pieces.has(dead.id))
 	# wer einen Stab braucht, greift nicht ins Feuer
 	cr.behavior_enabled = false
 	ctx.executor.cancel(cr.id, "test", "Testaufbau")
@@ -831,3 +851,55 @@ func _t21_take() -> void:
 	var plain: ActionResult = ToolUseSystem.check_grasp(ctx, cr, hot.id)
 	var torch: ActionResult = ToolUseSystem.check_torch(ctx, cr, hot.id)
 	_check("F21 Ohne die Absicht, Glut zu holen, bleibt der brennende Ast zu heiß (%s)" % plain.message, not plain.ok and plain.code == "too_hot" and torch.ok)
+
+
+# ── F22 Verbrannte Teile hinterlassen nichts Halbes (Plan B22) ─
+
+func _t22_lose() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var fs: FireSystem = ctx.fire
+	_clear_creatures(life)
+	_dry_weather(ctx)
+	var p := _free_spot(life, Vector3(16, 0, 16), 2.0)
+	# Hammer am Boden: der Stiel brennt von selbst ab, der Kopf bleibt
+	var stick := _rod(ctx, "wood", 0.35, 0.02, p)
+	var head := _nodule(ctx, "stone", 0.4, p)
+	var fib := _bundle(ctx, 0.05, p)
+	var h := ConstructionSystem.connect_lashing(ctx, 0, stick.id, head.id, fib.id, "erfolgreich", "Hammer")
+	var aid := stick.assembly_id
+	fs.ignite_piece(stick, "Test")
+	var t := 0.0
+	while t < 900.0 and ctx.material_pieces.has(stick.id):
+		_run(life, 10.0)
+		t += 10.0
+	_check("F22 Brennt der Stiel eines Hammers ab (%.0f s), fällt der Verbund auseinander und der Steinkopf bleibt liegen" % t,
+		h["ok"] and aid != 0 and not ctx.material_pieces.has(stick.id) and not ctx.assemblies.has(aid) and ctx.material_pieces.has(head.id) and head.assembly_id == 0 and life.audit().is_empty(), str(life.audit()).left(200) + str(h.get("message", "")))
+	# Lager, Bauwerk, Korb mit Inhalt, Fackel in der Hand
+	var q := _free_spot(life, p + Vector3(3, 0, 0), 2.0)
+	var store := StorageSystem.create(ctx, q, Vector2(1.2, 1.2), "Holzlager", "test")
+	var log1 := _rod(ctx, "wood", 0.4, 0.03, q)
+	StorageSystem.put_in(ctx, store, log1, q, 0)
+	var ids := ctx.creatures.keys()
+	ids.sort()
+	var cr: Creature = ctx.creatures[int(ids[0])]
+	var site := StructureSystem.create_site(ctx, "steinreihe", _free_spot(life, p + Vector3(-3, 0, 0), 2.0), 0.0, 0, "test")
+	var part := _rod(ctx, "wood", 0.3, 0.03, site.position)
+	StructureSystem.place(ctx, site, 0, part, 0)
+	var basket := _bundle(ctx, 0.3, p + Vector3(0, 0, 1.0))
+	var inside := _nodule(ctx, "stone", 0.1, basket.position)
+	inside.container_id = basket.id
+	var torch := _rod(ctx, "wood", 0.4, 0.02, cr.position)
+	ToolUseSystem.hold(ctx, cr, torch.id, "one")
+	for mp in [log1, part, basket, torch]:
+		fs.ignite_piece(mp, "Test")
+		fs._finish(mp, "Test")
+	_check("F22 Lager, Bauwerk, Behälter und Hand lassen verbrannte Stücke los; was darin lag, bleibt", int(site.slots[0]["part_id"]) == 0 and site.status == "im Bau" and not log1.id in store.contents and inside.container_id == 0 and ctx.material_pieces.has(inside.id) and cr.held_object_id == 0
+		and not ctx.material_pieces.has(torch.id) and life.audit().is_empty(), str(life.audit()).left(300))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_verbrannt.json"
+	var sv: Dictionary = SaveManager.save(life, path)
+	var life2 := _env()
+	var lr := SaveManager.load_into(life2, path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_check("F22 Der Spielstand danach lässt sich laden", sv["ok"] and lr["ok"], str(lr.get("message", "")))
