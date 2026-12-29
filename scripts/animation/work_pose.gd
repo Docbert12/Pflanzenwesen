@@ -177,6 +177,11 @@ static func rest_hold() -> Dictionary:
 	return {"phi": 0.0, "crouch": 0.0, "alpha": -0.15, "beta": neutral_beta(-0.15)}
 
 
+## Eine brennende Fackel (Alpha 1.10): Arm nach vorn gehoben, der Stab steht schräg nach oben, die Flamme weg vom Körper.
+static func torch_hold() -> Dictionary:
+	return {"phi": 0.0, "crouch": 0.0, "alpha": -1.1, "beta": -0.95}
+
+
 ## Tragehaltung mit beiden Händen (Gegenstand vor dem Körper).
 static func carry_two_hold() -> Dictionary:
 	return {"phi": 0.05, "crouch": 0.0, "alpha": -0.75, "beta": neutral_beta(-0.75)}

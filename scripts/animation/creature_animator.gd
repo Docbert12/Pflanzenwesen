@@ -349,6 +349,8 @@ func _hold_params(hold_mode: String) -> Dictionary:
 			return _params_from(WorkPose.rest_hold(), false)
 		"two":
 			return _params_from(WorkPose.carry_two_hold(), true)
+		"torch":
+			return _params_from(WorkPose.torch_hold(), false)
 	return {"phi": 0.0, "crouch": 0.0, "walk": false, "arms": {}}
 
 
