@@ -51,13 +51,14 @@ static func near_pieces(cr: Creature, ctx: LifeContext, r: float, with_records: 
 	return list.map(func(e): return ctx.material_pieces[int(e[1])])
 
 
-## Klopfstein: handliches Steinstück (oder ein gehaltener Hammer).
+## Klopfstein: handliches Steinstück, das es schwingen kann (oder ein gehaltener Hammer).
 static func hammer_id(cr: Creature, ctx: LifeContext, near: Array) -> int:
 	if cr.held_object_id != 0 and ctx.assemblies.has(cr.held_object_id) and (ctx.assemblies[cr.held_object_id] as Assembly).head_part_id != 0:
 		return cr.held_object_id
+	var lim := minf(1.3, ToolUseSystem.swing_limit_kg(cr, ctx) * 0.95)          # Alpha 1.19: nicht einer, der ihm beim Schlagen zu schwer wird
 	for p in near:
 		var mp := p as MaterialPiece
-		if mp.material_id in ["stone", "flint", "limestone"] and mp.shape in ["lump", "block"] and mp.mass_kg >= 0.25 and mp.mass_kg <= 1.3:
+		if mp.material_id in ["stone", "flint", "limestone"] and mp.shape in ["lump", "block"] and mp.mass_kg >= 0.25 and mp.mass_kg <= lim:
 			return mp.id
 	return 0
 

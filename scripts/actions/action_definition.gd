@@ -257,6 +257,8 @@ const TYPES := {
 		"description": "Das Stück in der Zange ablegen: am Zielort, auf dem Amboss (params on) oder in einer Brennstelle (params kiln)."},
 	"cut_iron": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Von glühendem Eisen (Ziel) ein Stück abschroten (params kg)."},
+	"temper_iron": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Gehärteten Stahl in der Zange über Glut oder Feuer anlassen, bis die Anlassfarbe kommt (params k: Temperatur in Kelvin)."},
 	"draw_wire": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Einen dünnen Metallstab oder Draht (Ziel) durch das nächste Loch eines Zieheisens (params plate) ziehen."},
 	"strand_wire": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",

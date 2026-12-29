@@ -848,6 +848,10 @@ func burn_share(pos: Vector3, own: int = 0) -> float:
 		var mp: MaterialPiece = ctx.material_pieces.get(id, null)
 		if mp == null or (own != 0 and mp.carrier_id == own) or mp.position.distance_to(pos) > r:
 			continue
+		if ctx.kilns != null and not ctx.kilns.kilns.is_empty() and mp.carrier_id == 0:          # Alpha 1.19: die Wand eines Ofens hält die Flammen – wer daneben steht, verbrennt nicht
+			var kw: int = ctx.kilns.walled_at(mp.position)
+			if kw != 0 and ctx.distance_xz(ctx.kilns.center(kw), pos) > ctx.kilns.radius(kw):
+				continue
 		var f := fuel(mp)
 		p += burn_rate_kg_s(mp, f, float(cfg.get("char_air", 0.08)) if bool(burning[id].get("covered", false)) else 1.0) * float(f.get("hoc", 0.0))
 	if p > float(cfg.get("burn_min_w", 500.0)):

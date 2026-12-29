@@ -21,13 +21,18 @@ extends TestMetallurgy
 ##   Fe18 Draht ziehen: Maße aus Volumen und Loch, Verfestigung, Zwischenglühen; Handlung mit Zieheisen
 ##   Fe19 Grenzen beim Ziehen: weiches Zieheisen, zu dick, zu viel Kraft (Winde hilft), überzogener Draht reißt; Bilanz
 ##   Fe20 Drahtseil: mindestens drei Drähte, hält mehr als die Pflanzenschnur gleicher Dicke, bindet wie eine Schnur
+##   Fe22 Schmiede im Göttermenü; die Arbeitskette „rennen“ führt aus Erz und Holzkohle zur Luppe (echter Ofen, echte Wärme)
+##   Fe23 Arbeitskette „schmieden“: Zange, Feuer, Amboss, Hammer, Wasser, Anlassen – aus der Luppe wird ein Werkzeug
+##   Fe24 Von sich aus: Wer Eisenerz, Kohle und Rennofen sieht, fängt an; aus einem Stahlbarren wird ohne Anstoß ein Messer; Zuschauer lernen, die Chronik merkt es
+##   Fe25 Göttermenü (Stoffe, Schmiede), Einbau in Wesen und Lebensbaum mit Eisen und Stahl (D22, D23); Stofflisten vollständig
 ##   Fe21 Kettenhemd: Fläche aus dem Drahtgewicht, fängt Hiebe ab (nicht am Kopf), wärmt kaum, nutzt sich ab
 
 func _tests() -> Array:
 	return [_fe01_materials, _fe02_finds, _fe03_roasting, _fe04_furnace, _fe05_bloom, _fe06_carbon, _fe07_cast_iron,
 		_fe08_tongs, _fe09_bloom_forging, _fe10_forging, _fe11_limits, _fe12_weld,
 		_fe13_quench, _fe14_temper, _fe15_carburize, _fe16_tools, _fe17_rust,
-		_fe18_wire, _fe19_wire_limits, _fe20_wire_rope, _fe21_mail]
+		_fe18_wire, _fe19_wire_limits, _fe20_wire_rope, _fe21_mail,
+		_fe22_bloom_chain, _fe23_forge_chain, _fe24_own, _fe25_god]
 
 
 func _check(name: String, ok: bool, detail: String = "") -> void:
@@ -1117,3 +1122,165 @@ func _other(life: LifeSimulation, a: Creature) -> int:
 
 func _part_health(cr: Creature, pid: String) -> float:
 	return 1.0 - cr.health.damage_of(pid)
+
+
+# ── Fe22, Fe23 ─────────────────────────────────
+
+## Schmiede aus dem Göttermenü, ein Lagerfeuer in Sicht, ein Wesen davor, das alles kennt. {"life", "ctx", "a", "b", "kid", "spot"}
+func _forge_place(map: String = "lichtung") -> Dictionary:
+	var life := _game(map)
+	var ctx := life.ctx
+	var ids := _ids(life)
+	var a: Creature = ctx.creatures[int(ids[0])]
+	var b: Creature = ctx.creatures[int(ids[1])]
+	var spot := Vector3.ZERO
+	for i in ctx.nav.w * ctx.nav.d:
+		var c := Vector2i(i % ctx.nav.w, i / ctx.nav.w)
+		if ctx.nav.is_walkable(c) and ForgeKit.check(ctx, ctx.nav.col_center(c))["ok"] and ctx.nav.in_bounds(c + Vector2i(-8, -8)) and ctx.nav.in_bounds(c + Vector2i(8, 8)):
+			spot = ctx.nav.col_center(c)
+			break
+	for id in ids:          # alle anderen aus dem Weg
+		(ctx.creatures[int(id)] as Creature).position = spot + Vector3(14.0 + float(int(id) % 7), 0, 14.0 + float(int(id) % 5)) if int(id) != a.id else spot
+	a.position = spot + Vector3(0, 0, -3.0)
+	b.position = spot + Vector3(-1.8, 0, 2.8)
+	var r := ctx.interventions.execute({"kind": "gift_forge", "position": spot})
+	var kid := int(r.get("record", {}).get("result", {}).get("kiln", 0)) if r["ok"] else 0
+	for k in 5:
+		var w := _wood(life, 0.6, 0.06, spot + Vector3(-2.0, 0.02, -1.9 + 0.1 * k))
+		if k == 0:
+			ctx.fire.ignite_piece(w, "Testfeuer", 0)
+	a.position = spot + Vector3(-0.4, 0, 2.2)
+	ctx.rebuild_spatial_hash()
+	_know_near(ctx, a, 7.0)
+	a.personality.values["neugier"] = 0.85
+	a.personality.values["beharrlichkeit"] = 0.8
+	_run(life, 1.0, DT2)
+	return {"life": life, "ctx": ctx, "a": a, "b": b, "kid": kid, "spot": spot, "msg": str(r.get("message", "")), "bal": _thermal_bal(life)}          # Geschenktes bringt Wärmeinhalt mit: Bilanz ab hier
+
+
+## Führt eine gezielt gestartete Kette aus, bis sie endet oder secs um sind.
+func _chain(life: LifeSimulation, a: Creature, w: WorkChain, secs: float) -> float:
+	var t0 := life.ctx.now()
+	for i in int(secs / DT2):
+		_feed(a)
+		a.metabolism.nutrients_g = a.metabolism.nutrient_capacity_g
+		life.step(DT2)
+		if not w.is_open():
+			break
+	return life.ctx.now() - t0
+
+
+func _fe22_bloom_chain() -> void:
+	var e := _forge_place()
+	var life: LifeSimulation = e["life"]
+	var ctx: LifeContext = e["ctx"]
+	var a: Creature = e["a"]
+	_check("Fe22 Schmiede aus dem Göttermenü: %s" % str(e["msg"]).left(140), int(e["kid"]) != 0 and (ctx.kilns.audit() as Array).is_empty() and (ConstructionSystem.audit(ctx) as Array).is_empty() and (ctx.farm.audit() as Array).is_empty(), str(ctx.kilns.audit()) + str(ConstructionSystem.audit(ctx)) + str(ctx.farm.audit()))
+	var su := IronWork.setup_bloom(a, ctx)
+	var p := ctx.work.plan("rennen", a, ctx, {"iron": su})
+	var st := ctx.work.start(a, "rennen", p, "Test", false, ctx, "Test") if p["ok"] else {"ok": false, "message": str(p["message"])}
+	var w: WorkChain = st.get("chain", null)
+	var secs := _chain(life, a, w, 2400.0) if w != null else 0.0
+	_check("Fe22 Arbeitskette „rennen“ (%s) nach %.0f s: %s" % [w.status if w != null else str(st["message"]), secs, str(w.result.get("ergebnis", "–")) if w != null else "–"], w != null and w.status == "abgeschlossen" and str(w.result.get("stoff", "")) in ["bloom", "iron", "steel"], "\n".join((w.log.slice(-12) as Array).map(func(x): return str(x).left(220))) if w != null else "")
+	_check("Fe22 Bilanz ohne Befund, der Schmied ist unverletzt (%.0f %%)" % (a.health.vitality() * 100.0), (ctx.metallurgy.audit() as Array).is_empty() and absf(_thermal_bal(life) - float(e["bal"])) < 1.0 and a.health.vitality() > 0.9, "%s; %.4f J" % [str(ctx.metallurgy.audit()), _thermal_bal(life) - float(e["bal"])])
+
+
+func _fe23_forge_chain() -> void:
+	var e := _forge_place()
+	var life: LifeSimulation = e["life"]
+	var ctx: LifeContext = e["ctx"]
+	var a: Creature = e["a"]
+	var bl := _bloom(life, 0.3, 0.12, 0.003, ctx.kilns.center(int(e["kid"])) + Vector3(0.1, 0.02, 0), 293.15)
+	var bal := _thermal_bal(life)
+	ctx.rebuild_spatial_hash()
+	_know_near(ctx, a, 7.0)
+	var su := IronWork.setup_forge(a, ctx)
+	var p := ctx.work.plan("schmieden", a, ctx, {"iron": su})
+	var st := ctx.work.start(a, "schmieden", p, "Test", false, ctx, "Test") if p["ok"] else {"ok": false, "message": str(p["message"])}
+	var w: WorkChain = st.get("chain", null)
+	var secs := _chain(life, a, w, 3600.0) if w != null else 0.0
+	_check("Fe23 Arbeitskette „schmieden“ (%s) nach %.0f s: %s" % [w.status if w != null else str(st["message"]), secs, str(w.result.get("ergebnis", "–")) if w != null else "–"], w != null and w.status == "abgeschlossen" and str(bl.lithic.get("tool", "")) != "", str(su) + "\n" + "\n".join((w.log.slice(-14) as Array).map(func(x): return str(x).left(220))) if w != null else str(su))
+	_check("Fe23 abgeschrotet, gehärtet und angelassen: %.0f g, %.2f %% Kohlenstoff, %.0f HV, Sprödigkeit %.0f %%" % [bl.mass_kg * 1000.0, IronSystem.carbon(bl) * 100.0, IronSystem.hv(bl), IronSystem.brittle(bl) * 100.0], bl.mass_kg < 0.08 and bl.lithic.has("ht") and IronSystem.hv(bl) > 350.0 and IronSystem.brittle(bl) <= 0.45, str(bl.lithic))
+	_check("Fe23 Bilanz ohne Befund, der Schmied ist unverletzt (%.0f %%)" % (a.health.vitality() * 100.0), (ctx.metallurgy.audit() as Array).is_empty() and absf(_thermal_bal(life) - bal) < 1.0 and a.health.vitality() > 0.9, "%s; %.4f J" % [str(ctx.metallurgy.audit()), _thermal_bal(life) - bal])
+
+
+# ── Fe24 ───────────────────────────────────────
+
+func _fe24_own() -> void:
+	var e := _forge_place()
+	var life: LifeSimulation = e["life"]
+	var ctx: LifeContext = e["ctx"]
+	var a: Creature = e["a"]
+	var b: Creature = e["b"]
+	var nd := IronWork.needs(a, ctx, ctx.work)
+	_check("Fe24 Anlass aus dem, was das Wesen sieht: %s" % (str(nd[0]["why"]) if not nd.is_empty() else "–"), nd.size() == 1 and str(nd[0]["goal"]) == "rennen", str(nd))
+	var far: Creature = ctx.creatures[int(_ids(life)[2])]
+	far.tech["objects"] = {}
+	_check("Fe24 Wer nichts davon sieht, hat keinen Anlass", IronWork.needs(far, ctx, ctx.work).is_empty())
+	a.behavior_enabled = true
+	var w: WorkChain = null
+	for i in int(240.0 / DT2):
+		_feed(a)
+		a.metabolism.nutrients_g = a.metabolism.nutrient_capacity_g
+		life.step(DT2)
+		w = ctx.work.active(a)
+		if w != null and w.goal == "rennen" and w.step_i >= 3:
+			break
+	_check("Fe24 Von sich aus: %s, Schritt „%s“" % [w.goal_text if w != null else "–", WorkSystem.op_label(str(w.current_step().get("op", ""))) if w != null else "–"], w != null and w.autonomous and w.goal == "rennen" and w.step_i >= 3, str(a.decision.get("reason", "")))
+	# zweites Spiel: ein Stahlbarren liegt da, kein Erz
+	var e2 := _forge_place()
+	var life2: LifeSimulation = e2["life"]
+	var c2: LifeContext = e2["ctx"]
+	var s2: Creature = e2["a"]
+	var z: Creature = e2["b"]
+	for id in c2.material_pieces.keys():
+		if (c2.material_pieces[id] as MaterialPiece).material_id == "iron_ore":
+			ConstructionSystem.remove_piece(c2, int(id))
+	var bar := _iron(life2, 0.07, 0.006, (e2["spot"] as Vector3) + Vector3(0.2, 0, 1.4))
+	c2.rebuild_spatial_hash()
+	_know_near(c2, s2, 7.0)
+	s2.behavior_enabled = true
+	z.position = (e2["spot"] as Vector3) + Vector3(2.6, 0, 2.6)
+	var w2: WorkChain = null
+	var t0 := c2.now()
+	for i in int(1500.0 / DT2):
+		_feed(s2)
+		s2.metabolism.nutrients_g = s2.metabolism.nutrient_capacity_g
+		life2.step(DT2)
+		var act: WorkChain = c2.work.active(s2)
+		if act != null and act.goal == "schmieden":
+			w2 = act
+		if w2 != null and not w2.is_open():
+			break
+	_check("Fe24 Aus 70 g Stahl schmiedet es ohne Anstoß in %.0f s: %s" % [c2.now() - t0, str(w2.result.get("ergebnis", "–")) if w2 != null else "–"], w2 != null and w2.autonomous and w2.status == "abgeschlossen" and str(bar.lithic.get("tool", "")) == "messer" and bar.lithic.has("ht"), "\n".join((w2.log.slice(-10) as Array).map(func(x): return str(x).left(200))) if w2 != null else str(s2.decision.get("reason", "")))
+	var ks: Array = (s2.tech["procedures"] as Dictionary).keys().filter(func(k): return str(k).split(":")[0] in ["schmieden", "haerten", "anlassen"])
+	var zs: Array = (z.tech.get("procedures", {}) as Dictionary).keys().filter(func(k): return str(k).split(":")[0] in ["schmieden", "haerten", "anlassen"])
+	_check("Fe24 Eigenes Wissen %s; wer zusieht, kennt %s" % [", ".join(ks), ", ".join(zs)], WorkSystem.knows_procedure(s2, "schmieden:", "erfolgreich") and WorkSystem.knows_procedure(s2, "haerten:", "erfolgreich") and WorkSystem.knows_procedure(z, "schmieden:", "zugesehen") and not WorkSystem.knows_procedure(z, "schmieden:", "versucht"))
+	var chron := {}
+	for x in c2.chronicle.entries:
+		chron[str(x["invention"])] = str(x["leitlinie_id"])
+	var want := ["Eisenmesser", "Abschrecken"]
+	_check("Fe24 Chronik: %s" % ", ".join(chron.keys()), want.all(func(n): return chron.has(n) and chron[n] != ""), str(chron))
+
+
+# ── Fe25 ───────────────────────────────────────
+
+func _fe25_god() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var a: Creature = ctx.creatures[int(_ids(life)[0])]
+	var miss: Array = []
+	for m in ["iron", "steel", "iron_ore"]:
+		if not GodMenu.MATERIALS.has(m) or not m in (ctx.m("god").get("materials", []) as Array) or GodCommands.shapes_of(m).is_empty():
+			miss.append(m)
+	for m2 in ["iron", "steel", "cast_iron", "bloom", "iron_ore", "iron_oxide"]:
+		if not ProceduralKnowledge.MAT_NAME.has(m2):
+			miss.append("Name " + m2)
+	_check("Fe25 Göttermenü und Namen kennen die neuen Stoffe", miss.is_empty(), str(miss))
+	var inl := ctx.interventions.execute({"kind": "build_in", "target_id": a.id, "slot": "brust", "material_id": "steel"})
+	var gu := a.plan.guard_on("torso")
+	_check("Fe25 Stahlplatte in die Brust eingebaut (D22): %s" % str(inl["message"]).left(90), inl["ok"] and gu != "" and str(a.plan.parts[gu].get("material_id", "")) == "steel", str(a.plan.parts.get(gu, {})).left(200))
+	var life2 := _game("lichtung_jahreslauf")
+	var c2 := life2.ctx
+	var tr := c2.interventions.execute({"kind": "tree_material", "material_id": "iron", "amount_kg": 5.0, "position": (c2.creatures[int(_ids(life2)[0])] as Creature).position})
+	_check("Fe25 Der Lebensbaum nimmt Eisen als Vorrat für neue Keime (D23): %s" % str(tr["message"]).left(110), tr["ok"], str(tr["message"]))

@@ -183,7 +183,37 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 		"ore_roasted":
 			if str(cs.get("ore", "")) == "galena":
 				_add(ctx, "Erz rösten", actor, "Bleiglanz an der Luft geröstet, der Schwefel ist ausgetrieben (%.0f g)" % (float(cs.get("kg", 0.0)) * 1000.0), "roesten:")
+		# ── Alpha 1.19: Eisen und Stahl ──
+		"bloom_made":
+			_add(ctx, "Rennofen", actor, "%.0f g Eisen in einer Luppe aus dem Schachtofen" % (float(cs.get("iron_kg", 0.0)) * 1000.0), "rennen:")
+		"bloom_forged":
+			_add(ctx, "Luppe ausschmieden", actor, "Schlacke aus der Luppe gehämmert: %.0f g %s" % [float(cs.get("kg", 0.0)) * 1000.0, MetalLore.name_of(str(cs.get("material", "")))], "ausschmieden:")
+			if str(cs.get("material", "")) == "iron":
+				_add(ctx, "Schmiedeeisen", actor, "zähes Eisen mit %.2f %% Kohlenstoff" % (float(cs.get("c", 0.0)) * 100.0), "ausschmieden:")
+		"iron_forged":
+			var fn: String = {"messer": "Eisenmesser", "sichel": "Eisensichel", "nagel": "Eisennagel", "pflugschar": "Eisenpflugschar"}.get(str(cs.get("tool", "")), "")
+			if fn != "" and str(cs.get("material", "")) in IronSystem.FAMILY:
+				_add(ctx, fn, actor, "aus %.0f g %s geschmiedet" % [float(cs.get("kg", 0.0)) * 1000.0, MetalLore.name_of(str(cs["material"]))], "schmieden:")
+		"iron_welded":
+			_add(ctx, "Feuerschweißen", actor, "zwei glühende Stücke zusammengeschlagen (%d Lagen)" % int(cs.get("layers", 2)), "schweissen:")
+		"iron_carburized":
+			_add(ctx, "Aufkohlen", actor, "Eisen in der Glut zu Stahl geworden (%.2f %% Kohlenstoff)" % (float(cs.get("c", 0.0)) * 100.0), "aufkohlen:")
+		"iron_quenched":
+			if float(cs.get("hard", 0.0)) >= 0.2 and not bool(cs.get("cracked", false)):
+				_add(ctx, "Abschrecken", actor, "glühender Stahl im Wasser gehärtet (%.0f HV)" % float(cs.get("hv", 0.0)), "haerten:")
+		"tongs_made":
+			if str(cs.get("material", "")) in ["iron", "steel"]:
+				_add(ctx, "Schmiedezange", actor, "Zange aus zwei Eisenstäben #%d" % int(ev.get("target", 0)), "")
+		"wire_drawn":
+			if str(cs.get("material", "")) == "copper":
+				_add(ctx, "Kupferdraht", actor, "Draht von %.1f mm durch ein Zieheisen gezogen" % float(cs.get("d_mm", 0.0)), "draht:")
+		"wire_rope_made":
+			_add(ctx, "Drahtseil", actor, "%d Drähte verseilt, hält %.0f N" % [int(cs.get("strands", 0)), float(cs.get("break_n", 0.0))], "draht:")
+		"mail_made":
+			_add(ctx, "Kettenhemd", actor, "Ringe aus Draht verflochten (%.1f kg, deckt %.0f %%)" % [float(cs.get("kg", 0.0)), float(cs.get("coverage", 0.0)) * 100.0], "kettenhemd:")
 		"metal_smelted":
+			if str(cs.get("metal", "")) == "cast_iron":
+				_add(ctx, "Gusseisen", actor, "Eisen mit so viel Kohlenstoff, dass es schmolz (%.0f g)" % (float(cs.get("kg", 0.0)) * 1000.0), "verhuetten:")
 			var sm: String = {"copper": "Kupferverhüttung", "tin": "Zinngewinnung", "lead": "Bleigewinnung"}.get(str(cs.get("metal", "")), "")
 			if sm != "":
 				_add(ctx, sm, actor, "%.0f g %s aus %s%s" % [float(cs.get("kg", 0.0)) * 1000.0, MetalLore.name_of(str(cs["metal"])), MetalLore.name_of(str(cs.get("ore", ""))), " offen in der Glut" if bool(cs.get("open", false)) else " im Tiegel"], "verhuetten:")
@@ -255,6 +285,10 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 		"tool_hafted":
 			if str(cs.get("tool", "")) == "pickel" and str(cs.get("material", "")) == "bronze":
 				_add(ctx, "Bronzepickel", actor, "Pickel #%d mit Stiel im Schaftloch" % int(cs.get("assembly", 0)), "schaeften:")
+			if str(cs.get("material", "")) in IronSystem.FAMILY:          # Alpha 1.19
+				var hn: String = {"pickel": "Spitzhacke aus Eisen", "beil": "Eisenaxt", "hammer": "Schmiedehammer"}.get(str(cs.get("tool", "")), "")
+				if hn != "":
+					_add(ctx, hn, actor, "geschmiedeter Kopf #%d mit Stiel" % int(cs.get("assembly", 0)), "schaeften:")
 			if str(cs.get("tool", "")) == "beil" and str(cs.get("material", "")) == "copper":
 				_add(ctx, "Kupferaxt mit Schaftloch", actor, "Beil #%d mit eingegossenem Schaftloch" % int(cs.get("assembly", 0)), "schaeften:")
 		"metal_annealed":

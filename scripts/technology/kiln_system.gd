@@ -73,6 +73,22 @@ func kiln_at(pos: Vector3, r: float = 1.0) -> int:
 	return best
 
 
+## Alpha 1.19: Gemauerter Ofen, in dessen Schacht diese Stelle liegt (0 = keiner; eine offene Grube zählt nicht).
+func walled_at(pos: Vector3) -> int:
+	for kid in kilns:
+		if str(kilns[kid]["kind"]) != "grube" and ctx.distance_xz(center(int(kid)), pos) <= radius(int(kid)):
+			return int(kid)
+	return 0
+
+
+## Alpha 1.19: Gibt es eine Brennstelle dieser Art?
+func has_kind(kind: String) -> bool:
+	for kid in kilns:
+		if str(kilns[kid]["kind"]) == kind:
+			return true
+	return false
+
+
 func center(kid: int) -> Vector3:
 	var k: Dictionary = kilns.get(kid, {})
 	var p: Array = k.get("pos", [0, 0, 0])

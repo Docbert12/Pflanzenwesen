@@ -828,7 +828,9 @@
         "earthenware",
         "copper",
         "bronze",
-        "brass"
+        "brass",
+        "iron",
+        "steel"
       ],
       "shapes": [
         "rod"

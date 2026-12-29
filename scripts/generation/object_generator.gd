@@ -25,6 +25,8 @@ static func _glow_state(mp: MaterialPiece) -> String:
 	if mp.liquid_fraction() > 0.0:
 		return "melt"
 	var t := mp.temperature_k()
+	if t >= 1350.0:
+		return "gelb"          # Alpha 1.19: Schmiede- und Schweißhitze
 	if t >= 1100.0:
 		return "hell"
 	if t >= 798.0:
@@ -36,6 +38,8 @@ static func glow_color(mp: MaterialPiece, base: Color) -> Color:
 	match _glow_state(mp):
 		"melt":
 			return Color(1.0, 0.72, 0.25)
+		"gelb":
+			return Color(1.0, 0.76, 0.32)
 		"hell":
 			return Color(1.0, 0.55, 0.15)
 		"dunkelrot":
@@ -121,10 +125,23 @@ static func build_piece(mp: MaterialPiece, materials: MaterialRegistry) -> Node3
 						if not inside:
 							vm.set_v(x, y, z, 1)
 		_:
+			var tool := str(mp.lithic.get("tool", ""))
 			for x in nx:
 				for y in ny:
 					for z in nz:
-						vm.set_v(x, y, z, 1)
+						if tool == "" or _in_head(tool, (x + 0.5) / nx, (y + 0.5) / ny, (z + 0.5) / nz):
+							vm.set_v(x, y, z, 1)
+			if mp.lithic.has("holes_mm"):          # Alpha 1.19: Lochreihen des Zieheisens
+				for x in range(1, nx - 1, 2):
+					for z in range(1, nz - 1, 2):
+						vm.set_v(x, ny - 1, z, 2)
+	if mp.material_id == "bloom":          # Alpha 1.19: Schlacke in den Poren der Luppe
+		for i in int(OreSystem.frac(mp, "gan") * nx * ny * nz * 0.8):
+			var bx := rng.randi_range(0, nx - 1)
+			var by := rng.randi_range(0, ny - 1)
+			var bz := rng.randi_range(0, nz - 1)
+			if vm.get_v(bx, by, bz) != 0:
+				vm.set_v(bx, by, bz, 2)
 	# Schaden sichtbar: dunkle Risszellen
 	if mp.damage >= 0.25:
 		var n := int(mp.damage * nx * ny * nz * 0.08)
@@ -141,10 +158,59 @@ static func build_piece(mp: MaterialPiece, materials: MaterialRegistry) -> Node3
 		m.vertex_color_use_as_albedo = true
 		m.emission_enabled = true
 		m.emission = col
-		m.emission_energy_multiplier = 1.5 if _glow_state(mp) == "dunkelrot" else 2.5
+		m.emission_energy_multiplier = float({"dunkelrot": 1.5, "gelb": 3.2}.get(_glow_state(mp), 2.5))
 		mi.material_override = m
 	node.set_meta("signature", signature(mp))
 	return node
+
+
+## Alpha 1.19: Umriss eines gegossenen oder geschmiedeten Kopfs in seinen wirklichen Maßen (u entlang der Länge, v Dicke, w Breite; je 0…1).
+## Nur Darstellung – was das Stück kann, steht in Kanten und Spitze.
+static func _in_head(tool: String, u: float, v: float, w: float) -> bool:
+	match tool:
+		"messer":          # Klinge läuft zur Spitze zu, hinten schmale Angel
+			if u < 0.2:
+				return absf(w - 0.6) < 0.22
+			return w > (0.0 if u < 0.7 else (u - 0.7) / 0.3 * 0.85)
+		"beil":            # zur Schneide hin breiter und dünner
+			return absf(w - 0.5) <= lerpf(0.32, 0.5, u) and absf(v - 0.5) <= lerpf(0.5, 0.18, u)
+		"pickel":          # beidseitig spitz
+			var k := 1.0 - maxf(0.0, absf(u - 0.5) * 2.0 - 0.25) / 0.75 * 0.8
+			return maxf(absf(w - 0.5), absf(v - 0.5)) * 2.0 <= k
+		"meissel":
+			return absf(v - 0.5) * 2.0 <= (1.0 if u < 0.65 else 1.0 - (u - 0.65) / 0.35 * 0.75)
+		"sichel":          # Bogen
+			return absf(w - (0.2 + 2.4 * (u - 0.5) * (u - 0.5))) < 0.22
+		"nagel":
+			return maxf(absf(w - 0.5), absf(v - 0.5)) * 2.0 <= 1.0 - u * 0.7
+		"pflugschar":
+			return absf(w - 0.5) * 2.0 <= (1.0 if u < 0.45 else 1.0 - (u - 0.45) / 0.55)
+	return true
+
+
+## Alpha 1.19: Zange – zwei Schenkel, am Gelenk gekreuzt und gebunden; vorn halten die Backen das Stück. Griffpunkt = Ursprung.
+static func _build_tongs(root: Node3D, a: Assembly, ctx: LifeContext, by_role: Dictionary) -> void:
+	var mats := ctx.sim.materials
+	var arms: Array = by_role.get("handle", []) + by_role.get("part", [])
+	var L := (arms[0] as MaterialPiece).dims_m.x
+	var load: MaterialPiece = by_role["load"][0] if by_role.has("load") else null
+	var open := 0.09 if load == null else clampf((minf(load.dims_m.z, load.dims_m.y) * 0.5 + 0.004) / (L * 0.3), 0.03, 0.2)
+	var pivot := Vector3(L * 0.7 - L * 0.25, 0, 0)
+	for i in arms.size():
+		var side := 1.0 if i == 0 else -1.0
+		var mp := arms[i] as MaterialPiece
+		var arm := Node3D.new()
+		arm.position = pivot
+		arm.rotation = Vector3(0, open * side, 0)
+		var n := build_piece(mp, mats)
+		n.position = Vector3(-L * 0.2, -mp.dims_m.y * 0.5 + mp.dims_m.y * 0.5 * side, 0)
+		arm.add_child(n)
+		root.add_child(arm)
+	root.add_child(_wrap(by_role.get("binding", []), pivot, (arms[0] as MaterialPiece).dims_m.y * 0.8, mats))
+	if load != null:
+		var ln := build_piece(load, mats)
+		ln.position = pivot + Vector3(L * 0.3 + load.dims_m.x * 0.35, -load.dims_m.y * 0.5, 0)
+		root.add_child(ln)
 
 
 ## Alpha 1.4: Haufen Schüttgut als grober Kegel (höchstens 16 Würfel Durchmesser – ein Haufen kann Meter
@@ -404,6 +470,10 @@ static func build_assembly(a: Assembly, ctx: LifeContext) -> Node3D:
 		return root
 	if by_role.has("rad") and by_role.has("achse"):
 		_build_cart(root, a, ctx, by_role)          # Alpha 1.18
+		root.set_meta("signature", assembly_signature(a, ctx))
+		return root
+	if IronCraft.is_tongs(ctx, a.id) and by_role.has("handle"):
+		_build_tongs(root, a, ctx, by_role)          # Alpha 1.19
 		root.set_meta("signature", assembly_signature(a, ctx))
 		return root
 	if by_role.has("bogenstab"):

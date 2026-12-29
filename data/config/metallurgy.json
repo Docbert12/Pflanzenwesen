@@ -285,14 +285,14 @@
     "decarb": 0.3
   },
   "forging": {
-    "_note": "Alpha 1.19 (I5, I8, I9, I13): Schmieden. bloom_min_k: darunter zerbröselt eine Luppe. squeeze: je Stauchung ausgepresster Schlackenanteil (zäh bei bloom_min_k, dünn ab slag_fluid_k). done_slag: ab hier ist es Eisen. forge_min_k: darunter lässt sich Eisen nicht mehr in eine neue Form treiben; andere formbare Metalle ab other_min_frac · Schmelzbeginn. work_factor: Anteil der Umformarbeit, den geschicktes Führen braucht (Spielwert). soft_ground: Wirkung eines Schlags ohne Amboss. anvil_kg: kleinster Amboss. weld_k: Schweißhitze, weld_j_m2: Arbeit je Fläche. kinds: Gestalten; like = Maße aus casting.kinds, strain = nötige Umformung.",
+    "_note": "Alpha 1.19 (I5, I8, I9, I13): Schmieden. bloom_min_k: darunter zerbröselt eine Luppe. squeeze: je Stauchung ausgepresster Schlackenanteil (zäh bei bloom_min_k, dünn ab slag_fluid_k). done_slag: ab hier ist es Eisen. porous: Fließspannung des Schwamms im Verhältnis zum dichten Eisen (halb dicht rund 0,1 bis 0,25 nach Gibson und Ashby, Lehrbuchwissen; Annahme 0,2). forge_min_k: darunter lässt sich Eisen nicht mehr in eine neue Form treiben; andere formbare Metalle ab other_min_frac · Schmelzbeginn. work_factor: Anteil der Umformarbeit, den geschicktes Führen braucht (Spielwert). soft_ground: Wirkung eines Schlags ohne Amboss. anvil_kg: kleinster Amboss. weld_k: Schweißhitze, weld_j_m2: Arbeit je Fläche. kinds: Gestalten; like = Maße aus casting.kinds, strain = nötige Umformung.",
     "bloom_min_k": 1100.0,
     "squeeze": [2.0, 4.0],
     "done_slag": 0.03,
-    "porous": 0.6,
+    "porous": 0.2,
     "forge_min_k": 1000.0,
     "other_min_frac": 0.6,
-    "work_factor": 0.35,
+    "work_factor": 0.25,
     "soft_ground": 0.5,
     "anvil_kg": 1.5,
     "anvil_r_m": 0.3,
@@ -356,7 +356,7 @@
     "step_s": 60.0
   },
   "tongs": {
-    "_note": "Alpha 1.19 (I7): Zange aus zwei Stäben mit Schnurgelenk. jaw_m: größte Dicke. Holz und Knochen verkohlen über char_k: Verschleiß char_per_s bei 1.000 °C (Annahme: rund vier Minuten an glühendem Eisen).",
+    "_note": "temper_*: Anlassen über der Glut (Wärmeübergang, Haltezeit, Höchstdauer; Annahmen). Alpha 1.19 (I7): Zange aus zwei Stäben mit Schnurgelenk. jaw_m: größte Dicke. Holz und Knochen verkohlen über char_k: Verschleiß char_per_s bei 1.000 °C (Annahme: rund vier Minuten an glühendem Eisen).",
     "min_len_m": 0.28,
     "max_d_m": 0.03,
     "jaw_m": 0.07,
@@ -365,6 +365,9 @@
     "make_s": 30.0,
     "grip_s": 2.0,
     "cut_s": 12.0,
+    "temper_w_m2k": 100.0,
+    "temper_hold_s": 15.0,
+    "temper_max_s": 60.0,
     "quench_s": 4.0
   },
   "hardening": {
@@ -393,6 +396,36 @@
     "need": 0.65,
     "need_known": 0.85,
     "cooldown_s": 900.0
+  },
+  "iron_work": {
+    "_note": "Alpha 1.19 (I19): Arbeitsketten „rennen“ und „schmieden“. Umkreis, Gewicht (need aus Neugier, need_known wer es kennt), Abklingzeit; Mengen je Ofenreise; extra Blaszeit für Stahl, wenn das Härten bekannt ist; Temperaturen, bei denen das Wesen aufhört zu blasen (es sieht die Glühfarbe); Temperatur zum Anlassen (blaue Anlassfarbe) und ab welcher Neugier es das auch ohne Wissen versucht; wish: Reihenfolge der gewünschten Werkzeuge; size_factor: so viel mehr Eisen als das Mindestmaß nimmt es dafür, den Rest schrotet es ab. Spielwerte.",
+    "enabled": true,
+    "radius_m": 12.0,
+    "need": 0.8,
+    "need_known": 1.1,
+    "cooldown_s": 600.0,
+    "ore_kg": 1.2,
+    "ore_min_kg": 0.3,
+    "crush_to_mm": 15.0,
+    "coal_min_kg": 0.8,
+    "coal_kg": 1.0,
+    "coal_low_kg": 0.3,
+    "steel_extra_s": 180.0,
+    "blow_max_s": 1800.0,
+    "forge_kilns": ["rennofen", "ofen"],
+    "fuel_min_kg": 0.5,
+    "water_m": 6.0,
+    "wish": ["messer", "beil", "pickel", "hammer", "sichel", "meissel", "ziehstein"],
+    "size_factor": 1.4,
+    "bloom_k": 1430.0,
+    "forge_k": 1350.0,
+    "quench_k": 1150.0,
+    "heat_max_s": 600.0,
+    "heats_max": 30,
+    "quench_curious": 0.45,
+    "temper_done": 0.4,
+    "temper_k": 580.0,
+    "temper_curious": 0.5
   },
   "behavior": {
     "_note": "Verhalten (Alpha 1.15, V26): Umkreis, Gewichte im Entscheider (weight aus Neugier, weight_known wer das Verhütten kennt), Budget je Spieltag, Korngröße nach dem Zerschlagen. smelt_*: Arbeitskette „verhuetten“ (Umkreis, Gewicht, Abklingzeit [s], Mengen je Tiegel: Erz ore_kg, Holzkohle coal_share, Zinnstein tin_share, Sand flux_share der Erzmenge; Holz fuel_kg, nachlegen unter fuel_low_kg; höchstens blow_max_s Luft; die Form öffnet das Wesen, sobald der Guss nicht mehr verbrennt, höchstens open_wait_max_s warten). Spielwerte.",

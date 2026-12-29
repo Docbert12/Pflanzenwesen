@@ -17,7 +17,8 @@ var _food: OptionButton
 var _amount: SpinBox
 ## Platzierbare Stoffe (mind.json → god.materials) mit Anzeigenamen; seit Alpha 1.15 auch Metalle, Erze und Holzkohle.
 const MATERIALS := {"stone": "Stein", "wood": "Holz", "copper": "Kupfer", "plant_fiber": "Pflanzenfasern", "tin": "Zinn", "lead": "Blei", "gold": "Gold", "silver": "Silber",
-	"bronze": "Bronze", "brass": "Messing", "malachite": "Malachit (Kupfererz)", "tin_ore": "Zinnstein (Zinnerz)", "galena": "Bleiglanz (Bleierz)", "calamine": "Galmei (Zinkerz)", "charcoal": "Holzkohle"}
+	"bronze": "Bronze", "brass": "Messing", "malachite": "Malachit (Kupfererz)", "tin_ore": "Zinnstein (Zinnerz)", "galena": "Bleiglanz (Bleierz)", "calamine": "Galmei (Zinkerz)", "charcoal": "Holzkohle",
+	"iron_ore": "Eisenerz", "iron": "Eisen", "steel": "Stahl"}
 
 var _material: OptionButton
 var _heal: SpinBox

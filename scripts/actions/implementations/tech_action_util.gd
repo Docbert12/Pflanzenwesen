@@ -92,6 +92,8 @@ static func strike_series(a: GameAction, ctx: LifeContext, n: int, stop_on_break
 		a.state["swing_s"] = float(sw0["duration_s"])
 		a.state["power_w"] = float(sw0["power_w"])
 		a.state["key"] = strike_key(ctx, cr, target)
+		if IronSystem.is_bloom(target):          # Alpha 1.19: wer eine glühende Luppe hämmert, hört auf, wenn sie dunkel wird oder dicht ist
+			a.state["bloom"] = "heiß" if target.temperature_k() >= IronSystem.bloom_min_k() else "kalt"
 	if target == null:
 		a.consumed["strikes"] = a.state["strikes_done"]
 		if int(a.state["strikes_done"]) > 0:
@@ -137,6 +139,11 @@ static func strike_series(a: GameAction, ctx: LifeContext, n: int, stop_on_break
 	if str(r["effect"].get("kind", "")) in ["cold", "shaped"]:          # Alpha 1.19: Eisen zu kalt bzw. Gestalt fertig
 		a.consumed["forge"] = str(r["effect"]["kind"])
 		return _strike_recover(a, ctx, str(r["effect"].get("message", "")))
+	if str(a.state.get("bloom", "")) == "heiß":
+		var bp: MaterialPiece = ctx.material_pieces[a.target_id]
+		if not IronSystem.is_bloom(bp) or bp.temperature_k() < IronSystem.bloom_min_k():
+			a.consumed["forge"] = "shaped" if not IronSystem.is_bloom(bp) else "cold"
+			return _strike_recover(a, ctx, str(r["effect"].get("message", "")) if not IronSystem.is_bloom(bp) else "die Luppe glüht nicht mehr hell genug (%.0f °C)" % (bp.temperature_k() - 273.15))
 	if int(a.state["strikes_done"]) >= n:
 		var tp: MaterialPiece = ctx.material_pieces[a.target_id]
 		if OreSystem.is_ore(tp) and float(tp.lithic.get("grain_mm", 99.0)) <= 8.0:   # Alpha 1.15: Erz ist zerkleinert

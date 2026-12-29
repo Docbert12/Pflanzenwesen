@@ -165,7 +165,10 @@
       "tin_ore",
       "galena",
       "calamine",
-      "charcoal"
+      "charcoal",
+      "iron_ore",
+      "iron",
+      "steel"
     ],
     "material_size_m": 0.12,
     "heal_default": 0.5,

@@ -134,15 +134,18 @@ static func hot_step(sys: SmeltSystem, mp: MaterialPiece, dt: float) -> void:
 	var coal := bed(sys, mp)
 	var kid := kiln_of(ctx, mp)
 	var x := carbon(mp)
-	if is_bloom(mp):
+	if is_bloom(mp) and carbon(mp) >= 0.0214 and t >= _liquidus(ctx, carbon(mp)) + 5.0:
+		_bloom_melts(sys, mp, cup)
+		return
+	if is_bloom(mp) and not bool(mp.lithic.get("worked", false)):          # frische Luppe: ein Schwamm, den das Ofengas durchdringt
 		if coal != null:
 			_carburize(sys, mp, coal, x, saturation(t, true), diffused(t, float(c("bloomery").get("half_m", 0.004)), h))
-		if carbon(mp) >= 0.0214 and t >= _liquidus(ctx, carbon(mp)) + 5.0:
-			_bloom_melts(sys, mp, cup)
-		elif coal == null:
+			if carbon(mp) >= 0.0214 and t >= _liquidus(ctx, carbon(mp)) + 5.0:
+				_bloom_melts(sys, mp, cup)
+		else:
 			_scale(sys, mp, t, h)
 		return
-	# fertiges Eisen: nur in ruhiger Glut (ohne Gebläse) oder unter Holzkohle im Tiegel nimmt es Kohlenstoff auf; im Luftstrom verliert es ihn
+	# fertiges Eisen und gehämmerte, also dichte Luppen: nur in ruhiger Glut (ohne Gebläse) oder unter Holzkohle im Tiegel nimmt es Kohlenstoff auf; im Luftstrom verliert es ihn
 	var liquid := mp.liquid_fraction() > 0.05
 	if coal != null and (cup != null or not air_on(ctx, kid)):
 		var was := x
@@ -346,6 +349,7 @@ static func _bloom_melts(sys: SmeltSystem, mp: MaterialPiece, cup: MaterialPiece
 	mp.mass_kg = met
 	mp.lithic.erase("ore")
 	mp.lithic.erase("c")
+	mp.lithic.erase("worked")
 	AlloySystem.rebind(ctx, mp, {"fe": 1.0 - x, "c": x})
 	mp.thermal_energy_j = mp.mass_kg * mp.material().enthalpy_from_temperature(t, 1.0)
 	ctx.sim.thermal.environment_energy_j += e0 - mp.thermal_energy_j
@@ -387,6 +391,10 @@ static func is_anvil(o: MaterialPiece) -> bool:
 	return o.mass_kg >= float(c("forging").get("anvil_kg", 1.5)) and o.assembly_id == 0 and o.container_id == 0 and o.shape in ["lump", "block", "ingot"] and o.material_id in ["stone", "limestone", "deepstone", "blackstone", "flint", "iron", "steel", "cast_iron", "bronze", "ore_rock"]
 
 
+static func bloom_min_k() -> float:
+	return float(c("forging").get("bloom_min_k", 1100.0))
+
+
 ## Ein Schlag auf eine Luppe. Glühend: Schlacke quillt heraus und das Eisen wird dicht; zu kalt: sie zerbröselt.
 static func strike_bloom(ctx: LifeContext, mp: MaterialPiece, work_j: float) -> Dictionary:
 	var fc := c("forging")
@@ -413,6 +421,7 @@ static func strike_bloom(ctx: LifeContext, mp: MaterialPiece, work_j: float) -> 
 	OreSystem.bk(ctx, "forge_slag_kg", out)
 	mp.lithic["ore"]["met"] = met / mp.mass_kg
 	mp.lithic["ore"]["gan"] = 1.0 - met / mp.mass_kg
+	mp.lithic["worked"] = true          # die Poren sind zu: im Schmiedefeuer nimmt sie keinen Kohlenstoff mehr auf wie ein Schwamm
 	mp.rescale_to_mass()
 	mp.damage = maxf(0.0, mp.damage - de * 0.5)
 	mp.visual_version += 1
@@ -437,6 +446,7 @@ static func _to_iron(ctx: LifeContext, mp: MaterialPiece) -> void:
 	mp.mass_kg = met
 	mp.lithic.erase("ore")
 	mp.lithic.erase("c")
+	mp.lithic.erase("worked")
 	AlloySystem.rebind(ctx, mp, {"fe": 1.0 - x, "c": x})
 	mp.thermal_energy_j = mp.mass_kg * mp.material().enthalpy_from_temperature(t, 0.0)
 	ctx.sim.thermal.environment_energy_j += e0 - mp.thermal_energy_j
@@ -447,7 +457,7 @@ static func _to_iron(ctx: LifeContext, mp: MaterialPiece) -> void:
 	mp.dims_m = Vector3(0.08, 0.02, 0.03)
 	mp.rescale_to_mass()
 	mp.add_history(ctx.now(), "Luppe ausgeschmiedet: %.0f g, %.2f %% Kohlenstoff" % [mp.mass_kg * 1000.0, x * 100.0])
-	ctx.publish({"type": "bloom_forged", "actor": 0, "target": mp.id, "position": mp.position,
+	ctx.publish({"type": "bloom_forged", "actor": mp.reserved_by, "target": mp.id, "position": mp.position,
 		"consequences": {"material": mp.material_id, "kg": snappedf(mp.mass_kg, 0.0001), "c": snappedf(x, 0.0001)}, "visibility_m": 8.0})
 
 
@@ -527,7 +537,8 @@ static func _temper(ctx: LifeContext, mp: MaterialPiece, t: float, hours: float)
 	ht["p"] = snappedf(np, 0.001)
 	if k0 < 0.6 and AlloySystem.curve(hc.get("tough", [[0.0, 0.0]]), np) >= 0.6:
 		mp.add_history(ctx.now(), "angelassen: %.0f HV, zäh" % hv(mp))
-		ctx.publish({"type": "steel_tempered", "actor": int(ctx.kilns.loaded_by.get(mp.id, 0)) if ctx.kilns != null else 0, "target": mp.id, "position": mp.position,
+		var asm: Assembly = ctx.assemblies.get(mp.assembly_id, null)          # wer es in der Zange über die Glut hält, sonst wer es ins Feuer gelegt hat
+		ctx.publish({"type": "steel_tempered", "actor": asm.carrier_id if asm != null and asm.carrier_id != 0 else (int(ctx.kilns.loaded_by.get(mp.id, 0)) if ctx.kilns != null else 0), "target": mp.id, "position": mp.position,
 			"consequences": {"material": "steel", "hv": snappedf(hv(mp), 1.0)}, "visibility_m": 5.0})
 
 

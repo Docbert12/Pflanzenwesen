@@ -26,15 +26,16 @@ extends RefCounted
 ## Stab und Bündel haben feste, kleine Maße (greifbar); der Würfel nutzt size_m.
 const PIECE_SHAPES := {
 	"block": {"label": "Würfel", "materials": ["stone", "wood", "copper"]},
-	"small_block": {"label": "kleiner Block (5 cm)", "materials": ["stone", "copper", "tin", "lead", "gold", "silver", "bronze", "brass"], "dims": [0.05, 0.05, 0.05]},
-	"rod": {"label": "Stab (40 cm)", "materials": ["wood", "copper", "bronze", "brass"], "dims": [0.4, 0.025, 0.025]},
-	"lump": {"label": "Brocken (8 cm)", "materials": ["malachite", "tin_ore", "galena", "calamine", "charcoal"], "dims": [0.08, 0.08, 0.08]},
+	"small_block": {"label": "kleiner Block (5 cm)", "materials": ["stone", "copper", "tin", "lead", "gold", "silver", "bronze", "brass", "iron", "steel"], "dims": [0.05, 0.05, 0.05]},
+	"rod": {"label": "Stab (40 cm)", "materials": ["wood", "copper", "bronze", "brass", "iron", "steel"], "dims": [0.4, 0.025, 0.025]},
+	"lump": {"label": "Brocken (8 cm)", "materials": ["malachite", "tin_ore", "galena", "calamine", "iron_ore", "charcoal"], "dims": [0.08, 0.08, 0.08]},
 	"bundle": {"label": "Faserbündel", "materials": ["plant_fiber"], "dims": [0.12, 0.04, 0.06]},
 }
 
 const KINDS := {"gift_food": "Nahrung schenken", "place_material": "Material platzieren", "heal": "Verletzung heilen",
 	"build_in": "Teil in ein Wesen einbauen", "take_out": "Eingebautes Teil ausbauen", "tree_material": "Metall oder Stein in den Lebensbaum geben",
 	"gift_foundry": "Gießerei hinstellen (Ofen, Tiegel, Erz)",
+	"gift_forge": "Schmiede hinstellen (Rennofen, Amboss, Zange, Eisenerz)",
 	"gift_writing": "Schreibplatz hinstellen (Tafeln, Stichel, Tinte, Papier)",
 	"gift_boat": "Boot hinstellen (Floß mit Segel, Paddel)",
 	"gift_cart": "Karren hinstellen (zwei Scheibenräder, Fett, Rampe)",
@@ -98,7 +99,7 @@ static func prepare(ctx: LifeContext, cmd_in: Dictionary) -> Dictionary:
 	if int(cmd.get("target_id", 0)) != 0 and target == null:
 		errs.append("Ziel-Wesen #%d existiert nicht." % int(cmd["target_id"]))
 	match kind:
-		"gift_foundry", "gift_writing", "gift_boat", "gift_cart", "gift_lift":
+		"gift_foundry", "gift_forge", "gift_writing", "gift_boat", "gift_cart", "gift_lift":
 			var fp = cmd.get("position", null)
 			if not (fp is Vector3) and target != null:
 				fp = target.position + Vector3(sin(target.heading), 0.0, cos(target.heading)) * 3.5
@@ -108,6 +109,7 @@ static func prepare(ctx: LifeContext, cmd_in: Dictionary) -> Dictionary:
 				var fk: Dictionary = {}
 				match kind:
 					"gift_foundry": fk = FoundryKit.check(ctx, fp)
+					"gift_forge": fk = ForgeKit.check(ctx, fp)
 					"gift_writing": fk = WritingKit.check(ctx, fp)
 					"gift_boat": fk = BoatKit.spot(ctx, fp)
 					"gift_cart": fk = MechanicsKit.cart_spot(ctx, fp)
@@ -319,6 +321,9 @@ static func describe(ctx: LifeContext, cmd: Dictionary) -> String:
 		"gift_foundry":
 			L.append("Umfang: " + FoundryKit.LIST)
 			L.append("Ein Geschenk: Verhütten und Gießen müssen die Wesen selbst.")
+		"gift_forge":
+			L.append("Umfang: " + ForgeKit.LIST)
+			L.append("Ein Geschenk: Eisen gewinnen, schmieden und härten müssen die Wesen selbst.")
 		"gift_writing":
 			L.append("Umfang: " + WritingKit.LIST)
 			L.append("Ein Geschenk: Zeichen erfinden, schreiben und lesen lernen müssen die Wesen selbst.")

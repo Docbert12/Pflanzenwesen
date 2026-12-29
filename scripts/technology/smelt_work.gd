@@ -34,7 +34,7 @@ static func setup_of(cr: Creature, ctx: LifeContext) -> Dictionary:
 	var rod: MaterialPiece = null
 	for p in near:
 		var mp := p as MaterialPiece
-		if OreSystem.is_ore(mp) and OreSystem.kind_of(mp) != "calamine":
+		if OreSystem.is_ore(mp) and not OreSystem.kind_of(mp) in ["calamine", "iron_ore"]:          # Eisenerz braucht den Rennofen (IronWork)
 			var v := (1.0 - OreSystem.frac(mp, "gan")) * mp.mass_kg
 			if OreSystem.kind_of(mp) == "tin_ore" and tin == null:
 				tin = mp
@@ -186,7 +186,8 @@ static func _take(ws: WorkSystem, cr: Creature, w: WorkChain, s: Dictionary, id:
 ## Zur Brennstelle treten. {} = steht nah genug.
 static func _to_kiln(ws: WorkSystem, cr: Creature, w: WorkChain, s: Dictionary, kid: int, dist: float, ctx: LifeContext) -> Dictionary:
 	var cen: Vector3 = ctx.kilns.center(kid)
-	if ctx.distance_xz(cr.position, cen) <= dist + 0.35:   # Ankunftsradius des Gehens: 0,3 m
+	var d := ctx.distance_xz(cr.position, cen)
+	if d <= dist + 0.35 or d <= 1.75 and int(s.get("moves", 0)) >= 1:   # Ankunftsradius des Gehens: 0,3 m; wer schon gegangen ist und in Reichweite des Ofens (1,8 m) steht, geht nicht noch einmal
 		return {}
 	return ws._move_near(cr, w, s, cen, dist, ctx)
 
@@ -307,24 +308,7 @@ static func step(ws: WorkSystem, cr: Creature, w: WorkChain, s: Dictionary, ctx:
 				return {"next": true}
 			if float(s.get("blown_s", 0.0)) >= float(c().get("blow_max_s", 3600.0)):
 				return ws._fail(cr, w, s, "es wird nicht heiß genug (%.0f °C nach %.0f s Luft)" % [ctx.kilns.chamber_k(kid) - 273.15, float(s["blown_s"])], ctx)
-			if fuel_kg(ctx, kid) < float(c().get("fuel_low_kg", 0.7)) and _wood(cr, ctx, kid, _reserve(w)) != 0:
-				w.steps.insert(w.step_i, {"op": "fuel", "kiln": kid, "kg": float(c().get("fuel_kg", 1.5)), "status": "offen"})
-				return {"next": true}
-			if cr.held_object_id != 0 and ctx.kilns.air_tool(cr.held_object_id) == "":
-				return ws._req(cr, w, "drop", 0, null, {"object": true}, "legt #%d ab, um zu blasen" % cr.held_object_id, ctx)
-			# an den Blasebalg treten (er liegt neben der Brennstelle)
-			var bp = _bellows_pos(ctx, kid)
-			if cr.held_object_id == 0 and bp != null and (ctx.distance_xz(cr.position, bp) > 0.75 or ctx.distance_xz(cr.position, ctx.kilns.center(kid)) > 1.75):
-				var out: Vector3 = (bp as Vector3) - (ctx.kilns.center(kid) as Vector3)
-				out.y = 0.0
-				var at: Vector3 = (bp as Vector3) + out.normalized() * 0.4
-				s["moves"] = int(s.get("moves", 0)) + 1
-				if int(s["moves"]) > 6:
-					return ws._fail(cr, w, s, "Platz am Blasebalg nicht erreichbar", ctx)
-				return ws._req(cr, w, "move_to", 0, at, {"arrive_radius_m": 0.2}, "geht an den Blasebalg", ctx)
-			s["blown_s"] = float(s.get("blown_s", 0.0)) + 60.0
-			s["moves"] = 0
-			return ws._req(cr, w, "blow_air", 0, null, {"kiln": kid, "seconds": 60.0}, "bläst Luft in den Ofen", ctx)
+			return blow_once(ws, cr, w, s, kid, 60.0, ctx)
 		"skim":
 			if not _has(ctx, int(s["cup"]), "slag") or int(s.get("tries", 0)) >= 2:
 				ws._done(w, s, "keine Schlacke mehr im Tiegel", ctx)
@@ -390,6 +374,28 @@ static func step(ws: WorkSystem, cr: Creature, w: WorkChain, s: Dictionary, ctx:
 				return ws._req(cr, w, "drop", 0, null, {"object": true}, "legt #%d ab" % cr.held_object_id, ctx)
 			return ws._request_with_prep(cr, w, s, "open_mold", mo.id, {}, ctx)
 	return ws._fail(cr, w, s, "unbekannter Schritt %s" % op, ctx)
+
+
+## Einmal Luft geben (secs): vorher Holz nachlegen, wenn wenig da ist, die Hand frei machen und an den Blasebalg treten. Auch für IronWork (1.19).
+static func blow_once(ws: WorkSystem, cr: Creature, w: WorkChain, s: Dictionary, kid: int, secs: float, ctx: LifeContext) -> Dictionary:
+	if fuel_kg(ctx, kid) < float(c().get("fuel_low_kg", 0.7)) and _wood(cr, ctx, kid, _reserve(w)) != 0:
+		w.steps.insert(w.step_i, {"op": "fuel", "kiln": kid, "kg": float(c().get("fuel_kg", 1.5)), "status": "offen"})
+		return {"next": true}
+	if cr.held_object_id != 0 and ctx.kilns.air_tool(cr.held_object_id) == "":
+		return ws._req(cr, w, "drop", 0, null, {"object": true}, "legt #%d ab, um zu blasen" % cr.held_object_id, ctx)
+	# an den Blasebalg treten (er liegt neben der Brennstelle)
+	var bp = _bellows_pos(ctx, kid)
+	if cr.held_object_id == 0 and bp != null and (ctx.distance_xz(cr.position, bp) > 0.75 or ctx.distance_xz(cr.position, ctx.kilns.center(kid)) > 1.75):
+		var out: Vector3 = (bp as Vector3) - (ctx.kilns.center(kid) as Vector3)
+		out.y = 0.0
+		var at: Vector3 = (bp as Vector3) + out.normalized() * 0.4
+		s["moves"] = int(s.get("moves", 0)) + 1
+		if int(s["moves"]) > 6:
+			return ws._fail(cr, w, s, "Platz am Blasebalg nicht erreichbar", ctx)
+		return ws._req(cr, w, "move_to", 0, at, {"arrive_radius_m": 0.2}, "geht an den Blasebalg", ctx)
+	s["blown_s"] = float(s.get("blown_s", 0.0)) + secs
+	s["moves"] = 0
+	return ws._req(cr, w, "blow_air", 0, null, {"kiln": kid, "seconds": secs}, "bläst Luft in den Ofen", ctx)
 
 
 ## Wartet die Kette nur noch darauf, dass der Guss in der Form abkühlt?

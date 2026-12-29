@@ -22,7 +22,7 @@ const ORIGIN_LABEL := {"eigener_versuch": "eigener Versuch", "beobachtung": "Beo
 const MAT_NAME := {"stone": "Stein", "wood": "Holz", "copper": "Kupfer", "plant_fiber": "Fasern", "plant_tissue": "Pflanzengewebe", "ceramic": "Keramik", "Hand": "bloßer Hand", "soil": "Erde",
 	"flint": "Feuerstein", "animal_tissue": "Fleisch", "antler": "Geweih", "ash": "Asche", "beeswax": "Bienenwachs", "blackstone": "Schwarzstein", "bone": "Knochen",
 	"brass": "Messing", "bronze": "Bronze", "calamine": "Galmei", "charcoal": "Holzkohle", "clay": "Ton", "copper_oxide": "geröstetes Kupfererz", "deepstone": "Tiefstein",
-	"earthenware": "Irdenware", "fat": "Fett", "galena": "Bleiglanz", "glass": "Glas", "glass_batch": "Glasgemenge", "gold": "Gold", "gravel": "Kies", "hide": "Haut",
+	"earthenware": "Irdenware", "bloom": "Luppe", "cast_iron": "Gusseisen", "iron": "Eisen", "iron_ore": "Eisenerz", "iron_oxide": "geröstetes Eisenerz", "steel": "Stahl", "fat": "Fett", "galena": "Bleiglanz", "glass": "Glas", "glass_batch": "Glasgemenge", "gold": "Gold", "gravel": "Kies", "hide": "Haut",
 	"ink": "Tinte", "lead": "Blei", "lead_oxide": "geröstetes Bleierz", "lime_mortar": "Kalkmörtel", "limestone": "Kalkstein", "malachite": "Malachit", "ore_rock": "Erzgestein",
 	"paper": "Papier", "papyrus": "Papyrus", "pergament": "Pergament", "potash": "Pottasche", "pyrite": "Pyrit", "quicklime": "Branntkalk", "salt": "Salz", "sand": "Sand",
 	"silver": "Silber", "sinew": "Sehne", "slag": "Schlacke", "slaked_lime": "Löschkalk", "solder": "Weichlot", "tin": "Zinn", "tin_ore": "Zinnstein", "water": "Wasser",

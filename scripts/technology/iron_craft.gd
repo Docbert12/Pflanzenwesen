@@ -340,6 +340,31 @@ static func char_tongs(ctx: LifeContext, mp: MaterialPiece, dt: float) -> void:
 				return
 
 
+## Wärme für ein Stück über der Glut: aus dem Speicher der Ofenkammer in Reichweite, sonst aus einer Flamme (deren Wärme schon in der Umgebung gebucht ist).
+## Nicht über goal hinaus – das Wesen zieht es zurück, wenn die Farbe stimmt.
+static func warm_step(ctx: LifeContext, pos: Vector3, mp: MaterialPiece, goal: float, dt: float) -> float:
+	var t := mp.temperature_k()
+	if t >= goal:
+		return 0.0
+	var kid: int = ctx.kilns.kiln_at(pos, 1.6) if ctx.kilns != null else 0
+	var src: float = ctx.kilns.chamber_k(kid) if kid != 0 else 0.0
+	if src < goal + 60.0:
+		kid = 0
+		src = MetalAction.heat_at(ctx, pos)
+	if src <= t + 5.0:
+		return 0.0
+	var q := float(tc().get("temper_w_m2k", 100.0)) * mp.surface_area_m2() * (src - t) * dt
+	q = minf(q, mp.mass_kg * (mp.material().enthalpy_from_temperature(goal, 0.0) - mp.material().enthalpy_from_temperature(t, 0.0)))
+	if kid != 0:
+		q = minf(q, float(ctx.kilns.kilns[kid]["energy_j"]) * 0.5)
+		ctx.kilns.kilns[kid]["energy_j"] = float(ctx.kilns.kilns[kid]["energy_j"]) - q
+		ctx.kilns._sync_store()
+	else:
+		ctx.sim.thermal.environment_energy_j -= q
+	mp.thermal_energy_j += q
+	return q
+
+
 # ── Abschrecken ──────────────────────────────────
 
 ## Wasser am Arbeitsplatz: Gefäß-ID mit genug Wasser, −1 = Gewässer, 0 = keins.

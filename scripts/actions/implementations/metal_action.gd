@@ -19,6 +19,7 @@ extends ActionImpl
 ##   strand_wire      – Drähte (target und params.others) zum Drahtseil drehen
 ##   make_mail        – Drähte (target und params.others) zu Ringen biegen und zum Kettenhemd verflechten
 ##   quench           – gefasstes oder nahes Stück (target, 0 = in der Zange) ins Wasser tauchen (Gewässer oder Gefäß params.vessel)
+##   temper_iron      – hartes Stück (target, 0 = in der Zange) über Glut oder Feuer anlassen, bis die Anlassfarbe kommt (params.k), und kurz so halten
 ## Zerkleinern und Dengeln sind Schläge (strike_target, deform_material) und brauchen keine eigene Handlung.
 
 const PARTNER := {"cover_crucible": "lid", "join_mold": "other", "haft_tool": "rod", "roll_pipe": "rod", "make_tongs": "other"}
@@ -53,6 +54,8 @@ func estimate_s(a: GameAction, ctx: LifeContext) -> float:
 			return float(IronCraft.tc().get("cut_s", 12.0)) * f
 		"quench":
 			return float(IronCraft.tc().get("quench_s", 4.0))
+		"temper_iron":
+			return float(IronCraft.tc().get("temper_max_s", 60.0))
 		"draw_wire":
 			var wp: MaterialPiece = ctx.material_pieces.get(a.target_id, null)
 			return (float(WireCraft.wc().get("thread_s", 4.0)) + (wp.dims_m.x if wp != null else 0.3) * 1.1 / float(WireCraft.wc().get("speed_m_s", 0.3))) * f
@@ -91,7 +94,7 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 	if ctx.metallurgy == null:
 		return ActionResult.fail("no_module", "Metallverarbeitung ist hier nicht verfügbar.")
 	var cr := ctx.creature(a.actor_id)
-	if a.type in ["release_tongs", "quench"] and a.target_id == 0:
+	if a.type in ["release_tongs", "quench", "temper_iron"] and a.target_id == 0:
 		a.target_id = IronCraft.load_of(ctx, cr.held_object_id)
 		if a.target_id == 0:
 			return ActionResult.fail("empty", "Die Zange ist leer.")
@@ -123,12 +126,23 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 				return ActionResult.fail("empty", "Die Zange ist leer.")
 			if a.target_pos != null and ctx.distance_xz(cr.position, a.target_pos) > TechActionUtil.reach_m(ctx):
 				return ActionResult.fail("out_of_reach", "Der Ablageplatz ist zu weit weg.")
+			var onp = ctx.position_of(int(a.params["on"])) if int(a.params.get("on", 0)) != 0 else null
+			if onp != null and ctx.distance_xz(cr.position, onp) > TechActionUtil.reach_m(ctx):
+				return ActionResult.fail("out_of_reach", "Der Amboss ist zu weit weg.")
+			var rk := int(a.params.get("kiln", 0))
+			if rk != 0 and (ctx.kilns == null or not ctx.kilns.kilns.has(rk) or ctx.distance_xz(cr.position, ctx.kilns.center(rk)) > 1.8):
+				return ActionResult.fail("out_of_reach", "Die Brennstelle ist außer Reichweite.")
 		"quench":
 			if IronCraft.water_at(ctx, cr, int(a.params.get("vessel", 0))) == 0:
 				return ActionResult.fail("no_water", "Kein Wasser in Reichweite.")
 			var qp: MaterialPiece = ctx.material_pieces.get(a.target_id, null)
 			if qp == null or qp.assembly_id != 0 and qp.assembly_id != cr.held_object_id:
 				return ActionResult.fail("bound", "Das Stück ist verbaut.")
+		"temper_iron":
+			if IronCraft.load_of(ctx, cr.held_object_id) != a.target_id:
+				return ActionResult.fail("no_tongs", "Das Stück steckt nicht in der Zange.")
+			if heat_at(ctx, cr.position) < float(a.params.get("k", 570.0)) + 60.0:
+				return ActionResult.fail("no_heat", "Hier ist es nicht heiß genug zum Anlassen.")
 		"cut_iron":
 			if cr.held_object_id == 0 or IronCraft.is_tongs(ctx, cr.held_object_id):
 				return ActionResult.fail("no_hammer", "Zum Abschroten braucht es einen Hammer in der Hand.")
@@ -169,6 +183,8 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 	var tp = ctx.position_of(ConstructionSystem.top_id(ctx, a.target_id))
 	if tp != null:
 		WorkMotion.set_anim(a, "place", "work", a.progress, tp, {})
+	if a.type == "temper_iron":
+		return _temper_step(a, ctx, cr, _dt)
 	if a.elapsed_s < d:
 		return ActionResult.success()
 	var r: Dictionary = {}
@@ -234,6 +250,26 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 	a.consumed = {"op": a.type, "result": r.duplicate(true)}
 	Practice.note(cr, Practice.kind_of(a.type))
 	return ActionResult.success(str(r.get("message", "")), {"done": true})
+
+
+## Anlassen: Wärme aus Ofenkammer oder Flamme, bis die Anlassfarbe da ist, dann über der Glut gehalten. Das Gefüge folgt aus Temperatur und Zeit
+## (IronSystem.hot_step); die Handlung führt nur die Wärme zu.
+static func _temper_step(a: GameAction, ctx: LifeContext, cr: Creature, dt: float) -> ActionResult:
+	var mp: MaterialPiece = ctx.material_pieces.get(a.target_id, null)
+	if mp == null or IronCraft.load_of(ctx, cr.held_object_id) != mp.id:
+		return ActionResult.fail("lost", "Das Stück ist aus der Zange gefallen.")
+	var goal := float(a.params.get("k", 570.0))
+	var t := mp.temperature_k()
+	IronCraft.warm_step(ctx, cr.position, mp, goal, dt)
+	if t >= goal - 8.0:
+		a.state["held_s"] = float(a.state.get("held_s", 0.0)) + dt
+	a.progress = clampf(float(a.state.get("held_s", 0.0)) / float(IronCraft.tc().get("temper_hold_s", 15.0)), 0.0, 1.0)
+	if a.progress >= 1.0:
+		Practice.note(cr, Practice.kind_of(a.type))
+		return ActionResult.success("angelassen bei %.0f °C (%.0f HV)" % [mp.temperature_k() - 273.15, IronSystem.hv(mp)], {"done": true})
+	if a.elapsed_s >= float(IronCraft.tc().get("temper_max_s", 60.0)):
+		return ActionResult.fail("too_cold", "Es wird hier nicht warm genug (%.0f °C)." % (mp.temperature_k() - 273.15))
+	return ActionResult.success()
 
 
 ## Schlacke abziehen: alle Schlackenstücke aus dem Tiegel neben ihn legen.
