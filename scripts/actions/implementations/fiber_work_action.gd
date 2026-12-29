@@ -2,6 +2,7 @@ class_name FiberWorkAction
 extends ActionImpl
 ## Alpha 1.8: Faserarbeit (FiberSystem). params.op:
 ##   "gather" – Fasern von einer Pflanze mit Fasern nehmen (params.plant = ID im Ökosystem, in Reichweite; params.kg)
+##              Alpha 1.18: params.add – das Neue zu dem Faserbündel legen, das das Wesen in der Hand hält
 ##   "branch" – Alpha 1.10: einen Ast von einer Holzpflanze brechen (params.plant; NatureFinds.break_branch)
 ##   "twist"  – das gehaltene Faser- oder (Alpha 1.9) Sehnenbündel zur Schnur drehen (params.diameter_m, Sorgfalt aus der Geschicklichkeit);
 ##              Alpha 1.18: params.parts – weitere Faserbündel in Reichweite vorher dazulegen (Seil)
@@ -64,6 +65,10 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 	match str(a.params.get("op", "")):
 		"gather":
 			r = FiberSystem.gather(ctx, ctx.ecology.plants.get(int(a.params.get("plant", 0)), null), float(a.params.get("kg", 0.05)), cr.position + Vector3(0.2, 0, 0.1), cr.id)
+			var hb: MaterialPiece = ctx.material_pieces.get(cr.held_object_id, null)
+			if r.get("ok", false) and bool(a.params.get("add", false)) and hb != null and hb.material_id == "plant_fiber" and hb.shape == "bundle":
+				FiberSystem.merge(ctx, [hb, ctx.material_pieces[int(r["piece_id"])]], hb.position)          # Alpha 1.18: gleich zu dem Bündel in der Hand
+				r["piece_id"] = hb.id
 		"branch":
 			r = NatureFinds.break_branch(ctx, cr, ctx.ecology.plants.get(int(a.params.get("plant", 0)), null), cr.position + Vector3(0.25, 0, 0.1))
 		"twist":

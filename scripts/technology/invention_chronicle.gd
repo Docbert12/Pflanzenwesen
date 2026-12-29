@@ -119,6 +119,19 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 			var stc: Structure = ctx.structures.get(int(cs.get("structure", 0)), null)
 			if stc != null and stc.blueprint == "unterstand" and stc.status == "fertig":
 				_add(ctx, "Stangenhütte", actor, "Pfosten, Balken und Dach gebunden: %.2f m² überdacht" % BuildingSystem.roof_area(ctx, stc), "bauen:")
+			# ── Alpha 1.18: Hebewerke ──
+			if stc != null and stc.blueprint in ["aufzug", "winde"] and stc.status == "fertig" and ctx.mechanics != null and ctx.mechanics.lift_spec(stc.id).get("ok", false):
+				_add(ctx, "Flaschenzug" if stc.blueprint == "aufzug" else "Haspel", actor, str(ctx.mechanics.lift_spec(stc.id)["why"]), "bauen:")
+		# ── Alpha 1.18: Rollen, Rad, Karren, Rampe ──
+		"rollers_used":
+			_add(ctx, "Rollen unter Lasten", actor, "%.0f kg auf %d runden Stäben gerollt (%.0f N)" % [float(cs.get("load_kg", 0.0)), int(cs.get("rollers", 0)), float(cs.get("force_n", 0.0))], "")
+		"wheel_made":
+			if float(cs.get("d_m", 0.0)) < 0.14:
+				_add(ctx, "Seilrolle", actor, "Scheibe #%d von %.0f cm mit einem Loch von %.0f mm" % [int(ev.get("target", 0)), float(cs.get("d_m", 0.0)) * 100.0, float(cs.get("bore_m", 0.0)) * 1000.0], "")
+		"cart_built":
+			_add(ctx, "Wagen mit Scheibenrädern", actor, "Karren #%d mit %d Rädern von %.0f cm, trägt %.0f kg" % [int(cs.get("assembly", 0)), int(cs.get("wheels", 0)), float(cs.get("d_m", 0.0)) * 100.0, float(cs.get("cap_kg", 0.0))], "")
+		"ramp_placed":
+			_add(ctx, "Rampe zum Steintransport", actor, "Rampe von %.2f m für %.2f m Höhe" % [float(cs.get("len_m", 0.0)), float(cs.get("height_m", 0.0))], "")
 		# ── Alpha 1.13: Ton, Keramik, Öfen, Kalk ──
 		"clay_formed":
 			if str(cs.get("technique", "")) == "drehen":

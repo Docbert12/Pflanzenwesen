@@ -97,5 +97,23 @@
   "max_slope_deg": 30.0,
   "plank_min_w_m": 0.25,
   "place_s": 10.0
+ },
+ "decision": {
+  "_note": "Verhalten (MechanicsBehavior): Gewichte und Schwellen; Spielwerte. Vergleich: Erkunden zählt 0,45 × Neugier, ein vorgeschlagener Bau 0,25, Mithelfen 0,45. min_hauls: so oft muss ein Wesen etwas Schweres bewegt haben, bevor es an einen Karren denkt (sehr neugierige früher). min_beyond: so oft muss es an derselben Höhe gescheitert sein, bevor es einen Aufzug vorschlägt.",
+  "radius_m": 9.0,
+  "build_weight": 0.4,
+  "haul_weight": 0.4,
+  "part_weight": 0.5,
+  "lift_weight": 0.45,
+  "min_hauls": 6,
+  "min_beyond": 2,
+  "lift_radius_m": 40.0,
+  "cart_radius_m": 14.0,
+  "goods_radius_m": 40.0,
+  "min_way_m": 8.0,
+  "min_load_kg": 9.0,
+  "piece_min_kg": 0.8,
+  "haul_max_s": 1500.0,
+  "rope_d_m": 0.006
  }
 }

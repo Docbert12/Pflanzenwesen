@@ -154,8 +154,75 @@ static func work(cr: Creature, ctx: LifeContext) -> Dictionary:
 				var r4 := ctx.executor.request(cr.id, typ, s.id, null, {"joint": k})
 				var ok4 := (r4["result"] as ActionResult).ok
 				return {"ok": ok4, "state": "bindet", "reason": "bindet Verbindung %d" % (k + 1) if ok4 else (r4["result"] as ActionResult).message}
-			return _fetch(cr, ctx, p, t, func(mp: MaterialPiece) -> bool: return str(mp.lithic.get("kind", "")) in ["cord", "yarn"] and mp.structure_id == 0 and float(mp.lithic.get("break_n", 0.0)) * (1.0 - mp.wear) >= min_n, "schnur")
+			var fits := func(mp: MaterialPiece) -> bool: return str(mp.lithic.get("kind", "")) in ["cord", "yarn"] and mp.structure_id == 0 and float(mp.lithic.get("break_n", 0.0)) * (1.0 - mp.wear) >= min_n
+			if not _any_near(cr, ctx, t, fits):
+				var mk := make_cord(cr, ctx, min_n)
+				if not mk.is_empty():
+					if mk["ok"]:
+						ps.progress(cr, "macht Schnur")
+					return mk
+			return _fetch(cr, ctx, p, t, fits, "schnur")
 	return {"ok": false, "state": "", "reason": "unbekannte Aufgabe"}
+
+
+## Liegt etwas Passendes in 20 m (gleiche Regel wie _fetch)?
+static func _any_near(cr: Creature, ctx: LifeContext, t: Dictionary, fits: Callable) -> bool:
+	for mid in ctx.material_pieces:
+		var mp: MaterialPiece = ctx.material_pieces[mid]
+		if (mp.carrier_id == 0 or mp.id == cr.held_object_id) and mp.assembly_id == 0 and mp.structure_id == 0 and ctx.distance_xz(cr.position, mp.position) <= 20.0 \
+				and ctx.projects.reserved_by_task(mp.id, cr.id) == 0 and not mp.id in t.get("avoid", []) and fits.call(mp) and (ctx.claims == null or ctx.claims.known_foreign(cr, mp.id).is_empty()):
+			return true
+	return false
+
+
+## Fehlt die Schnur, dreht das Wesen sie selbst: aus einem Faserbündel, das es hält oder kennt, sonst holt es Fasern von einer Pflanze in der Nähe.
+## So dick, dass sie auch schlecht gedreht min_n hält. {} = auch das geht gerade nicht (dann wird der Bedarf gemeldet).
+static func make_cord(cr: Creature, ctx: LifeContext, min_n: float) -> Dictionary:
+	if cr.tech.is_empty() or float(cr.caps.get("grasp", 0.0)) <= 0.0:
+		return {}
+	var fc := ctx.tc("fiber")
+	var best: MaterialPiece = null
+	var bk := INF
+	for id in (cr.tech["objects"] as Dictionary).keys() + [cr.held_object_id]:
+		var mp: MaterialPiece = ctx.material_pieces.get(int(id), null)
+		if mp == null or mp.material_id != "plant_fiber" or mp.shape != "bundle" or str(mp.lithic.get("kind", "fiber")) != "fiber" or mp.mass_kg < float(fc.get("min_kg", 0.005)) * 0.99 or mp.structure_id != 0 or not (mp.id == cr.held_object_id or mp.is_free()):
+			continue
+		if ctx.projects.reserved_by_task(mp.id, cr.id) != 0 or ctx.claims != null and not ctx.claims.known_foreign(cr, mp.id).is_empty():
+			continue
+		var k := ctx.distance_xz(cr.position, mp.position) + 40.0 * mp.mass_kg          # lieber ein kleines Bündel als alle Fasern auf einmal
+		if k < bk and ctx.distance_xz(cr.position, mp.position) <= 12.0:
+			bk = k
+			best = mp
+	if best == null:
+		return _fetch_fibers(cr, ctx)
+	if cr.held_object_id != best.id:
+		if ctx.distance_xz(cr.position, best.position) > TechActionUtil.reach_m(ctx) * 0.9:
+			var r1 := ctx.executor.request(cr.id, "move_to", 0, best.position, {"arrive_radius_m": TechActionUtil.reach_m(ctx) * 0.75})
+			return {"ok": (r1["result"] as ActionResult).ok, "state": "holt_fasern", "reason": "geht zu Fasern, um eine Schnur zu drehen"}
+		if cr.held_object_id != 0:
+			ToolUseSystem.release(ctx, cr, "Hand frei für die Fasern")
+		var r2 := ctx.executor.request(cr.id, "equip_tool", best.id, null, {"carry": true})
+		return {"ok": (r2["result"] as ActionResult).ok, "state": "nimmt_fasern", "reason": "nimmt Fasern für eine Schnur"}
+	var te: Array = fc.get("twist_eff", [0.4, 0.8])
+	var pack := float(fc.get("packing", 0.5))
+	var q := maxf(0.05, float(best.lithic.get("quality", fc.get("default_quality", 0.5))))
+	var area := 1.1 * min_n / (float(fc.get("sigma_pa", 1.0e8)) * pack * float(te[0]) * q)          # Umkehrung von FiberSystem.break_force_n
+	var d := clampf(sqrt(4.0 * area / (PI * pack)), float(fc.get("cord_d_min_m", 0.002)), float(fc.get("cord_d_max_m", 0.015)))
+	var r3 := ctx.executor.request(cr.id, "fiber_work", 0, null, {"op": "twist", "diameter_m": snappedf(d, 0.0001)})
+	return {"ok": (r3["result"] as ActionResult).ok, "state": "dreht_schnur", "reason": "dreht eine Schnur für den Bau"}
+
+
+static func _fetch_fibers(cr: Creature, ctx: LifeContext) -> Dictionary:
+	if ctx.ecology == null:
+		return {}
+	var pl := FiberSystem.nearest_plant(ctx, cr.position, 12.0, float(ctx.tc("fiber").get("min_kg", 0.005)), cr.unreachable)
+	if pl == null:
+		return {}
+	if ctx.distance_xz(cr.position, pl.position) > 1.0:
+		var r := ctx.executor.request(cr.id, "move_to", 0, pl.position, {"arrive_radius_m": 0.8})
+		return {"ok": (r["result"] as ActionResult).ok, "state": "holt_fasern", "reason": "geht zu einer Pflanze, um Fasern für eine Schnur zu holen"}
+	var r2 := ctx.executor.request(cr.id, "fiber_work", 0, null, {"op": "gather", "plant": pl.id, "kg": 0.04})
+	return {"ok": (r2["result"] as ActionResult).ok, "state": "sammelt_fasern", "reason": "nimmt Fasern von einer Pflanze"}
 
 
 ## Passendes Teil in Sicht suchen (nicht verbaut, nicht getragen, für keine andere Aufgabe reserviert, kein bekannter fremder
@@ -204,6 +271,18 @@ static func _fetch(cr: Creature, ctx: LifeContext, p: Dictionary, t: Dictionary,
 				continue
 			best = mp
 			bd = d
+	if best == null and role in MechanicsBehavior.MADE_ROLES:          # Alpha 1.18: Rolle, Seil und Plattform eines Aufzugs macht das Wesen selbst
+		var mk := MechanicsBehavior.make_step(cr, ctx, ps.structure_of(p), role, MetalBehavior.near_pieces(cr, ctx, float(MechanicsBehavior.dcfg(ctx).get("radius_m", 9.0))))
+		if not mk.is_empty():
+			var mr := MechanicsBehavior.make_part(cr, mk, ctx)
+			if mr["ok"]:
+				ps.progress(cr, "macht %s" % role)
+				return mr
+	if best == null and ctx.distance_xz(cr.position, ps._ppos(p)) > 8.0:          # aus der Ferne sieht es keine Teile: erst zur Baustelle, dann umsehen
+		var rg := ctx.executor.request(cr.id, "move_to", 0, ps._ppos(p), {"arrive_radius_m": 3.0})
+		if (rg["result"] as ActionResult).ok:
+			ps.progress(cr, "geht zur Baustelle")
+			return {"ok": true, "state": "geht_zur_baustelle", "reason": "geht zur Baustelle und sieht sich nach %s um" % role}
 	if best == null:
 		ps.report_missing(p, role)
 		ps.progress(cr, "sucht %s" % role, false)
@@ -216,7 +295,14 @@ static func _fetch(cr: Creature, ctx: LifeContext, p: Dictionary, t: Dictionary,
 		return {"ok": (r["result"] as ActionResult).ok, "state": "holt_bauteil", "reason": "geht zu #%d (%s)" % [best.id, role]}
 	if cr.held_object_id != 0:
 		ToolUseSystem.release(ctx, cr, "Hand frei für das Bauteil")
-	var r2 := ctx.executor.request(cr.id, "collect_for_project", best.id)
+	# carry: ein Teil, das für eine Hand zu schwer ist, nimmt es mit beiden Händen
+	var r2 := ctx.executor.request(cr.id, "collect_for_project", best.id, null, {"carry": true})
 	if (r2["result"] as ActionResult).ok:
 		ps.progress(cr, "nimmt %s" % role)
+	else:          # abgelehnt (zu schwer, zu heiß, …): nach dem zweiten Mal ein anderes Teil
+		t["fails"] = int(t.get("fails", 0)) + 1
+		if int(t["fails"]) >= 2:
+			t["avoid"] = (t.get("avoid", []) as Array) + [best.id]
+			t["fails"] = 0
+			t["piece"] = 0
 	return {"ok": (r2["result"] as ActionResult).ok, "state": "nimmt_bauteil", "reason": "nimmt #%d für das Projekt" % best.id}

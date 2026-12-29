@@ -224,6 +224,12 @@ func tick() -> void:
 	var now := ctx.now()
 	for pid in SaveManager.sorted_keys(projects):
 		var p: Dictionary = projects[pid]
+		if str(p["status"]) == "fertig" and str(p["goal"]) in ["aufzug", "winde"]:          # Alpha 1.18: Seil gerissen oder Ausleger gebrochen – es gibt wieder etwas zu tun
+			var ls := structure_of(p)
+			if ls != null and ls.status != "fertig":
+				p["status"] = "aktiv"
+				p["last_progress_t"] = snappedf(now, 0.1)
+				p["missing"] = {}
 		if str(p["status"]) in ["fertig", "aufgegeben"]:
 			continue
 		var s := structure_of(p)
@@ -295,6 +301,8 @@ func from_dict(d: Dictionary) -> Array:
 			t["piece"] = int(t.get("piece", 0))
 			t["slot"] = int(t.get("slot", -1))
 			t["joint"] = int(t.get("joint", -1))
+			if t.has("avoid"):
+				t["avoid"] = (t["avoid"] as Array).map(func(v): return int(v))
 		projects[int(k)] = p
 	next_id = int(d.get("next_id", 1))
 	for k in d.get("stats", {}):

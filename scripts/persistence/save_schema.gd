@@ -65,7 +65,7 @@ const SHIPPED_DEFINITIONS := {
 	# Alpha 1.17 (Arbeitsstand; wird bei der Lieferung endgültig gesetzt).
 	"alpha-1.17": "89e9fb4a42d4a6511fef6a0170759f131bbddeac7d1dea9b6ccc15700c0e68c6",
 	# Alpha 1.18 (Arbeitsstand; wird bei der Lieferung endgültig gesetzt).
-	"alpha-1.18": "e01eadd8aa35723e16760304ba70a4ec37664d95805079d12f078455f03c443d",
+	"alpha-1.18": "348e0b1326572345cf1f23281108aef53948e1c498dd8b0ae80576664ddc1acb",
 }
 
 

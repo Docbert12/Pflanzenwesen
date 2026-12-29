@@ -1461,3 +1461,16 @@ func from_dict(d: Dictionary) -> void:
 	for id in carts:
 		if not (carts[id]["team"] as Array).is_empty():
 			_factor(int(id))
+	for cid in ctx.creatures:          # laufende Fuhren: Nummern sind ganze Zahlen
+		var h: Dictionary = (ctx.creatures[cid] as Creature).tech.get("haul", {}) if not (ctx.creatures[cid] as Creature).tech.is_empty() else {}
+		for k in ["cart", "pick", "storage", "fails", "tries"]:
+			if h.has(k):
+				h[k] = int(h[k])
+		if h.has("skip"):
+			h["skip"] = (h["skip"] as Array).map(func(v): return int(v))
+		if h.has("ramp"):
+			h["ramp"]["rods"] = (h["ramp"]["rods"] as Array).map(func(v): return int(v))
+		var mk: Dictionary = (ctx.creatures[cid] as Creature).tech.get("lift_make", {}) if not (ctx.creatures[cid] as Creature).tech.is_empty() else {}
+		if not mk.is_empty():
+			mk["site"] = int(mk["site"])
+			mk["parts"] = (mk["parts"] as Array).map(func(v): return int(v))

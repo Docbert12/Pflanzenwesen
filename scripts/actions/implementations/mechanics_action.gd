@@ -6,7 +6,8 @@ extends ActionImpl
 ##   build_cart    target erstes Rad; params wheels, axles, poles, cords, deck [IDs]
 ##   hitch_cart    target Karren; params animal (Tier mit Geschirr) oder das Wesen selbst · unhitch_cart target Karren
 ##   push_cart     target Karren – mit anpacken, bis er steht oder ausgespannt wird
-##   load_cart     target Karren; Gehaltenes, Getragenes oder params object · unload_cart target Karren; params object (0 = alles)
+##   load_cart     target Karren; Gehaltenes, Getragenes oder params object · unload_cart target Karren; params object (0 = alles),
+##                 storage (Lager in 3,5 m Umkreis: jedes Stück auf einen freien Platz, kostet Zeit je Stück)
 ##   grease_cart   target Karren; Fett oder Wachs in der Hand
 ##   place_ramp    target erster Stab; params pieces [IDs], low [x, z], high [x, z]
 ##   load_lift     target Hebewerk (Bauwerk): Gehaltenes oder params object auf die Plattform · unload_lift target Hebewerk; params object (0 = alles)
@@ -35,6 +36,8 @@ func estimate_s(a: GameAction, ctx: LifeContext) -> float:
 			return 12.0
 		"hitch_cart":
 			return 8.0 if int(a.params.get("animal", 0)) != 0 else 2.0
+		"unload_cart":
+			return 2.0 + (4.0 * float((ms.carts[a.target_id]["load"] as Array).size()) if ms != null and int(a.params.get("storage", 0)) != 0 and ms.carts.has(a.target_id) else 0.0)
 	return 2.0
 
 
@@ -90,6 +93,9 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 				return ActionResult.fail("failed", str(h["message"]))
 			a.progress = float(h["progress"])
 			if h["done"]:
+				for nid in [h["id"], h.get("rest", 0)]:          # was es gerade gemacht hat, kennt es
+					if ctx.material_pieces.has(int(nid)) and not cr.tech.is_empty():
+						ProceduralKnowledge.see_object(ctx, cr, int(nid), 0.3)
 				a.consumed = {"op": a.type, "piece": int(h["id"])}
 				return ActionResult.success(str(h["message"]), {"done": true, "id": int(h["id"])})
 			return ActionResult.success("%s zu %.0f %%" % ["Kerbe" if a.type == "slice_log" else "Loch", a.progress * 100.0], {"done": true}) if a.elapsed_s >= estimate_s(a, ctx) else ActionResult.success()
@@ -122,6 +128,13 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 			r = ms.stow(cr, a.target_id, int(a.params.get("object", 0)))
 		"unload_cart":
 			var got := ms.unload(a.target_id, int(a.params.get("object", 0)))
+			var st: StoragePlace = ctx.storages.get(int(a.params.get("storage", 0)), null)
+			if st != null and ctx.distance_xz(ms.pos3(ms.carts[a.target_id]), st.position) <= 3.5:
+				for gid in got:
+					var gp: MaterialPiece = ctx.material_pieces.get(int(gid), null)
+					var slot = StorageSystem.free_slot(ctx, st)
+					if gp != null and slot != null and StorageSystem.check_accept(ctx, st, gp.id).ok:
+						StorageSystem.put_in(ctx, st, gp, slot, cr.id)
 			r = {"ok": not got.is_empty(), "message": "%d Dinge abgeladen" % got.size() if not got.is_empty() else "nichts abzuladen", "objects": got}
 		"grease_cart":
 			r = ms.grease(cr, a.target_id)

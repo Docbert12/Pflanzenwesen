@@ -132,6 +132,21 @@ func execute(cmd_in: Dictionary) -> Dictionary:
 			rec["result"] = {"boat": br["boat"], "kg": snappedf(bsum, 0.001), "pieces": (br["pieces"] as Array).size(), "pos": [bpos.x, bpos.y, bpos.z]}
 			ev = {"type": "material_appeared", "actor": 0, "target": int(cmd.get("target_id", 0)), "position": bpos,
 				"consequences": {"material": "wood", "kg": snappedf(bsum, 0.01), "intervention": id}, "visibility_m": vis}
+		"gift_cart", "gift_lift":
+			# Alpha 1.18: fertiger Karren oder Seilaufzug aus den wirklichen Bauteilen
+			var mpos: Vector3 = cmd["position"]
+			var mr: Dictionary = MechanicsKit.place_cart(ctx, mpos, "eingriff:%d" % id) if str(cmd["kind"]) == "gift_cart" else MechanicsKit.place_lift(ctx, mpos, "eingriff:%d" % id)
+			if not mr["ok"]:
+				return {"ok": false, "message": "%s nicht möglich: %s" % ["Karren" if str(cmd["kind"]) == "gift_cart" else "Fahrstuhl", str(mr["message"])], "record": {}}
+			var mmk: Dictionary = totals["material_kg"]
+			var msum := 0.0
+			for m in mr["kg"]:
+				mmk[m] = float(mmk.get(m, 0.0)) + float(mr["kg"][m])
+				msum += float(mr["kg"][m])
+			mpos = mr.get("pos", mpos)
+			rec["result"] = {"cart": int(mr.get("cart", 0)), "structure": int(mr.get("structure", 0)), "kg": snappedf(msum, 0.001), "pieces": (mr["pieces"] as Array).size(), "pos": [mpos.x, mpos.y, mpos.z]}
+			ev = {"type": "material_appeared", "actor": 0, "target": int(cmd.get("target_id", 0)), "position": mpos,
+				"consequences": {"material": "wood", "kg": snappedf(msum, 0.01), "intervention": id}, "visibility_m": vis}
 		"remove_block", "place_block":
 			# AP9: göttlicher Eingriff ins Gelände (nicht über das Erdbuch der Wesen – das zählt nur, was Wesen graben)
 			var cell: Vector3i = cmd["cell"]

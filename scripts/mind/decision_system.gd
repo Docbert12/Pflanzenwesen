@@ -291,6 +291,7 @@ static func evaluate(cr: Creature, ctx: LifeContext) -> Array:
 	options.append_array(SeaBehavior.options(cr, ctx, free, hungry))               # Alpha 1.17: Reisen zu anderen Inseln (nur in einer Inselwelt)
 	if ctx.ecology != null and ctx.ecology.enabled():
 		options.append_array(TradeBehavior.options(cr, ctx, free, critical))       # Alpha 1.17: Tausch aus eigenem Antrieb
+		options.append_array(MechanicsBehavior.options(cr, ctx, free, hungry))     # Alpha 1.18: Karren, Fuhren, Aufzug
 	# Alpha 1.14: Gemeinschaften, Konflikte, Gefangenschaft, Zwang, Fürsorge (nur mit Ökokreislauf oder laufendem Vorgang)
 	if ctx.society != null:
 		options.append_array(SocietyBehavior.options(cr, ctx, free, hungry, critical))
@@ -313,6 +314,8 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 	var bc: Dictionary = ctx.c("behavior")
 	var hunger := cr.metabolism.hunger()
 	var why := "Nutzwert %.2f (%s)" % [float(o["u"]), _parts_text(o["parts"])]
+	if cr.pull_id != 0 and str(o["id"]) != "haul_cart" and ctx.mechanics != null:
+		ctx.mechanics.unhitch(cr.pull_id, "hat anderes vor")          # Alpha 1.18: mit dem Karren geht niemand essen
 	match str(o["id"]):
 		"eat_carried":
 			var r := ctx.executor.request(cr.id, "eat", cr.carried_item_id)
@@ -356,6 +359,10 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			var tr := TradeBehavior.execute(cr, o, ctx)
 			tr["reason"] = "%s. %s" % [str(tr.get("reason", "")), why]
 			return tr
+		"make_cart", "haul_cart", "propose_lift", "lift_part", "crank_winch":
+			var mec := MechanicsBehavior.execute(cr, o, ctx)
+			mec["reason"] = "%s. %s" % [str(mec.get("reason", "")), why]
+			return mec
 		"build_boat", "hollow_boat", "rig_boat", "boat_trip", "aboard":
 			var bo := BoatBehavior.execute(cr, o, ctx)
 			bo["reason"] = "%s. %s" % [str(bo.get("reason", "")), why]

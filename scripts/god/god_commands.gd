@@ -37,6 +37,8 @@ const KINDS := {"gift_food": "Nahrung schenken", "place_material": "Material pla
 	"gift_foundry": "Gießerei hinstellen (Ofen, Tiegel, Erz)",
 	"gift_writing": "Schreibplatz hinstellen (Tafeln, Stichel, Tinte, Papier)",
 	"gift_boat": "Boot hinstellen (Floß mit Segel, Paddel)",
+	"gift_cart": "Karren hinstellen (zwei Scheibenräder, Fett, Rampe)",
+	"gift_lift": "Fahrstuhl hinstellen (an der nächsten Kante)",
 	"remove_block": "Block entfernen (Gelände)", "place_block": "Block setzen (Gelände)",
 	"eco_seed": "Sandbox: Samen ausbringen", "eco_plant": "Sandbox: Pflanze setzen", "eco_soil": "Sandbox: Bodenstickstoff ergänzen",
 	"eco_litter": "Sandbox: Streu ergänzen"}
@@ -96,14 +98,20 @@ static func prepare(ctx: LifeContext, cmd_in: Dictionary) -> Dictionary:
 	if int(cmd.get("target_id", 0)) != 0 and target == null:
 		errs.append("Ziel-Wesen #%d existiert nicht." % int(cmd["target_id"]))
 	match kind:
-		"gift_foundry", "gift_writing", "gift_boat":
+		"gift_foundry", "gift_writing", "gift_boat", "gift_cart", "gift_lift":
 			var fp = cmd.get("position", null)
 			if not (fp is Vector3) and target != null:
 				fp = target.position + Vector3(sin(target.heading), 0.0, cos(target.heading)) * 3.5
 			if not (fp is Vector3):
 				errs.append("weder Position noch Ziel-Wesen gewählt")
 			else:
-				var fk := FoundryKit.check(ctx, fp) if kind == "gift_foundry" else (WritingKit.check(ctx, fp) if kind == "gift_writing" else BoatKit.spot(ctx, fp))
+				var fk: Dictionary = {}
+				match kind:
+					"gift_foundry": fk = FoundryKit.check(ctx, fp)
+					"gift_writing": fk = WritingKit.check(ctx, fp)
+					"gift_boat": fk = BoatKit.spot(ctx, fp)
+					"gift_cart": fk = MechanicsKit.cart_spot(ctx, fp)
+					"gift_lift": fk = MechanicsKit.lift_spot(ctx, fp)
 				if not fk["ok"]:
 					errs.append("Ungültige Position: " + str(fk["reason"]))
 				cmd["position"] = fp
@@ -317,6 +325,12 @@ static func describe(ctx: LifeContext, cmd: Dictionary) -> String:
 		"gift_boat":
 			L.append("Umfang: " + BoatKit.LIST)
 			L.append("Das Boot steht im nächsten Wasser (bis %.0f m entfernt), die Paddel liegen am Ufer. Fahren müssen die Wesen selbst wollen." % BoatKit.SEARCH_M)
+		"gift_cart":
+			L.append("Umfang: " + MechanicsKit.CART_LIST)
+			L.append("Ein Geschenk: ziehen und beladen müssen die Wesen selbst wollen. Räder steigen keine Stufe – dafür sind die Stäbe da.")
+		"gift_lift":
+			L.append("Umfang: " + MechanicsKit.LIFT_LIST)
+			L.append("Der Aufzug steht an der nächsten Kante von mindestens einem Meter (bis %.0f m entfernt). Wer hinunter oder hinauf will, zieht sich selbst am Seil." % MechanicsKit.SEARCH_M)
 		"remove_block", "place_block":
 			var cl = cmd.get("cell", null)
 			if cl is Vector3i:

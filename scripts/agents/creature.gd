@@ -160,6 +160,7 @@ func on_action_finished(a: GameAction, ctx: LifeContext) -> void:
 				unreachable[fid] = ctx.now() + float(ctx.c("perception").get("unreachable_blacklist_s", 60.0))
 	if a.type == "move_to" and a.status == ActionDefinition.STATUS_FAILED:
 		_note_no_way(a, ctx)
+		_note_beyond(a, ctx)
 	if a.status != ActionDefinition.STATUS_SUCCEEDED and a.type in ["pick_up", "eat", "harvest_part"] and a.result_code in ["unavailable", "target_lost", "out_of_reach"]:
 		if a.target_id != 0 and a.target_id != carried_item_id:
 			food_memory.erase(a.target_id)
@@ -182,6 +183,24 @@ func _note_no_way(a: GameAction, ctx: LifeContext) -> void:
 	no_way[o] = snappedf(ctx.now() + float(pc.get("no_way_s", 45.0)), 0.01)
 	if goal.get("type", "") == "plant" and int(goal.get("id", 0)) != 0:
 		unreachable[int(goal["id"])] = ctx.now() + float(pc.get("no_way_plant_s", 300.0))
+
+
+## Alpha 1.18 (Plan M10): Das Ziel lag mehr als einen Meter höher oder tiefer, und kein Weg führt hin. Das Wesen merkt sich den Ort (einen, der
+## häufigste zählt) – daraus kann der Wunsch nach einem Aufzug werden. Nur im Ökosystem-Profil „kreislauf“.
+func _note_beyond(a: GameAction, ctx: LifeContext) -> void:
+	if ctx.mechanics == null or ctx.ecology == null or not ctx.ecology.enabled() or tech.is_empty() or a.target_pos == null or not a.result_code in NO_WAY_CODES:
+		return
+	var p: Vector3 = a.target_pos
+	var col := ctx.nav.world_to_col(p)
+	if not ctx.nav.in_bounds(col) or not ctx.nav.is_walkable(col) or absf(ctx.nav.ground_y(col) - position.y) < 1.0:
+		return
+	var b: Dictionary = tech.get("beyond", {})
+	if not b.is_empty() and Vector2(float(b["pos"][0]) - p.x, float(b["pos"][2]) - p.z).length() <= 8.0:
+		b["n"] = int(b["n"]) + 1
+		b["t"] = snappedf(ctx.now(), 0.1)
+	elif b.is_empty() or int(b["n"]) < 2 or ctx.now() - float(b["t"]) > 1200.0:
+		b = {"pos": [snappedf(p.x, 0.01), snappedf(ctx.nav.ground_y(col), 0.01), snappedf(p.z, 0.01)], "n": 1, "t": snappedf(ctx.now(), 0.1)}
+	tech["beyond"] = b
 
 
 ## Tod: Verhalten und Handlungen enden, Reservierungen frei, Getragenes wird abgelegt,

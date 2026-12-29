@@ -57,10 +57,11 @@ static func _liftable(cr: Creature, ctx: LifeContext, mp: MaterialPiece) -> bool
 static func _logs(cr: Creature, ctx: LifeContext, r: float) -> Array:
 	var hc: Dictionary = ctx.boats.cfg.get("hull", {})
 	var out: Array = []
-	for p in MetalBehavior.near_pieces(cr, ctx, r):
+	var near := MetalBehavior.near_pieces(cr, ctx, r)
+	for p in near:
 		var mp := p as MaterialPiece
 		if mp.material_id == "wood" and mp.shape == "rod" and mp.dims_m.x >= float(hc.get("log_min_len_m", 0.8)) and mp.dims_m.y >= 0.055 and mp.storage_id == 0 \
-				and not bool(mp.lithic.get("canoe", false)) and HeavyWork.drag_force(ctx, mp.mass_kg, 0) <= HeavyWork.pull_n(ctx, cr):
+				and not bool(mp.lithic.get("canoe", false)) and HeavyWork.way_for(ctx, cr, mp, near)["ok"]:          # Alpha 1.18: was zu schwer zum Ziehen ist, geht auf Rollen
 			out.append(mp)
 	return out
 
@@ -303,6 +304,19 @@ static func execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionary
 					return WritingBehavior._lift(cr, ctx, int(nid), "nimmt ein Teil für ein Floß auf")
 				if cr.held_object_id != 0:
 					return _req(cr, ctx, "drop", 0, {}, "legt_ab", "legt ab, was es in der Hand hat")
+				var lg: MaterialPiece = ctx.material_pieces[int(nid)]
+				var near := MetalBehavior.near_pieces(cr, ctx, 12.0).filter(func(q): return not q.id in (o["logs"] as Array))
+				var wy := HeavyWork.way_for(ctx, cr, lg, near)
+				if str(wy["mode"]) == "rollen":          # Alpha 1.18: erst die Rollen an den Stamm legen
+					for rid in wy["rollers"]:
+						var rp = ctx.position_of(int(rid))
+						if cr.held_object_id == int(rid):
+							if ctx.distance_xz(cr.position, np) > 1.0:
+								return WritingBehavior._go(cr, ctx, np, "bringt eine Rolle zum Stamm")
+							return _req(cr, ctx, "drop", 0, {}, "legt_ab", "legt eine Rolle an den Stamm")
+						if ctx.distance_xz(rp, np) > 1.5:
+							return WritingBehavior._go(cr, ctx, rp, "holt eine Rolle für den Stamm") if ctx.distance_xz(cr.position, rp) > 0.9 else WritingBehavior._lift(cr, ctx, int(rid), "nimmt einen runden Stab als Rolle")
+					return _req(cr, ctx, "drag", int(nid), {"toward": hub, "dist_m": minf(1.5, ctx.distance_xz(np, hub)), "rollers": wy["rollers"]}, "rollt", "rollt einen schweren Stamm ans Wasser")
 				return _req(cr, ctx, "drag", int(nid), {"toward": hub, "dist_m": minf(2.0, ctx.distance_xz(np, hub))}, "zieht", "zieht einen Stamm ans Wasser")
 			if ctx.distance_xz(cr.position, hub) > 1.2:
 				return WritingBehavior._go(cr, ctx, hub, "geht zum Bauplatz am Wasser")
