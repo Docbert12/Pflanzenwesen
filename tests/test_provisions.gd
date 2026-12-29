@@ -599,6 +599,7 @@ func _t12_candle() -> void:
 	var light: float = ctx.fire.light_at(wax.position + Vector3(1.0, 0, 0))
 	_check("W1 Am Feuer angezündet (%s; brennt: %s); nur der Docht brennt: %s kg/s (Rate des Dochts %s), Leistung ≈ %.0f W; Licht in 1 m %.2f" % [str(h2.get("message", "")), str(lit), _sci(rate), _sci(float(db.config("fire").get("candle_kg_s", 2e-6))), rate * 4.2e7, light],
 		(r2["result"] as ActionResult).ok and lit and absf(rate - float(db.config("fire").get("candle_kg_s", 2e-6))) < 2e-7 and light > 0.0)
+	_check("W1 Vor einer Kerze läuft niemand weg, und sie verbrennt niemanden", FireBehavior.danger(wax.position, ctx, 2.5).is_empty() and ctx.fire.burn_share(wax.position) == 0.0)
 	# Darstellung (1.10 FireViews): die Kerze ist ein eigenes, winziges Feuer am Docht
 	var parent := Node3D.new()
 	sc.nodes.append(parent)
