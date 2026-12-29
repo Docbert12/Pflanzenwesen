@@ -71,16 +71,26 @@
  },
  "start": {
   "stage_weights": [
-   0.55,
-   0.35,
-   0.1
+   1.0
   ],
   "juvenile_frac": 0.25,
   "min_spacing_m": 3.0,
   "predator_min_m": 50.0,
   "_predator_note": "Plan T21: Mindestabstand der Reviermitte von Arten, die Pflanzenwesen jagen, zum Lebensbaum beim neuen Spiel = Revier (territory_m 30) + Sichtweite (14) + Umkreis der Wesen am Start (rund 6). Annahme (Spielwert). Gibt es keinen solchen Platz, kommt die Art beim Start nicht vor (protokolliert).",
   "max_per_species": 40,
-  "_note": "Startbestand: Stufen der Excel-Familie nach Gewicht (nur vorhandene), Anteil Jungtiere; fest aus dem Startwert der Karte."
+  "_note": "Startbestand: Stufen der Excel-Familie nach Gewicht (nur vorhandene), Anteil Jungtiere; fest aus dem Startwert der Karte; Geschlechter abwechselnd. Plan T31: Es beginnt nur die erste Stufe (2 bis 40 kg); mit 0,55/0,35/0,1 standen Tiere bis 640 kg auf 1,7 ha und brauchten das Fünffache der vorhandenen Blätter je Tag. Größere Tiere entstehen durch Wachstum."
+ },
+ "migration": {
+  "_note": "Plan T32: Zu- und Abwanderung am Kartenrand. Eine Karte wie „Seenland“ ist ein Ausschnitt; hinter dem Rand geht die Landschaft weiter. Zuzug: je fehlendem Tier (gegen den Startbestand der Karte) und Spieltag kommt mit dieser Wahrscheinlichkeit eines über eine begehbare Randzelle. Abzug: ein Tier, das sehr hungrig ist und in Sicht nichts findet, zieht über den Rand fort. Inseln haben keinen begehbaren Rand – dort gibt es beides nicht. Beides steht im Protokoll und in der Massenbilanz. Spielwerte (Annahmen).",
+  "enabled": true,
+  "check_days": 0.25,
+  "in_per_missing_day": {"herbivore": 0.02, "omnivore": 0.03, "carnivore": 0.08},
+  "arrive_creature_m": 16.0,
+  "leave_hunger": 0.9,
+  "stay_trust": 0.4,
+  "leave_max_m": 160.0,
+  "herd_leave_starvation": 0.35,
+  "herd_leave_m": 48.0
  },
  "population": {
   "max_animals": 400,
@@ -107,8 +117,11 @@
   "nutrient_use_g_per_s_per_kg": 0.0004,
   "digest": {
    "plant": 0.6,
-   "meat": 0.85
+   "meat": 0.85,
+   "dry": 0.25
   },
+  "litter_nutrients_g_per_kg_dm": 40.0,
+  "_litter_note": "Plan T31: dürres Gras und Laub (Streu des Ökosystems) als Notnahrung der Pflanzen- und Allesfresser; gleiche Energie je kg Trockenmasse wie Blätter, aber nur ein Viertel verdaulich, 40 g Nährstoffe je kg (Annahmen: totes Pflanzenmaterial ist ärmer an Stickstoff und schlechter verdaulich als grünes).",
   "growth_j_per_kg": 4500.0,
   "start_fraction": [
    0.5,
@@ -142,6 +155,9 @@
   "eat_s": 5.0,
   "eat_kg": 0.15,
   "hunger_eat": 0.35,
+  "hunger_litter": 0.5,
+  "hunger_litter_first": 0.75,
+  "litter_min_kg_m2": 0.05,
   "hunger_hunt": 0.45,
   "rest_s": 20.0,
   "wander_m": 10.0,
@@ -156,6 +172,10 @@
   "threat_decay_s": 600.0,
   "taste_bites": 2,
   "taste_memory_days": 8.0,
+  "no_way_s": 150.0,
+  "no_way_radius_m": 2.0,
+  "no_way_max": 16,
+  "_no_way_note": "Alpha 1.9: Findet ein Tier zu Futter, Beute oder Partner keinen Weg (Wasser, Steilhang), versucht es diese Stelle und alles im Umkreis no_way_radius_m für no_way_s Sekunden (6 Spielstunden) nicht mehr; höchstens no_way_max Stellen. Annahme (Spielwert).",
   "_taste_note": "Plan T21: Pflanzenwesen bestehen aus Pflanzengewebe und geben kein Fleisch. Ein Jäger, der taste_bites-mal in ein Wesen gebissen hat, ohne etwas zu fressen, jagt Wesen taste_memory_days Spieltage lang nicht mehr. Annahme (Spielwert).",
   "_note": "Spielwerte. damage_per_attack × Angriff/10 ÷ Verteidigung/10 des Opfers je Biss."
  },

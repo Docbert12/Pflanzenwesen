@@ -11,6 +11,9 @@ func estimate_s(_a: GameAction, ctx: LifeContext) -> float:
 func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 	if ctx.ecology == null or ctx.animals_sys == null:
 		return ActionResult.fail("no_ecology", "Kein Ökosystem.")
+	if bool(a.params.get("litter", false)):          # Plan T31: dürres Gras und Laub, wo das Tier steht
+		var c: int = ctx.ecology.cell_of(ctx.animal(a.actor_id).position)
+		return ActionResult.success() if ctx.ecology.litter_free(c, float(ctx.animals_sys.bcfg().get("litter_min_kg_m2", 0.05))) > 0.005 else ActionResult.fail("unavailable", "Hier liegt kein dürres Futter.")
 	var pl: Plant = ctx.ecology.plants.get(int(a.params.get("plant", 0)), null)
 	if pl == null or not pl.alive():
 		return ActionResult.fail("target_lost", "Pflanze fehlt.")
@@ -28,10 +31,18 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 	if a.elapsed_s < d:
 		return ActionResult.success()
 	var an: Animal = ctx.animal(a.actor_id)
+	var want := float(ctx.animals_sys.bcfg().get("graze_kg_dm", 0.05)) * maxf(0.3, an.mass_kg / 15.0)
+	if bool(a.params.get("litter", false)):
+		var l: Dictionary = ctx.ecology.graze_litter(an.position, want * 2.0, float(ctx.animals_sys.bcfg().get("litter_min_kg_m2", 0.05)))
+		if float(l["dm"]) <= 0.0:
+			return ActionResult.fail("unavailable", "Hier liegt kein dürres Futter.")
+		ctx.animals_sys.book["litter_dm"] = float(ctx.animals_sys.book.get("litter_dm", 0.0)) + float(l["dm"])
+		ctx.animals_sys.digest(an, float(l["dm"]), ctx.animals_sys.litter_props(float(l["n"]) / float(l["dm"])), "dry")
+		a.consumed = {"plant": 0, "dm_kg": float(l["dm"]), "n_kg": float(l["n"])}
+		return ActionResult.success("%.0f g dürres Gras und Laub gefressen" % (float(l["dm"]) * 1000.0), {"done": true})
 	var pl: Plant = ctx.ecology.plants.get(int(a.params.get("plant", 0)), null)
 	if pl == null or not pl.alive():
 		return ActionResult.fail("target_lost", "Pflanze weg.")
-	var want := float(ctx.animals_sys.bcfg().get("graze_kg_dm", 0.05)) * maxf(0.3, an.mass_kg / 15.0)
 	var g: Dictionary = ctx.ecology.graze(pl, want, 0.5)
 	if float(g["dm"]) <= 0.0:
 		return ActionResult.fail("unavailable", "Nichts abzuweiden.")

@@ -47,6 +47,76 @@ static func peek(path: String) -> Dictionary:
 
 # ── Speichern ─────────────────────────────────────
 
+## Alpha 1.9 (T29, Nachtrag 2): Zahlen eines Abschnitts, die nach dem Laden auf das letzte Bit stimmen müssen (Wetter, Wasserkreislauf).
+## Der JSON-Leser der Engine wertet nur rund 18 Ziffern aus und zählt führende Nullen mit: 0,00026… verliert so etwa 100 Einheiten der
+## letzten Stelle (gemessen: 29 % aller Kommazahlen auf Godot 4.7.2 und 49 % auf 4.5 kommen nicht genau zurück). Deshalb stehen die Zahlen
+## des Abschnitts zusätzlich als Bytes im Spielstand („exact_b64“: Schlüssel → Bytes, Reihenfolge darin: Schlüssel aufsteigend) und
+## ersetzen beim Laden die gelesenen. Ein Spielstand ohne diesen Schlüssel lädt wie bisher.
+static func with_exact(d: Dictionary) -> Dictionary:
+	var out := d.duplicate()
+	out.erase("exact_b64")
+	var ex := {}
+	for k in d:
+		var nums: Array = []
+		_numbers(d[k], nums)
+		if not nums.is_empty() and str(k) != "exact_b64":
+			ex[str(k)] = Marshalls.raw_to_base64(PackedFloat64Array(nums).to_byte_array())
+	out["exact_b64"] = ex
+	return out
+
+
+static func from_exact(d: Dictionary) -> Dictionary:
+	if typeof(d.get("exact_b64", null)) != TYPE_DICTIONARY:
+		return d
+	var out := d.duplicate(true)
+	out.erase("exact_b64")
+	for k in d["exact_b64"]:
+		if not out.has(k):
+			continue
+		var raw := Marshalls.base64_to_raw(str(d["exact_b64"][k]))
+		var nums: Array = []
+		_numbers(out[k], nums)
+		var ok := raw.size() == nums.size() * 8
+		var vals := raw.to_float64_array() if ok else PackedFloat64Array()
+		for i in vals.size():
+			ok = ok and absf(vals[i] - float(nums[i])) <= 1.0e-6 * maxf(1.0e-3, absf(vals[i]))
+		if ok:          # sonst passt es nicht zum Text (von Hand geändert): die lesbaren Zahlen gelten
+			out[k] = _put(out[k], vals, [0])
+	return out
+
+
+static func _numbers(v, nums: Array) -> void:
+	match typeof(v):
+		TYPE_FLOAT, TYPE_INT:
+			nums.append(float(v))
+		TYPE_DICTIONARY:
+			for k in _keys(v):
+				_numbers(v[k], nums)
+		TYPE_ARRAY:
+			for x in v:
+				_numbers(x, nums)
+
+
+static func _put(v, vals: PackedFloat64Array, at: Array):
+	match typeof(v):
+		TYPE_FLOAT, TYPE_INT:
+			at[0] += 1
+			return vals[at[0] - 1]
+		TYPE_DICTIONARY:
+			for k in _keys(v):
+				v[k] = _put(v[k], vals, at)
+		TYPE_ARRAY:
+			for i in (v as Array).size():
+				v[i] = _put(v[i], vals, at)
+	return v
+
+
+static func _keys(d: Dictionary) -> Array:
+	var ks: Array = d.keys()
+	ks.sort_custom(func(a, b): return str(a) < str(b))
+	return ks
+
+
 static func save(life: LifeSimulation, path: String = "") -> Dictionary:
 	if path == "":
 		path = path_for()

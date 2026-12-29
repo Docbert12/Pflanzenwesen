@@ -20,7 +20,7 @@ func run_all(p_only: String = "") -> Array:
 	db.load_all()
 	sc = MindScenarios.new(db)
 	for f in [_t01_habituation, _t02_individual, _t03_bad_contact, _t04_follow, _t05_breeding, _t06_pack, _t07_seed_and_soil,
-			_t08_sow_germinate, _t09_water, _t10_knowledge, _t11_preserve, _t12_tanning, _t13_save, _t14_lichtung, _t15_options]:
+			_t08_sow_germinate, _t09_water, _t10_knowledge, _t11_preserve, _t12_tanning, _t13_save, _t14_lichtung, _t15_options, _t16_stays]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		var t0 := Time.get_ticks_msec()
@@ -810,3 +810,35 @@ func _t15_options() -> void:
 		ids1.append(o["id"])
 	_check("Z15 Satt und neugierig: Option „sich nähern“ an ein Tier in Sicht (%s); hungrig keine Haltungsoption (%d)" % [str(ids1), o2.size()],
 		"approach_animal" in ids1 and o2.is_empty())
+
+
+# ── Zahme Tiere ziehen nicht fort (Zuzug und Abzug am Kartenrand seit 1.9, Plan T32) ─────
+
+func _t16_stays() -> void:
+	var life := _env()
+	life.new_game(12345, "seenland")
+	var ctx := life.ctx
+	var sys: AnimalSystem = ctx.animals_sys
+	var ids := _ids(life)
+	var cr: Creature = ctx.creatures[int(ids[0])]
+	_park(life, [cr.id])
+	for id in sys.living_ids().duplicate():
+		sys.leave(ctx.animals[id], "Testaufbau")
+	var wild := _animal(life, "schattenwolf", _free_spot(life, cr.position + Vector3(6, 0, 0), 1.0), 0, 1.0, "m", 0.03)
+	var tame := _animal(life, "schattenwolf", _free_spot(life, cr.position + Vector3(4, 0, 3), 1.0), 0, 1.0, "f", 0.03)
+	for a in [wild, tame]:
+		a.behavior_enabled = false
+	AnimalRelation.rel(tame, cr.id)["trust"] = 0.8
+	AnimalRelation.rel(tame, cr.id)["fam"] = 0.8
+	var b: Dictionary = sys.bcfg()
+	sys.nearest_edge(wild.position, 200.0)
+	var goes := AnimalBehavior._leave_step(wild, ctx, sys, 0.97, null)
+	var stays := not AnimalBehavior._leave_step(tame, ctx, sys, 0.97, null)
+	_check("Z16 Hungrig und nichts zu fressen in Sicht: das wilde Tier zieht fort (%s), das zahme bleibt bei seinem Wesen" % wild.behavior_reason, goes and stays and not b.is_empty() and sys.may_leave(wild) and not sys.may_leave(tame))
+	# Geschirr und Last bleiben liegen, wenn ein beladenes Tier doch geht
+	var st: MaterialPiece = ConstructionSystem.new_piece(ctx, "stone", "block", Vector3(0.1, 0.1, 0.1), 293.15, wild.position, "test", "Stein", true)["piece"]
+	wild.carry = {"gear": 0, "load": [st.id]}
+	st.carrier_id = wild.id
+	sys.leave(wild, "Test")
+	_check("Z16 Die Last eines Tieres, das fortzieht, bleibt auf der Karte liegen; Bilanzen geschlossen", ctx.material_pieces.has(st.id) and st.carrier_id == 0 and not ctx.animals.has(wild.id) and sys.audit().is_empty() and ConstructionSystem.audit(ctx).is_empty(),
+		str(sys.audit()) + str(ConstructionSystem.audit(ctx)))

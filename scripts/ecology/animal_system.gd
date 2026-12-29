@@ -5,7 +5,7 @@ extends RefCounted
 ## über den gemeinsamen `ActionExecutor` (move_to, graze, feed, bite, wait).
 ##
 ## Bilanzen (alle geschlossen, `audit`):
-##   Tiermasse:  Anfangsmasse + Geburten + Wachstum = lebende Masse + zu Kadavern gewordene Masse
+##   Tiermasse:  Anfangsmasse + Geburten + Wachstum + Zuzug = lebende Masse + zu Kadavern gewordene Masse + Abzug (Kartenrand, T32)
 ##   Kadaver:    zu Kadavern = Rest in Kadavern + von Tieren gefressen + zerlegt (Portionen/Werkstoffe) + zerfallen (Boden)
 ##   Nahrung:    Nahrungsbilanz mit „von Tieren gefressen“ und „aus Kadavern“ (ResourceLedger)
 ##   Ökosystem:  Abweiden = Abfuhr (exported_dm), Kot und Kadaverreste = Zufuhr (added_dm) – EcologySystem.balance
@@ -21,8 +21,11 @@ var next_herd_id: int = 1
 var _herd_check_t: float = 0.0
 var book := {"start_kg": 0.0, "born_kg": 0.0, "grown_kg": 0.0, "to_carcass_kg": 0.0,
 	"carcass_eaten_kg": 0.0, "carcass_butchered_kg": 0.0, "carcass_decayed_kg": 0.0,
-	"eaten_plant_kg": 0.0, "eaten_food_kg": 0.0, "eaten_meat_kg": 0.0, "grazed_dm": 0.0, "dung_dm": 0.0}
-var stats := {"born": 0, "died": 0, "births_blocked_technical": 0, "births_blocked_crowd": 0, "stage_ups": 0, "by_cause": {}, "kills": 0,
+	"eaten_plant_kg": 0.0, "eaten_food_kg": 0.0, "eaten_meat_kg": 0.0, "grazed_dm": 0.0, "dung_dm": 0.0, "arrived_kg": 0.0, "left_kg": 0.0}
+var wanted: Dictionary = {}          # Art → Startbestand der Karte aus Dichte × Fläche (Plan T32: Maß für den Zuzug)
+var _mig_t: float = -1.0             # Zeit der letzten Prüfung auf Zuzug
+var _edges: Array = []               # begehbare Randzellen (aus dem Gelände, bei jeder Prüfung neu)
+var stats := {"born": 0, "died": 0, "arrived": 0, "left": 0, "births_blocked_technical": 0, "births_blocked_crowd": 0, "stage_ups": 0, "by_cause": {}, "kills": 0,
 	"creature_bites": 0, "creature_kills": 0}      # Bisse auf Pflanzenwesen, dadurch getötete Wesen (Nachweis zu T21)
 var _order: Array = []
 var _order_dirty: bool = true
@@ -150,6 +153,7 @@ func spawn_start(p_map_id: String, biome_at: Callable) -> int:
 				if keep_m > 0.0 and Vector2((float(gx) + 0.5) * eco.grid_m - tree.x, (float(gz) + 0.5) * eco.grid_m - tree.y).length() < keep_m + eco.grid_m:
 					continue
 				cells.append([gx, gz])
+		wanted[str(key)] = snappedf(want, 0.001)
 		var n := mini(int(floor(want)) + (1 if rng.randf() < want - floor(want) else 0), int(stc.get("max_per_species", 40)))
 		if keep_m > 0.0 and n > 0 and cells.is_empty():
 			ctx.log_event("animals_start_skipped", [], {"species": str(key), "wanted": n, "predator_min_m": keep_m})
@@ -158,6 +162,7 @@ func spawn_start(p_map_id: String, biome_at: Callable) -> int:
 		var wsum := 0.0
 		for w in weights:
 			wsum += float(w)
+		var first_f := rng.randf() < 0.5          # Plan T31: Geschlechter abwechselnd – zwei Tiere sind ein Paar
 		for k in n:
 			if cells.is_empty():
 				break
@@ -185,7 +190,7 @@ func spawn_start(p_map_id: String, biome_at: Callable) -> int:
 			var g := float(cfg.get("growth", {}).get("newborn_size", 0.45))
 			var sz := lerpf(g, 1.0, rng.randf()) if juvenile else 1.0
 			var a := make_animal(str(key), stage, sz, {"size_factor": snappedf(rng.randf_range(0.92, 1.08), 0.001), "speed_factor": snappedf(rng.randf_range(0.92, 1.08), 0.001)},
-				pos, "f" if rng.randf() < 0.5 else "m", rng.randi(), rng.randf_range(float((cfg.get("metabolism", {}).get("start_fraction", [0.5, 0.8]) as Array)[0]), float((cfg.get("metabolism", {}).get("start_fraction", [0.5, 0.8]) as Array)[1])))
+				pos, ("f" if k % 2 == int(first_f) else "m"), rng.randi(), rng.randf_range(float((cfg.get("metabolism", {}).get("start_fraction", [0.5, 0.8]) as Array)[0]), float((cfg.get("metabolism", {}).get("start_fraction", [0.5, 0.8]) as Array)[1])))
 			if a == null:
 				continue
 			a.born_t = ctx.now() - rng.randf() * 600.0 * 20.0
@@ -202,6 +207,7 @@ func tick(dt: float) -> void:
 		return
 	var m: Dictionary = cfg.get("metabolism", {})
 	var day_s := float(ctx.c("day_night").get("day_length_s", 600.0))
+	_migration_tick(day_s)
 	rebuild_hash()
 	_herds_tick()
 	for id in living_ids():
@@ -382,6 +388,131 @@ func _pregnancy(a: Animal, day_s: float) -> void:
 	a.repro["ready_t"] = ctx.now() + float(rc.get("cooldown_days", 6.0)) * day_s
 
 
+# ── Zu- und Abwanderung am Kartenrand (Plan T32) ──
+
+func mig() -> Dictionary:
+	return cfg.get("migration", {})
+
+
+## Begehbare, trockene Zellen am Kartenrand: dort geht die Landschaft weiter. Eine Insel hat keine.
+func edge_cells() -> Array:
+	var out: Array = []
+	var nav = ctx.nav
+	var walls: Array = []
+	for x in nav.w:
+		walls.append(Vector2i(x, 0))
+		walls.append(Vector2i(x, nav.d - 1))
+	for z in range(1, nav.d - 1):
+		walls.append(Vector2i(0, z))
+		walls.append(Vector2i(nav.w - 1, z))
+	for c in walls:
+		if nav.is_walkable(c) and nav.water_depth(c) <= 0.0:
+			out.append(c)
+	return out
+
+
+## Nächste Randstelle für ein Tier (Luftlinie). Vector3.INF = keine in max_m.
+func nearest_edge(p: Vector3, max_m: float) -> Vector3:
+	if _edges.is_empty() and _mig_t < 0.0:
+		_edges = edge_cells()
+	var best := Vector3.INF
+	var bd := max_m
+	for c in _edges:
+		var q: Vector3 = ctx.nav.col_center(c)
+		var d := Vector2(q.x - p.x, q.z - p.z).length()
+		if d < bd:
+			bd = d
+			best = q
+	return best
+
+
+## Zuzug: gegen den Startbestand fehlende Tiere kommen mit der Zeit über den Rand nach. Der Zufall hängt nur an Welt, Art und Zeit
+## (kein eigener Zustand): ein geladenes Spiel läuft weiter wie ein ununterbrochenes.
+func _migration_tick(day_s: float) -> void:
+	var mc := mig()
+	if not bool(mc.get("enabled", false)) or wanted.is_empty():
+		return
+	var step := float(mc.get("check_days", 0.25)) * day_s
+	var now := ctx.now()
+	if _mig_t < 0.0:
+		_mig_t = floorf(now / step) * step
+		_edges = edge_cells()
+	if now - _mig_t < step:
+		return
+	_mig_t += step
+	_edges = edge_cells()
+	if _edges.is_empty():
+		return
+	var n := {}
+	for id in living_ids():
+		var a: Animal = ctx.animals[id]
+		if a.alive:
+			n[a.species_id] = int(n.get(a.species_id, 0)) + 1
+	var keys := wanted.keys()
+	keys.sort()
+	for key in keys:
+		var missing := float(wanted[key]) - float(n.get(key, 0))
+		if missing < 0.5 or not playable(str(key)) or alive_count() >= int(cfg.get("population", {}).get("max_animals", 400)):
+			continue
+		var rate := float((mc.get("in_per_missing_day", {}) as Dictionary).get(str(species(str(key)).get("diet", "herbivore")), 0.02))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([int(ctx.world.world_seed), "zuzug", str(key), int(round(_mig_t / step))])
+		if rng.randf() < 1.0 - exp(-rate * missing * float(mc.get("check_days", 0.25))):
+			arrive(str(key), rng)
+
+
+## Ein ausgewachsenes Tier der ersten Stufe kommt über den Rand herein, nicht dicht neben einem Wesen.
+func arrive(key: String, rng: RandomNumberGenerator) -> Animal:
+	var keep := float(mig().get("arrive_creature_m", 16.0))
+	var pos := Vector3.INF
+	for t in 12:
+		var q: Vector3 = ctx.nav.col_center(_edges[rng.randi_range(0, _edges.size() - 1)])
+		if ctx.nearby_creatures(q, keep).is_empty():
+			pos = q
+			break
+	if pos == Vector3.INF:
+		return null
+	var sf: Array = cfg.get("metabolism", {}).get("start_fraction", [0.5, 0.8])
+	var a := make_animal(key, 0, 1.0, {"size_factor": snappedf(rng.randf_range(0.92, 1.08), 0.001), "speed_factor": snappedf(rng.randf_range(0.92, 1.08), 0.001)},
+		pos, "f" if rng.randf() < 0.5 else "m", rng.randi(), rng.randf_range(float(sf[0]), float(sf[1])))
+	if a == null:
+		return null
+	var size: Vector3 = Vector3(ctx.nav.w, 0, ctx.nav.d) * ctx.terrain.cell_size()
+	var inward := Vector2(size.x * 0.5 - pos.x, size.z * 0.5 - pos.z).normalized() * float(bcfg().get("territory_m", 30.0)) * 0.7
+	a.home = pos + Vector3(inward.x, 0, inward.y)
+	a.born_t = ctx.now() - rng.randf() * 600.0 * 20.0
+	book["arrived_kg"] = float(book.get("arrived_kg", 0.0)) + a.mass_kg
+	stats["arrived"] = int(stats.get("arrived", 0)) + 1
+	ctx.log_event("animal_arrived", [a.id], {"species": key, "mass_kg": snappedf(a.mass_kg, 0.001), "position": [snappedf(pos.x, 0.1), snappedf(pos.z, 0.1)]})
+	return a
+
+
+## Alpha 1.11: Ein Tier, das einem lebenden Wesen vertraut, zieht nicht fort (Zähmung bindet an einzelne Wesen, nicht an einen Besitzer).
+func may_leave(a: Animal) -> bool:
+	for cid in a.known:
+		var cr: Creature = ctx.creatures.get(int(cid), null)
+		if cr != null and cr.alive and AnimalRelation.value(a, int(cid), "trust") >= float(mig().get("stay_trust", 0.4)):
+			return false
+	return true
+
+
+## Ein Tier verlässt die Karte über den Rand: es lebt draußen weiter und ist hier nicht mehr dabei (Masse gebucht, kein Kadaver).
+func leave(a: Animal, why: String) -> void:
+	if not a.alive:
+		return
+	PackAnimal.drop_all(ctx, a, "Tier fortgezogen")     # Alpha 1.11: Geschirr und Last bleiben liegen
+	ctx.executor.cancel(a.id, "left", "Tier ist über den Kartenrand fortgezogen.")
+	ctx.executor.release_all_for(a.id, "Tier fortgezogen")
+	Locomotion.stop(a)
+	book["left_kg"] = float(book.get("left_kg", 0.0)) + a.mass_kg
+	stats["left"] = int(stats.get("left", 0)) + 1
+	ctx.log_event("animal_left", [a.id], {"species": a.species_id, "mass_kg": snappedf(a.mass_kg, 0.001), "why": why})
+	a.alive = false
+	ctx.animals.erase(a.id)
+	ctx.sim.registry.unregister(a.id)
+	_order_dirty = true
+
+
 func rebuild_hash() -> void:
 	_hash.clear()
 	for id in living_ids():
@@ -532,6 +663,12 @@ func _herd_step(h: Dictionary, dt: float) -> void:
 			a.position = (h["pos"] as Vector3) + a.herd_offset
 			on_death(a, "verhungert (Herde, Fernsimulation)")
 			continue
+		# Plan T32: wer hungert und nahe am Kartenrand steht, zieht fort
+		if a.health.starvation >= float(mig().get("herd_leave_starvation", 0.35)) and bool(mig().get("enabled", false)) and may_leave(a):
+			a.position = (h["pos"] as Vector3) + a.herd_offset
+			if nearest_edge(a.position, float(mig().get("herd_leave_m", 48.0))) != Vector3.INF:
+				leave(a, "Hunger (Herde, Fernsimulation)")
+				continue
 		alive.append(a)
 	# Weiden um die Herdenmitte (gleich verteilt auf die hungrigen Mitglieder)
 	var forms: Array = eats.get("graze_forms", [])
@@ -553,6 +690,17 @@ func _herd_step(h: Dictionary, dt: float) -> void:
 					book["eaten_plant_kg"] += float(g["dm"])
 					a.position = (h["pos"] as Vector3) + a.herd_offset
 					digest(a, float(g["dm"]), leaf_props(), "plant")
+	# Plan T31: was dann noch hungert, frisst dürres Gras und Laub um die Herdenmitte
+	if eats_litter(str(h["species"])) and ctx.ecology != null and ctx.ecology.enabled():
+		var eff := float(m.get("digest", {}).get("dry", 0.25)) * float(m.get("leaf_energy_j_per_kg_dm", 60000.0))
+		for a in alive:
+			if a.metabolism.hunger() < float(bcfg().get("hunger_litter", 0.5)):
+				continue
+			a.position = (h["pos"] as Vector3) + a.herd_offset
+			var g2: Dictionary = ctx.ecology.graze_litter(a.position, (a.metabolism.energy_capacity_j * 0.7 - a.metabolism.energy_j) / maxf(1.0, eff), float(bcfg().get("litter_min_kg_m2", 0.05)))
+			if float(g2["dm"]) > 0.0:
+				book["litter_dm"] = float(book.get("litter_dm", 0.0)) + float(g2["dm"])
+				digest(a, float(g2["dm"]), litter_props(float(g2["n"]) / float(g2["dm"])), "dry")
 	# Fleischfresser-Herde: hungrig → ein Mitglied einer nahen Beuteherde wird gerissen, dann gefressen
 	var hunts: Array = eats.get("hunts", [])
 	if not hunts.is_empty() and not alive.is_empty():
@@ -606,7 +754,7 @@ func digest(a: Animal, kg: float, props: Dictionary, kind: String) -> void:
 	if kg <= 0.0:
 		return
 	var dg: Dictionary = cfg.get("metabolism", {}).get("digest", {})
-	var eff := float(dg.get("meat" if kind == "meat" else "plant", 0.6))
+	var eff := float(dg.get({"meat": "meat", "dry": "dry"}.get(kind, "plant"), 0.6))
 	var assim := kg * eff
 	var e := assim * float(props.get("energy_j_per_kg", 0.0))
 	var n := assim * float(props.get("nutrients_g_per_kg", 0.0))
@@ -652,6 +800,17 @@ func food_props(food_id: String) -> Dictionary:
 func leaf_props() -> Dictionary:
 	var m: Dictionary = cfg.get("metabolism", {})
 	return {"energy_j_per_kg": float(m.get("leaf_energy_j_per_kg_dm", 60000.0)), "nutrients_g_per_kg": float(m.get("leaf_nutrients_g_per_kg_dm", 100.0)), "water": 0.0, "n_frac_fresh": 0.015}
+
+
+## Dürres Gras und Laub (Plan T31): Energie wie Blätter, wenig Nährstoffe; Stickstoffanteil n_frac der gefressenen Streu.
+func litter_props(n_frac: float) -> Dictionary:
+	var m: Dictionary = cfg.get("metabolism", {})
+	return {"energy_j_per_kg": float(m.get("leaf_energy_j_per_kg_dm", 60000.0)), "nutrients_g_per_kg": float(m.get("litter_nutrients_g_per_kg_dm", 40.0)), "water": 0.0, "n_frac_fresh": n_frac}
+
+
+## Frisst diese Art notfalls dürres Gras und Laub? (Pflanzen- und Allesfresser)
+func eats_litter(species_id: String) -> bool:
+	return str(species(species_id).get("diet", "")) in ["herbivore", "omnivore"]
 
 
 # ── Tod und Kadaver (Plan T13) ───────────────────
@@ -748,8 +907,15 @@ func _decay_carcasses(dt: float, day_s: float) -> void:
 
 # ── Handlungs-Rückmeldung ───────────────────────
 
+## Kein Weg zum Ziel: Das Tier merkt sich die Stelle für eine Weile und lässt vom Ziel ab. Ohne das versuchte es bis
+## zum Verhungern fünfmal je Sekunde dieselbe Pflanze am anderen Ufer (Fund im Beobachtungslauf 1.9).
 func on_action_finished(a: Animal, act: GameAction) -> void:
-	if act.type == "move_to" and act.status == ActionDefinition.STATUS_FAILED and a.goal.get("type", "") in ["graze", "feed"]:
+	if act.type != "move_to" or act.status != ActionDefinition.STATUS_FAILED:
+		return
+	var gt := str(a.goal.get("type", ""))
+	if gt in ["graze", "feed", "approach_graze", "approach_feed", "search", "mate", "hunt", "leave"]:
+		if act.target_pos != null and act.result_code in AnimalBehavior.NO_WAY_CODES:
+			AnimalBehavior.note_no_way(a, act.target_pos, ctx, self)
 		a.goal = {}
 
 
@@ -773,7 +939,7 @@ func carcass_mass() -> float:
 
 
 func balance() -> Dictionary:
-	var mass_err: float = book["start_kg"] + book["born_kg"] + book["grown_kg"] - living_mass() - book["to_carcass_kg"]
+	var mass_err: float = book["start_kg"] + book["born_kg"] + book["grown_kg"] + float(book.get("arrived_kg", 0.0)) - living_mass() - book["to_carcass_kg"] - float(book.get("left_kg", 0.0))
 	var car_err: float = book["to_carcass_kg"] - carcass_mass() - book["carcass_eaten_kg"] - book["carcass_butchered_kg"] - book["carcass_decayed_kg"]
 	return {"mass_err": mass_err, "carcass_err": car_err, "living_kg": living_mass(), "carcass_kg": carcass_mass()}
 
@@ -783,7 +949,7 @@ func audit() -> Array:
 	if not enabled:
 		return p
 	var b := balance()
-	var scale := maxf(1.0, float(book["start_kg"]) + float(book["born_kg"]) + float(book["grown_kg"]))
+	var scale := maxf(1.0, float(book["start_kg"]) + float(book["born_kg"]) + float(book["grown_kg"]) + float(book.get("arrived_kg", 0.0)))
 	if absf(float(b["mass_err"])) > 1e-6 * scale:
 		p.append("Tiere: Massenbilanz offen (%.6f kg)" % float(b["mass_err"]))
 	if absf(float(b["carcass_err"])) > 1e-6 * scale:
@@ -810,7 +976,7 @@ func metrics() -> Dictionary:
 		if a.alive:
 			by[a.species_id] = int(by.get(a.species_id, 0)) + 1
 	return {"tiere": alive_count(), "tiere_je_art": by, "kadaver": carcasses.size(), "tiermasse_kg": snappedf(living_mass(), 0.01),
-		"geboren": stats["born"], "gestorben": stats["died"]}
+		"geboren": stats["born"], "gestorben": stats["died"], "zugezogen": int(stats.get("arrived", 0)), "fortgezogen": int(stats.get("left", 0))}
 
 
 # ── Spielstand ───────────────────────────────────
@@ -827,7 +993,8 @@ func save_section() -> Dictionary:
 		var h: Dictionary = herds[hid]
 		hl.append({"id": h["id"], "key": h["key"], "species": h["species"], "members": (h["members"] as Array).duplicate(), "pos": [h["pos"].x, h["pos"].y, h["pos"].z], "last_t": h["last_t"]})
 	return {"animals_on": enabled, "animals_map": map_id, "animals": al, "carcasses": cl, "animals_book": book.duplicate(), "animals_stats": stats.duplicate(true)}.merged(
-		{"herds": hl, "next_herd_id": next_herd_id} if not herds.is_empty() else {})
+		{"herds": hl, "next_herd_id": next_herd_id} if not herds.is_empty() else {}).merged(
+		{"animals_wanted": wanted.duplicate(), "animals_mig_t": _mig_t} if not wanted.is_empty() else {})
 
 
 func load_section(d: Dictionary) -> Dictionary:
@@ -860,6 +1027,11 @@ func load_section(d: Dictionary) -> Dictionary:
 		var hp: Array = hd["pos"]
 		herds[int(hd["id"])] = {"id": int(hd["id"]), "key": str(hd["key"]), "species": str(hd["species"]), "members": mem, "pos": Vector3(float(hp[0]), float(hp[1]), float(hp[2])), "last_t": float(hd["last_t"])}
 	next_herd_id = int(d.get("next_herd_id", 1))
+	wanted.clear()
+	for k in d.get("animals_wanted", {}):
+		wanted[str(k)] = float(d["animals_wanted"][k])
+	_mig_t = float(d.get("animals_mig_t", -1.0))
+	_edges = []
 	var st: Dictionary = d.get("animals_stats", {})
 	for k in st:
 		stats[k] = st[k].duplicate() if st[k] is Dictionary else int(st[k])
