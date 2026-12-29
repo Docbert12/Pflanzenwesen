@@ -183,7 +183,7 @@ func _mark_hot() -> void:
 func scorches(mp: MaterialPiece) -> bool:
 	var f := fuel(mp)
 	var air := float(cfg.get("char_air", 0.08)) if bool(burning.get(mp.id, {}).get("covered", false)) else 1.0
-	return float(f.get("rate", 0.0)) * mp.surface_area_m2() * float(f.get("hoc", 0.0)) * air > float(cfg.get("burn_min_w", 500.0))
+	return not f.is_empty() and burn_rate_kg_s(mp, f, air) * float(f.get("hoc", 0.0)) > float(cfg.get("burn_min_w", 500.0))
 
 
 func _step_pieces(dt: float, raining: bool) -> void:
