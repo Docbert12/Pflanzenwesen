@@ -46,6 +46,8 @@ Schaden aus Angriff und Verteidigung der Stufen) > **Paarung** > **Ruhen/Umherzi
 zwei Bissen in ein Pflanzenwesen (Pflanzengewebe, kein Fleisch) meidet der Jäger Wesen 8 Spieltage lang (`taste_*`). Reviere solcher
 Jäger liegen beim neuen Spiel mindestens 50 m vom Lebensbaum (`start.predator_min_m`; Plan T21, Prüfungen Z22). Der Grund steht in
 `behavior_reason` (Tierinspektor, Taste L).
+- **Flucht mit Ausweg (seit T33):** Endet der gerade Fluchtweg im Wasser oder an einem Steilhang, weicht das Tier schräg aus (bis 100° zur Seite, auch auf kürzere
+  Strecken). Findet es keine begehbare Richtung, bleibt es stehen; der Grund sagt „kein Ausweg“.
 - **Kein Weg (seit T30):** Führt zu Futter, Beute oder Partner kein Weg (Wasser, Steilhang), merkt sich das Tier die Stelle für sechs
   Spielstunden (`no_way`, höchstens 16 Stellen, je 2 m Umkreis) und wählt etwas anderes; ein gemerkter Futterplatz ohne Weg wird vergessen.
   Werte in `animals.json` → `behavior` (Annahmen).

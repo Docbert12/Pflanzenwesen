@@ -913,7 +913,7 @@ func on_action_finished(a: Animal, act: GameAction) -> void:
 	if act.type != "move_to" or act.status != ActionDefinition.STATUS_FAILED:
 		return
 	var gt := str(a.goal.get("type", ""))
-	if gt in ["graze", "feed", "approach_graze", "approach_feed", "search", "mate", "hunt", "leave"]:
+	if gt in ["graze", "feed", "approach_graze", "approach_feed", "search", "mate", "hunt", "leave", "flee"]:
 		if act.target_pos != null and act.result_code in AnimalBehavior.NO_WAY_CODES:
 			AnimalBehavior.note_no_way(a, act.target_pos, ctx, self)
 		a.goal = {}

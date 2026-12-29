@@ -286,6 +286,11 @@ func _t06_autonomous() -> void:
 
 # ── Z7 Flucht ────────────────────────────────────
 
+func sys_hash(ctx: LifeContext) -> void:
+	ctx.rebuild_spatial_hash()
+	(ctx.animals_sys as AnimalSystem).rebuild_hash()
+
+
 func _t07_flee() -> void:
 	var life := _game()
 	var ctx := life.ctx
@@ -298,6 +303,46 @@ func _t07_flee() -> void:
 	_run(life, 6.0)
 	_check("Z7 Pflanzenfresser sieht einen Fleischfresser in %.1f m und flieht: jetzt %.1f m, Zustand „%s“ (%s)" % [d0, ctx.distance_xz(prey.position, wolf.position), prey.behavior_state, prey.behavior_reason],
 		ctx.distance_xz(prey.position, wolf.position) > d0 + 1.0 and str(prey.behavior_reason).contains("Jäger"))
+	# mit dem Rücken zum Wasser: der gerade Fluchtweg endet im See – das Tier weicht seitlich aus, statt gegen das Wasser anzulaufen
+	life = _env()
+	life.new_game(12345, "seenland")
+	ctx = life.ctx
+	_clear_creatures(life)
+	for id in ctx.animals_sys.living_ids().duplicate():
+		ctx.animals_sys.leave(ctx.animals[id], "Testaufbau")
+	var nav := ctx.nav
+	var spot := Vector3.INF
+	var into := Vector2.ZERO
+	for z in range(24, nav.d - 24, 2):
+		for x in range(24, nav.w - 24, 2):
+			var c := Vector2i(x, z)
+			if spot != Vector3.INF or not nav.is_walkable(c) or ctx.terrain.water_depth_m(x, z) > 0.0:
+				continue
+			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var ok := true
+				for k in range(2, 22):
+					for q in [-2, 0, 2]:
+						ok = ok and not nav.is_walkable(c + o * k + Vector2i(o.y, o.x) * int(q))
+				var land: Vector2i = c - o * 8
+				if ok and nav.is_walkable(land) and bool(nav.find_path(c, land, 0.5)["ok"]):
+					spot = nav.col_center(c)
+					into = Vector2(o)
+	if spot == Vector3.INF:
+		_check("Z7 Prüfstelle am Ufer gefunden", false)
+		return
+	prey = _animal(life, "grasfresser", spot, 0, 1.0, "f", 0.9)
+	wolf = _animal(life, "schattenwolf", nav.col_center(nav.world_to_col(spot - Vector3(into.x, 0, into.y) * 3.0)), 0, 1.0, "m", 0.9)
+	wolf.behavior_enabled = false
+	sys_hash(ctx)
+	var n0 := ctx.executor.history.size()
+	var d1 := ctx.distance_xz(prey.position, wolf.position)
+	_run(life, 8.0)
+	var failed := 0
+	for h in ctx.executor.history:
+		if int(h["actor"]) == prey.id and str(h["status"]) == "failed" and float(h["t"]) > ctx.now() - 8.0:
+			failed += 1
+	_check("Z7 Mit dem Rücken zum Wasser weicht es seitlich aus: %.1f → %.1f m vom Jäger, %d vergebliche Wege" % [d1, ctx.distance_xz(prey.position, wolf.position), failed],
+		ctx.distance_xz(prey.position, wolf.position) > d1 + 1.0 and failed <= 3, "%s %s %s" % [prey.behavior_state, prey.behavior_reason, str(prey.no_way)] + str(n0))
 
 
 # ── Z8 Fortpflanzung ─────────────────────────────

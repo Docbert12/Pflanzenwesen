@@ -75,6 +75,9 @@ Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/bu
   Startbestand, kommen mit der Zeit welche über eine begehbare Randzelle herein; ein Tier, das sehr hungrig ist und in Sicht nichts findet, zieht
   über den Rand fort. Beides steht im Protokoll (`animal_arrived`, `animal_left`) und in der Massenbilanz der Tiere. Inseln haben keinen
   begehbaren Rand, dort gibt es beides nicht. Abschaltbar und einstellbar in `animals.json → migration` (Annahmen). Prüfung Z28.
+- **Behoben (Tier in der Falle am Ufer, gefunden durch den Dauerlauf A11):** Ein Tier, dessen gerader Fluchtweg im Wasser endete, forderte viermal je Sekunde
+  denselben unmöglichen Weg an und blieb vor der Gefahr stehen (86 vergebliche Wege in 20 Sekunden). Jetzt weicht es seitlich aus und merkt sich Stellen
+  ohne Weg auch auf der Flucht. Prüfung Z7 um diesen Fall erweitert.
 - **Leistung:** Liegt im Ankunftskreis eines Ziels keine begehbare Spalte, weist die Wegsuche der großen Karten es sofort ab, statt vorher bis zu
   2.500 Knoten zu durchsuchen (über 100 ms je Anfrage).
 - **Behoben (Raubtier am Spielbeginn, Plan T21):** Auf „Seenland“ tötete ein Schattenwolf in den ersten 130 Sekunden 3 von 10 Wesen, weil ein totes Pflanzenwesen kein Fleisch gibt und der Jäger hungrig blieb. Jetzt lernt der Jäger nach zwei Bissen, dass Wesen kein Fleisch geben (`Animal.taste`, `AnimalBehavior.taste_creature`), Tiere gehen als Beute vor, und Reviere von Jägern der Wesen liegen beim neuen Spiel mindestens 50 m vom Lebensbaum (`animals.json → start.predator_min_m`). Prüfungen Z22 (4 neue).
