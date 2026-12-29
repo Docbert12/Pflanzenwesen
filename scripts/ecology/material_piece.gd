@@ -240,9 +240,11 @@ static func from_dict(d: Dictionary, materials: MaterialRegistry = null) -> Mate
 ## Alpha 1.15: Stoffangaben, die beim Teilen eines Stücks gleich bleiben (Anteile einer Legierung, eines Erzes, einer Schlacke),
 ## vom Ursprungsstück übernehmen und die berechnete Definition binden.
 func copy_substance(src: MaterialPiece) -> void:
-	for k in ["alloy", "ore"]:
+	for k in ["alloy", "ore", "ht"]:
 		if src.lithic.has(k):
 			lithic[k] = (src.lithic[k] as Dictionary).duplicate(true)
+	if src.lithic.has("c"):          # Alpha 1.19: Kohlenstoff im Eisen einer Luppe
+		lithic["c"] = float(src.lithic["c"])
 	if lithic.has("alloy"):
 		bind_material(src.material())
 
@@ -250,6 +252,8 @@ func copy_substance(src: MaterialPiece) -> void:
 ## Alpha 1.15: wirksame Härte (relative Skala wie working.hardness). Kaltverfestigung: HV · (1 + hv_gain · (1 − e^(−ε/hv_strain)));
 ## Stoffe ohne hv_gain (alles außer Metallen) haben ihre feste Härte.
 func work_hardness() -> float:
+	if lithic.has("ht"):
+		return AlloySystem.hv_to_h(IronSystem.hv(self))          # Alpha 1.19: gehärteter Stahl
 	var m := material()
 	var h := m.w("hardness", 1.0)
 	var g := m.w("hv_gain", 0.0)

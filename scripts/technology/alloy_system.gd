@@ -8,7 +8,8 @@ extends RefCounted
 ## Kurven und Quellen: data/config/metallurgy.json → alloys.
 
 const CONFIG_PATH := "res://data/config/metallurgy.json"
-const ELEMENTS := ["cu", "sn", "zn", "pb", "au", "ag"]
+const ELEMENTS := ["cu", "sn", "zn", "pb", "au", "ag", "fe", "c"]          # Alpha 1.19: Eisen und Kohlenstoff
+const ALLOYS := ["bronze", "brass", "solder", "steel", "cast_iron"]
 
 static var _cfg_cache: Dictionary = {}
 static var _defs: Dictionary = {}
@@ -55,7 +56,7 @@ static func comp_of(mp: PhysicalObject) -> Dictionary:
 	var ac := alloy_cfg(mp.material_id)
 	if not ac.is_empty():
 		# Stück ohne eigene Angabe (z. B. vom Göttermenü): Zusammensetzung der Grunddatei
-		var w: float = {"bronze": 0.1, "brass": 0.3, "solder": 0.6213}.get(mp.material_id, 0.1)
+		var w: float = {"bronze": 0.1, "brass": 0.3, "solder": 0.6213, "steel": 0.006, "cast_iron": 0.043}.get(mp.material_id, 0.1)
 		return {str(ac["base"]): 1.0 - w, str(ac["with"]): w}
 	return {}
 
@@ -96,9 +97,16 @@ static func classify(comp: Dictionary) -> Dictionary:
 	for e in comp:
 		if top == "" or float(comp[e]) > float(comp[top]):
 			top = str(e)
+	var al := section("alloys")
+	# Alpha 1.19: Kohlenstoff wirkt schon in Promille – Eisen ab 0,1 % ist Stahl, ab 2,14 % Gusseisen
+	if top == "fe" and float(comp.get("c", 0.0)) > 0.0:
+		var cx := float(comp["c"]) / maxf(1e-12, float(comp["fe"]) + float(comp["c"]))
+		for fid in ["steel", "cast_iron"]:
+			var fc: Dictionary = al.get(fid, {})
+			if cx >= float(fc.get("min", 1.0)) and cx < float(fc.get("max", 0.0)) and (float(comp["fe"]) + float(comp["c"])) / sum >= 0.9:
+				return {"id": fid, "x": cx}
 	if float(comp[top]) / sum >= 0.995:
 		return {"id": str((section("elements").get(top, {}) as Dictionary).get("material", "")), "x": 0.0}
-	var al := section("alloys")
 	for id in ["bronze", "brass", "solder"]:
 		var ac: Dictionary = al.get(id, {})
 		var b := float(comp.get(str(ac.get("base", "")), 0.0)) / sum
@@ -115,16 +123,17 @@ static func definition(materials: MaterialRegistry, id: String, comp: Dictionary
 	var ac := alloy_cfg(id)
 	if base == null or ac.is_empty() or comp.is_empty():
 		return base
+	var st := float(ac.get("step", 0.001))
 	var key := id
 	for e in ELEMENTS:
 		if float(comp.get(e, 0.0)) > 0.0:
-			key += "|%s%.3f" % [e, float(comp[e])]
+			key += ("|%s%.3f" if st >= 0.001 else "|%s%.4f") % [e, float(comp[e])]
 	if _defs.has(key):
 		return _defs[key]
 	var bw := float(comp.get(str(ac["base"]), 0.0)) + float(comp.get(str(ac["with"]), 0.0))
-	var x := snappedf(float(comp.get(str(ac["with"]), 0.0)) / maxf(1e-9, bw), 0.001)
+	var x := snappedf(float(comp.get(str(ac["with"]), 0.0)) / maxf(1e-9, bw), st)
 	var d := MaterialDefinition.new()
-	for p in ["id", "description", "model_material", "phase_model", "valid_min_k", "valid_max_k", "fracture_behavior", "toughness_j_kg", "max_fragments",
+	for p in ["id", "description", "model_material", "phase_model", "valid_min_k", "valid_max_k", "emissivity", "fracture_behavior", "toughness_j_kg", "max_fragments",
 			"combustible", "decomposition_onset_k", "combustion_simulated", "raw"]:
 		d.set(p, base.get(p))
 	d.display_name = "%s (%s)" % [str(ac.get("name", base.display_name)), comp_text(comp)]
@@ -178,7 +187,7 @@ static func comp_text(comp: Dictionary) -> String:
 	ks.sort_custom(func(a, b): return float(comp[a]) > float(comp[b]))
 	for e in ks:
 		if float(comp[e]) >= 0.0005:
-			parts.append("%s %.1f %%" % [str((section("elements").get(e, {}) as Dictionary).get("name", e)), float(comp[e]) * 100.0])
+			parts.append(("%s %.1f %%" if str(e) != "c" else "%s %.2f %%") % [str((section("elements").get(e, {}) as Dictionary).get("name", e)), float(comp[e]) * 100.0])
 	return ", ".join(parts)
 
 

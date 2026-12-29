@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "id": "bloom",
+  "display_name": "Luppe",
+  "description": "Alpha 1.19: Luppe – ein Klumpen aus Eisen mit eingeschlossener Schlacke, wie er aus dem Rennofen kommt. Glühend lässt er sich ausschmieden, kalt zerbricht er.",
+  "model_material": "Eisen mit Schlackeneinschlüssen; Anteile je Stück.",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 5500.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Eisen mit Schlacke und Poren (Annahme)."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 600.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Zwischen Eisen und Schlacke."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 2.0,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung."
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable",
+      "note": "Schmelzen ist nicht modelliert."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 1900.0,
+      "unit": "K",
+      "kind": "game",
+      "note": "Fest gerechnet; Eisen schmilzt im Rennofen nicht."
+    },
+    "emissivity": {
+      "value": 0.85,
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Alpha 1.19: schlackige Oberfläche, Größenordnung."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "brittle",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 25.0,
+      "unit": "J/kg",
+      "kind": "game",
+      "note": "Spielparameter."
+    },
+    "max_fragments": {
+      "value": 3,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Bearbeitungsparameter (Spielwerte, Alpha 1.19).",
+    "hardness": {
+      "value": 4.0,
+      "kind": "game"
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#4A4644",
+    "liquid_color": "#4A4644",
+    "kind": "game"
+  },
+  "sources": [
+    {
+      "id": "S3",
+      "title": "10.2.4 Bloomeries (H. Föll, Universität Kiel)",
+      "url": "https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/backbone/ra_2_4.html",
+      "retrieved": "2026-12-29"
+    }
+  ]
+}

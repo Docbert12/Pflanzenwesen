@@ -103,13 +103,18 @@ func _add(kind: String, pos: Vector3, structure_id: int, by: int) -> int:
 	return kid
 
 
-## Fertige Töpferöfen (Bauwerk „toepferofen“) werden Brennstellen; Mitte = Mittelpunkt der Wandteile.
+## Bauwerke, die fertig eine Brennstelle sind (Alpha 1.19: Rennofen).
+const KIND_OF := {"toepferofen": "ofen", "rennofen": "rennofen"}
+const NAMES := {"grube": "Brenngrube", "ofen": "Töpferofen", "rennofen": "Rennofen"}
+
+
+## Fertige Öfen (KIND_OF) werden Brennstellen; Mitte = Mittelpunkt der Wandteile.
 func sync_structures() -> void:
 	if ctx.structures.is_empty():
 		return
 	for sid in SaveManager.sorted_keys(ctx.structures):
 		var s: Structure = ctx.structures[sid]
-		if s.blueprint != "toepferofen" or s.status != "fertig":
+		if not KIND_OF.has(s.blueprint) or s.status != "fertig":
 			continue
 		var has := false
 		for kid in kilns:
@@ -127,9 +132,22 @@ func sync_structures() -> void:
 		if n == 0:
 			continue
 		var cpos := sum / float(n)
-		var kid := _add("ofen", cpos, int(sid), s.initiator)
+		cpos.y = minf(cpos.y, sum_low(s))          # Alpha 1.19: der Rennofen hat zwei Ringe übereinander, die Glut liegt unten
+		var kid := _add(str(KIND_OF[s.blueprint]), cpos, int(sid), s.initiator)
 		ctx.publish({"type": "kiln_made", "actor": s.initiator, "target": 0, "position": cpos,
-			"consequences": {"kiln": kid, "kind": "ofen", "structure": int(sid)}, "visibility_m": 10.0})
+			"consequences": {"kiln": kid, "kind": str(KIND_OF[s.blueprint]), "structure": int(sid)}, "visibility_m": 10.0})
+
+
+## Höhe des untersten Wandteils eines Rennofens; andere Öfen: unverändert (sehr groß).
+func sum_low(s: Structure) -> float:
+	if s.blueprint != "rennofen":
+		return INF
+	var y := INF
+	for sl in s.slots:
+		var p: MaterialPiece = ctx.material_pieces.get(int(sl.get("part_id", 0)), null)
+		if p != null:
+			y = minf(y, p.position.y)
+	return y
 
 
 # ── Luftzufuhr ───────────────────────────────────
@@ -163,7 +181,7 @@ func blow(cr: Creature, kid: int, tool: String, seconds: float) -> Dictionary:
 	k["air_until"] = snappedf(maxf(float(k["air_until"]), ctx.now()) + seconds if stronger else float(k["air_until"]), 0.01)
 	k["air_by"] = cr.id if cr != null else 0
 	book["air_s"] = float(book["air_s"]) + seconds
-	return {"ok": true, "message": "bläst Luft in %s #%d (%s, %.0f s)" % ["den Ofen" if str(k["kind"]) == "ofen" else "die Grube", kid, tool, seconds]}
+	return {"ok": true, "message": "bläst Luft in %s #%d (%s, %.0f s)" % ["die Grube" if str(k["kind"]) == "grube" else "den Ofen", kid, tool, seconds]}
 
 
 ## Luftfaktor für die Brennrate eines brennenden Stücks an pos (FireSystem).
@@ -185,7 +203,7 @@ func blocks_radiation(fire_pos: Vector3, obj_pos: Vector3) -> bool:
 	if kilns.is_empty():
 		return false
 	for kid in kilns:
-		if str(kilns[kid]["kind"]) != "ofen":
+		if str(kilns[kid]["kind"]) == "grube":
 			continue
 		var cpos := center(int(kid))
 		var r := radius(int(kid))
@@ -287,6 +305,8 @@ func _step_kiln(kid: int, dt: float, shield: Dictionary) -> void:
 		shield[mp.id] = kid
 		var to := mp.temperature_k()
 		var q := (h_c * (t - to) + eps * 5.670374419e-8 * (pow(t, 4.0) - pow(to, 4.0))) * mp.surface_area_m2() * dt
+		if mp.structure_id != 0 and kc.has("wall_share"):          # Alpha 1.19, Rennofen: dicke Wände werden nur innen heiß
+			q *= float(kc["wall_share"])
 		var mat := mp.material()
 		if q > 0.0:
 			var room := mp.mass_kg * mat.enthalpy_from_temperature(minf(t, mat.valid_max_k), 1.0) - mp.thermal_energy_j
@@ -368,7 +388,7 @@ func describe(kid: int) -> String:
 	if not kilns.has(kid):
 		return ""
 	var k: Dictionary = kilns[kid]
-	return "%s #%d: Kammer %.0f °C (höchstens %.0f °C%s), gebrannt %d" % ["Töpferofen" if str(k["kind"]) == "ofen" else "Brenngrube", kid,
+	return "%s #%d: Kammer %.0f °C (höchstens %.0f °C%s), gebrannt %d" % [str(NAMES.get(str(k["kind"]), "Brennstelle")), kid,
 		chamber_k(kid) - 273.15, t_max(kid) - 273.15, ", Luft: %s" % str(k["air"]) if str(k["air"]) != "" else "", int(k["firings"])]
 
 

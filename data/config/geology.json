@@ -18,8 +18,8 @@
       "ore": {"freq": 0.01, "vein_width": 0.045, "min_above_water_m": 2.0, "depth_freq": 0.03, "max_depth_cells": 5, "max_thickness_cells": 3},
       "finds": {
         "limestone": [{"id": "flint", "p": 0.06}, {"id": "fossil", "p": 0.012}, {"id": "galena", "p": 0.012}, {"id": "calamine", "p": 0.015}],
-        "ore_rock": [{"id": "malachite", "p": 0.5}, {"id": "native_copper", "p": 0.05}, {"id": "pyrite", "p": 0.08}, {"id": "native_silver", "p": 0.015}],
-        "clay": [{"id": "ochre", "p": 0.05}],
+        "ore_rock": [{"id": "malachite", "p": 0.5}, {"id": "native_copper", "p": 0.05}, {"id": "pyrite", "p": 0.08}, {"id": "native_silver", "p": 0.015}, {"id": "iron_ore", "p": 0.2}],
+        "clay": [{"id": "ochre", "p": 0.05}, {"id": "bog_iron", "p": 0.06}],
         "placer": [{"id": "tin_ore", "p": 0.012}, {"id": "gold", "p": 0.003}]
       }
     }
@@ -36,6 +36,8 @@
     "gold": {"name": "Gediegenes Gold", "host": "Flusssand und Flusskies", "model_material": "gold", "mass_kg": [0.005, 0.05], "note": "Körner im Bachbett; seit Alpha 1.15 eigenes Material Gold."},
     "galena": {"name": "Bleiglanz (Bleierz)", "host": "Kalkstein und Kreide", "model_material": "galena", "ore": "galena", "mass_kg": [0.1, 1.0], "note": "Alpha 1.15: schweres, glänzendes Bleierz."},
     "calamine": {"name": "Galmei (Zinkerz)", "host": "Kalkstein und Kreide", "model_material": "calamine", "ore": "calamine", "mass_kg": [0.1, 0.9], "note": "Alpha 1.15 (D19): Zinkerz für Messing."},
-    "native_silver": {"name": "Gediegenes Silber", "host": "Erzgestein", "model_material": "silver", "mass_kg": [0.01, 0.1], "note": "Alpha 1.15: selten, metallisch."}
+    "native_silver": {"name": "Gediegenes Silber", "host": "Erzgestein", "model_material": "silver", "mass_kg": [0.01, 0.1], "note": "Alpha 1.15: selten, metallisch."},
+    "iron_ore": {"name": "Brauneisenstein (Eisenerz)", "host": "Erzgestein", "model_material": "iron_ore", "ore": "iron_ore", "mass_kg": [0.4, 2.0], "note": "Alpha 1.19: brauner „eiserner Hut“ über Erzadern."},
+    "bog_iron": {"name": "Raseneisenerz", "host": "Lehm und Ton feuchter Senken", "model_material": "iron_ore", "ore": "iron_ore", "mass_kg": [0.3, 1.5], "note": "Alpha 1.19: rostbraune Knollen im nassen Ton, dicht unter der Oberfläche."}
   }
 }

@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "id": "iron_ore",
+  "display_name": "Eisenerz",
+  "description": "Alpha 1.19: Brauneisenstein und Raseneisenerz (Goethit FeO(OH)) mit taubem Gestein. Im Feuer gibt er Wasser ab und wird rot.",
+  "model_material": "Goethit; Anteil Mineral und taubes Gestein je Stück.",
+  "phase_model": "solid_only",
+  "properties": {
+    "density_kg_m3": {
+      "value": 4200.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Goethit 4,3 g/cm³, mit taubem Gestein weniger (nicht nachgeschlagen)."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 800.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Wie Gestein."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 2.0,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung."
+    },
+    "melting_point_k": {
+      "value": null,
+      "kind": "not_applicable",
+      "note": "Schmelzen ist nicht modelliert."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 1900.0,
+      "unit": "K",
+      "kind": "game",
+      "note": "Abgabe des Kristallwassers ab rund 300 °C rechnet OreSystem."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "brittle",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 10.0,
+      "unit": "J/kg",
+      "kind": "game",
+      "note": "Spielparameter."
+    },
+    "max_fragments": {
+      "value": 3,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Bearbeitungsparameter (Spielwerte, Alpha 1.19).",
+    "hardness": {
+      "value": 4.5,
+      "kind": "game"
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#7A4A2B",
+    "liquid_color": "#7A4A2B",
+    "kind": "game"
+  },
+  "sources": []
+}

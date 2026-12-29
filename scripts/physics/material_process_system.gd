@@ -153,6 +153,8 @@ static func work_piece(ctx: LifeContext, mp: MaterialPiece, work_j: float) -> Di
 	if mp.liquid_fraction() > 0.0:
 		return {"ok": false, "code": "liquid", "message": "Flüssiges Material kann nicht geschlagen werden."}
 	var m := mp.material()
+	if IronSystem.is_bloom(mp):          # Alpha 1.19: ausschmieden
+		return IronSystem.strike_bloom(ctx, mp, work_j)
 	# Alpha 1.15: Schläge auf Erz oder Schlacke zerkleinern (Korngröße), Schläge auf eine Metallschneide dengeln sie
 	if OreSystem.is_ore(mp) or OreSystem.is_slag(mp):
 		var cr := OreSystem.crush(ctx, mp, work_j)

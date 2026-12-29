@@ -15,6 +15,7 @@ extends RefCounted
 ## (kein Überschwingen, auch nicht während Phasenwechseln).
 
 var ambient_temperature_k: float = 293.15
+const RADIATE_FROM_K := 500.0      # Alpha 1.19: darunter zählt die Abstrahlung nicht
 var environment_enabled: bool = true
 var convection_coefficient: float = 10.0  # W/(m²·K), Annahme
 var environment_energy_j: float = 0.0     # von der Umgebung aufgenommen (+)
@@ -301,6 +302,8 @@ func _apply_environment(obj: PhysicalObject, dt: float) -> void:
 		return
 	obj.calm_s = 0.0 if calm_interval_s > 0.0 and absf(dT) <= calm_max_k else -1.0
 	var g := convection_coefficient * obj.surface_area_m2()
+	if t > RADIATE_FROM_K and obj.material().emissivity > 0.0:          # Alpha 1.19: εσ(T⁴ − T_u⁴) als Leitwert εσ(T² + T_u²)(T + T_u)
+		g += obj.material().emissivity * 5.670374419e-8 * (t * t + ambient_temperature_k * ambient_temperature_k) * (t + ambient_temperature_k) * obj.surface_area_m2()
 	var inv_c := _inv_capacity(obj)
 	var q: float
 	if inv_c == 0.0:

@@ -29,9 +29,10 @@ func setup(p_ctx: LifeContext) -> void:
 		var m := str((AlloySystem.section("elements").get(e, {}) as Dictionary).get("material", ""))
 		if m != "":
 			_rel[m] = "metall"
-	for a in ["bronze", "brass", "solder"]:
+	for a in AlloySystem.ALLOYS:
 		_rel[a] = "metall"
 	_rel["charcoal"] = "kohle"
+	_rel["bloom"] = "luppe"          # Alpha 1.19
 
 
 func active() -> bool:
@@ -135,13 +136,18 @@ func tick(dt: float) -> void:
 	var ores: Array = []
 	var metals := {}          # Behälter -> [Metallstücke]
 	var work_hot: Array = []
+	var iron_hot: Array = []          # Alpha 1.19: heiße Luppen und Eisenstücke
 	_present = false
 	for mid in ctx.material_pieces:
 		var mp: MaterialPiece = ctx.material_pieces[mid]
 		var r := str(_rel.get(mp.material_id, ""))
-		if not _present and (r == "erz" or mp.material_id == "slag" or (r == "metall" and mp.lithic.has("socket"))):
+		if not _present and (r in ["erz", "luppe"] or mp.material_id == "slag" or (r == "metall" and (mp.lithic.has("socket") or mp.material_id in IronSystem.FAMILY))):
 			_present = true
 		if r == "" or r == "kohle":
+			continue
+		if r == "luppe" or mp.material_id in IronSystem.FAMILY and mp.temperature_k() > 390.0:
+			iron_hot.append(int(mid))
+		if r == "luppe":
 			continue
 		if r == "erz":
 			if mp.lithic.has("ore") and mp.temperature_k() > 550.0:
@@ -163,12 +169,17 @@ func tick(dt: float) -> void:
 	cids.sort()
 	for cid in cids:
 		_mix_step(int(cid))
+	iron_hot.sort()
+	for iid in iron_hot:
+		var im: MaterialPiece = ctx.material_pieces.get(iid, null)
+		if im != null:
+			IronSystem.hot_step(self, im, d)
 	work_hot.sort()
 	for wid in work_hot:
 		anneal_step(ctx.material_pieces.get(wid, null), d)
 	if active():
 		MetalCraft.check_solder(ctx)
-	if not ores.is_empty() and ctx.kilns != null:
+	if (not ores.is_empty() or not iron_hot.is_empty()) and ctx.kilns != null:
 		ctx.kilns._sync_store()   # Reaktionswärme dieses Schritts in die Wärmebilanz
 
 
@@ -185,7 +196,9 @@ func _reduce_step(mp: MaterialPiece, dt: float) -> void:
 	var t := mp.temperature_k()
 	var ox := OreSystem.frac(mp, "ox")
 	var cup := crucible_of(ctx, mp)
-	if ox > 1e-6 and t >= float(rc["t_k"]):
+	var iron := bool(oc.get("bloom", false))          # Alpha 1.19: Eisen bleibt fest; das taube Gestein behält einen Teil des Oxids
+	var done := float(sc.get("done_frac", 0.02))
+	if ox > 1e-6 and t >= float(rc["t_k"]) and not (iron and IronSystem.ore_done(mp, done)):
 		var coal: MaterialPiece = null
 		var open := cup == null
 		if not open:
@@ -196,8 +209,9 @@ func _reduce_step(mp: MaterialPiece, dt: float) -> void:
 			OreSystem.leave_earth(ctx, mp)
 			var rate := minf(float(sc.get("rate_cap", 1.5)), float(rc["per_h"]) * (t - float(rc["t_k"])) / 100.0)
 			rate *= 1.0 / (1.0 + float(mp.lithic.get("grain_mm", 10.0)) / float(sc.get("grain_mm", 10.0)))
+			var shaft := open and IronSystem.in_shaft(ctx, mp)
 			if open:
-				rate *= float(sc.get("open_rate", 0.5))
+				rate *= float(sc.get("open_rate", 0.5)) if not shaft else float(c("bloomery").get("shaft_rate", 1.0))
 			var m := mp.mass_kg
 			var dox := minf(ox * m, maxf(ox * m * rate * OreSystem.hours(ctx, dt), 1e-7))
 			dox = minf(dox, coal.mass_kg / float(rc["c"]))
@@ -208,7 +222,7 @@ func _reduce_step(mp: MaterialPiece, dt: float) -> void:
 				var kg := {}
 				for k in OreSystem.KEYS:
 					kg[k] = OreSystem.frac(mp, k) * m
-				var back := dox * float(sc.get("open_loss", 0.25)) if open else 0.0
+				var back := dox * (float(sc.get("open_loss", 0.25)) if not shaft else float(c("bloomery").get("shaft_loss", 0.05))) if open else 0.0
 				var met_kg := dox * float(rc["met"])
 				kg["ox"] = float(kg["ox"]) - dox + back
 				if str(oc["metal"]) == "zn":
@@ -221,7 +235,10 @@ func _reduce_step(mp: MaterialPiece, dt: float) -> void:
 				if back > 0.0:
 					OreSystem.bk(ctx, "o2_kg", back * (1.0 - float(rc["met"])))
 				OreSystem._react(ctx, mp, kg, (dox - back) * dh)
-	if OreSystem.frac(mp, "ox") + OreSystem.frac(mp, "min") <= float(sc.get("done_frac", 0.02)):
+	if iron:
+		if IronSystem.ore_done(mp, done):
+			IronSystem.after_reduction(self, mp, cup, dt)
+	elif OreSystem.frac(mp, "ox") + OreSystem.frac(mp, "min") <= done:
 		_separate(mp, cup, oc)
 
 
@@ -466,6 +483,7 @@ func to_dict() -> Dictionary:
 func from_dict(d: Dictionary) -> void:
 	for k in d.get("book", {}):
 		book[k] = d["book"][k]
-	for ik in ["smelts", "alloys", "casts", "anneals"]:
-		book[ik] = int(book.get(ik, 0))
+	for ik in ["smelts", "alloys", "casts", "anneals", "blooms", "steeled"]:
+		if book.has(ik):
+			book[ik] = int(book[ik])
 	_acc = float(d.get("acc", 0.0))

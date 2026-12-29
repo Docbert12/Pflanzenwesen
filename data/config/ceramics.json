@@ -101,7 +101,7 @@
     "bloat_per_h": 0.2
   },
   "kiln": {
-    "_note": "Brennstellen. Leistungsbilanz der Kammer: E += η·P_feuer·dt, Verlust U·A·(T−T_luft)·dt, Wärmekapazität C = tau_s·U·A, T = T_luft + E/C, höchstens t_max_k (+ air_bonus_k mit Luftzufuhr; darüber geht die Wärme mit dem Abgas – ein offenes Holzfeuer mit natürlichem Zug wird nicht heißer). Grube: offen, große Verluste; Töpferofen: Lehmwände, getrennte Brennkammer über dem Rost – kleine Verluste, höherer Wirkungsgrad. Luftzufuhr für duration_s: Brennrate der Stücke in der Kammer × air[Werkzeug]. Höchstwerte (Annahme, Größenordnung der Praxis): Grube etwa 830 °C, Ofen etwa 980 °C, mit Blasrohr +150 K, mit Blasebalg +200 K – nur ein Ofen mit Luftzufuhr kommt über den Schmelzpunkt von Kupfer (1.357,77 K). Stücke in der Kammer tauschen Wärme mit ihr durch Konvektion (h_conv) und Strahlung (Emissionsgrad emissivity, Stefan-Boltzmann) statt mit der Luft.",
+    "_note": "Brennstellen. Leistungsbilanz der Kammer: E += η·P_feuer·dt, Verlust U·A·(T−T_luft)·dt, Wärmekapazität C = tau_s·U·A, T = T_luft + E/C, höchstens t_max_k (+ air_bonus_k mit Luftzufuhr; darüber geht die Wärme mit dem Abgas – ein offenes Holzfeuer mit natürlichem Zug wird nicht heißer). Grube: offen, große Verluste; Töpferofen: Lehmwände, getrennte Brennkammer über dem Rost – kleine Verluste, höherer Wirkungsgrad. Luftzufuhr für duration_s: Brennrate der Stücke in der Kammer × air[Werkzeug]. Höchstwerte (Annahme, Größenordnung der Praxis): Grube etwa 830 °C, Ofen etwa 980 °C, mit Blasrohr +150 K, mit Blasebalg +200 K – nur ein Ofen mit Luftzufuhr kommt über den Schmelzpunkt von Kupfer (1.357,77 K). Rennofen (Alpha 1.19): höherer Schacht, Holzkohle und Erz liegen übereinander, der Zug ist stärker – rund 1.110 °C, mit Blasebalg rund 1.310 °C (Eisen wird zwischen 1.100 und 1.400 °C verhüttet, Penn Museum); wall_share: nur die Innenseite der dicken Wände nimmt am Wärmeaustausch teil (Annahme). Stücke in der Kammer tauschen Wärme mit ihr durch Konvektion (h_conv) und Strahlung (Emissionsgrad emissivity, Stefan-Boltzmann) statt mit der Luft.",
     "unverified": true,
     "step_s": 0.5,
     "pit_depth_m": 0.2,
@@ -120,6 +120,15 @@
       "area_m2": 2.0,
       "tau_s": 300.0,
       "t_max_k": 1250.0
+    },
+    "rennofen": {
+      "radius_m": 0.45,
+      "eta": 0.85,
+      "u_w_m2k": 3.5,
+      "area_m2": 2.2,
+      "tau_s": 300.0,
+      "t_max_k": 1380.0,
+      "wall_share": 0.12
     },
     "air": {
       "blasrohr": 1.6,

@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "id": "cast_iron",
+  "display_name": "Gusseisen",
+  "description": "Alpha 1.19: Eisen mit mehr als 2,14 % Kohlenstoff. Schmilzt viel früher als Eisen und füllt Formen gut, ist aber hart und spröde und lässt sich nicht schmieden.",
+  "model_material": "Fe mit 4,3 % C als Grunddatei.",
+  "phase_model": "solid_liquid",
+  "properties": {
+    "density_kg_m3": {
+      "value": 7200.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung für Gusseisen."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 449.0,
+      "unit": "J/(kg·K)",
+      "kind": "reference",
+      "source": "S1",
+      "note": "Raumtemperatur; im Modell konstant (Vereinfachung, wirklich steigt sie bis zur Umwandlung an)."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": 449.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Gleich dem Festkörper gesetzt."
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 50.0,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung, unlegiert."
+    },
+    "melting_point_k": {
+      "value": 1420.0,
+      "unit": "K",
+      "kind": "reference",
+      "source": "S2",
+      "note": "Eutektikum bei 4,3 % C und 1.147 °C."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": 247100.0,
+      "unit": "J/kg",
+      "kind": "derived",
+      "source": "S1",
+      "note": "13,8 kJ/mol ÷ 55,845 g/mol."
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 3134.0,
+      "unit": "K",
+      "kind": "reference",
+      "source": "S1",
+      "note": "Siedepunkt von Eisen; Verdampfen ist nicht modelliert."
+    },
+    "emissivity": {
+      "value": 0.8,
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Alpha 1.19: oxidiert, Größenordnung."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "brittle",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 60.0,
+      "unit": "J/kg",
+      "kind": "game",
+      "note": "Spielparameter."
+    },
+    "max_fragments": {
+      "value": 3,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Bearbeitungsparameter (Spielwerte, Alpha 1.19).",
+    "hardness": {
+      "value": 6.46,
+      "kind": "game",
+      "unverified": true,
+      "note": "Annahme: Aus 500 HV mit H = 3 · (HV/50)^(1/3)."
+    },
+    "flow_stress_mpa": {
+      "value": 500.0,
+      "unit": "MPa",
+      "kind": "game"
+    },
+    "hardening_mpa_per_strain": {
+      "value": 0.0,
+      "unit": "MPa",
+      "kind": "game"
+    },
+    "max_cold_strain": {
+      "value": 0.0,
+      "kind": "game"
+    },
+    "hot_softening_min": {
+      "value": 1.0,
+      "kind": "game"
+    },
+    "plastic": {
+      "value": 0.0,
+      "kind": "game"
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#5B5E62",
+    "liquid_color": "#FFD9A0",
+    "kind": "game"
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Technical data for Iron (periodictable.com, Element 26)",
+      "url": "https://periodictable.com/Elements/026/data.html",
+      "retrieved": "2026-12-29"
+    },
+    {
+      "id": "S2",
+      "title": "The iron–iron carbide phase diagram, MSE 170 Lecture 18 (University of Washington, nach Callister)",
+      "url": "https://courses.washington.edu/mse170/lecture_notes/rolandiF08/Lecture18-MR2008.pdf",
+      "retrieved": "2026-12-29"
+    }
+  ]
+}

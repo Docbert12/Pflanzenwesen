@@ -198,6 +198,9 @@ static func validate(data, expected_id: String = "") -> Dictionary:
 		var mr = props.get("melting_range_k", null)
 		if typeof(mr) == TYPE_DICTIONARY and JsonUtil.is_number(mr.get("value", null)):
 			def.melting_range_k = maxf(0.0, float(mr["value"]))
+	var em = props.get("emissivity", null)          # Alpha 1.19: glühende Stücke strahlen ab (nur Stoffe mit Angabe)
+	if typeof(em) == TYPE_DICTIONARY and JsonUtil.is_number(em.get("value", null)):
+		def.emissivity = clampf(float(em["value"]), 0.0, 1.0)
 	def.fracture_behavior = fracture
 	def.toughness_j_kg = toughness
 	def.max_fragments = max_frag

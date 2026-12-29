@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "id": "steel",
+  "display_name": "Stahl",
+  "description": "Alpha 1.19: Eisen mit 0,1 bis 2,14 % Kohlenstoff. Langsam abgekühlt zäh, aus der Glut abgeschreckt sehr hart und spröde, angelassen hart und zäh. Jedes Stück trägt seinen Kohlenstoffgehalt.",
+  "model_material": "Fe mit 0,6 % C als Grunddatei; Werte je Gehalt in data/config/metallurgy.json.",
+  "phase_model": "solid_liquid",
+  "properties": {
+    "density_kg_m3": {
+      "value": 7850.0,
+      "unit": "kg/m³",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Unlegierter Stahl, Größenordnung."
+    },
+    "specific_heat_solid_j_kgk": {
+      "value": 449.0,
+      "unit": "J/(kg·K)",
+      "kind": "reference",
+      "source": "S1",
+      "note": "Raumtemperatur; im Modell konstant (Vereinfachung, wirklich steigt sie bis zur Umwandlung an)."
+    },
+    "specific_heat_liquid_j_kgk": {
+      "value": 449.0,
+      "unit": "J/(kg·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Gleich dem Festkörper gesetzt."
+    },
+    "thermal_conductivity_w_mk": {
+      "value": 50.0,
+      "unit": "W/(m·K)",
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Größenordnung, unlegiert."
+    },
+    "melting_point_k": {
+      "value": 1680.0,
+      "unit": "K",
+      "kind": "reference",
+      "source": "S2",
+      "note": "Beginn des Schmelzens bei 0,6 % C, gerade Linie im Diagramm."
+    },
+    "latent_heat_fusion_j_kg": {
+      "value": 247100.0,
+      "unit": "J/kg",
+      "kind": "derived",
+      "source": "S1",
+      "note": "13,8 kJ/mol ÷ 55,845 g/mol."
+    },
+    "model_valid_min_k": {
+      "value": 1.0,
+      "unit": "K",
+      "kind": "game"
+    },
+    "model_valid_max_k": {
+      "value": 3134.0,
+      "unit": "K",
+      "kind": "reference",
+      "source": "S1",
+      "note": "Siedepunkt von Eisen; Verdampfen ist nicht modelliert."
+    },
+    "melting_range_k": {
+      "value": 80.0,
+      "unit": "K",
+      "kind": "derived",
+      "source": "S2",
+      "note": "Liquidus minus Solidus, gerade Linien zwischen den Punkten des Diagramms."
+    },
+    "emissivity": {
+      "value": 0.8,
+      "kind": "assumed",
+      "unverified": true,
+      "note": "Alpha 1.19: oxidiert, Größenordnung."
+    }
+  },
+  "mechanical": {
+    "fracture_behavior": {
+      "value": "ductile",
+      "kind": "game"
+    },
+    "toughness_j_kg": {
+      "value": 600.0,
+      "unit": "J/kg",
+      "kind": "game",
+      "note": "Spielparameter."
+    },
+    "max_fragments": {
+      "value": 1,
+      "kind": "game"
+    }
+  },
+  "working": {
+    "_note": "Bearbeitungsparameter (Spielwerte, Alpha 1.19).",
+    "hardness": {
+      "value": 4.88,
+      "kind": "game",
+      "unverified": true,
+      "note": "Annahme: Aus 215 HV mit H = 3 · (HV/50)^(1/3)."
+    },
+    "flow_stress_mpa": {
+      "value": 320.0,
+      "unit": "MPa",
+      "kind": "game"
+    },
+    "hardening_mpa_per_strain": {
+      "value": 600.0,
+      "unit": "MPa",
+      "kind": "game"
+    },
+    "max_cold_strain": {
+      "value": 0.6,
+      "kind": "game"
+    },
+    "hot_softening_min": {
+      "value": 0.08,
+      "kind": "game"
+    },
+    "plastic": {
+      "value": 1.0,
+      "kind": "game"
+    },
+    "hv_gain": {
+      "value": 1.0,
+      "kind": "game",
+      "note": "größter Härtezuwachs durch Kaltverformung"
+    },
+    "hv_strain": {
+      "value": 0.6,
+      "kind": "game"
+    }
+  },
+  "combustion": {
+    "combustible": {
+      "value": false,
+      "kind": "assumed"
+    },
+    "decomposition_onset_k": {
+      "value": null,
+      "kind": "not_applicable"
+    },
+    "simulated": false
+  },
+  "render": {
+    "color": "#7C8086",
+    "liquid_color": "#FFD9A0",
+    "kind": "game"
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Technical data for Iron (periodictable.com, Element 26)",
+      "url": "https://periodictable.com/Elements/026/data.html",
+      "retrieved": "2026-12-29"
+    },
+    {
+      "id": "S2",
+      "title": "The iron–iron carbide phase diagram, MSE 170 Lecture 18 (University of Washington, nach Callister)",
+      "url": "https://courses.washington.edu/mse170/lecture_notes/rolandiF08/Lecture18-MR2008.pdf",
+      "retrieved": "2026-12-29"
+    }
+  ]
+}

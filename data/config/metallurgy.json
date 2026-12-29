@@ -3,13 +3,15 @@
   "_note": "Alpha 1.15 (Plan docs/plan_alpha_1_15.md): Erze, Aufbereitung, Verhüttung, Legierungen, Gießen, Werkzeuge, Löten. Alle Werte ohne Quelle sind Annahmen (Spielwerte), Größenordnung der Praxis.",
   "unverified": true,
   "elements": {
-    "_note": "Metalle als Bestandteile von Legierungen. density, cp, latent: Reinmetall (Zink als eigenes Metall erst ab 1.25: Destillation).",
+    "_note": "Metalle als Bestandteile von Legierungen. density, cp, latent: Reinmetall (Zink als eigenes Metall erst ab 1.25: Destillation). Alpha 1.19: Eisen (periodictable.com) und Kohlenstoff in Eisen gelöst (density aus der Dichte von weißem Gusseisen, rund 7,65 g/cm³, zurückgerechnet – Annahme).",
     "cu": {"name": "Kupfer", "material": "copper", "density": 8960.0, "cp": 385.0, "latent": 208670.0},
     "sn": {"name": "Zinn", "material": "tin", "density": 7287.0, "cp": 227.0, "latent": 59000.0},
     "zn": {"name": "Zink", "material": "", "density": 7140.0, "cp": 388.0, "latent": 112000.0},
     "pb": {"name": "Blei", "material": "lead", "density": 11340.0, "cp": 129.0, "latent": 24500.0},
     "au": {"name": "Gold", "material": "gold", "density": 19300.0, "cp": 129.0, "latent": 64500.0},
-    "ag": {"name": "Silber", "material": "silver", "density": 10490.0, "cp": 235.0, "latent": 105000.0}
+    "ag": {"name": "Silber", "material": "silver", "density": 10490.0, "cp": 235.0, "latent": 105000.0},
+    "fe": {"name": "Eisen", "material": "iron", "density": 7874.0, "cp": 449.0, "latent": 247100.0},
+    "c": {"name": "Kohlenstoff", "material": "", "density": 4700.0, "cp": 709.0, "latent": 0.0}
   },
   "alloys": {
     "_note": "Legierungen: Hauptmetall base mit with (Massenanteil min … max). Kurven [Anteil, Wert], dazwischen linear. liquidus/solidus [K]: Bronze 10 % Sn rund 1.000 °C / 830 °C (Getty, Guidelines Fig. 132), 26,75 % Sn 796 °C (NIST Cu-Sn), Messing 30 % Zn 965/910 °C (Austral Wright C26000), Weichlot Eutektikum 62,13 % Sn 182,2 °C (NIST Pb-Sn). hv: Vickershärte im Gusszustand bzw. weichgeglüht: Bronze 10 % Sn 106,5 HV (Tanaka 2014), Kupfer 50 HV (Annahme), übrige Annahmen. hv_gain: größter Zuwachs durch Kaltverformung (Bronze 10 %: 169 HV geschmiedet, Tanaka 2014). Relative Härte des Spiels H = 3 · (HV/50)^(1/3) (Annahme: Mohs-Härte wächst etwa mit der dritten Wurzel der Vickershärte). cold: wahre Stauchung, ab der kalt Risse entstehen. brittle_from: ab diesem Anteil spröde (δ-Phase). Unter 0,5 % Beimengung gilt das Stück als Reinmetall (Anteile bleiben gebucht).",
@@ -57,6 +59,41 @@
       "brittle_from": 2.0,
       "cast_defect": [[0.0, 0.02], [1.0, 0.02]],
       "color": [[0.0, "#6E7480"], [1.0, "#C9CDD1"]]
+    },
+    "steel": {
+      "_note": "Alpha 1.19 (I1): Eisen mit Kohlenstoff, Anteile in kg/kg, step = Rundung. liquidus/solidus: gerade Linien durch die Punkte des Eisen-Kohlenstoff-Diagramms (0 %: 1.538 °C; 0,53 %: 1.493 °C; 2,14 % und 4,3 %: 1.147 °C; Washington MSE 170 nach Callister). hv: langsam abgekühlt (Ferrit und Perlit), hv_mart: aus der Glut abgeschreckt (Martensit; Martensit bis rund 700 HB, Perlit bis 400 HB nach Marks) – Annahmen in dieser Größenordnung.",
+      "name": "Stahl",
+      "base": "fe",
+      "with": "c",
+      "min": 0.001,
+      "max": 0.0214,
+      "step": 0.0001,
+      "liquidus": [[0.0, 1811.0], [0.0053, 1766.0], [0.0214, 1618.0]],
+      "solidus": [[0.0, 1811.0], [0.0017, 1766.0], [0.0214, 1420.0]],
+      "hv": [[0.0, 61.0], [0.002, 115.0], [0.004, 165.0], [0.0076, 250.0], [0.012, 290.0], [0.0214, 330.0]],
+      "hv_mart": [[0.0, 61.0], [0.001, 300.0], [0.002, 440.0], [0.004, 620.0], [0.006, 760.0], [0.008, 830.0], [0.0214, 850.0]],
+      "hv_gain": [[0.0, 1.0], [0.008, 0.6], [0.0214, 0.3]],
+      "cold": [[0.0, 1.2], [0.004, 0.8], [0.008, 0.4], [0.0214, 0.1]],
+      "brittle_from": 1.0,
+      "cast_defect": [[0.0, 0.35], [0.0214, 0.25]],
+      "color": [[0.0, "#8A8D91"], [0.008, "#7A7E84"], [0.0214, "#6A6E74"]]
+    },
+    "cast_iron": {
+      "_note": "Alpha 1.19 (I14): über 2,14 % Kohlenstoff. Weiß erstarrt, hart und spröde (Annahme rund 500 HV).",
+      "name": "Gusseisen",
+      "base": "fe",
+      "with": "c",
+      "min": 0.0214,
+      "max": 0.05,
+      "step": 0.0001,
+      "liquidus": [[0.0214, 1618.0], [0.043, 1420.0], [0.05, 1500.0]],
+      "solidus": [[0.0214, 1420.0], [0.05, 1420.0]],
+      "hv": [[0.0214, 380.0], [0.043, 520.0], [0.05, 560.0]],
+      "hv_gain": [[0.0214, 0.0], [0.05, 0.0]],
+      "cold": [[0.0214, 0.0], [0.05, 0.0]],
+      "brittle_from": 0.0,
+      "cast_defect": [[0.0214, 0.15], [0.043, 0.05], [0.05, 0.08]],
+      "color": [[0.0214, "#66696E"], [0.05, "#4E5155"]]
     }
   },
   "work_hardening": {"_note": "HV = HV0 · (1 + hv_gain · (1 − e^(−ε/hv_strain))), ε = wahre Stauchung aus den Schlägen.", "hv_strain": 0.5, "hv_ref": 50.0, "h_ref": 3.0},
@@ -104,6 +141,19 @@
       "grain_mm": 50.0,
       "calc": {"t_k": 600.0, "per_h": 0.35, "dh": 549000.0, "ox": 0.64902, "co2": 0.35098, "h2o": 0.0, "so2": 0.0, "o2": 0.0},
       "red": {"t_k": 1173.0, "per_h": 0.25, "dh": 3492000.0, "met": 0.8034, "c": 0.0738, "co2": 0.2704}
+    },
+    "iron_ore": {
+      "_note": "Alpha 1.19 (I1, I3): Goethit FeO(OH) 88,85 g/mol gibt Wasser ab (2 FeOOH → Fe₂O₃ + H₂O), Hämatit 159,69 g/mol wird mit Kohlenstoff reduziert (Fe₂O₃ + 1,5 C → 2 Fe + 1,5 CO₂). Bildungsenthalpien Goethit −559,5, Hämatit −824,2 kJ/mol (Lehrbuch, nicht nachgeschlagen). bloom: das Eisen bleibt fest und wird zur Luppe (Abschnitt bloomery).",
+      "name": "Eisenerz",
+      "material": "iron_ore",
+      "oxide_material": "iron_oxide",
+      "metal": "fe",
+      "bloom": true,
+      "density": 4300.0,
+      "grade": [0.55, 0.9],
+      "grain_mm": 40.0,
+      "calc": {"t_k": 570.0, "per_h": 0.5, "dh": 298000.0, "ox": 0.89863, "co2": 0.0, "h2o": 0.10137, "so2": 0.0, "o2": 0.0},
+      "red": {"t_k": 1073.0, "per_h": 0.06, "dh": 1465000.0, "met": 0.69942, "c": 0.11282, "co2": 0.4134}
     }
   },
   "dressing": {
@@ -208,6 +258,75 @@
     "bore_m": 0.012,
     "min_len_m": 0.25,
     "roll_s": 40.0
+  },
+  "bloomery": {
+    "_note": "Alpha 1.19 (I2, I3): Rennofen. shaft_*: im Schacht des Rennofens arbeitet die Glut gleichmäßiger als in offener Grube (Geschwindigkeit, wieder verbrannter Anteil). slag_ox: so viel Eisenoxid (als Fe₂O₃) bindet 1 kg taubes Gestein in der Schlacke (1,5 kg FeO, zwischen Wüstit und Fayalit; Annahme). Mehr Eisen gibt das Erz nicht her. slag_fluid_k: ab hier fließt die Schlacke (rund 1.200 °C, Universität Kiel). slag_in: Schlackenanteil der frischen Luppe (Oslo: über 1,6 von 8,5 kg liefen beim Ausheizen aus). bloom_min_kg: weniger Eisen gibt keine Luppe. half_m: halbe Dicke der Eisenschwämme für die Kohlenstoffaufnahme.",
+    "shaft_rate": 1.0,
+    "shaft_loss": 0.05,
+    "slag_ox": 1.667,
+    "slag_fluid_k": 1473.0,
+    "slag_in": 0.25,
+    "bloom_min_kg": 0.015,
+    "half_m": 0.004,
+    "grow_r_m": 0.6
+  },
+  "carbon": {
+    "_note": "Alpha 1.19 (I4, I6, I12): Kohlenstoff wandert ins Eisen und an der Luft wieder heraus. D(T) = d_ref · exp(−q/R · (1/T − 1/t_ref)): 1,5 · 10⁻¹¹ m²/s bei 1.200 K (Princeton MAE 324 nach Callister), Aktivierungsenergie 148 kJ/mol (Lehrbuchwert, nicht nachgeschlagen). Annäherung an die Sättigung je Stunde π² · D / (4 · a²), a = halbe Dicke. sat: Sättigung des festen Eisens unter Holzkohle (Linie Acm des Diagramms), sat_melt: wo Schmelze entsteht. from_k: darunter geschieht nichts. scale_kg_m2_h: Zunder je Fläche und Spielstunde bei scale_ref_k (Annahme), decarb: Anteil des Diffusionstempos, mit dem Kohlenstoff an der Luft verschwindet.",
+    "d_ref_m2_s": 1.5e-11,
+    "t_ref_k": 1200.0,
+    "q_j_mol": 148000.0,
+    "from_k": 1000.0,
+    "sat": [[1000.0, 0.0076], [1420.0, 0.0214]],
+    "melt_k": 1420.0,
+    "sat_melt": 0.045,
+    "scale_kg_m2_h": 0.12,
+    "scale_from_k": 1000.0,
+    "scale_ref_k": 1300.0,
+    "decarb": 0.3
+  },
+  "forging": {
+    "_note": "Alpha 1.19 (I5, I8, I9, I13): Schmieden. bloom_min_k: darunter zerbröselt eine Luppe. squeeze: je Stauchung ausgepresster Schlackenanteil (zäh bei bloom_min_k, dünn ab slag_fluid_k). done_slag: ab hier ist es Eisen. forge_min_k: darunter lässt sich Eisen nicht mehr in eine neue Form treiben. work_factor: Anteil der Umformarbeit, den geschicktes Führen braucht (Spielwert). soft_ground: Wirkung eines Schlags ohne Amboss. anvil_kg: kleinster Amboss. weld_k: Schweißhitze, weld_j_m2: Arbeit je Fläche. kinds: Gestalten; like = Maße aus casting.kinds, strain = nötige Umformung.",
+    "bloom_min_k": 1100.0,
+    "squeeze": [2.0, 4.0],
+    "done_slag": 0.03,
+    "porous": 0.6,
+    "forge_min_k": 1000.0,
+    "work_factor": 0.6,
+    "soft_ground": 0.5,
+    "anvil_kg": 1.5,
+    "anvil_r_m": 0.3,
+    "weld_k": 1500.0,
+    "weld_j_m2": 60000.0,
+    "strikes": 20,
+    "kinds": {
+      "beil": {"like": "beil", "strain": 1.4},
+      "messer": {"like": "messer", "strain": 1.6},
+      "meissel": {"like": "meissel", "strain": 1.0},
+      "pickel": {"like": "pickel", "strain": 1.2},
+      "barren": {"name": "Barren", "min_m3": 4e-06, "dims": [0.16, 0.011, 0.0115], "edges": [], "tip_deg": 0.0, "socket": false, "strain": 0.8, "shape": "ingot"},
+      "stange": {"name": "Rundstab", "min_m3": 2e-06, "dims": [0.25, 0.005, 0.005], "edges": [], "tip_deg": 0.0, "socket": false, "strain": 1.6, "shape": "rod"},
+      "hammer": {"name": "Hammerkopf", "min_m3": 3e-05, "dims": [0.06, 0.026, 0.026], "edges": [], "tip_deg": 0.0, "socket": true, "strain": 0.8, "shape": "ingot"},
+      "nagel": {"name": "Nagel", "min_m3": 5e-07, "dims": [0.06, 0.004, 0.004], "edges": [], "tip_deg": 25.0, "socket": false, "strain": 1.2, "shape": "ingot"},
+      "sichel": {"name": "Sichel", "min_m3": 8e-06, "dims": [0.16, 0.003, 0.02], "edges": [{"len_m": 0.13, "angle_deg": 28.0}], "tip_deg": 45.0, "socket": false, "strain": 1.8, "shape": "ingot"},
+      "pflugschar": {"name": "Pflugschar", "min_m3": 3e-05, "dims": [0.12, 0.006, 0.06], "edges": [{"len_m": 0.06, "angle_deg": 40.0}], "tip_deg": 50.0, "socket": true, "strain": 1.4, "shape": "ingot"},
+      "zangenschenkel": {"name": "Zangenschenkel", "min_m3": 8e-06, "dims": [0.32, 0.007, 0.007], "edges": [], "tip_deg": 0.0, "socket": false, "strain": 1.6, "shape": "rod"},
+      "ziehstein": {"name": "Zieheisen", "min_m3": 1.5e-05, "dims": [0.08, 0.008, 0.03], "edges": [], "tip_deg": 0.0, "socket": false, "strain": 1.2, "shape": "ingot", "holes": true}
+    }
+  },
+  "hardening": {
+    "_note": "Alpha 1.19 (I10, I11): Härten in Wasser. from: Mindesthitze je Kohlenstoffgehalt (Linie A3 des Diagramms: 912 °C bei reinem Eisen, 727 °C ab 0,76 %). full_mm: bis zu dieser Dicke härtet unlegierter Stahl in Wasser durch, none_mm: darüber gar nicht (Annahme). crack_c: ab diesem Gehalt drohen Härterisse, hot_k: überhitzt noch mehr. Anlassen: P = T · (20 + log10(t in h)) (Hollomon und Jaffe 1945); keep: Rest des Härtezuwachses, tough: zurückgewonnene Zähigkeit (Annahmen; unter 250 °C sinkt die Härte kaum, darüber rasch: NBS 452). brittle_wear: gehärtet und nicht angelassen brechen Schneiden schneller aus.",
+    "from": [[0.0, 1185.0], [0.0076, 1000.0]],
+    "min_c": 0.002,
+    "full_mm": 8.0,
+    "none_mm": 25.0,
+    "crack_c": 0.007,
+    "crack_k": 0.35,
+    "hot_k": 1200.0,
+    "steam_j_kg": 2600000.0,
+    "keep": [[8500.0, 1.0], [10500.0, 0.92], [12500.0, 0.72], [15000.0, 0.45], [17500.0, 0.2], [20000.0, 0.0]],
+    "tough": [[8500.0, 0.0], [10500.0, 0.6], [12500.0, 0.9], [14000.0, 1.0]],
+    "temper_from_k": 400.0,
+    "brittle_wear": 5.0
   },
   "mining": {
     "_note": "Erz abbauen (Alpha 1.15, V20): Sichtweite für offen liegendes Erz, Blöcke je Abschnitt und je Kette, Gewicht im Entscheider (need_known, wenn das Wesen Erzabbau oder Verhütten kennt), Abklingzeit [s]. Spielwerte.",
