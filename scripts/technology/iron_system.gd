@@ -117,6 +117,8 @@ static func in_shaft(ctx: LifeContext, mp: MaterialPiece) -> bool:
 static func hot_step(sys: SmeltSystem, mp: MaterialPiece, dt: float) -> void:
 	var ctx := sys.ctx
 	var t := mp.temperature_k()
+	if mp.role == "load":
+		IronCraft.char_tongs(ctx, mp, dt)
 	if mp.lithic.has("ht"):
 		if t >= A1_K:
 			mp.lithic.erase("ht")
@@ -527,6 +529,48 @@ static func _temper(ctx: LifeContext, mp: MaterialPiece, t: float, hours: float)
 		mp.add_history(ctx.now(), "angelassen: %.0f HV, zäh" % hv(mp))
 		ctx.publish({"type": "steel_tempered", "actor": int(ctx.kilns.loaded_by.get(mp.id, 0)) if ctx.kilns != null else 0, "target": mp.id, "position": mp.position,
 			"consequences": {"material": "steel", "hv": snappedf(hv(mp), 1.0)}, "visibility_m": 5.0})
+
+
+# ── Rost ─────────────────────────────────────────
+
+## Eisen und Stahl im Nassen verlieren langsam Masse (gebucht), Schneiden werden stumpf.
+static func rust_step(sys: SmeltSystem, dt: float) -> void:
+	var ctx := sys.ctx
+	var rc := c("rust")
+	if rc.is_empty():
+		return
+	var years := OreSystem.hours(ctx, dt) / 24.0 / float(maxi(1, ctx.day_night.calendar.days_per_year()) if ctx.day_night != null and ctx.day_night.calendar != null else 32)
+	for id in SaveManager.sorted_keys(ctx.material_pieces):
+		var mp: MaterialPiece = ctx.material_pieces[id]
+		if not mp.material_id in FAMILY or mp.temperature_k() > 373.0:
+			continue
+		var mm := float(rc.get("mm_per_year", 0.15)) * wetness(ctx, mp) * years * (0.5 if mp.material_id == "cast_iron" else 1.0)
+		var dm := minf(mp.mass_kg * 0.05, mm * 0.001 * mp.surface_area_m2() * mp.material().density)
+		if dm <= 1e-12:
+			continue
+		var e0 := mp.thermal_energy_j
+		mp.thermal_energy_j *= 1.0 - dm / mp.mass_kg
+		mp.mass_kg -= dm
+		ctx.sim.thermal.environment_energy_j += e0 - mp.thermal_energy_j
+		_shrink(mp)
+		OreSystem.bk(ctx, "rust_kg", dm)
+		mp.lithic["rust_mm"] = float(mp.lithic.get("rust_mm", 0.0)) + mm
+		if not (mp.lithic.get("edges", []) as Array).is_empty() or float(mp.lithic.get("tip_deg", 0.0)) > 0.0:
+			mp.wear = minf(0.95, mp.wear + mm * float(rc.get("edge", 3.0)))
+
+
+## Wie nass liegt das Stück? 0..1 nach rust.wet.
+static func wetness(ctx: LifeContext, mp: MaterialPiece) -> float:
+	var w: Dictionary = c("rust").get("wet", {})
+	if ctx.fire != null and mp.carrier_id == 0 and mp.assembly_id == 0 and ctx.fire.under_water(mp.position):
+		return float(w.get("water", 1.0))
+	if ctx.climate != null and ctx.climate.enabled and float(ctx.climate.weather.rain_mm_h) > 0.1 and mp.container_id == 0 and not BuildingSystem.covered(ctx, mp.position):
+		return float(w.get("rain", 1.0))
+	if mp.is_free() and mp.storage_id == 0 and ctx.climate != null and ctx.climate.enabled and ctx.nav != null:
+		var col := ctx.nav.world_to_col(mp.position)
+		if float(ctx.climate.hydro.soil_fraction_at(col.x, col.y)) >= float(c("rust").get("moist_from", 0.6)):
+			return float(w.get("ground", 0.15))
+	return float(w.get("dry", 0.01))
 
 
 static func text(mp: MaterialPiece) -> String:

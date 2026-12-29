@@ -43,6 +43,8 @@ const TABLE := {
 	"cover_crucible": ["place", 1.4], "uncover_crucible": ["place", 1.4], "haft_tool": ["assemble", 1.0], "join_mold": ["assemble", 1.2],
 	"open_mold": ["assemble", 1.2], "pick_prills": ["place", 0.9], "roll_pipe": ["assemble", 1.0], "skim_slag": ["assemble_one", 1.0],
 	"solder_parts": ["assemble_one", 1.0], "wash_ore": ["assemble", 1.0],
+	# Alpha 1.19
+	"make_tongs": ["assemble", 1.0], "grip_tongs": ["place", 1.4], "release_tongs": ["place", 1.4], "cut_iron": ["strike", 0.8], "quench": ["place", 1.6],
 	# Alpha 1.16
 	"write_record": ["assemble_one", 0.6], "mark_surface": ["assemble_one", 0.8], "copy_record": ["assemble_one", 0.6], "read_record": ["place_two", 3.0],
 	"organize_collection": ["place", 1.4], "make_ruler": ["assemble_one", 0.7], "build_raft": ["assemble", 0.9], "slice_log": ["strike", 0.9], "bore_wheel": ["assemble_one", 0.7], "build_cart": ["assemble", 0.9], "hitch_cart": ["place_two", 1.4], "unhitch_cart": ["place_two", 1.4], "push_cart": ["place_two", 0.8], "load_cart": ["place", 1.4], "unload_cart": ["place", 1.4], "grease_cart": ["assemble_one", 0.9], "place_ramp": ["place_two", 1.4], "load_lift": ["place", 1.4], "unload_lift": ["place", 1.4], "crank_lift": ["place_two", 0.8], "hollow_log": ["strike", 0.9], "launch_boat": ["place_two", 1.4], "rig_sail": ["assemble", 0.9], "fit_keel": ["assemble", 0.9], "stow_cargo": ["place", 1.4], "unload_cargo": ["place", 1.4], "sail_boat": ["place_two", 0.8], "measure_length": ["place_two", 1.8], "build_balance": ["assemble", 1.2],

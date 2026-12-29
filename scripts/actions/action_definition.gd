@@ -248,6 +248,17 @@ const TYPES := {
 		"description": "Zwei Metallteile (Ziel und params other) an einem Feuer mit Lot (params lot) verbinden."},
 	"roll_pipe": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Ein dünnes Blech (Ziel) um einen Stab (params rod) zu einem Rohr biegen."},
+	# ── Alpha 1.19: Eisen (MetalAction). In Form treiben und Schweißen laufen über deform_material (params forge, weld) ──
+	"make_tongs": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Zwei Stäbe (Ziel und params other) mit einer Schnur (params cord) zu einer Zange binden."},
+	"grip_tongs": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Mit der gehaltenen Zange ein heißes Stück (Ziel) fassen."},
+	"release_tongs": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Das Stück in der Zange ablegen: am Zielort, auf dem Amboss (params on) oder in einer Brennstelle (params kiln)."},
+	"cut_iron": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Von glühendem Eisen (Ziel) ein Stück abschroten (params kg)."},
+	"quench": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Ein glühendes Stück ins Wasser tauchen (Gewässer in der Nähe oder params vessel); Stahl wird dabei hart."},
 	# ── Alpha 1.16: Zeichen, Schrift, Bücher, Maße, Papier (WritingAction, MeasureAction) ──
 	"mark_surface": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Eine Fläche mit Zeichen versehen, einen Stempel abdrücken (params stamp) oder Wachs und weichen Ton glätten (params smooth)."},

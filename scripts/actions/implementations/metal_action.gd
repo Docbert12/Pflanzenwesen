@@ -10,9 +10,15 @@ extends ActionImpl
 ##   haft_tool        – Stiel (params.rod) im Schaftloch des Metallkopfs (target) verkeilen
 ##   solder_parts     – Metallteile (target, params.other) mit Lot (params.lot) an Feuer oder Brennstelle verbinden
 ##   roll_pipe        – Blech (target) um einen Stab (params.rod) zum Rohr biegen
+## Alpha 1.19 (Plan I7, I10):
+##   make_tongs       – zwei Stäbe (target, params.other) mit Schnur (params.cord) zur Zange binden
+##   grip_tongs       – mit der gehaltenen Zange ein Stück (target) fassen
+##   release_tongs    – das gefasste Stück an target_pos, auf params.on (Amboss) oder in die Brennstelle params.kiln legen
+##   cut_iron         – glühendes Eisen (target) abschroten: params.kg
+##   quench           – gefasstes oder nahes Stück (target, 0 = in der Zange) ins Wasser tauchen (Gewässer oder Gefäß params.vessel)
 ## Zerkleinern und Dengeln sind Schläge (strike_target, deform_material) und brauchen keine eigene Handlung.
 
-const PARTNER := {"cover_crucible": "lid", "join_mold": "other", "haft_tool": "rod", "roll_pipe": "rod"}
+const PARTNER := {"cover_crucible": "lid", "join_mold": "other", "haft_tool": "rod", "roll_pipe": "rod", "make_tongs": "other"}
 
 
 func estimate_s(a: GameAction, ctx: LifeContext) -> float:
@@ -36,6 +42,14 @@ func estimate_s(a: GameAction, ctx: LifeContext) -> float:
 			return float(MetalCraft.c("joining").get("solder_s", 20.0)) * f
 		"roll_pipe":
 			return float(MetalCraft.c("pipe").get("roll_s", 40.0)) * f
+		"make_tongs":
+			return float(IronCraft.tc().get("make_s", 30.0)) * f
+		"grip_tongs", "release_tongs":
+			return float(IronCraft.tc().get("grip_s", 2.0))
+		"cut_iron":
+			return float(IronCraft.tc().get("cut_s", 12.0)) * f
+		"quench":
+			return float(IronCraft.tc().get("quench_s", 4.0))
 	return 5.0
 
 
@@ -62,6 +76,10 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 	if ctx.metallurgy == null:
 		return ActionResult.fail("no_module", "Metallverarbeitung ist hier nicht verfügbar.")
 	var cr := ctx.creature(a.actor_id)
+	if a.type in ["release_tongs", "quench"] and a.target_id == 0:
+		a.target_id = IronCraft.load_of(ctx, cr.held_object_id)
+		if a.target_id == 0:
+			return ActionResult.fail("empty", "Die Zange ist leer.")
 	var r := TechActionUtil.check_reach(ctx, cr, a.target_id)
 	if not r.ok:
 		return r
@@ -73,6 +91,20 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 		if not r.ok:
 			return r
 	match a.type:
+		"release_tongs":
+			if IronCraft.load_of(ctx, cr.held_object_id) == 0:
+				return ActionResult.fail("empty", "Die Zange ist leer.")
+			if a.target_pos != null and ctx.distance_xz(cr.position, a.target_pos) > TechActionUtil.reach_m(ctx):
+				return ActionResult.fail("out_of_reach", "Der Ablageplatz ist zu weit weg.")
+		"quench":
+			if IronCraft.water_at(ctx, cr, int(a.params.get("vessel", 0))) == 0:
+				return ActionResult.fail("no_water", "Kein Wasser in Reichweite.")
+			var qp: MaterialPiece = ctx.material_pieces.get(a.target_id, null)
+			if qp == null or qp.assembly_id != 0 and qp.assembly_id != cr.held_object_id:
+				return ActionResult.fail("bound", "Das Stück ist verbaut.")
+		"cut_iron":
+			if cr.held_object_id == 0 or IronCraft.is_tongs(ctx, cr.held_object_id):
+				return ActionResult.fail("no_hammer", "Zum Abschroten braucht es einen Hammer in der Hand.")
 		"wash_ore":
 			var ore: MaterialPiece = ctx.material_pieces.get(a.target_id, null)
 			if not OreSystem.is_ore(ore):
@@ -145,6 +177,25 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 			r = MetalCraft.solder(ctx, cr, a.target_id, int(a.params["other"]), int(a.params["lot"]), heat_at(ctx, cr.position))
 		"roll_pipe":
 			r = MetalCraft.roll_pipe(ctx, cr, a.target_id, int(a.params["rod"]))
+		"make_tongs":
+			r = IronCraft.make_tongs(ctx, cr, a.target_id, int(a.params["other"]), int(a.params.get("cord", 0)))
+		"grip_tongs":
+			r = IronCraft.grip(ctx, cr, a.target_id)
+		"release_tongs":
+			var at: Vector3 = a.target_pos if a.target_pos != null else cr.position + Vector3(sin(cr.heading), 0.0, cos(cr.heading)) * 0.35
+			var kid := int(a.params.get("kiln", 0))
+			var on: MaterialPiece = ctx.material_pieces.get(int(a.params.get("on", 0)), null)
+			if kid != 0 and ctx.kilns != null and ctx.kilns.kilns.has(kid):
+				at = ClaySystem.kiln_slot(ctx, kid)
+			elif on != null:
+				at = on.position + Vector3(0.0, on.dims_m.y, 0.0)
+			r = IronCraft.let_go(ctx, cr.held_object_id, at)
+			if r.get("ok", false) and kid != 0 and ctx.kilns != null:
+				ctx.kilns.loaded_by[int(r["id"])] = cr.id
+		"cut_iron":
+			r = IronCraft.cut(ctx, ctx.material_pieces.get(a.target_id, null), float(a.params.get("kg", 0.0)))
+		"quench":
+			r = IronCraft.quench(ctx, cr, a.target_id, int(a.params.get("vessel", 0)))
 	if not r.get("ok", false):
 		return ActionResult.fail(str(r.get("code", "failed")), str(r.get("message", "")))
 	a.consumed = {"op": a.type, "result": r.duplicate(true)}
@@ -181,4 +232,4 @@ static func _skim(ctx: LifeContext, cr: Creature, cup: MaterialPiece) -> Diction
 
 
 func power_w(a: GameAction, _ctx: LifeContext) -> float:
-	return {"wash_ore": 15.0, "roll_pipe": 20.0, "haft_tool": 12.0, "join_mold": 8.0}.get(a.type, 5.0)
+	return {"wash_ore": 15.0, "roll_pipe": 20.0, "haft_tool": 12.0, "join_mold": 8.0, "cut_iron": 25.0, "make_tongs": 8.0}.get(a.type, 5.0)

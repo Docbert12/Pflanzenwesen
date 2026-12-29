@@ -432,9 +432,11 @@ static func strike(ctx: LifeContext, cr: Creature, target_id: int) -> Dictionary
 	# Werkzeugkopf verschleißt (stärker an härteren Zielen)
 	if head != null:
 		var dw := head_wear_per_strike(ctx, sw, head, ht)
+		if head.lithic.has("ht"):          # Alpha 1.19: gehärtet und nicht angelassen bricht die Schneide aus
+			dw *= 1.0 + float(AlloySystem.section("hardening").get("brittle_wear", 5.0)) * pow(IronSystem.brittle(head), 2.0)
 		head.wear = minf(1.0, head.wear + dw)
 		res["tool_wear"] = dw
-		if head.wear >= 1.0 and not head.material().is_plastic() and ctx.material_pieces.has(head.id):
+		if head.wear >= 1.0 and (not head.material().is_plastic() or IronSystem.brittle(head) > 0.5) and ctx.material_pieces.has(head.id):
 			res["tool_fracture"] = MaterialProcessSystem.fracture_piece(ctx, head)
 	else:
 		# unbewaffnet: harte Ziele verletzen die Hand

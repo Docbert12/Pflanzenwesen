@@ -2,6 +2,7 @@ class_name DeformMaterialAction
 extends ActionImpl
 ## Ein Materialstück durch mehrere Schläge verformen (params.strikes, Standard aus technology.json).
 ## Unterbrechbar: jeder ausgeführte Schlag bleibt wirksam; nach Abbruch bleibt der Zwischenzustand.
+## Alpha 1.19: params.forge = Gestalt, in die glühendes Eisen getrieben wird; params.weld = zweites Stück, mit dem es verschweißt wird.
 
 func _n(a: GameAction, ctx: LifeContext) -> int:
 	return clampi(int(a.params.get("strikes", ctx.tc("strike").get("deform_default_strikes", 12))), 1, int(ctx.tc("strike").get("max_strikes_per_action", 30)))
@@ -33,6 +34,17 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 
 
 func start(a: GameAction, ctx: LifeContext) -> ActionResult:
+	var mp: MaterialPiece = ctx.material_pieces.get(a.target_id, null)
+	var r := {"ok": true}
+	if a.params.has("forge"):
+		r = IronCraft.start(mp, str(a.params["forge"]))
+	elif a.params.has("weld"):
+		r = IronCraft.start_weld(ctx, mp, int(a.params["weld"]))
+	elif mp != null and IronSystem.is_iron(mp):
+		mp.lithic.erase("weld")
+		mp.lithic.erase("forge")
+	if not r["ok"]:
+		return ActionResult.fail(str(r.get("code", "failed")), str(r["message"]))
 	return TechActionUtil.reserve_objects(ctx, a, [a.target_id])
 
 

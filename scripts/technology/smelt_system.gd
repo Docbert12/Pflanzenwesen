@@ -14,6 +14,7 @@ var ctx: LifeContext
 var book := {"crush_j": 0.0, "tailings_kg": 0.0, "prills_kg": 0.0, "co2_kg": 0.0, "h2o_kg": 0.0, "so2_kg": 0.0, "o2_kg": 0.0, "carbon_kg": 0.0,
 	"reaction_j": 0.0, "metal_kg": 0.0, "slag_kg": 0.0, "flux_kg": 0.0, "zn_lost_kg": 0.0, "smelts": 0, "alloys": 0, "casts": 0, "anneals": 0}
 var _acc: float = 0.0
+var _rust_acc: float = 0.0         # Alpha 1.19
 var _rel: Dictionary = {}          # Material-IDs, die hier zählen
 var _present: bool = false         # gibt es Erz, Schlacke oder gegossene Köpfe? (für das Verhalten; je Schritt neu)
 
@@ -179,6 +180,10 @@ func tick(dt: float) -> void:
 		anneal_step(ctx.material_pieces.get(wid, null), d)
 	if active():
 		MetalCraft.check_solder(ctx)
+	_rust_acc += d
+	if _rust_acc >= float(c("rust").get("step_s", 60.0)):
+		IronSystem.rust_step(self, _rust_acc)
+		_rust_acc = 0.0
 	if (not ores.is_empty() or not iron_hot.is_empty()) and ctx.kilns != null:
 		ctx.kilns._sync_store()   # Reaktionswärme dieses Schritts in die Wärmebilanz
 
@@ -477,7 +482,10 @@ func audit() -> Array:
 
 
 func to_dict() -> Dictionary:
-	return {"book": book.duplicate(true), "acc": snappedf(_acc, 1e-6)}
+	var out := {"book": book.duplicate(true), "acc": snappedf(_acc, 1e-6)}
+	if _rust_acc > 0.0:
+		out["rust_acc"] = snappedf(_rust_acc, 1e-6)
+	return out
 
 
 func from_dict(d: Dictionary) -> void:
@@ -487,3 +495,4 @@ func from_dict(d: Dictionary) -> void:
 		if book.has(ik):
 			book[ik] = int(book[ik])
 	_acc = float(d.get("acc", 0.0))
+	_rust_acc = float(d.get("rust_acc", 0.0))

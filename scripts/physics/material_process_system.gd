@@ -155,6 +155,11 @@ static func work_piece(ctx: LifeContext, mp: MaterialPiece, work_j: float) -> Di
 	var m := mp.material()
 	if IronSystem.is_bloom(mp):          # Alpha 1.19: ausschmieden
 		return IronSystem.strike_bloom(ctx, mp, work_j)
+	if IronSystem.is_iron(mp):          # Alpha 1.19: in Form treiben, schweißen; spröder Stahl zerspringt
+		var ir := IronCraft.strike(ctx, mp, work_j)
+		if not ir.is_empty():
+			return ir
+		work_j *= IronSystem.anvil_factor(ctx, mp)
 	# Alpha 1.15: Schläge auf Erz oder Schlacke zerkleinern (Korngröße), Schläge auf eine Metallschneide dengeln sie
 	if OreSystem.is_ore(mp) or OreSystem.is_slag(mp):
 		var cr := OreSystem.crush(ctx, mp, work_j)

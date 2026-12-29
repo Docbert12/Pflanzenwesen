@@ -8,9 +8,21 @@ extends TestMetallurgy
 ##   Fe5  Luppe: Eisen bleibt fest, die Schlacke bindet einen Teil; armes Erz gibt nichts, Waschen lohnt sich
 ##   Fe6  Kohlenstoff nach Zeit und Hitze: weiches Eisen, Stahl, Gusseisen
 ##   Fe7  Gusseisen im Tiegel, Frischen im Luftstrom
+##   Fe8  Zange: binden, heißes Stück fassen und ablegen; Holz verkohlt; heißes Eisen kühlt durch Abstrahlung schnell ab
+##   Fe9  Ausschmieden: Schlacke fliegt heraus, kalt zerbröselt die Luppe; Amboss
+##   Fe10 Schmieden in Form mit Handlungen: Messer in mehreren Hitzen; Funktion aus der Geometrie
+##   Fe11 Abschroten, zu wenig Eisen, zu kalt, Gusseisen
+##   Fe12 Feuerschweißen: Eisen und Stahl werden ein geschichtetes Stück
+##   Fe13 Härten: Kohlenstoff, Hitze und Dicke entscheiden; Härterisse; Handlung mit Zange und Wassergefäß
+##   Fe14 Anlassen: Härte sinkt unter 250 °C kaum, darüber rasch; Zähigkeit kehrt zurück; Glühen hebt die Härtung auf
+##   Fe15 Aufkohlen: dünnes Eisen in ruhiger Glut wird Stahl, dickes braucht viel länger; im Luftstrom nicht
+##   Fe16 Werkzeugleistung: weiches Eisen ist schlechter als Bronze, gehärteter Stahl besser; spröde Schneiden brechen aus
+##   Fe17 Rost: im Regen und im Wasser, nicht im Trockenen; Bronze nicht
 
 func _tests() -> Array:
-	return [_fe01_materials, _fe02_finds, _fe03_roasting, _fe04_furnace, _fe05_bloom, _fe06_carbon, _fe07_cast_iron]
+	return [_fe01_materials, _fe02_finds, _fe03_roasting, _fe04_furnace, _fe05_bloom, _fe06_carbon, _fe07_cast_iron,
+		_fe08_tongs, _fe09_bloom_forging, _fe10_forging, _fe11_limits, _fe12_weld,
+		_fe13_quench, _fe14_temper, _fe15_carburize, _fe16_tools, _fe17_rust]
 
 
 func _check(name: String, ok: bool, detail: String = "") -> void:
@@ -366,3 +378,468 @@ func _fe07_cast_iron() -> void:
 	var h2 := _smelt(life, [gi.id], 1580.0, 30.0, func(): return gi.material_id == "steel" and gi.liquid_fraction() <= 0.05)
 	_check("Fe7 Frischen: ohne Holzkohle im Luftstrom verbrennt der Kohlenstoff; nach %.1f Spielstunden ist es Stahl mit %.2f %%, %.0f %% des Eisens sind Zunder" % [h2, IronSystem.carbon(gi) * 100.0, (1.0 - _fe(gi) / fe0) * 100.0],
 		gi.material_id == "steel" and IronSystem.carbon(gi) < 0.015 and _fe(gi) > 0.6 * fe0 and h2 < 20.0)
+
+
+# ── Fe8 ────────────────────────────────────────
+
+func _iron(life: LifeSimulation, kg: float, x: float, pos: Vector3, t: float = 293.15) -> MaterialPiece:
+	var mp := _kg(life, "iron", kg, pos, "Eisen")
+	mp.shape = "ingot"
+	mp.dims_m = Vector3(0.12, 0.012, 0.02)
+	mp.rescale_to_mass()
+	if x > 0.0:
+		var e := mp.thermal_energy_j
+		AlloySystem.rebind(life.ctx, mp, {"fe": 1.0 - x, "c": x})
+		mp.thermal_energy_j = mp.mass_kg * mp.material().enthalpy_from_temperature(293.15, 0.0)
+		life.ctx.sim.thermal.environment_energy_j += e - mp.thermal_energy_j
+		mp.label = IronSystem.name_of(mp.material_id)
+		mp.rescale_to_mass()
+	if t > 300.0:
+		_temp(life, mp, t)
+	return mp
+
+
+func _cord(life: LifeSimulation, pos: Vector3) -> MaterialPiece:
+	var c := _piece(life, "plant_fiber", "cord", Vector3(0.6, 0.004, 0.004), pos, "Schnur")
+	c.lithic = {"kind": "cord", "break_n": 60.0, "length_m": 0.6, "diameter_m": 0.004}
+	return c
+
+
+func _tongs(life: LifeSimulation, a: Creature, pos: Vector3, mat: String = "wood") -> int:
+	var r1 := _piece(life, mat, "rod", Vector3(0.36, 0.012, 0.012), pos, "Stab")
+	var r2 := _piece(life, mat, "rod", Vector3(0.36, 0.012, 0.012), pos, "Stab")
+	return int(IronCraft.make_tongs(life.ctx, a, r1.id, r2.id, _cord(life, pos).id).get("id", 0))
+
+
+func _fe08_tongs() -> void:
+	var s := _setup()
+	var life: LifeSimulation = s[0]
+	var ctx := life.ctx
+	var a: Creature = s[1]
+	var p: Vector3 = s[2]
+	var r1 := _piece(life, "wood", "rod", Vector3(0.36, 0.012, 0.012), p + Vector3(0.3, 0, 0), "Stab")
+	var r2 := _piece(life, "wood", "rod", Vector3(0.36, 0.012, 0.012), p + Vector3(0.3, 0, 0.1), "Stab")
+	var cord := _cord(life, p + Vector3(0.3, 0, 0.2))
+	var hot := _iron(life, 0.25, 0.0, p + Vector3(0.5, 0, 0.3), 1200.0)
+	var bare := ToolUseSystem.check_grasp(ctx, a, hot.id)
+	var m1 := _do(life, a, "make_tongs", r1.id, {"other": r2.id, "cord": cord.id})
+	var tid := a.held_object_id
+	var m2 := _do(life, a, "grip_tongs", hot.id)
+	var held := IronCraft.load_of(ctx, tid)
+	_check("Fe8 Mit bloßer Hand geht es nicht (%s); eine Zange aus zwei Stäben und Schnur fasst das glühende Eisen (%.0f °C)" % [bare.message, hot.temperature_k() - 273.15],
+		not bare.ok and IronCraft.is_tongs(ctx, tid) and held == hot.id and a.held_object_id == tid and hot.assembly_id == tid, m1 + " / " + m2)
+	_run(life, 3.0)
+	var still: bool = a.held_object_id == tid and a.health.vitality() > 0.99
+	var stone := _piece(life, "stone", "block", Vector3(0.16, 0.1, 0.14), p + Vector3(0.5, 0, -0.4), "Amboss")
+	var m3 := _do(life, a, "release_tongs", 0, {"on": stone.id})
+	_check("Fe8 Das Wesen hält es drei Sekunden ohne Verbrennung und legt es auf den Stein", still and hot.assembly_id == 0 and hot.role == "" and ctx.distance_xz(hot.position, stone.position) < 0.05 and hot.position.y > stone.position.y + 0.05 and IronCraft.load_of(ctx, tid) == 0, m3)
+	# Abstrahlung: 250 g Eisen von 1.200 K
+	_temp(life, hot, 1300.0)
+	var cu := _piece(life, "copper", "ingot", Vector3(hot.dims_m.x, hot.dims_m.y, hot.dims_m.z), p + Vector3(0.7, 0, -0.4), "Kupfer")
+	_temp(life, cu, 1300.0)
+	var th0 := _thermal_bal(life)
+	_run(life, 20.0, 0.1)
+	_check("Fe8 Glühendes Eisen strahlt ab: nach 20 s noch %.0f °C (vorher 1.027); Kupfer rechnet wie bisher ohne Abstrahlung (%.0f °C); Wärmebilanz geschlossen" % [hot.temperature_k() - 273.15, cu.temperature_k() - 273.15],
+		hot.temperature_k() < 1170.0 and hot.temperature_k() > 600.0 and cu.temperature_k() > 1270.0 and absf(_thermal_bal(life) - th0) < 1.0, "%.4f J" % (_thermal_bal(life) - th0))
+	# Verkohlen
+	var secs := 0
+	_temp(life, hot, 1300.0)
+	IronCraft.grip(ctx, a, hot.id)
+	while secs < 1200 and ctx.assemblies.has(tid):
+		_temp(life, hot, 1300.0)
+		IronCraft.char_tongs(ctx, hot, 1.0)
+		secs += 1
+	_check("Fe8 Eine Holzzange verkohlt an glühendem Eisen nach %d s, eine eiserne nicht" % secs, secs > 120 and secs < 500 and hot.assembly_id == 0)
+	var tid2 := _tongs(life, a, p, "iron")
+	IronCraft.grip(ctx, a, hot.id)
+	for i in 1200:
+		IronCraft.char_tongs(ctx, hot, 1.0)
+	var au := life.audit().filter(func(x): return not str(x).contains("Energiebilanz"))          # das Futter der Testhilfe ist nicht gebucht
+	var life3 := _game()          # frisches Spiel ohne die ungebuchte Fütterung der Testhilfe
+	var a3: Creature = life3.ctx.creatures[int(_ids(life3)[0])]
+	var hot3 := _iron(life3, 0.25, 0.006, a3.position, 1300.0)
+	var tid3 := _tongs(life3, a3, a3.position)
+	IronCraft.grip(life3.ctx, a3, hot3.id)
+	var life2 := _reload(life3)
+	var held2 := IronCraft.load_of(life2.ctx, tid3) if life2 != null else 0
+	_check("Fe8 Zange und Last im Spielstand: Prüfung sauber, nach dem Laden hält sie weiter", IronCraft.load_of(ctx, tid2) == hot.id and au.is_empty() and held2 == hot3.id
+		and absf((life2.ctx.material_pieces[held2] as MaterialPiece).temperature_k() - hot3.temperature_k()) < 0.01, str(au).left(200))
+
+
+## Speichern und in ein neues Spiel laden (null = Laden fehlgeschlagen).
+func _reload(life: LifeSimulation) -> LifeSimulation:
+	var path := "user://saves/_eisen.json"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var sv := SaveManager.save(life, path)
+	var life2 := _env()
+	var lr := SaveManager.load_into(life2, path)
+	TestClimate._remove_with_backups(path)
+	if not bool(lr.get("ok", false)):
+		notes.append("Laden fehlgeschlagen: %s | %s" % [str(sv.get("message", "")).left(200), str(lr).left(500)])
+		return null
+	return life2
+
+
+# ── Fe9 ────────────────────────────────────────
+
+func _anvil(life: LifeSimulation, pos: Vector3) -> MaterialPiece:
+	return _piece(life, "stone", "block", Vector3(0.18, 0.1, 0.16), pos, "Ambossstein")
+
+
+func _fe09_bloom_forging() -> void:
+	var s := _setup()
+	var life: LifeSimulation = s[0]
+	var ctx := life.ctx
+	var a: Creature = s[1]
+	var p: Vector3 = s[2]
+	var st := _anvil(life, p + Vector3(0.5, 0, 0))
+	var bl := _bloom(life, 0.3, 0.25, 0.004, st.position + Vector3(0, 0.1, 0), 1500.0)
+	var b0 := _iron_balance(life)
+	var th0 := _thermal_bal(life)
+	var fe0 := _fe(bl)
+	var n := 0
+	var m0 := bl.mass_kg
+	while n < 1500 and IronSystem.is_bloom(bl):
+		if bl.temperature_k() < 1250.0:
+			_temp(life, bl, 1500.0)
+		MaterialProcessSystem.work_piece(ctx, bl, 5.0)
+		n += 1
+	_check("Fe9 Ausschmieden: %d Schläge zu 5 J auf dem Amboss machen aus %.0f g Luppe %.0f g %s (%.2f %% Kohlenstoff)" % [n, m0 * 1000.0, bl.mass_kg * 1000.0, bl.material().display_name, IronSystem.carbon(bl) * 100.0],
+		bl.material_id == "steel" and n > 60 and n < 500 and absf(_fe(bl) - fe0) < 1e-9 and absf(IronSystem.carbon(bl) - 0.004) < 1e-9)
+	_check("Fe9 Eisen bleibt, Schlacke ist gebucht (%.1f g); Stoff- und Wärmebilanz geschlossen" % (float(ctx.metallurgy.book["forge_slag_kg"]) * 1000.0), absf(_iron_balance(life) - b0) < 1e-9 and absf(_thermal_bal(life) - th0) < 1e-2,
+		"%.10f kg, %.5f J" % [_iron_balance(life) - b0, _thermal_bal(life) - th0])
+	var bl2 := _bloom(life, 0.3, 0.25, 0.0, st.position + Vector3(0, 0.1, 0), 1500.0)
+	var bl3 := _bloom(life, 0.3, 0.25, 0.0, p + Vector3(0, 0, 2.0), 1500.0)
+	for i in 30:
+		MaterialProcessSystem.work_piece(ctx, bl2, 5.0)
+		MaterialProcessSystem.work_piece(ctx, bl3, 5.0)
+	_check("Fe9 Ohne Amboss verpufft ein Teil: nach 30 Schlägen auf dem Stein %.1f %% Schlacke, auf der Wiese %.1f %%" % [OreSystem.frac(bl2, "gan") * 100.0, OreSystem.frac(bl3, "gan") * 100.0], OreSystem.frac(bl2, "gan") < OreSystem.frac(bl3, "gan") - 0.01)
+	var cold := _bloom(life, 0.3, 0.25, 0.0, st.position + Vector3(0, 0.1, 0), 700.0)
+	var k := 0
+	var kind := ""
+	while k < 200 and kind != "fractured":
+		kind = str(MaterialProcessSystem.work_piece(ctx, cold, 5.0).get("kind", ""))
+		k += 1
+	var frag := 0
+	for mid in ctx.material_pieces:
+		if (ctx.material_pieces[mid] as MaterialPiece).origin == "bruch:#%d" % cold.id:
+			frag += 1
+	_check("Fe9 Kalt zerbröselt die Luppe nach %d Schlägen in %d Brocken" % [k, frag], kind == "fractured" and frag >= 2 and k < 60)
+
+
+# ── Fe10 ───────────────────────────────────────
+
+func _fe10_forging() -> void:
+	var s := _setup()
+	var life: LifeSimulation = s[0]
+	var ctx := life.ctx
+	var a: Creature = s[1]
+	var p: Vector3 = s[2]
+	var st := _anvil(life, p + Vector3(0.55, 0, 0))
+	var bar := _iron(life, 0.075, 0.006, st.position + Vector3(0, 0.1, 0))
+	var ham := _piece(life, "stone", "lump", Vector3(0.09, 0.08, 0.08), p + Vector3(0.2, 0, 0.3), "Klopfstein")
+	ToolUseSystem.hold(ctx, a, ham.id, "one")
+	var b0 := _iron_balance(life)
+	var heats := 0
+	var msg := ""
+	var first_p := 0.0
+	while heats < 14 and str(bar.lithic.get("tool", "")) != "messer":
+		_temp(life, bar, 1350.0)
+		heats += 1
+		msg = _do(life, a, "deform_material", bar.id, {"strikes": 30, "forge": "messer"}, 60.0)
+		if heats == 1:
+			first_p = float((bar.lithic.get("forge", {}) as Dictionary).get("p", 0.0))
+	var fn := LithicForm.functions(bar, ctx)
+	_check("Fe10 Ein Wesen schmiedet aus 75 g Stahl in %d Hitzen ein Messer (%s); nach der ersten Hitze war es zu %.0f %% fertig" % [heats, bar.label, first_p * 100.0],
+		str(bar.lithic.get("tool", "")) == "messer" and heats >= 2 and heats <= 12 and first_p > 0.03 and first_p < 0.95, msg)
+	_check("Fe10 Schneide %.0f°, %.0f cm lang, Masse %.0f g (Rest ist Zunder), Bilanz geschlossen" % [float((bar.lithic["edges"] as Array)[0]["angle_deg"]) if bar.lithic.has("edges") else 0.0, bar.dims_m.x * 100.0, bar.mass_kg * 1000.0],
+		bar.lithic.has("edges") and LithicForm.can(bar, "schneiden", ctx) and bar.dims_m.x > 0.1 and bar.mass_kg < 0.075 and bar.mass_kg > 0.05 and absf(_iron_balance(life) - b0) < 1e-8, "%.10f kg %s" % [_iron_balance(life) - b0, str(fn).left(200)])
+	var tools: Array = []
+	var ok := true
+	for k in ["beil", "pickel", "hammer", "nagel", "sichel", "pflugschar", "barren", "stange", "zangenschenkel", "ziehstein", "meissel"]:
+		var kc := IronCraft.shape_cfg(k)
+		var q := _iron(life, maxf(float(kc["min_m3"]) * 1.3, IronCraft.nominal_m3(kc)) * 7874.0, 0.004, st.position + Vector3(0, 0.1, 0), 1350.0)
+		var m := q.mass_kg
+		var n := 0
+		IronCraft.start(q, k)
+		while n < 4000 and str(q.lithic.get("tool", "")) != k:
+			if q.temperature_k() < 1200.0:
+				_temp(life, q, 1350.0)
+			MaterialProcessSystem.work_piece(ctx, q, 5.0)
+			n += 1
+		ok = ok and str(q.lithic.get("tool", "")) == k and absf(q.mass_kg - m) < 1e-12 and absf(q.volume_m3() - q.shape_volume_m3()) < 1e-9
+		tools.append("%s %.0f g/%d Schläge" % [str(kc["name"]), m * 1000.0, n])
+		ConstructionSystem.remove_piece(ctx, q.id)
+	_check("Fe10 Alle Gestalten lassen sich schmieden, Masse bleibt: %s" % ", ".join(tools), ok)
+
+
+# ── Fe11 ───────────────────────────────────────
+
+func _fe11_limits() -> void:
+	var s := _setup()
+	var life: LifeSimulation = s[0]
+	var ctx := life.ctx
+	var p: Vector3 = s[2]
+	var st := _anvil(life, p + Vector3(0.55, 0, 0))
+	var small := _iron(life, 0.02, 0.0, st.position, 1300.0)
+	var cold := _iron(life, 0.4, 0.0, st.position, 900.0)
+	var gi := _iron(life, 0.4, 0.03, st.position, 1300.0)
+	var r1 := IronCraft.start(small, "beil")
+	var r2 := IronCraft.start(cold, "beil")
+	var r3 := IronCraft.start(gi, "beil")
+	_check("Fe11 Abgewiesen mit Grund: „%s“, „%s“, „%s“" % [r1["message"], r2["message"], r3["message"]], str(r1["code"]) == "too_small" and str(r2["code"]) == "too_cold" and str(r3["code"]) == "no_iron")
+	_temp(life, cold, 1300.0)
+	IronCraft.start(cold, "beil")
+	MaterialProcessSystem.work_piece(ctx, cold, 5.0)
+	var p1 := float(cold.lithic["forge"]["p"])
+	_temp(life, cold, 900.0)
+	var e := MaterialProcessSystem.work_piece(ctx, cold, 5.0)
+	_check("Fe11 Wird es beim Schmieden zu kalt, hilft kein Schlag mehr (%s); der Zwischenstand bleibt (%.1f %%)" % [str(e["message"]), p1 * 100.0], str(e["kind"]) == "cold" and p1 > 0.0 and float(cold.lithic["forge"]["p"]) == p1)
+	_temp(life, cold, 1300.0)
+	var m0 := cold.mass_kg
+	var c := IronCraft.cut(ctx, cold, 0.15)
+	var q: MaterialPiece = ctx.material_pieces.get(int(c.get("id", 0)), null)
+	_check("Fe11 Abschroten: %s" % str(c["message"]), bool(c["ok"]) and q != null and absf(q.mass_kg - 0.15) < 1e-9 and absf(q.mass_kg + cold.mass_kg - m0) < 1e-12 and absf(q.temperature_k() - cold.temperature_k()) < 0.1)
+
+
+# ── Fe12 ───────────────────────────────────────
+
+func _fe12_weld() -> void:
+	var s := _setup()
+	var life: LifeSimulation = s[0]
+	var ctx := life.ctx
+	var p: Vector3 = s[2]
+	var st := _anvil(life, p + Vector3(0.55, 0, 0))
+	var a := _iron(life, 0.12, 0.0, st.position + Vector3(0, 0.1, 0), 1300.0)
+	var b := _iron(life, 0.12, 0.012, st.position + Vector3(0, 0.12, 0), 1300.0)
+	var no := IronCraft.start_weld(ctx, a, b.id)
+	_temp(life, a, 1560.0)
+	_temp(life, b, 1560.0)
+	var fe0 := _fe(a) + _fe(b)
+	var c0 := a.mass_kg * IronSystem.carbon(a) + b.mass_kg * IronSystem.carbon(b)
+	var yes := IronCraft.start_weld(ctx, a, b.id)
+	var n := 0
+	while n < 200 and ctx.material_pieces.has(b.id):
+		_temp(life, a, 1540.0)
+		_temp(life, b, 1540.0)
+		MaterialProcessSystem.work_piece(ctx, a, 5.0)
+		n += 1
+	_check("Fe12 Feuerschweißen: unter Schweißhitze nicht (%s); bei 1.270 °C werden Eisen und Stahl nach %d Schlägen ein Stück (%s, %.2f %% Kohlenstoff)" % [str(no["message"]), n, a.label, IronSystem.carbon(a) * 100.0],
+		not no["ok"] and yes["ok"] and not ctx.material_pieces.has(b.id) and int(a.lithic.get("layers", 0)) == 2 and bool(a.lithic.get("damast", false)) and n > 3 and n < 120)
+	_check("Fe12 Eisen und Kohlenstoff bleiben beim Schweißen erhalten", absf(_fe(a) - fe0) < 1e-9 and absf(a.mass_kg * IronSystem.carbon(a) - c0) < 1e-9)
+
+
+# ── Fe13 ───────────────────────────────────────
+
+func _blade(life: LifeSimulation, x: float, pos: Vector3, t: float, thick: float = 0.003) -> MaterialPiece:
+	var mp := _iron(life, 0.08, x, pos)
+	mp.dims_m = Vector3(0.12, thick, 0.02)
+	mp.mass_kg = mp.shape_volume_m3() * mp.material().density
+	_set_energy(life, mp, mp.mass_kg * mp.material().enthalpy_from_temperature(293.15, 0.0))
+	if t > 300.0:
+		_temp(life, mp, t)
+	return mp
+
+
+func _fe13_quench() -> void:
+	var s := _setup()
+	var life: LifeSimulation = s[0]
+	var ctx := life.ctx
+	var a: Creature = s[1]
+	var p: Vector3 = s[2]
+	var th0 := _thermal_bal(life)
+	var row: Array = []
+	var hvs := {}
+	for v in [["Eisen", 0.0, 1150.0, 0.003], ["0,2 %", 0.002, 1160.0, 0.003], ["0,6 %", 0.006, 1100.0, 0.003], ["0,8 %", 0.008, 1080.0, 0.003], ["0,8 % zu kalt", 0.008, 950.0, 0.003], ["0,8 % 20 mm dick", 0.008, 1080.0, 0.02]]:
+		var b := _blade(life, float(v[1]), p, float(v[2]), float(v[3]))
+		var soft := IronSystem.hv(b)
+		IronSystem.quench(ctx, b)
+		hvs[v[0]] = IronSystem.hv(b)
+		row.append("%s: %.0f → %.0f HV" % [v[0], soft, IronSystem.hv(b)])
+		if absf(b.temperature_k() - ctx.sim.thermal.ambient_temperature_k) > 0.5:
+			row.append("nicht kalt!")
+	_check("Fe13 Abschrecken: %s" % "; ".join(row), float(hvs["Eisen"]) < 70.0 and float(hvs["0,2 %"]) > 300.0 and float(hvs["0,6 %"]) > 700.0 and float(hvs["0,8 %"]) > float(hvs["0,6 %"])
+		and float(hvs["0,8 % zu kalt"]) < 280.0 and float(hvs["0,8 % 20 mm dick"]) < float(hvs["0,8 %"]) - 200.0 and not str(row).contains("nicht kalt"))
+	_check("Fe13 Die Wärme geht ans Wasser, Wärmebilanz geschlossen", absf(_thermal_bal(life) - th0) < 1e-2 and float(ctx.metallurgy.book["quench_j"]) > 1000.0, "%.5f J" % (_thermal_bal(life) - th0))
+	# Härterisse: viel Kohlenstoff, überhitzt
+	var ok := _blade(life, 0.006, p, 1080.0)
+	var bad := _blade(life, 0.018, p, 1400.0)
+	IronSystem.quench(ctx, ok)
+	var rb := IronSystem.quench(ctx, bad)
+	_check("Fe13 Richtig gehärtet bleibt der Stahl heil (Schaden %.0f %%), mit 1,8 %% Kohlenstoff und überhitzt reißt er (%s)" % [ok.damage * 100.0, str(rb["message"])], ok.damage < 0.05 and (rb.has("cracked") or float(rb["damage"]) > 0.4))
+	# Handlung: Zange und Wassergefäß
+	var pot := _fired(life, a, "gefaess", "wulst", 1.5, p + Vector3(0.6, 0, 0.3))
+	_water(life, pot.id, 1.0)
+	var b2 := _blade(life, 0.007, p + Vector3(0.4, 0, 0), 1150.0)
+	var tid := _tongs(life, a, p)
+	IronCraft.grip(ctx, a, b2.id)
+	_temp(life, b2, 1150.0)
+	var m := _do(life, a, "quench", 0, {"vessel": pot.id})
+	var left := float(ctx.farm.water_in.get(pot.id, 0.0))
+	_check("Fe13 Ein Wesen taucht die Klinge mit der Zange in einen Topf Wasser: %.0f HV, %.0f g Wasser verdampft; danach steckt sie noch in der Zange" % [IronSystem.hv(b2), (1.0 - left) * 1000.0],
+		IronSystem.hv(b2) > 700.0 and left < 1.0 and left > 0.95 and IronCraft.load_of(ctx, tid) == b2.id, m)
+	var dry := _do(life, a, "quench", 0)
+	ctx.farm.water_in.erase(pot.id)
+	_check("Fe13 Kalt oder ohne Wasser geht es nicht (%s)" % dry, dry.contains("kalt") and _do(life, a, "quench", 0).contains("Wasser"))
+
+
+# ── Fe14 ───────────────────────────────────────
+
+func _fe14_temper() -> void:
+	var s := _setup()
+	var life: LifeSimulation = s[0]
+	var ctx := life.ctx
+	var p: Vector3 = s[2]
+	var row: Array = []
+	var hs: Array = []
+	var br: Array = []
+	for tc2 in [20.0, 150.0, 250.0, 400.0, 600.0]:
+		var b := _blade(life, 0.008, p, 1080.0)
+		IronSystem.quench(ctx, b)
+		if tc2 > 100.0:
+			_smelt(life, [b.id], tc2 + 273.15, 1.0)
+		hs.append(IronSystem.hv(b))
+		br.append(IronSystem.brittle(b))
+		row.append("%.0f °C: %.0f HV, Sprödigkeit %.0f %%" % [tc2, hs[-1], float(br[-1]) * 100.0])
+	_check("Fe14 Eine Stunde Anlassen (0,8 %% Kohlenstoff): %s" % "; ".join(row), hs[2] > hs[0] * 0.9 and hs[3] < hs[2] * 0.85 and hs[4] < hs[3] * 0.75 and br[0] > 0.95 and br[2] < 0.5 and br[3] < 0.15)
+	var c := _blade(life, 0.008, p, 1080.0)
+	IronSystem.quench(ctx, c)
+	var h1 := IronSystem.hv(c)
+	_smelt(life, [c.id], 1040.0, 0.3)
+	_check("Fe14 Glühen hebt die Härtung auf: %.0f → %.0f HV; danach lässt er sich wieder schmieden und härten" % [h1, IronSystem.hv(c)], not c.lithic.has("ht") and IronSystem.hv(c) < 300.0)
+	# geteilte Zeit zählt gleich: 2 × 0,5 h = 1 h
+	var d1 := _blade(life, 0.008, p, 1080.0)
+	var d2 := _blade(life, 0.008, p, 1080.0)
+	for d in [d1, d2]:
+		IronSystem.quench(ctx, d)
+	IronSystem._temper(ctx, d1, 600.0, 1.0)
+	for i in 10:
+		IronSystem._temper(ctx, d2, 600.0, 0.1)
+	_check("Fe14 Zehnmal 0,1 h wirkt wie einmal 1 h (%.2f = %.2f)" % [float(d1.lithic["ht"]["p"]), float(d2.lithic["ht"]["p"])], absf(float(d1.lithic["ht"]["p"]) - float(d2.lithic["ht"]["p"])) < 1.0)
+
+
+# ── Fe15 ───────────────────────────────────────
+
+func _fe15_carburize() -> void:
+	var s := _setup()
+	var life: LifeSimulation = s[0]
+	var ctx := life.ctx
+	var a: Creature = s[1]
+	var p: Vector3 = s[2]
+	var kid := _shaft(life, a, p + Vector3(0.6, 0, 0))
+	var thin := _blade(life, 0.0, p, 1330.0, 0.003)
+	var thick := _blade(life, 0.0, p, 1330.0, 0.012)
+	var coal := _in_glow(life, kid, [thin, thick], 0.6)
+	var b0 := _iron_balance(life)
+	var h := _smelt(life, [thin.id, thick.id], 1330.0, 20.0, func(): return IronSystem.carbon(thin) >= 0.006)
+	_check("Fe15 Aufkohlen in ruhiger Glut bei 1.060 °C: 3 mm dünnes Eisen hat nach %.1f Spielstunden %.2f %% Kohlenstoff (%s), 12 mm dickes erst %.2f %% (%s)" % [h, IronSystem.carbon(thin) * 100.0, thin.material().display_name, IronSystem.carbon(thick) * 100.0, IronSystem.name_of(thick.material_id)],
+		thin.material_id == "steel" and h > 0.5 and h < 12.0 and IronSystem.carbon(thick) < IronSystem.carbon(thin) * 0.2 and int(ctx.metallurgy.book.get("steeled", 0)) == 1)
+	_check("Fe15 Stoffbilanz: %.2f g Holzkohle stecken im Eisen" % (float(ctx.metallurgy.book["c_taken_kg"]) * 1000.0), absf(_iron_balance(life) - b0) < 1e-9 and coal.mass_kg < 0.6)
+	ctx.kilns.kilns[kid]["air"] = "blasebalg"
+	ctx.kilns.kilns[kid]["air_until"] = ctx.now() + 1.0e6
+	var b := _blade(life, 0.0, p, 1330.0)
+	b.position = ctx.kilns.center(kid)
+	ctx.kilns.shield_last[b.id] = kid
+	var c1 := IronSystem.carbon(thin)
+	_smelt(life, [b.id, thin.id], 1330.0, 2.0)
+	_check("Fe15 Mit Gebläse nimmt Eisen nichts auf, Stahl verliert Kohlenstoff (%.2f → %.2f %%) und beide verzundern (%.1f g)" % [c1 * 100.0, IronSystem.carbon(thin) * 100.0, float(ctx.metallurgy.book["scale_kg"]) * 1000.0],
+		IronSystem.carbon(b) < 1e-6 and IronSystem.carbon(thin) < c1 and float(ctx.metallurgy.book["scale_kg"]) > 0.0 and absf(_iron_balance(life) - b0 - b.mass_kg - 0.0) < 0.01)
+
+
+# ── Fe16 ───────────────────────────────────────
+
+func _fe16_tools() -> void:
+	var s := _setup()
+	var life: LifeSimulation = s[0]
+	var ctx := life.ctx
+	var a: Creature = s[1]
+	var p: Vector3 = s[2]
+	var ew: EarthworksSystem = ctx.earthworks
+	var stone: int = ctx.world.palette.id_of("stone")
+	var secs := {}
+	var pieces := {}
+	for v in [["Bronze", "bronze", -1.0], ["Eisen", "iron", 0.0], ["Stahl gehärtet", "iron", 0.007]]:
+		var pick: MaterialPiece
+		if v[1] == "bronze":
+			pick = _cast(life, a, "pickel", "bronze", {"cu": 0.9, "sn": 0.1}, 0.42, p)
+		else:
+			pick = _iron(life, 0.42, float(v[2]), p, 1300.0)
+			IronCraft.finish(ctx, pick, "pickel")
+			if float(v[2]) > 0.0:
+				_temp(life, pick, 1080.0)
+				IronSystem.quench(ctx, pick)
+				IronSystem._temper(ctx, pick, 523.0, 1.0)
+			_temp(life, pick, 293.15)
+		pieces[v[0]] = pick
+		var rod := _wood(life, 0.45, 0.025, p)
+		var h := MetalCraft.haft(ctx, a, pick.id, rod.id)
+		var sw := ToolUseSystem.swing(ctx, a, int(h.get("id", 0)))
+		var e := ew.tool_efficiency(sw, stone)
+		secs[v[0]] = ew.required_j(stone) / maxf(1e-9, float(sw["energy_j"]) * float(e["eff"])) * float(sw["duration_s"])
+	_check("Fe16 Ein Block Stein mit gleich schweren Pickeln: Bronze %.0f s, weiches Eisen %.0f s, gehärteter Stahl %.0f s" % [secs["Bronze"], secs["Eisen"], secs["Stahl gehärtet"]],
+		float(secs["Eisen"]) > float(secs["Bronze"]) and float(secs["Stahl gehärtet"]) < float(secs["Bronze"]) * 0.7)
+	# spröde Schneide: Verschleiß je Schlag
+	var hard := _iron(life, 0.42, 0.007, p, 1300.0)
+	IronCraft.finish(ctx, hard, "pickel")
+	_temp(life, hard, 1080.0)
+	IronSystem.quench(ctx, hard)
+	var soft: MaterialPiece = pieces["Stahl gehärtet"]
+	var bl := _piece(life, "stone", "block", Vector3(0.3, 0.2, 0.3), p + Vector3(0.6, 0, 0), "Fels")
+	var w := {}
+	for q in [["angelassen", soft], ["spröde", hard]]:
+		var mp: MaterialPiece = q[1]
+		if mp.assembly_id != 0:
+			ConstructionSystem.dissolve(ctx, mp.assembly_id, "Test", false)
+		for mid in [a.held_object_id]:
+			a.held_object_id = 0
+		mp.carrier_id = 0
+		ToolUseSystem.hold(ctx, a, mp.id, "one")
+		var w0 := mp.wear
+		ToolUseSystem.strike(ctx, a, bl.id)
+		w[q[0]] = mp.wear - w0
+		ToolUseSystem.release(ctx, a, "Test")
+	_check("Fe16 Nicht angelassener Stahl bricht aus: Verschleiß je Schlag auf Stein %.5f statt %.5f" % [w["spröde"], w["angelassen"]], float(w["spröde"]) > 3.0 * float(w["angelassen"]))
+	# als Werkstück: spröder Stahl zerspringt unter dem Hammer, angelassener nicht
+	var g1 := _blade(life, 0.008, p, 1080.0)
+	var g2 := _blade(life, 0.008, p, 1080.0)
+	IronSystem.quench(ctx, g1)
+	IronSystem.quench(ctx, g2)
+	IronSystem._temper(ctx, g2, 600.0, 1.0)
+	var n1 := 0
+	var k := ""
+	while n1 < 60 and k != "fractured":
+		k = str(MaterialProcessSystem.work_piece(ctx, g1, 4.0).get("kind", ""))
+		n1 += 1
+	var k2 := ""
+	for i in n1:
+		k2 = str(MaterialProcessSystem.work_piece(ctx, g2, 4.0).get("kind", ""))
+	_check("Fe16 Ungeglühter harter Stahl zerspringt nach %d Schlägen, angelassener hält sie aus (%s)" % [n1, k2], k == "fractured" and n1 < 40 and k2 != "fractured")
+
+
+# ── Fe17 ───────────────────────────────────────
+
+func _fe17_rust() -> void:
+	var life := _game("lichtung_jahreslauf")
+	var ctx := life.ctx
+	ctx.sim.thermal.calm_interval_s = ctx.sim.thermal.calm_interval_s
+	var a: Creature = ctx.creatures[int(_ids(life)[0])]
+	var p := a.position
+	var iron := _blade(life, 0.0, p, 293.0)
+	var bronze := _kg(life, "bronze", 0.1, p)
+	var knife := _iron(life, 0.075, 0.006, p, 1300.0)
+	IronCraft.finish(ctx, knife, "messer")
+	_temp(life, knife, 293.0)
+	var year: float = ctx.day_night.calendar.year_length_s() if ctx.day_night.calendar.has_method("year_length_s") else ctx.day_night.day_length_s * 32.0
+	ctx.climate.weather.rain_mm_h = 0.0
+	var m0 := iron.mass_kg
+	IronSystem.rust_step(ctx.metallurgy, year)
+	var dry := m0 - iron.mass_kg
+	ctx.climate.weather.rain_mm_h = 3.0
+	var m1 := iron.mass_kg
+	var bz := bronze.mass_kg
+	var w0 := knife.wear
+	for i in 12:
+		IronSystem.rust_step(ctx.metallurgy, year / 12.0)
+	var wet := m1 - iron.mass_kg
+	_check("Fe17 Rost: ein Spieljahr im Trockenen %.2f g, im Dauerregen %.1f g von %.0f g; Bronze verliert nichts; ein Messer wird stumpf (Verschleiß %.2f)" % [dry * 1000.0, wet * 1000.0, m0 * 1000.0, knife.wear - w0],
+		dry < wet * 0.2 and wet > 0.02 * m0 and wet < 0.4 * m0 and bronze.mass_kg == bz and knife.wear - w0 > 0.2 and absf(float(ctx.metallurgy.book["rust_kg"]) - dry - wet - (0.0)) < 0.02)
