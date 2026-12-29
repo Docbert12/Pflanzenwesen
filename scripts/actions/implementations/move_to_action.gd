@@ -56,7 +56,7 @@ func _plan(a: GameAction, ctx: LifeContext) -> ActionResult:
 func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 	var cr := ctx.actor(a.actor_id)
 	var arrive := maxf(float(ctx.c("locomotion").get("arrive_m", 0.15)), float(a.params.get("arrive_radius_m", 0.0)))
-	if ctx.distance_xz(cr.position, a.target_pos) <= arrive:
+	if ctx.distance_xz(cr.position, a.target_pos) <= arrive and not Locomotion.hanging(cr, ctx):          # Alpha 1.18: erst unten ankommen
 		a.progress = 1.0
 		Locomotion.stop(cr)
 		return ActionResult.success("", {"done": true})

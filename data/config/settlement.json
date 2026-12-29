@@ -495,6 +495,183 @@
       ],
       "joint_binding": "moertel",
       "_note": "Alpha 1.13: drei Reihen im Verband; jede Fuge wird mit Kalkmörtel (mindestens mortar_min_kg) gebunden statt mit Schnur."
+    },
+    "aufzug": {
+      "label": "Seilaufzug (Ausleger mit zwei Rollen)",
+      "size_m": [
+        1.3,
+        0.4
+      ],
+      "lift": "aufzug",
+      "slots": [
+        {
+          "role": "pfosten_hoch",
+          "local": [
+            0.32,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "pfosten_hoch",
+          "local": [
+            1.2,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "ausleger",
+          "local": [
+            0.6,
+            1.35,
+            0
+          ]
+        },
+        {
+          "role": "rolle",
+          "local": [
+            0,
+            1.2,
+            0
+          ],
+          "over": true
+        },
+        {
+          "role": "rolle",
+          "local": [
+            0,
+            0.32,
+            0
+          ],
+          "over": true
+        },
+        {
+          "role": "hubseil",
+          "local": [
+            0,
+            0.75,
+            0
+          ],
+          "over": true
+        },
+        {
+          "role": "plattform",
+          "local": [
+            0,
+            0,
+            0
+          ],
+          "over": true
+        }
+      ],
+      "joints": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "_note": "Alpha 1.18 (D16): steht am Rand eines Schachts oder einer Wand. Platz 1 (Rand) und 2 (dahinter) tragen den Ausleger; zwei Rollen (Räder mit Loch), Seil und Plattform hängen über der Tiefe (over: Höhe vom Rand aus gerechnet). Wer auf der Plattform steht, zieht sich selbst hoch."
+    },
+    "winde": {
+      "label": "Winde (Trommel mit Kurbel)",
+      "size_m": [
+        1.3,
+        0.6
+      ],
+      "lift": "winde",
+      "slots": [
+        {
+          "role": "pfosten_hoch",
+          "local": [
+            0.32,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "pfosten_hoch",
+          "local": [
+            1.2,
+            0,
+            0
+          ]
+        },
+        {
+          "role": "ausleger",
+          "local": [
+            0.6,
+            1.35,
+            0
+          ]
+        },
+        {
+          "role": "rolle",
+          "local": [
+            0,
+            1.2,
+            0
+          ],
+          "over": true
+        },
+        {
+          "role": "trommel",
+          "local": [
+            1.2,
+            0.7,
+            0.12
+          ]
+        },
+        {
+          "role": "kurbel",
+          "local": [
+            1.2,
+            0.7,
+            0.38
+          ]
+        },
+        {
+          "role": "hubseil",
+          "local": [
+            0,
+            0.75,
+            0
+          ],
+          "over": true
+        },
+        {
+          "role": "plattform",
+          "local": [
+            0,
+            0,
+            0
+          ],
+          "over": true
+        }
+      ],
+      "joints": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "_note": "Alpha 1.18: Lasten heben. Oben dreht jemand die Kurbel; Übersetzung = Kurbelarm ÷ Trommelhalbmesser."
     }
   },
   "roles": {
@@ -612,6 +789,97 @@
       "max_kg": 4.5,
       "max_water": 0.08,
       "_note": "Alpha 1.13: Ziegel (Lehmziegel getrocknet oder gebrannt) oder Steinblock einer Mauer."
+    },
+    "ausleger": {
+      "materials": [
+        "wood"
+      ],
+      "shapes": [
+        "rod"
+      ],
+      "min_len_m": 1.2,
+      "min_d_m": 0.035,
+      "_note": "Alpha 1.18: Balken, der über den Schacht ragt."
+    },
+    "rolle": {
+      "materials": [
+        "wood",
+        "bone",
+        "stone",
+        "earthenware",
+        "copper",
+        "bronze",
+        "brass"
+      ],
+      "shapes": [
+        "rod"
+      ],
+      "wheel": true,
+      "min_d_m": 0.0,
+      "needs": [
+        "ausleger"
+      ],
+      "_note": "Alpha 1.18: Scheibe mit Loch (MechanicsSystem.sheave_of)."
+    },
+    "trommel": {
+      "materials": [
+        "wood"
+      ],
+      "shapes": [
+        "rod"
+      ],
+      "min_len_m": 0.25,
+      "min_d_m": 0.06,
+      "needs": [
+        "ausleger"
+      ]
+    },
+    "kurbel": {
+      "materials": [
+        "wood",
+        "bone"
+      ],
+      "shapes": [
+        "rod"
+      ],
+      "min_len_m": 0.4,
+      "min_d_m": 0.015
+    },
+    "hubseil": {
+      "materials": [
+        "plant_fiber",
+        "sinew"
+      ],
+      "shapes": [
+        "cord",
+        "bundle"
+      ],
+      "kinds": [
+        "cord"
+      ],
+      "min_n": 150.0,
+      "min_rope_m": 3.0,
+      "needs": [
+        "ausleger"
+      ],
+      "_note": "Alpha 1.18: Seil – Reißkraft und Länge entscheiden, wie viel und wie tief es geht."
+    },
+    "plattform": {
+      "materials": [
+        "wood",
+        "plant_fiber",
+        "hide"
+      ],
+      "shapes": [
+        "block",
+        "mat",
+        "net"
+      ],
+      "min_deck_m2": 0.12,
+      "needs": [
+        "ausleger"
+      ],
+      "_note": "Alpha 1.18: Brett, Matte oder Netz, auf dem man steht (Fläche der beiden größten Maße)."
     }
   },
   "joint": {

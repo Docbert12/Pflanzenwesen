@@ -10,7 +10,8 @@ var ctx: LifeContext
 var cfg: Dictionary = {}
 var carts: Dictionary = {}          # Verbund-ID → {"pos": [x, z], "y", "heading", "load": [IDs], "team": [IDs, vorn zuerst], "trail", "by", "grease_m", "m"}
 var ramps: Dictionary = {}          # ID des ersten Stücks → {"pieces": [IDs], "low": [x, z], "high": [x, z], "len_m", "by"}
-var stats := {"wheels": 0, "carts": 0, "ramps": 0, "cart_m": 0.0, "hauled_kg_m": 0.0, "broken": 0, "rolled_m": 0.0}
+var lifts: Dictionary = {}          # Bauwerk-ID (aufzug, winde) → {"y": Höhe der Plattform, "load": [IDs], "rider": ID, "link": [Schacht x, z, Tiefe in Zellen]}
+var stats := {"wheels": 0, "carts": 0, "ramps": 0, "cart_m": 0.0, "hauled_kg_m": 0.0, "broken": 0, "rolled_m": 0.0, "rides": 0, "lifted_kg_m": 0.0, "falls": 0}
 
 const NO_WHEEL := ["plant_fiber", "plant_tissue", "soil", "sand", "gravel", "water", "hide", "sinew", "fat", "beeswax", "paper", "ink"]
 
@@ -21,7 +22,7 @@ func setup(p_ctx: LifeContext, p_cfg: Dictionary) -> void:
 
 
 func active() -> bool:
-	return not carts.is_empty() or not ramps.is_empty() or int(stats["wheels"]) > 0 or int(stats["carts"]) > 0
+	return not carts.is_empty() or not ramps.is_empty() or not lifts.is_empty() or int(stats["wheels"]) > 0 or int(stats["carts"]) > 0
 
 
 func _c(sec: String) -> Dictionary:
@@ -42,8 +43,25 @@ func wheel_of(mp: MaterialPiece) -> Dictionary:
 
 
 func is_disc(mp: MaterialPiece) -> bool:
-	var wc := _c("wheel")
-	return mp != null and mp.shape == "rod" and not mp.material_id in NO_WHEEL and mp.dims_m.y >= float(wc.get("min_d_m", 0.14)) and mp.dims_m.x <= float(wc.get("max_len_frac", 0.4)) * mp.dims_m.y
+	return _flat(mp) and mp.dims_m.y >= float(_c("wheel").get("min_d_m", 0.14))
+
+
+## Flache runde Scheibe, auch kleiner als ein Rad (Rolle eines Flaschenzugs).
+func _flat(mp: MaterialPiece) -> bool:
+	return mp != null and mp.shape == "rod" and not mp.material_id in NO_WHEEL and mp.dims_m.y >= float(_c("tackle").get("sheave_min_d_m", 0.05)) \
+		and mp.dims_m.x <= float(_c("wheel").get("max_len_frac", 0.4)) * mp.dims_m.y * (1.0 if mp.dims_m.y >= 0.1 else 1.6)
+
+
+## Rolle für ein Seil: Scheibe mit einem Loch in der Mitte (dünner als ein Rad erlaubt).
+func is_sheave(mp: MaterialPiece) -> bool:
+	return _flat(mp) and float(mp.lithic.get("bore_m", 0.0)) >= float(_c("tackle").get("bore_min_m", 0.008))
+
+
+## Standfläche eines Bretts, einer Matte oder eines Netzes: die beiden größten Maße.
+static func deck_m2(mp: MaterialPiece) -> float:
+	var d := [mp.dims_m.x, mp.dims_m.y, mp.dims_m.z]
+	d.sort()
+	return float(mp.lithic.get("area_m2", d[1] * d[2]))
 
 
 ## Eine Scheibe vom Ende eines Stamms hacken: ein Zeitschritt. Die Kerbe wächst wie beim Einbaum (Abtragsgesetz der 1.8, Hiebe statt Schaben);
@@ -55,7 +73,7 @@ func slice_step(cr: Creature, log_id: int, dt: float, thick_m: float = 0.0) -> D
 		return {"ok": false, "message": "kein freier Stamm"}
 	var d := mp.dims_m.y
 	var t := clampf(thick_m if thick_m > 0.0 else float(wc.get("slice_frac", 0.3)) * d, float(wc.get("slice_min_len_m", 0.03)), float(wc.get("max_len_frac", 0.4)) * d * 0.98)
-	if d < float(wc.get("min_d_m", 0.14)) or mp.dims_m.x < 2.0 * t + 0.02:
+	if d < float(_c("tackle").get("sheave_min_d_m", 0.05)) or mp.dims_m.x < 2.0 * t + 0.02:
 		return {"ok": false, "message": "der Stamm ist zu dünn oder zu kurz für eine Scheibe (%.2f m, %.0f cm)" % [mp.dims_m.x, d * 100.0]}
 	var tl: Dictionary = ctx.boats.hollow_tool(cr) if ctx.boats != null else {}
 	if tl.is_empty() or (tl["piece"] as MaterialPiece).id == log_id:
@@ -86,9 +104,9 @@ func slice_step(cr: Creature, log_id: int, dt: float, thick_m: float = 0.0) -> D
 func bore_step(cr: Creature, disc_id: int, d_m: float, dt: float) -> Dictionary:
 	var wc := _c("wheel")
 	var mp: MaterialPiece = ctx.material_pieces.get(disc_id, null)
-	if not is_disc(mp) or mp.assembly_id != 0:
+	if not _flat(mp) or mp.assembly_id != 0:
 		return {"ok": false, "message": "keine freie Scheibe"}
-	var want := clampf(d_m, float(wc.get("bore_min_m", 0.02)), 0.5 * mp.dims_m.y)
+	var want := clampf(d_m, float(_c("tackle").get("bore_min_m", 0.008)), 0.5 * mp.dims_m.y)
 	if float(mp.lithic.get("bore_m", 0.0)) >= want - 1e-6:
 		return {"ok": false, "message": "das Loch ist schon weit genug"}
 	var tl: Dictionary = ctx.boats.hollow_tool(cr) if ctx.boats != null else {}
@@ -106,7 +124,7 @@ func bore_step(cr: Creature, disc_id: int, d_m: float, dt: float) -> Dictionary:
 	mp.lithic.erase("bore_m3")
 	mp.lithic["bore_m"] = want
 	mp.lithic["holes"] = maxi(1, int(mp.lithic.get("holes", 0)))
-	mp.label = "Rad"
+	mp.label = "Rad" if is_disc(mp) and want >= float(wc.get("bore_min_m", 0.02)) else "Rolle"
 	mp.visual_version += 1
 	if had <= 0.0:
 		stats["wheels"] = int(stats["wheels"]) + 1
@@ -297,7 +315,7 @@ func ground_delta(p: Vector3) -> float:
 	if not ctx.nav.in_bounds(col):
 		return float(t.get("default", 0.01))
 	var y := ctx.nav.ground[col.x + ctx.nav.w * col.y] - 1
-	var mat: String = ctx.world.palette.material_of(ctx.world.data.get_cell(col.x, y, col.y)) if y >= 0 else ""
+	var mat: String = ctx.world.palette.material_of(ctx.terrain.type_at(Vector3i(col.x, y, col.y))) if y >= 0 and ctx.terrain != null else ""
 	return float(t.get(mat, t.get("default", 0.01)))
 
 
@@ -844,6 +862,434 @@ func _ramp_holds(rid: int, id: int, t: float) -> bool:
 	return true
 
 
+# ── Heben: Seilaufzug und Winde ───────────────────
+
+## Wie lang muss das Seil für diese Baustelle sein (Tiefe unter der Plattform)?
+func rope_need_m(s: Structure) -> float:
+	var c := _lift_cols(s)
+	return _rope_for(str(BuildingSystem.bp(ctx, s.blueprint).get("lift", "")), maxf(0.0, s.position.y - ctx.nav.ground_y(c["shaft"]))) if not c.is_empty() else 0.0
+
+
+## Seillänge für die Tiefe d. Aufzug: zwei tragende Stränge und der Strang, an dem der Fahrende zieht. Winde: ein Strang, über die Rolle zur Trommel.
+func _rope_for(kind: String, d: float) -> float:
+	return 3.0 * d + 2.1 if kind == "aufzug" else d + 3.2
+
+
+## Schacht (unter der Plattform) und Rand (Spalte des vorderen Pfostens) eines Hebewerks.
+func _lift_cols(s: Structure) -> Dictionary:
+	if s == null or not BuildingSystem.bp(ctx, s.blueprint).has("lift"):
+		return {}
+	var shaft := ctx.nav.world_to_col(s.position)
+	var rim := ctx.nav.world_to_col(StructureSystem.slot_world(s, 0))
+	return {"shaft": shaft, "rim": rim} if ctx.nav.in_bounds(shaft) and ctx.nav.in_bounds(rim) else {}
+
+
+## Was kann dieses Hebewerk? Alles aus den verbauten Teilen und der Tiefe. ok = benutzbar; why = Grund oder Beschreibung.
+## max_n: größte Last am Haken (Ausleger auf Biegung, vorderer Pfosten auf Knicken, hintere Bindung auf Zug).
+func lift_spec(sid: int) -> Dictionary:
+	var s: Structure = ctx.structures.get(sid, null)
+	var cols := _lift_cols(s)
+	if cols.is_empty():
+		return {}
+	var kind := str(BuildingSystem.bp(ctx, s.blueprint)["lift"])
+	var out := {"ok": false, "kind": kind, "why": "unfertig", "top": s.position.y, "low": ctx.nav.ground_y(cols["shaft"]), "shaft": cols["shaft"], "rim": cols["rim"]}
+	if s.status != "fertig":
+		return out
+	var p := {}
+	for i in s.slots.size():
+		p[BuildingSystem.role_of(ctx, s, i) + str(i)] = ctx.material_pieces.get(int(s.slots[i]["part_id"]), null)
+	var by := func(role: String) -> Array:
+		var r: Array = []
+		for i in s.slots.size():
+			if BuildingSystem.role_of(ctx, s, i) == role and ctx.material_pieces.has(int(s.slots[i]["part_id"])):
+				r.append(ctx.material_pieces[int(s.slots[i]["part_id"])])
+		return r
+	var beam: MaterialPiece = by.call("ausleger")[0]
+	var posts: Array = by.call("pfosten_hoch")
+	var rope: MaterialPiece = by.call("hubseil")[0]
+	var deck: MaterialPiece = by.call("plattform")[0]
+	var st := _c("strength")
+	var sf := float(st.get("safety", 2.0))
+	var sigma := float(HeavyWork.lcfg(ctx, "lever").get("wood_bend_pa", 4.0e7)) / sf
+	var x0 := absf(float(s.slots[0]["local"][0]))
+	var x1 := absf(float(s.slots[1]["local"][0])) - x0
+	var bn := sigma * PI * pow(beam.dims_m.y, 3.0) / 32.0 / x0
+	var pn := MechanicsPhysics.column_max_n(1.35, (posts[0] as MaterialPiece).dims_m.y, float(st.get("wood_e_pa", 9.0e9))) / sf * x1 / (x0 + x1)
+	var tie := INF
+	for j in s.joints:
+		if int(j["joint"]) == 1:
+			tie = float(j["hold_n"]) * float(_c("lift").get("tie_wraps", 4.0)) * x1 / x0          # Schnur mehrfach um Pfosten und Ausleger
+	out["rope_m"] = FiberSystem.length_of(rope)
+	out["rope_n"] = float(rope.lithic.get("break_n", 0.0)) * (1.0 - rope.wear)
+	out["rope_id"] = rope.id
+	out["deck_id"] = deck.id
+	out["deck_kg"] = deck.mass_kg + rope.mass_kg * 0.5
+	out["deck_h"] = minf(deck.dims_m.x, minf(deck.dims_m.y, deck.dims_m.z))
+	out["max_n"] = minf(bn, minf(pn, tie))
+	var d: float = float(out["top"]) - float(out["low"])
+	out["depth"] = d
+	out["reach"] = (float(out["rope_m"]) - 2.1) / 3.0 if kind == "aufzug" else float(out["rope_m"]) - 3.2
+	if kind == "aufzug":
+		out["strands"] = 2
+		out["eta"] = float(_c("tackle").get("eta_sheave", 0.9))
+	else:
+		var drum: MaterialPiece = by.call("trommel")[0]
+		var crank: MaterialPiece = by.call("kurbel")[0]
+		out["r_drum"] = drum.dims_m.y * 0.5 + rope.dims_m.y * 0.5
+		out["r_crank"] = crank.dims_m.x * 0.5
+		out["eta"] = float(_c("winch").get("eta", 0.75)) * float(_c("tackle").get("eta_sheave", 0.9))
+	if d < 0.4:
+		out["why"] = "hier geht es nicht in die Tiefe"
+	elif d > float(out["reach"]) + 0.01:
+		out["why"] = "das Seil ist zu kurz (reicht %.1f von %.1f m)" % [out["reach"], d]
+	elif d > float(_c("lift").get("max_depth_m", 30.0)):
+		out["why"] = "zu tief"
+	else:
+		out["ok"] = true
+		out["why"] = "%s %.1f m tief, trägt %.0f kg (Seil hält %.0f N)" % ["Seilaufzug" if kind == "aufzug" else "Winde", d, float(out["max_n"]) / MechanicsPhysics.G, float(out["rope_n"])]
+	return out
+
+
+## Ein Teil des Hebewerks wurde gesetzt, gebunden oder entfernt.
+func on_lift_changed(s: Structure) -> void:
+	if not lifts.has(s.id):
+		lifts[s.id] = {"y": s.position.y, "load": [], "rider": 0, "link": []}
+	_lift_link(s.id)
+
+
+## Weg zwischen Rand und Grund in der Wegsuche: nur für einen benutzbaren Seilaufzug (an der Winde kommt niemand allein wieder hoch).
+func _lift_link(sid: int) -> void:
+	var l: Dictionary = lifts[sid]
+	var sp := lift_spec(sid)
+	var want: Array = []
+	if not sp.is_empty() and sp["ok"] and str(sp["kind"]) == "aufzug" and ctx.nav.is_walkable(sp["shaft"]):
+		want = [(sp["shaft"] as Vector2i).x, (sp["shaft"] as Vector2i).y, int(roundf(float(sp["depth"]) / ctx.nav.cell))]
+	if want == l["link"]:
+		return
+	ctx.nav.remove_links_of(sid)
+	l["link"] = want
+	if want.is_empty():
+		return
+	var sh: Vector2i = sp["shaft"]
+	for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var q: Vector2i = sh + o
+		if ctx.nav.in_bounds(q) and ctx.nav.is_walkable(q) and absf(ctx.nav.ground_y(q) - float(sp["top"])) < 0.01:
+			ctx.nav.add_link(sh, q, sid, "lift")
+
+
+## Aufzug, der in dieser Spalte hängt (0 = keiner).
+func lift_at(col: Vector2i) -> int:
+	for sid in lifts:
+		var k: Array = lifts[sid]["link"]
+		if k.size() == 3 and int(k[0]) == col.x and int(k[1]) == col.y:
+			return int(sid)
+	return 0
+
+
+## Kräfte beim Fahren: W Gewicht am Haken [N], hand: Zug an der Hand, v: Fahrt aufwärts [m/s].
+func ride_forces(sp: Dictionary, cr: Creature, kg: float) -> Dictionary:
+	var w := (float(sp["deck_kg"]) + kg) * MechanicsPhysics.G
+	var p := float(_c("lift").get("power_w_per_kg", 1.8)) * cr.mass_kg * clampf(float(cr.caps.get("grasp", 1.0)), 0.0, 1.0)
+	if str(sp["kind"]) == "aufzug":
+		var n := int(sp["strands"])
+		var t := MechanicsPhysics.tackle_hand_n(w, n, float(sp["eta"]), true)
+		var ratio := MechanicsPhysics.tackle_ratio(n, true)
+		return {"w": w, "hand": t, "rope": t, "v": MechanicsPhysics.lift_speed(w, p, w / (t * ratio), ratio, float(_c("lift").get("hand_m_s", 0.8))), "ratio": ratio}
+	var h := MechanicsPhysics.winch_hand_n(w, float(sp["r_drum"]), float(sp["r_crank"]), float(sp["eta"]))
+	var r2 := float(sp["r_crank"]) / float(sp["r_drum"])
+	return {"w": w, "hand": h, "rope": w, "v": MechanicsPhysics.lift_speed(w, p, float(sp["eta"]), r2, float(_c("winch").get("hand_speed_m_s", 0.8))), "ratio": r2}
+
+
+func rider_kg(cr: Creature) -> float:
+	return cr.mass_kg + (ConstructionSystem.mass_of(ctx, cr.held_object_id) if cr.held_object_id != 0 else 0.0) + (float((ctx.items[cr.carried_item_id] as FoodItem).mass_kg) if ctx.items.has(cr.carried_item_id) else 0.0)
+
+
+## Ein Takt am Seilaufzug: Plattform holen, aufsteigen, fahren. up: hinauf. Rückgabe {"ok", "done", "what"}; ok = false: geht nicht (Grund in what).
+func ride(cr: Creature, sid: int, up: bool, dt: float) -> Dictionary:
+	var sp := lift_spec(sid)
+	if sp.is_empty() or not sp["ok"] or str(sp["kind"]) != "aufzug":
+		return {"ok": false, "done": false, "what": "der Aufzug ist nicht benutzbar (%s)" % str(sp.get("why", "weg"))}
+	var l: Dictionary = lifts[sid]
+	var low := float(sp["low"])
+	var top := float(sp["top"])
+	if int(l["rider"]) != cr.id:
+		var on := _step_on(cr, sid, sp, low if up else top, dt)
+		if not on["done"]:
+			return on
+	var f := ride_forces(sp, cr, rider_kg(cr) + _lift_load_kg(l))
+	if up and float(f["hand"]) > HeavyWork.push_n(ctx, cr):
+		if float(l["y"]) <= low + 0.05:
+			_step_off(cr, sid)
+		return {"ok": false, "done": false, "what": "zu schwer: %.0f N am Seil, das Wesen zieht %.0f N" % [f["hand"], HeavyWork.push_n(ctx, cr)]}
+	if _overload(sid, sp, f, cr):
+		return {"ok": false, "done": false, "what": "das Hebewerk ist gebrochen"}
+	var goal := top if up else low
+	var v := float(f["v"]) if up else minf(float(_c("lift").get("down_m_s", 0.5)), float(_c("lift").get("hand_m_s", 0.8)) / float(f["ratio"]) * 2.0)
+	var step := minf(absf(goal - float(l["y"])), v * dt)
+	l["y"] = move_toward(float(l["y"]), goal, step)
+	cr.position.y = float(l["y"]) + (float(sp["deck_h"]) if absf(float(l["y"]) - goal) > 0.001 else 0.0)
+	cr.pull_w = float(f["hand"]) * step * float(f["ratio"]) / maxf(1.0e-9, dt) / float(_c("cart").get("muscle_eff", 0.25)) if up else 6.0
+	if up:
+		stats["lifted_kg_m"] = float(stats["lifted_kg_m"]) + (rider_kg(cr) + _lift_load_kg(l)) * step
+	_place_lift(sid, sp)
+	if absf(float(l["y"]) - goal) > 0.001:
+		return {"ok": true, "done": false, "what": "fährt hinauf" if up else "fährt hinunter"}
+	if not up:          # oben gehört die Plattform noch dem Wesen, bis es hinübergetreten ist (on_platform)
+		_step_off(cr, sid)
+		_trip(sid, sp, float(f["rope"]))
+	return {"ok": true, "done": true, "what": "ist oben" if up else "ist unten"}
+
+
+## Plattform zu der Höhe holen, auf der das Wesen steht, und aufsteigen. done = steht darauf.
+func _step_on(cr: Creature, sid: int, sp: Dictionary, here: float, dt: float) -> Dictionary:
+	var l: Dictionary = lifts[sid]
+	if int(l["rider"]) != 0:
+		return {"ok": true, "done": false, "what": "wartet auf den Aufzug"}
+	if absf(float(l["y"]) - here) > 0.03:          # leere Plattform heranziehen oder ablassen
+		var e := ride_forces(sp, cr, 0.0)
+		var up: bool = here > float(l["y"])
+		var dy := minf(absf(float(l["y"]) - here), (float(e["v"]) if up else float(_c("lift").get("down_m_s", 0.5))) * dt)
+		l["y"] = move_toward(float(l["y"]), here, dy)
+		cr.pull_w = float(e["hand"]) * dy * float(e["ratio"]) / maxf(1.0e-9, dt) / float(_c("cart").get("muscle_eff", 0.25)) if up else 4.0
+		_place_lift(sid, sp)
+		return {"ok": true, "done": false, "what": "holt die Plattform"}
+	# Traut es dem Ding? Es schätzt, wie straff Seil und Ausleger würden – ungenau; Vorsichtige steigen früher nicht auf
+	var g := ride_forces(sp, cr, rider_kg(cr) + _lift_load_kg(l))
+	var risk := maxf(float(g["rope"]) / maxf(1.0, float(sp["rope_n"])), float(g["w"]) / maxf(1.0, float(sp["max_n"]) * float(_c("strength").get("safety", 2.0))))
+	if risk * cr.rng.randf_range(0.75, 1.15) > 1.0 - 0.4 * cr.personality.v("vorsicht"):
+		return {"ok": false, "done": false, "what": "traut dem Seil nicht (%.0f %% der Reißkraft)" % (risk * 100.0)}
+	l["rider"] = cr.id
+	cr.lift_id = sid
+	return {"ok": true, "done": true, "what": "steht auf der Plattform"}
+
+
+func _step_off(cr: Creature, sid: int) -> void:
+	if lifts.has(sid) and int(lifts[sid]["rider"]) == cr.id:
+		lifts[sid]["rider"] = 0
+	cr.lift_id = 0
+
+
+## Senkrechter Teil der Bewegung, solange das Wesen zur Plattform gehört. Rückgabe: was es gerade tut.
+func on_platform(cr: Creature, here: Vector2i, dt: float) -> String:
+	var sid := cr.lift_id
+	var gy := ctx.nav.stand_y(here, cr.position.y)
+	if not lifts.has(sid) or int(lifts[sid]["rider"]) != cr.id:
+		cr.lift_id = 0
+		return ""
+	var k: Array = lifts[sid]["link"]
+	var over: bool = k.size() == 3 and here == Vector2i(int(k[0]), int(k[1]))
+	if not over:
+		if cr.path_i < cr.path.size() and k.size() == 3 and cr.path[cr.path_i] == Vector2i(int(k[0]), int(k[1])):
+			cr.position.y = move_toward(cr.position.y, gy, 2.5 * dt)
+			return "steigt auf"          # noch am Rand, auf dem Weg zur Plattform
+		var sp := lift_spec(sid)
+		if not sp.is_empty() and sp["ok"]:
+			_trip(sid, sp, float(ride_forces(sp, cr, rider_kg(cr))["rope"]))          # die Fahrt hinauf ist zu Ende, sobald es am Rand steht
+		_step_off(cr, sid)
+		cr.position.y = move_toward(cr.position.y, gy, 2.5 * dt)
+		return "steigt ab"
+	if cr.path_i < cr.path.size() and ctx.nav.ground_y(cr.path[cr.path_i]) > gy + 0.3 and cr.position.y > ctx.nav.ground_y(cr.path[cr.path_i]) - 0.03:
+		cr.position.y = float(lifts[sid]["y"])
+		return "ist oben"
+	var r := ride(cr, sid, false, dt)
+	return str(r["what"])
+
+
+## Von oben: erst muss die Plattform am Rand stehen, dann tritt das Wesen hinüber (done) und fährt hinunter (ride).
+func call_down(cr: Creature, sid: int, dt: float) -> Dictionary:
+	var l: Dictionary = lifts.get(sid, {})
+	var sp := lift_spec(sid)
+	if l.is_empty() or sp.is_empty() or not sp["ok"]:
+		return {"ok": false, "done": false, "what": "der Aufzug ist nicht benutzbar"}
+	if int(l["rider"]) == cr.id:
+		return {"ok": true, "done": true, "what": ""}
+	return _step_on(cr, sid, sp, float(sp["top"]), dt)
+
+
+## Nach jeder Fahrt ist das Seil etwas abgenutzt – umso mehr, je straffer es war.
+func _trip(sid: int, sp: Dictionary, rope_n: float) -> void:
+	var rope: MaterialPiece = ctx.material_pieces.get(int(sp["rope_id"]), null)
+	stats["rides"] = int(stats["rides"]) + 1
+	if rope != null:
+		rope.wear = minf(1.0, rope.wear + float(_c("lift").get("rope_wear_per_trip", 0.002)) * (0.25 + rope_n / maxf(1.0, float(sp["rope_n"]))))
+	if int(stats["rides"]) == 1:
+		ctx.publish({"type": "lift_used", "actor": 0, "target": sid, "position": (ctx.structures[sid] as Structure).position, "consequences": {"depth_m": snappedf(float(sp["depth"]), 0.1)}, "visibility_m": 10.0})
+
+
+func _lift_load_kg(l: Dictionary) -> float:
+	var kg := 0.0
+	for o in l["load"]:
+		kg += obj_kg(int(o))
+	return kg
+
+
+## Hält alles? Reißt das Seil oder bricht der Ausleger, fällt die Plattform mit allem, was darauf ist (M8).
+func _overload(sid: int, sp: Dictionary, f: Dictionary, cr: Creature) -> bool:
+	var why := ""
+	if float(f["rope"]) > float(sp["rope_n"]):
+		why = "das Seil reißt (%.0f N, es hält %.0f N)" % [f["rope"], sp["rope_n"]]
+	elif float(f["w"]) > float(sp["max_n"]) * float(_c("strength").get("safety", 2.0)):
+		why = "der Ausleger bricht (%.0f N)" % float(f["w"])
+	if why == "":
+		return false
+	break_lift(sid, sp, cr, why, float(f["rope"]) > float(sp["rope_n"]))
+	return true
+
+
+func break_lift(sid: int, sp: Dictionary, cr: Creature, why: String, rope_broke: bool) -> void:
+	var l: Dictionary = lifts[sid]
+	var s: Structure = ctx.structures[sid]
+	var h := float(l["y"]) - float(sp["low"])
+	if cr != null:
+		_step_off(cr, sid)
+	l["rider"] = 0
+	l["y"] = float(sp["low"])
+	stats["broken"] = int(stats["broken"]) + 1
+	if rope_broke:
+		var rope: MaterialPiece = ctx.material_pieces.get(int(sp["rope_id"]), null)
+		if rope != null:
+			var kept := rope.lithic.duplicate()
+			var sr := AbrasionSystem.split_piece(ctx, rope, 0.5)
+			for id in sr.get("ids", []):
+				var p: MaterialPiece = ctx.material_pieces[int(id)]
+				p.lithic = {"kind": "cord", "quality": kept.get("quality", 0.5), "twist": kept.get("twist", 0.6), "break_n": float(kept.get("break_n", 0.0)) * 0.8, "length_m": snappedf(p.dims_m.x, 0.0001), "diameter_m": kept.get("diameter_m", p.dims_m.y)}
+				p.label = "gerissenes Seil"
+				p.position = ctx.nav.col_center(sp["shaft"]) + Vector3(0.1, 0, 0.1)
+	else:
+		for i in s.slots.size():
+			if BuildingSystem.role_of(ctx, s, i) == "ausleger":
+				var beam: MaterialPiece = ctx.material_pieces.get(int(s.slots[i]["part_id"]), null)
+				if beam != null:
+					beam.damage = 1.0
+					beam.label = "gebrochener Ausleger"
+					s.slots[i]["part_id"] = 0
+					beam.structure_id = 0
+					beam.position = ctx.nav.col_center(sp["rim"])
+	s.status = "beschädigt"
+	s.add_history(ctx.now(), why)
+	_place_lift(sid, sp)
+	_lift_link(sid)
+	if cr != null and h > 0.0:
+		drop(cr, h, why)
+	ctx.publish({"type": "lift_broken", "actor": cr.id if cr != null else 0, "target": sid, "position": s.position, "consequences": {"why": why, "height_m": snappedf(h, 0.1)}, "visibility_m": 15.0}, "warning")
+
+
+## Sturz aus der Höhe h: Schaden aus der Aufprallenergie je Kilogramm über einer Höhe, die jeder Körper abfängt.
+func drop(cr: Creature, h: float, why: String) -> float:
+	var lc := _c("lift")
+	var dmg := clampf((h - float(lc.get("fall_safe_m", 1.0))) * MechanicsPhysics.G * float(lc.get("fall_damage_per_j_kg", 0.004)), 0.0, 1.0)
+	cr.position.y = ctx.nav.stand_y(ctx.nav.world_to_col(cr.position), cr.position.y - h)
+	stats["falls"] = int(stats["falls"]) + 1
+	if dmg > 0.0:
+		cr.health.damage_part(cr.plan, cr.plan.root_id(), dmg, "Sturz aus %.1f m (%s)" % [h, why], ctx.now(), true)
+	return dmg
+
+
+## Plattform, Seil und Ladung an ihre Höhe setzen.
+func _place_lift(sid: int, sp: Dictionary) -> void:
+	var l: Dictionary = lifts[sid]
+	var s: Structure = ctx.structures.get(sid, null)
+	if s == null:
+		return
+	var deck: MaterialPiece = ctx.material_pieces.get(int(sp.get("deck_id", 0)), null)
+	if deck != null:
+		deck.position.y = float(l["y"]) + 0.01
+	for i in s.slots.size():          # die untere Rolle hängt an der Plattform
+		if BuildingSystem.role_of(ctx, s, i) == "rolle" and float((s.slots[i]["local"] as Array)[1]) < 1.0:
+			var pul: MaterialPiece = ctx.material_pieces.get(int(s.slots[i]["part_id"]), null)
+			if pul != null:
+				pul.position.y = float(l["y"]) + float((s.slots[i]["local"] as Array)[1])
+	var k := 0
+	for o in l["load"]:
+		_move_obj(int(o), Vector3(s.position.x + 0.1 * float(k % 3) - 0.1, float(l["y"]) + float(sp.get("deck_h", 0.02)) + 0.02, s.position.z + 0.12 * float((k / 3) % 3) - 0.1))
+		k += 1
+
+
+## Etwas auf die Plattform legen (sie muss auf der Höhe des Wesens stehen) bzw. herunternehmen.
+func stow_lift(cr: Creature, sid: int, oid: int = 0) -> Dictionary:
+	var sp := lift_spec(sid)
+	if sp.is_empty() or not sp["ok"]:
+		return {"ok": false, "message": "das Hebewerk ist nicht benutzbar"}
+	var l: Dictionary = lifts[sid]
+	var o := oid if oid != 0 else (cr.held_object_id if cr.held_object_id != 0 else cr.carried_item_id)
+	var held := o != 0 and (o == cr.held_object_id or o == cr.carried_item_id)
+	var p = ctx.position_of(o) if o != 0 else null
+	if p == null or o in (l["load"] as Array):
+		return {"ok": false, "message": "nichts zum Aufladen"}
+	if ctx.distance_xz(cr.position, (ctx.structures[sid] as Structure).position) > 1.3 or absf(cr.position.y - float(l["y"])) > 0.6:
+		return {"ok": false, "message": "die Plattform ist nicht hier"}
+	if not held and (ConstructionSystem.carrier_of(ctx, o) != 0 or ctx.distance_xz(cr.position, p) > 1.6 or absf((p as Vector3).y - cr.position.y) > 0.8):
+		return {"ok": false, "message": "#%d ist nicht in Reichweite" % o}
+	if (float(sp["deck_kg"]) + _lift_load_kg(l) + obj_kg(o)) * MechanicsPhysics.G > float(sp["max_n"]):
+		return {"ok": false, "code": "over_capacity", "message": "zu schwer für das Hebewerk"}
+	if held and o == cr.held_object_id:
+		ToolUseSystem.release_at(ctx, cr, (ctx.structures[sid] as Structure).position, "auf die Plattform gelegt")
+	elif held:
+		(ctx.items[o] as FoodItem).carrier_id = 0
+		cr.carried_item_id = 0
+	(l["load"] as Array).append(o)
+	_place_lift(sid, sp)
+	return {"ok": true, "message": "auf der Plattform (%.1f kg)" % _lift_load_kg(l)}
+
+
+func unload_lift(cr: Creature, sid: int, oid: int = 0) -> Array:
+	var out: Array = []
+	var l: Dictionary = lifts.get(sid, {})
+	if l.is_empty() or ctx.distance_xz(cr.position, (ctx.structures[sid] as Structure).position) > 1.3 or absf(cr.position.y - float(l["y"])) > 0.6:
+		return out
+	for o in (l["load"] as Array).duplicate():
+		if oid != 0 and int(o) != oid:
+			continue
+		(l["load"] as Array).erase(o)
+		_move_obj(int(o), cr.position + Vector3(0.15 * float(out.size() % 3), 0.02, 0.15 * float(out.size() / 3)))
+		out.append(int(o))
+	return out
+
+
+## Ein Takt an der Kurbel der Winde. Rückgabe {"ok", "done", "message"}.
+func crank(cr: Creature, sid: int, up: bool, dt: float) -> Dictionary:
+	var sp := lift_spec(sid)
+	if sp.is_empty() or not sp["ok"] or str(sp["kind"]) != "winde":
+		return {"ok": false, "message": "keine benutzbare Winde (%s)" % str(sp.get("why", ""))}
+	var l: Dictionary = lifts[sid]
+	var f := ride_forces(sp, cr, _lift_load_kg(l))
+	if up and float(f["hand"]) > HeavyWork.push_n(ctx, cr):
+		return {"ok": false, "code": "too_heavy", "message": "zu schwer: %.0f N an der Kurbel, das Wesen drückt %.0f N" % [f["hand"], HeavyWork.push_n(ctx, cr)]}
+	if _overload(sid, sp, f, null):
+		return {"ok": false, "message": "das Hebewerk ist gebrochen"}
+	var goal := float(sp["top"]) if up else float(sp["low"])
+	var step := minf(absf(goal - float(l["y"])), (float(f["v"]) if up else float(_c("lift").get("down_m_s", 0.5))) * dt)
+	l["y"] = move_toward(float(l["y"]), goal, step)
+	cr.pull_w = float(f["w"]) * step / float(sp["eta"]) / maxf(1.0e-9, dt) / float(_c("cart").get("muscle_eff", 0.25)) if up else 6.0
+	if up:
+		stats["lifted_kg_m"] = float(stats["lifted_kg_m"]) + _lift_load_kg(l) * step
+	_place_lift(sid, sp)
+	if absf(float(l["y"]) - goal) > 0.001:
+		return {"ok": true, "done": false, "message": "kurbelt"}
+	_trip(sid, sp, float(f["rope"]))
+	return {"ok": true, "done": true, "message": "die Plattform ist %s" % ("oben" if up else "unten")}
+
+
+## Wo stellt man ein Hebewerk für diesen Schacht und diesen Rand auf? {"ok", "pos", "heading", "why"}: Rand und die Spalte dahinter müssen gleich
+## hoch und frei sein, der Schacht wenigstens zwei Zellen tiefer.
+func site_for(shaft: Vector2i, rim: Vector2i) -> Dictionary:
+	var nav := ctx.nav
+	var d := rim - shaft
+	if absi(d.x) + absi(d.y) != 1 or not nav.in_bounds(shaft) or not nav.in_bounds(rim + d):
+		return {"ok": false, "why": "Schacht und Rand müssen nebeneinander liegen"}
+	var top := nav.ground_y(rim)
+	if top - nav.ground_y(shaft) < 2.0 * nav.cell - 0.01:
+		return {"ok": false, "why": "nicht tief genug"}
+	if not nav.is_walkable(rim) or not nav.is_walkable(rim + d) or absf(nav.ground_y(rim + d) - top) > 0.01 or not nav.is_walkable(shaft):
+		return {"ok": false, "why": "kein ebener Platz am Rand oder kein Stand unten"}
+	for sid in lifts:
+		if ctx.structures.has(sid) and ctx.distance_xz((ctx.structures[sid] as Structure).position, nav.col_center(shaft)) < 0.4:
+			return {"ok": false, "why": "hier steht schon ein Hebewerk"}
+	var p := nav.col_center(shaft)
+	p.y = top
+	return {"ok": true, "pos": p, "heading": atan2(-float(d.y), float(d.x)), "why": ""}
+
+
 # ── Takt, Speichern, Prüfung ──────────────────────
 
 var _sec: float = 0.0
@@ -875,6 +1321,34 @@ func tick(dt: float) -> void:
 			var hi := Vector2i(int(r["high"][0]), int(r["high"][1]))
 			if gone or absf(ctx.nav.ground_y(hi) - ctx.nav.ground_y(lo) - float(ctx.nav.link_of(lo, hi).get("dh_cells", -99)) * ctx.nav.cell) > 0.01:
 				remove_ramp(int(rid))
+		for sid in lifts.keys():
+			_slow_lift(int(sid))
+
+
+## Jede Sekunde: Weg neu, wenn der Schacht tiefer oder flacher geworden ist oder ein Teil fehlt; Ladung und Fahrende prüfen.
+func _slow_lift(sid: int) -> void:
+	if not ctx.structures.has(sid):
+		ctx.nav.remove_links_of(sid)
+		lifts.erase(sid)
+		return
+	var l: Dictionary = lifts[sid]
+	var sp := lift_spec(sid)
+	_lift_link(sid)
+	for o in (l["load"] as Array).duplicate():
+		var oid := int(o)
+		var there: bool = ctx.items.has(oid) and (ctx.items[oid] as FoodItem).carrier_id == 0 or ConstructionSystem.is_object(ctx, oid) and ConstructionSystem.carrier_of(ctx, oid) == 0
+		if not there:
+			(l["load"] as Array).erase(o)
+	if int(l["rider"]) != 0:
+		var cr := ctx.creature(int(l["rider"]))
+		if cr == null or not cr.alive or ctx.distance_xz(cr.position, (ctx.structures[sid] as Structure).position) > 0.9:
+			l["rider"] = 0
+			if cr != null:
+				cr.lift_id = 0
+	var y := clampf(float(l["y"]), minf(float(sp.get("low", l["y"])), float(sp.get("top", l["y"]))), float(sp.get("top", l["y"])))
+	if absf(y - float(l["y"])) > 0.001:
+		l["y"] = y
+	_place_lift(sid, sp)
 
 
 func _slow(id: int) -> void:
@@ -925,6 +1399,13 @@ func audit() -> Array:
 		for pid in ramps[rid]["pieces"]:
 			if not ctx.material_pieces.has(int(pid)):
 				out.append("Rampe #%d: Teil #%d fehlt" % [int(rid), int(pid)])
+	for sid in lifts:
+		if not ctx.structures.has(int(sid)):
+			out.append("Hebewerk #%d: das Bauwerk fehlt" % int(sid))
+		for oid in lifts[sid]["load"]:
+			if seen.has(int(oid)):
+				out.append("Ladung #%d liegt doppelt" % int(oid))
+			seen[int(oid)] = true
 	return out
 
 
@@ -935,7 +1416,10 @@ func to_dict() -> Dictionary:
 	var rs := {}
 	for id in SaveManager.sorted_keys(ramps):
 		rs[str(int(id))] = (ramps[id] as Dictionary).duplicate(true)
-	return {"carts": cs, "ramps": rs, "stats": stats.duplicate()}
+	var ls := {}
+	for id in SaveManager.sorted_keys(lifts):
+		ls[str(int(id))] = (lifts[id] as Dictionary).duplicate(true)
+	return {"carts": cs, "ramps": rs, "lifts": ls, "stats": stats.duplicate()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -961,8 +1445,19 @@ func from_dict(d: Dictionary) -> void:
 		r["by"] = int(r["by"])
 		ramps[int(k)] = r
 		ctx.nav.add_link(Vector2i(r["low"][0], r["low"][1]), Vector2i(r["high"][0], r["high"][1]), int(k), "rampe")
+	lifts.clear()
+	for k in d.get("lifts", {}):
+		var l: Dictionary = (d["lifts"][k] as Dictionary).duplicate(true)
+		l["load"] = (l["load"] as Array).map(func(v): return int(v))
+		l["rider"] = int(l["rider"])
+		l["link"] = []
+		lifts[int(k)] = l
+		if int(l["rider"]) != 0 and ctx.creature(int(l["rider"])) != null:
+			ctx.creature(int(l["rider"])).lift_id = int(k)
+		if ctx.structures.has(int(k)):
+			_lift_link(int(k))
 	for k in d.get("stats", {}):
-		stats[k] = float(d["stats"][k]) if str(k) in ["cart_m", "hauled_kg_m", "rolled_m"] else int(d["stats"][k])
+		stats[k] = float(d["stats"][k]) if str(k) in ["cart_m", "hauled_kg_m", "rolled_m", "lifted_kg_m"] else int(d["stats"][k])
 	for id in carts:
 		if not (carts[id]["team"] as Array).is_empty():
 			_factor(int(id))

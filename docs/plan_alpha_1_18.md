@@ -38,8 +38,8 @@ Lücken, die 1.18 schließt: nichts rollt, nichts dreht sich, nichts wird senkre
 |---|---|---|
 | 1 | Physik: Rollen, Rad und Achse, Hindernis, Winde, Flaschenzug, Drehsystem; Tests gegen Handrechnung | **erledigt** (M1) |
 | 2 | Teile: Scheibe schneiden, Loch, Achse, Radsatz; Karren und Wagen; Ziehen mit und ohne Tier; Rampe, Rollen, Verschleiß | **erledigt** (M2–M9) |
-| 3 | Seil, Trommel, Kurbel, Rolle; Hebewerk als Bauvorlage; Heben von Lasten | offen |
-| 4 | Fahrstuhl: Schacht, Plattform, Fahrt, Wegsuche, Bruch und Fall | offen |
+| 3 | Seil, Trommel, Kurbel, Rolle; Hebewerk als Bauvorlage; Heben von Lasten | **erledigt** (M10, M11, M14) |
+| 4 | Fahrstuhl: Schacht, Plattform, Fahrt, Wegsuche, Bruch und Fall | **erledigt** (M12, M13, M15) |
 | 5 | Verhalten, Chronik, Göttermenü, Darstellung | offen |
 | 6 | Abnahme: Beobachtungslauf, vollständige Tests, Doku, Lieferung | offen |
 
@@ -51,6 +51,7 @@ Sollwerte Plan 1.3 Abschnitt 5.
 |---|---|
 | 29.12. 01:10 | AP1: Plan, `MechanicsPhysics`, Prüfung M1 (9 von 9) |
 | 29.12. 03:15 | AP2: `MechanicsSystem` (Rad, Karren, Gespann, Rampe, Verschleiß, Rollen), Wegklasse „wagen“, Modul `technology.mechanics`, zehn Handlungen, Darstellung. Prüfungen M1–M9: 40 von 40; Wegsuche der großen Karte (`test_world_large _t14`) 13 von 13; „Lichtung“ gleich |
+| 29.12. 04:10 | AP3 und AP4: Baupläne „aufzug“ und „winde“, `MechanicsSystem.lift_spec/ride/crank/break_lift`, Fahrt in `Locomotion`, Darstellung. Prüfungen M1–M15: 64 (ein Lauf 62 von 63, die eine – M2, dünner Stamm – an die kleinen Scheiben angepasst und mit 5 von 5 wiederholt); Module 71 von 71, Bauen 34 von 34, Stollen 27 von 27, Leiter 8 von 8; „Lichtung“ gleich |
 
 ### Befunde
 | Nr | Befund | Folge |
@@ -58,3 +59,8 @@ Sollwerte Plan 1.3 Abschnitt 5.
 | M11 | Die weite Suche (seit 1.2) legt je Randabschnitt eines Suchfelds nur die beiden Enden als Durchgang an. Liegt mitten im Abschnitt eine zu hohe Stufe, fehlt der eine Teil: 30 Spalten freier Weg galten als „unerreichbar“ | Abschnitte werden an solchen Stufen geteilt (`NavClusters._build_border`), Prüfung M9 |
 | M12 | Die lokale Kostensuche kannte Leitern nicht; ein Schacht mit Leiter war nur bis 24 Spalten Entfernung erreichbar | `NavigationService.dijkstra_local` kennt Verbindungen; Prüfung M9 |
 | M13 | Ein Wesen (12 kg) zieht rund 73 N: auf Erde sind das 12 kg über den Boden, 21 kg auf dem Schlitten, 36 kg auf Rollen und rund 45 kg mit einem Karren von 24 cm Raddurchmesser. Auf Sand trägt der Karren kaum mehr als der Schlitten | so gewollt; Tiere (106 kg, 528 N) und Mitschieben lohnen sich |
+| M14 | Ausleger statt Bock: ein Bock braucht festen Boden auf beiden Seiten des Schachts und taugt nicht vor einer Wand. Der Ausleger steht nur auf dem Rand (vorderer Pfosten am Rand, hinterer dahinter), sein Moment ist Last × 32 cm | Tragkraft bei 5 cm Holz 78 kg, bei 6 cm 135 kg (Sicherheit 2) |
+| M15 | Ein Seil über einen glatten Balken (ohne Rolle) lässt nur 39 % der Kraft durch: allein käme kein Wesen hoch (106 N nötig, 73 N möglich) | der Aufzug verlangt zwei Rollen |
+| M16 | Ziel am Fuß einer Leiter galt waagerecht gemessen als erreicht | `Locomotion.hanging` in `MoveToAction` |
+| M17 | Verbaute Pfosten und Balken wurden seit 1.12 liegend gezeichnet | `BuildingSystem.part_transform` |
+| M18 | Nach AP4 wich die Prüfsumme „spiel“ der „Lichtung“ ab: Die neue Regel „wer mehr als 1,2 m höher oder tiefer steht, ist kein Hindernis“ griff auch dort, wo es keine Stockwerke gibt | sie gilt nur auf Karten mit Leitern, Aufzügen oder Gängen; danach alle drei Prüfsummen gleich |

@@ -38,6 +38,28 @@ static func step(cr: Actor, ctx: LifeContext, dt: float) -> Dictionary:
 	while remaining > 1e-6 and cr.path_i < cr.path.size():
 		var col: Vector2i = cr.path[cr.path_i]
 		var cur := nav.world_to_col(cr.position)
+		# Alpha 1.18: wer noch an der Leiter oder auf dem Aufzug über dem Boden hängt, fährt oder klettert erst hinunter
+		var lk := nav.link_of(cur, col) if not nav.links.is_empty() and col != cur else {}
+		if col != cur and lk.is_empty() and not nav.links.is_empty() and nav.links.has(cur.x + nav.w * cur.y) and cr.position.y - nav.stand_y(cur, cr.position.y) > 0.3:
+			break
+		if str(lk.get("kind", "")) == "lift" and ctx.mechanics != null and cr is Creature:
+			var goes_up := nav.ground_y(col) > nav.ground_y(cur)
+			var rr := {"ok": true, "done": true}          # oben angekommen: nur noch hinübertreten
+			if not goes_up or cr.position.y < nav.ground_y(col) - 0.02:
+				rr = ctx.mechanics.ride(cr, int(lk["ladder"]), true, dt) if goes_up else ctx.mechanics.call_down(cr, int(lk["ladder"]), dt)
+			if not rr["ok"]:
+				res["blocked"] = true
+				res["reason"] = str(rr["what"])
+				break
+			if not rr["done"]:
+				res["climbing"] = true
+				res["riding"] = str(rr["what"])
+				remaining = 0.0
+				break
+		elif str(lk.get("kind", "")) == "lift":
+			res["blocked"] = true          # Tiere fahren nicht Aufzug
+			res["reason"] = "nur Wesen fahren mit dem Aufzug"
+			break
 		if col != cur and deck:
 			if not nav.decks.can_pass(cur, nav.decks.floor_at(cur, cr.position.y), col, cr.path_floors[cr.path_i], need):
 				res["blocked"] = true
@@ -87,12 +109,16 @@ static func step(cr: Actor, ctx: LifeContext, dt: float) -> Dictionary:
 			cr.heading = atan2(to.x, to.y)
 	if cr.path_i >= cr.path.size():
 		res["arrived_path_end"] = true
-	if cr.pull_id == 0:          # Alpha 1.18: wer einen Karren zieht, bleibt in seiner Spur
+	if cr.pull_id == 0 and cr.lift_id == 0:          # Alpha 1.18: wer einen Karren zieht, bleibt in seiner Spur; auf der Plattform weicht niemand aus
 		_avoid(cr, ctx, dt)
 	if not res.has("climbing"):
 		var here := nav.world_to_col(cr.position)
 		var gy := nav.stand_y(here, cr.position.y)
-		if not nav.links.is_empty() and nav.links.has(here.x + nav.w * here.y) and cr.position.y - gy > 0.3:
+		if cr.lift_id != 0 and ctx.mechanics != null and cr is Creature:
+			# Alpha 1.18: auf der Plattform – hinübergetreten, oben am Rand oder hinunter
+			res["climbing"] = true
+			res["riding"] = ctx.mechanics.on_platform(cr, here, dt)
+		elif not nav.links.is_empty() and nav.links.has(here.x + nav.w * here.y) and cr.position.y - gy > 0.3:
 			# an einer Leiter hinunter: mit Klettergeschwindigkeit statt zu fallen
 			cr.position.y = move_toward(cr.position.y, gy, float(ctx.c("locomotion").get("ladder_climb_m_s", 0.3)) * dt)
 			res["climbing"] = true
@@ -105,14 +131,26 @@ static func step(cr: Actor, ctx: LifeContext, dt: float) -> Dictionary:
 	return res
 
 
+## Alpha 1.18: Hängt der Akteur noch an einer Leiter oder auf einem Aufzug über dem Boden seiner Spalte? Dann ist er noch nicht angekommen.
+static func hanging(cr: Actor, ctx: LifeContext) -> bool:
+	var nav := ctx.nav
+	if nav.links.is_empty():
+		return false
+	if cr.lift_id != 0:
+		return true
+	var c := nav.world_to_col(cr.position)
+	return nav.in_bounds(c) and nav.links.has(c.x + nav.w * c.y) and cr.position.y - nav.stand_y(c, cr.position.y) > 0.05
+
+
 static func _avoid(cr: Actor, ctx: LifeContext, dt: float) -> void:
 	var r := float(ctx.c("locomotion").get("avoid_radius_m", 0.45))
 	var push := Vector2.ZERO
+	var levels := not ctx.nav.links.is_empty() or ctx.nav.decks != null and not ctx.nav.decks.floors.is_empty()          # Leiter, Aufzug oder Gang: Stockwerke
 	for other_id in ctx.nearby_creatures(cr.position, r):
 		if other_id == cr.id:
 			continue
 		var o: Creature = ctx.creatures[other_id]
-		if not o.alive:
+		if not o.alive or levels and absf(o.position.y - cr.position.y) > 1.2:          # Alpha 1.18: am Grund des Schachts steht niemand im Weg, der oben geht
 			continue
 		var dv := Vector2(cr.position.x - o.position.x, cr.position.z - o.position.z)
 		var dl := dv.length()

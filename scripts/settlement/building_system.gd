@@ -91,6 +91,20 @@ static func check_part(ctx: LifeContext, s: Structure, i: int, piece_id: int) ->
 		return ActionResult.fail("too_big", "#%d ist zu schwer als %s – erst zerkleinern." % [piece_id, role])
 	if p.temperature_k() > 333.0 or p.liquid_fraction() > 0.0:
 		return ActionResult.fail("too_hot", "#%d ist zu heiß." % piece_id)
+	# Alpha 1.18: Rollen (Scheiben mit Loch), Seile (Reißkraft, Länge), Plattformen (Standfläche)
+	if bool(rc.get("wheel", false)) and (ctx.mechanics == null or not ctx.mechanics.is_sheave(p)):
+		return ActionResult.fail("no_sheave", "#%d ist keine Scheibe mit einem Loch in der Mitte." % piece_id)
+	if rc.has("kinds") and not str(p.lithic.get("kind", "")) in rc["kinds"]:
+		return ActionResult.fail("unsuitable_part", "#%d ist kein Seil." % piece_id)
+	if rc.has("min_n") and float(p.lithic.get("break_n", 0.0)) * (1.0 - p.wear) < float(rc["min_n"]):
+		return ActionResult.fail("too_weak", "#%d ist zu schwach als %s (%.0f N < %.0f N)." % [piece_id, role, float(p.lithic.get("break_n", 0.0)) * (1.0 - p.wear), float(rc["min_n"])])
+	if rc.has("min_rope_m") and FiberSystem.length_of(p) < maxf(float(rc["min_rope_m"]), ctx.mechanics.rope_need_m(s) if ctx.mechanics != null else 0.0):
+		return ActionResult.fail("too_short", "#%d ist zu kurz als Seil (%.1f m, nötig %.1f m)." % [piece_id, FiberSystem.length_of(p), maxf(float(rc["min_rope_m"]), ctx.mechanics.rope_need_m(s) if ctx.mechanics != null else 0.0)])
+	if rc.has("min_deck_m2") and MechanicsSystem.deck_m2(p) < float(rc["min_deck_m2"]):
+		return ActionResult.fail("too_small", "#%d ist als Plattform zu klein (%.2f m²)." % [piece_id, MechanicsSystem.deck_m2(p)])
+	for nd in rc.get("needs", []):
+		if not _role_bound(ctx, s, str(nd)):
+			return ActionResult.fail("no_support", "Erst muss der %s gesetzt und gebunden sein." % str(nd).capitalize())
 	# Alpha 1.13: Tonteile müssen getrocknet sein; gerissene und geplatzte taugen nicht
 	if rc.has("max_water") and ClaySystem.is_body(p):
 		if float(p.lithic.get("water", 0.0)) > float(rc["max_water"]):
@@ -106,7 +120,7 @@ static func check_part(ctx: LifeContext, s: Structure, i: int, piece_id: int) ->
 			if float((s.slots[o3]["local"] as Array)[1]) < my_y - 1e-6 and int(s.slots[o3].get("part_id", 0)) == 0:
 				return ActionResult.fail("no_support", "Keine Abstützung: erst den Stein darunter (Platz %d) setzen." % (o3 + 1))
 	# Abstützung: Riegel/Balken nur auf gesetzten Pfosten; Ablage/Dach nur auf gebundenen Riegeln/Balken
-	if role in ["riegel", "balken"]:
+	if role in ["riegel", "balken", "ausleger"]:
 		for k in joints_of(ctx, s, i):
 			var j: Array = bp(ctx, s.blueprint)["joints"][k]
 			var other := int(j[0]) if int(j[1]) == i else int(j[1])
@@ -147,7 +161,7 @@ static func buildable(ctx: LifeContext, s: Structure, i: int) -> bool:
 	if true:
 		var role := role_of(ctx, s, i)
 		var supported := true
-		if role in ["riegel", "balken"]:
+		if role in ["riegel", "balken", "ausleger"]:
 			for k in joints_of(ctx, s, i):
 				var j: Array = bp(ctx, s.blueprint)["joints"][k]
 				var other := int(j[0]) if int(j[1]) == i else int(j[1])
@@ -165,8 +179,59 @@ static func buildable(ctx: LifeContext, s: Structure, i: int) -> bool:
 					if all_bound:
 						ok_n += 1
 			supported = ok_n >= 2
+		for nd in scfg(ctx).get("roles", {}).get(role, {}).get("needs", []):          # Alpha 1.18
+			supported = supported and _role_bound(ctx, s, str(nd))
 		return supported
 	return false
+
+
+## Alpha 1.18: Sind alle Teile dieser Rolle gesetzt und mit ihren Pfosten verbunden?
+static func _role_bound(ctx: LifeContext, s: Structure, role: String) -> bool:
+	for i in s.slots.size():
+		if role_of(ctx, s, i) != role:
+			continue
+		if int(s.slots[i].get("part_id", 0)) == 0:
+			return false
+		for jk in joints_of(ctx, s, i):
+			if not joint_done(s, jk):
+				return false
+	return true
+
+
+## Alpha 1.18: Hängt der Platz über der Tiefe (Seil, Rolle, Plattform eines Hebewerks)? Dann zählt die Höhe vom Rand aus, nicht vom Boden darunter.
+static func slot_over(ctx: LifeContext, s: Structure, i: int) -> bool:
+	var sl: Array = bp(ctx, s.blueprint).get("slots", [])
+	return i >= 0 and i < sl.size() and bool(sl[i].get("over", false))
+
+
+## Alpha 1.18: Lage eines verbauten Teils für die Darstellung. Pfosten stehen, Riegel und Balken liegen auf ihren Pfosten, alles dreht sich mit dem
+## Bauwerk. Stabmodelle liegen entlang +x mit dem Ursprung in der Mitte der Unterseite.
+static func part_transform(ctx: LifeContext, s: Structure, i: int) -> Transform3D:
+	var mp: MaterialPiece = ctx.material_pieces.get(int(s.slots[i].get("part_id", 0)), null)
+	if mp == null:
+		return Transform3D.IDENTITY
+	var yaw := Basis(Vector3.UP, s.heading)
+	var role := role_of(ctx, s, i)
+	var up := Basis(Vector3.UP, Vector3(-1, 0, 0), Vector3(0, 0, 1))          # +x zeigt nach oben
+	match role:
+		"pfosten", "pfosten_hoch":
+			return Transform3D(yaw * up, mp.position + Vector3(0, mp.dims_m.x * 0.5, 0))
+		"riegel", "balken", "ausleger":
+			var ends: Array = []
+			for k in joints_of(ctx, s, i):
+				var j: Array = bp(ctx, s.blueprint)["joints"][k]
+				ends.append(StructureSystem.slot_world(s, int(j[0]) if int(j[1]) == i else int(j[1])))
+			if ends.size() >= 2:
+				var d: Vector3 = ends[1] - ends[0]
+				if Vector2(d.x, d.z).length() > 0.05:
+					return Transform3D(Basis(Vector3.UP, atan2(-d.z, d.x)), mp.position)
+		"trommel":
+			return Transform3D(yaw * Basis(Vector3.UP, PI * 0.5), mp.position)
+		"kurbel":
+			return Transform3D(yaw * up, mp.position)
+		"rolle":
+			return Transform3D(yaw * Basis(Vector3(1, 0, 0), PI * 0.5), mp.position + Vector3(0, mp.dims_m.y * 0.5, 0))
+	return Transform3D(yaw, mp.position)
 
 
 ## Offene Verbindung: beide Teile gesetzt, noch nicht gebunden. −1 wenn keine.
@@ -186,6 +251,15 @@ static func joint_world(ctx: LifeContext, s: Structure, k: int) -> Vector3:
 	return (StructureSystem.slot_world(s, int(j[0])) + StructureSystem.slot_world(s, int(j[1]))) * 0.5
 
 
+## Alpha 1.18: wo die Schnur einer Verbindung wirklich sitzt (Darstellung): am Pfosten in der Höhe des Balkens.
+static func joint_place(ctx: LifeContext, s: Structure, k: int) -> Vector3:
+	var j: Array = bp(ctx, s.blueprint)["joints"][k]
+	var a := StructureSystem.slot_world(s, int(j[0]))
+	var b := StructureSystem.slot_world(s, int(j[1]))
+	var post := a if role_of(ctx, s, int(j[0])) in ["pfosten", "pfosten_hoch"] else (b if role_of(ctx, s, int(j[1])) in ["pfosten", "pfosten_hoch"] else (a + b) * 0.5)
+	return Vector3(post.x, maxf(a.y, b.y) - 0.02, post.z)
+
+
 ## Teil gesetzt (StructureSystem.place ruft das für Baupläne aus settlement.json).
 static func placed(ctx: LifeContext, s: Structure, i: int, p: MaterialPiece) -> void:
 	var w := StructureSystem.slot_world(s, i)
@@ -193,6 +267,8 @@ static func placed(ctx: LifeContext, s: Structure, i: int, p: MaterialPiece) -> 
 	var gy := w.y
 	if ctx.nav != null and ctx.nav.in_bounds(ctx.nav.world_to_col(w)):
 		gy = ctx.nav.stand_y(ctx.nav.world_to_col(w), w.y)
+	if slot_over(ctx, s, i):
+		gy = s.position.y                  # Alpha 1.18
 	p.position = Vector3(w.x, gy + float(l[1]) + 0.01, w.z)
 	after_change(ctx, s)
 
@@ -259,6 +335,8 @@ static func after_change(ctx: LifeContext, s: Structure) -> void:
 			s.storage_id = st.id
 	if s.blueprint == "zaun":
 		update_fence(ctx, s)
+	if b.has("lift") and ctx.mechanics != null:
+		ctx.mechanics.on_lift_changed(s)          # Alpha 1.18
 
 
 static func _all_joints(ctx: LifeContext, s: Structure) -> bool:
@@ -404,6 +482,9 @@ static func evaluate(ctx: LifeContext, s: Structure) -> Dictionary:
 			out["dachflaeche_m2"] = roof
 			out["ueberdacht"] = s.status == "fertig" and roof > 0.0
 			out["funktion"] = "überdacht %.2f m² in %.1f m Höhe: Schatten; ein Feuer darunter wird vom Regen nicht gelöscht" % [roof, float(b.get("roof_height_m", 1.4))] if out["ueberdacht"] else "ohne fertiges Dach keine Überdachung"
+		"aufzug", "winde":
+			var ls: Dictionary = ctx.mechanics.lift_spec(s.id) if ctx.mechanics != null else {}
+			out["funktion"] = str(ls.get("why", "unfertig"))
 		"zaun":
 			out["gesperrte_spalten"] = s.fence_cols.size()
 			out["oeffnung"] = not (b.get("gaps", []) as Array).is_empty()

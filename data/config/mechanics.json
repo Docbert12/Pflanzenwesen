@@ -69,7 +69,8 @@
   "eta_sheave": 0.9,
   "mu_rope_wood": 0.3,
   "max_strands": 6,
-  "sheave_min_d_m": 0.05
+  "sheave_min_d_m": 0.05,
+  "bore_min_m": 0.008
  },
  "coupling": {
   "eta_rope": 0.9,
@@ -81,11 +82,14 @@
   "wood_e_pa": 9000000000.0
  },
  "lift": {
-  "_note": "Fahrstuhl: Plattform am Seil. power_w_per_kg: Dauerleistung der Arme je kg Körpermasse (wie beim Paddeln).",
+  "_note": "Seilaufzug und Winde (Baupläne in settlement.json). power_w_per_kg: Dauerleistung der Arme je kg Körpermasse (wie beim Paddeln). tie_wraps: so oft ist die Schnur um Pfosten und Ausleger geschlungen. Fallschaden: Aufprallenergie je kg über fall_safe_m Höhe.",
   "power_w_per_kg": 1.8,
+  "hand_m_s": 0.8,
+  "down_m_s": 0.5,
   "max_depth_m": 30.0,
-  "min_deck_m2": 0.2,
   "rope_wear_per_trip": 0.002,
+  "tie_wraps": 4.0,
+  "fall_safe_m": 1.0,
   "fall_damage_per_j_kg": 0.004
  },
  "ramp": {

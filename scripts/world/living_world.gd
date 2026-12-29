@@ -71,6 +71,7 @@ var _compare_b: RichTextLabel
 var compare_id: int = 0
 var _god_ev_accum: int = 0
 var piece_nodes: Dictionary = {}     # oberstes Objekt (Stück oder Verbund) -> Node3D (ObjectGenerator)
+var lift_nodes: Dictionary = {}          # Alpha 1.18: Bauwerk-ID → gespannte Seile eines Hebewerks
 var heater_nodes: Dictionary = {}    # Testheizung -> MeshInstance3D
 var _exp: ExperimentInspector
 var _know: KnowledgeViewer
@@ -473,6 +474,8 @@ func _sync_views(delta: float) -> void:
 							side = hold_side
 							drive = {"pose": anim, "phase": "approach", "u": 0.0}
 							rate = walk_rate if cr.speed_now > 0.05 else 1.0
+						elif cr.lift_id != 0:
+							anim = "raise_arms"          # Alpha 1.18: steht auf der Plattform und zieht am Seil
 						elif cr.speed_now > 0.05:
 							anim = "walk"
 							rate = walk_rate
@@ -640,6 +643,73 @@ func _sync_work_labels() -> void:
 		l.position = ctx.creatures[id].position + Vector3(0, 1.45, 0)
 
 
+## Alpha 1.18: ein verbautes Teil so zeigen, wie es im Bauwerk sitzt (BuildingSystem.part_transform). Das Hubseil eines fertigen Hebewerks zeichnet
+## _sync_lifts als gespannte Stränge, das Stück selbst ist dann nicht zu sehen.
+func _place_built(n: Node3D, mp: MaterialPiece) -> void:
+	var ctx := life.ctx
+	var s: Structure = ctx.structures.get(mp.structure_id, null)
+	n.visible = true
+	n.position = mp.position
+	n.rotation = Vector3.ZERO
+	if s == null or not BuildingSystem.is_blueprint(ctx, s.blueprint):
+		return
+	for i in s.slots.size():
+		if int(s.slots[i].get("part_id", 0)) == mp.id:
+			n.transform = BuildingSystem.part_transform(ctx, s, i)
+			if BuildingSystem.role_of(ctx, s, i) == "hubseil" and lift_nodes.has(s.id):
+				n.visible = false
+			return
+	for j in s.joints:
+		if int(j.get("cord", 0)) == mp.id:
+			n.position = BuildingSystem.joint_place(ctx, s, int(j["joint"]))
+			return
+
+
+## Alpha 1.18: gespannte Seile der Hebewerke, bei jedem Bild auf die Höhe der Plattform gebracht.
+func _sync_lifts() -> void:
+	var ctx := life.ctx
+	var ms: MechanicsSystem = ctx.mechanics
+	var live := {}
+	if ms != null:
+		for sid in ms.lifts:
+			var sp := ms.lift_spec(int(sid))
+			if sp.is_empty() or not sp.has("rope_id"):
+				continue
+			live[sid] = true
+			var root: Node3D = lift_nodes.get(sid, null)
+			if root == null:
+				root = Node3D.new()
+				var mat := StandardMaterial3D.new()
+				mat.albedo_color = MaterialVisuals.color(sim.materials, (ctx.material_pieces[int(sp["rope_id"])] as MaterialPiece).material_id).lightened(0.15)
+				for k in 3:
+					var mi := MeshInstance3D.new()
+					var bm := BoxMesh.new()
+					bm.size = Vector3(0.014, 1.0, 0.014)
+					mi.mesh = bm
+					mi.material_override = mat
+					root.add_child(mi)
+				effect_root.add_child(root)
+				lift_nodes[sid] = root
+			var s: Structure = ctx.structures[sid]
+			root.position = Vector3(s.position.x, 0, s.position.z)
+			root.rotation = Vector3(0, s.heading, 0)
+			var top := s.position.y + 1.25
+			var y := float(ms.lifts[sid]["y"])
+			var ends := [[-0.05, y + 0.36, top], [0.05, y + 0.36, top], [-0.12, y + 0.95 if int(ms.lifts[sid]["rider"]) != 0 else float(sp["low"]) + 0.3, top]]
+			if str(sp["kind"]) == "winde":
+				ends = [[0.0, y + 0.03, top], [0.04, y + 0.03, top], [0.0, top - 0.02, top]]
+			for k in 3:
+				var mi2 := root.get_child(k) as MeshInstance3D
+				var lo := float(ends[k][1])
+				var hi := maxf(lo + 0.01, float(ends[k][2]))
+				mi2.position = Vector3(float(ends[k][0]), (lo + hi) * 0.5, 0.0)
+				mi2.scale = Vector3(1, hi - lo, 1)
+	for sid in lift_nodes.keys():
+		if not live.has(sid):
+			(lift_nodes[sid] as Node3D).queue_free()
+			lift_nodes.erase(sid)
+
+
 func _sync_pieces_and_effects() -> void:
 	var ctx := life.ctx
 	# Gegenstände (Prompt 6): einzelne Stücke und Verbünde aus den tatsächlichen Daten (ObjectGenerator)
@@ -682,6 +752,8 @@ func _sync_pieces_and_effects() -> void:
 		elif ctx.boats != null and ctx.boats.boats.has(id):
 			n.position = pos          # Alpha 1.17: schwimmt; Bug in Fahrtrichtung
 			n.rotation = Vector3(0.0, float(ctx.boats.boats[id]["heading"]), 0.0)
+		elif ctx.material_pieces.has(id) and (ctx.material_pieces[id] as MaterialPiece).structure_id != 0:
+			_place_built(n, ctx.material_pieces[id])          # Alpha 1.18: Pfosten stehen, Balken liegen auf
 		elif ctx.mechanics != null and ctx.mechanics.carts.has(id):
 			var ct: Dictionary = ctx.mechanics.carts[id]          # Alpha 1.18: Deichsel nach vorn, auf der Rampe geneigt, Räder drehen sich mit dem Weg
 			n.position = pos
@@ -697,6 +769,7 @@ func _sync_pieces_and_effects() -> void:
 		else:
 			n.position = pos
 			n.rotation = Vector3.ZERO
+	_sync_lifts()
 	_sync_storages_and_sites()
 	for pid in piece_nodes.keys():
 		if not want.has(pid):
@@ -862,6 +935,7 @@ func _sync_storages_and_sites() -> void:
 			mk2.position = StructureSystem.slot_world(st, i) + Vector3(0, 0.004, 0)
 			var full := int(st.slots[i].get("part_id", 0)) != 0
 			(mk2.material_override as StandardMaterial3D).albedo_color = Color(0.35, 0.75, 0.35) if full else Color(0.95, 0.85, 0.3)
+			mk2.visible = st.status != "fertig"          # Alpha 1.18: Platzmarken nur, solange gebaut wird
 		var lb2: Label3D = bn.get_node("Text")
 		lb2.position = StructureSystem.slot_world(st, st.slots.size() / 2) + Vector3(0, 0.3, 0) if not st.slots.is_empty() else st.position + Vector3(0, 0.3, 0)
 		lb2.text = "%s #%d · %d/%d · %s" % [st.label if st.label != "" else st.blueprint, st.id, st.filled(), st.slots.size(), st.status]

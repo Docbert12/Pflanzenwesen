@@ -2,7 +2,8 @@ class_name FiberWorkAction
 extends ActionImpl
 ## Alpha 1.8: Faserarbeit (FiberSystem). params.op:
 ##   "gather" – Fasern von einer Pflanze mit Fasern nehmen (params.plant = ID im Ökosystem, in Reichweite; params.kg)
-##   "twist"  – das gehaltene Faser- oder (Alpha 1.9) Sehnenbündel zur Schnur drehen (params.diameter_m, Sorgfalt aus der Geschicklichkeit)
+##   "twist"  – das gehaltene Faser- oder (Alpha 1.9) Sehnenbündel zur Schnur drehen (params.diameter_m, Sorgfalt aus der Geschicklichkeit);
+##              Alpha 1.18: params.parts – weitere Faserbündel in Reichweite vorher dazulegen (Seil)
 ##   "weave"  – aus Faser- und Schnurstücken in Reichweite flechten (params.kind basket|mat|net, params.parts = IDs)
 ## Dauer je Vorgang aus fiber.durations_s (Spielwerte); das Ergebnis entsteht am Ende.
 
@@ -63,6 +64,13 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 			fc["twist"] = done_n + 1
 			cr.tech["fiber_counts"] = fc
 			var bundle: MaterialPiece = ctx.material_pieces[cr.held_object_id]
+			var more: Array = []
+			for id2 in a.params.get("parts", []):
+				var m2: MaterialPiece = ctx.material_pieces.get(int(id2), null)
+				if m2 != null and m2.id != bundle.id and m2.carrier_id == 0 and m2.shape == "bundle" and m2.material_id == "plant_fiber" and ctx.distance_xz(cr.position, m2.position) <= float(ctx.tc("fiber").get("reach_m", 1.2)):
+					more.append(m2)
+			if not more.is_empty() and bundle.material_id == "plant_fiber":
+				FiberSystem.merge(ctx, [bundle] + more, bundle.position)          # Alpha 1.18
 			if bundle.material_id == "sinew":
 				r = AnimalCraft.twist_sinew(ctx, bundle, float(a.params.get("diameter_m", 0.003)), care, cr.id)   # Alpha 1.9
 			else:

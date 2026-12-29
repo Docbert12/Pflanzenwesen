@@ -28,7 +28,7 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 	var chk := StructureSystem.check_part(ctx, s, cr.held_object_id, i)
 	if not chk.ok:
 		return chk
-	var g := StructureSystem.check_ground(ctx, StructureSystem.slot_world(s, i))
+	var g := StructureSystem.check_ground(ctx, StructureSystem.slot_world(s, i)) if not BuildingSystem.slot_over(ctx, s, i) else ActionResult.success()          # Alpha 1.18: hängt über der Tiefe
 	if not g.ok:
 		return g
 	if ctx.distance_xz(cr.position, StructureSystem.slot_world(s, i)) > TechActionUtil.reach_m(ctx) + 0.3:

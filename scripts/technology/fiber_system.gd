@@ -95,6 +95,48 @@ static func twist_cord(ctx: LifeContext, bundle: MaterialPiece, diameter_m: floa
 	return {"ok": true, "piece_id": bundle.id, "break_n": f, "length_m": L, "message": "Schnur %.2f m, %.1f mm – hält %.0f N" % [L, d * 1000.0, f]}
 
 
+## Alpha 1.18: Länge einer Schnur oder eines Seils [m].
+static func length_of(mp: MaterialPiece) -> float:
+	return float(mp.lithic.get("length_m", mp.dims_m.x)) if mp != null else 0.0
+
+
+## Alpha 1.18: mehrere Faserbündel zu einem legen (alle verbraucht, Masse und Wärme bleiben) – daraus wird ein langes oder dickes Seil.
+static func merge(ctx: LifeContext, parts: Array, pos: Vector3) -> Dictionary:
+	var kg := 0.0
+	var e := 0.0
+	var q := 0.0
+	for p in parts:
+		var mp := p as MaterialPiece
+		if mp == null or mp.material_id != "plant_fiber" or mp.shape != "bundle" or mp.assembly_id != 0 or mp.structure_id != 0:
+			return {"ok": false, "message": "nur lose Faserbündel lassen sich zusammenlegen"}
+		kg += mp.mass_kg
+		e += mp.thermal_energy_j
+		q += float(mp.lithic.get("quality", cfg(ctx).get("default_quality", 0.5))) * mp.mass_kg
+	if parts.size() < 2:
+		return {"ok": false, "message": "zu wenige Bündel"}
+	var first := parts[0] as MaterialPiece
+	var L := first.dims_m.x
+	for i in range(1, parts.size()):
+		var old := parts[i] as MaterialPiece
+		if old.carrier_id != 0:
+			var cr := ctx.creature(old.carrier_id)
+			if cr != null and cr.held_object_id == old.id:
+				cr.held_object_id = 0
+				cr.hold_mode = ""
+		StorageSystem.forget_piece(ctx, old.id)
+		ConstructionSystem.remove_piece(ctx, old.id)
+	first.mass_kg = kg
+	first.thermal_energy_j = e
+	var side := sqrt(kg / first.material().density / float(cfg(ctx).get("bundle_packing", 0.4)) / maxf(0.05, L))
+	first.dims_m = Vector3(L, side, side)
+	first.size_m = maxf(L, side)
+	first.position = pos
+	first.lithic = {"kind": "fiber", "quality": snappedf(q / maxf(1e-9, kg), 0.001), "length_m": L, "from": "zusammengelegt"}
+	first.visual_version += 1
+	first.add_history(ctx.now(), "%d Faserbündel zusammengelegt (%.0f g)" % [parts.size(), kg * 1000.0])
+	return {"ok": true, "piece_id": first.id, "kg": kg, "message": "%.0f g Fasern zusammengelegt" % (kg * 1000.0)}
+
+
 ## Last an eine Schnur hängen: über der Reißkraft reißt sie (zwei Stücke). Rückgabe {"ok", "broken", "message"}.
 static func load_cord(ctx: LifeContext, cord: MaterialPiece, force_n: float) -> Dictionary:
 	if cord == null or str(cord.lithic.get("kind", "")) != "cord":

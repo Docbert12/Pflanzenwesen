@@ -10,6 +10,12 @@ extends TestBoats
 ##   M7  Rollen: ein Stamm, den niemand ziehen kann, geht auf Rollen; umlegen kostet Zeit; keine Stufe hinauf
 ##   M8  Speichern und Laden: Karren mit Ladung, Gespann und Rampe
 ##   M9  Weite Wege kennen Leitern (Verbindungen auch in der hierarchischen Suche)
+##   M10 Seil: Faserbündel zusammenlegen und zu einem langen Seil drehen
+##   M11 Seilaufzug bauen: Teile werden geprüft (Rolle, Seil, Plattform), Tragkraft und Reichweite wie gerechnet; ohne Seil keine Funktion
+##   M12 Fahren: ein Wesen geht über den Aufzug in den Schacht und zieht sich selbst wieder hoch; Zeit und Arbeit wie gerechnet; einer nach dem anderen
+##   M13 Bruch: das Seil reißt, die Plattform fällt, der Schaden folgt aus der Höhe; der Weg ist weg
+##   M14 Winde: eine schwere Last kommt hoch, die Handkraft folgt aus Kurbel und Trommel; zu schwer geht nicht
+##   M15 Speichern und Laden mitten in der Fahrt; ein tieferer Schacht verlangt ein längeres Seil
 
 
 func run_all(p_only: String = "") -> Array:
@@ -19,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_m01_physics, _m02_wheel, _m03_cart, _m04_pull, _m05_team, _m06_wear, _m07_rollers, _m08_save, _m09_far_links]:
+	for f in [_m01_physics, _m02_wheel, _m03_cart, _m04_pull, _m05_team, _m06_wear, _m07_rollers, _m08_save, _m09_far_links, _m10_rope, _m11_lift, _m12_ride, _m13_break, _m14_winch, _m15_lift_save]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		var t0 := Time.get_ticks_msec()
@@ -201,12 +207,15 @@ func _m02_wheel() -> void:
 	var ms: MechanicsSystem = e["ms"]
 	var a: Creature = e["a"]
 	var trunk := _piece(e["life"], "wood", "rod", Vector3(1.0, 0.2, 0.2), e["p"], "Stamm")
-	var thin := _piece(e["life"], "wood", "rod", Vector3(1.0, 0.1, 0.1), e["p"], "Stamm")
+	var thin := _piece(e["life"], "wood", "rod", Vector3(1.0, 0.04, 0.04), e["p"], "Stab")
 	var r0 := _act(e, a, "slice_log", trunk.id)
 	var axe := _axe(e, a)
 	ToolUseSystem.hold(ctx, a, axe.id, "one")
 	var r1 := _act(e, a, "slice_log", thin.id)
-	_check("M2 Ohne Schneide keine Scheibe (%s); ein Stamm von 10 cm ist zu dünn (%s)" % [str(r0["message"]), str(r1["message"])], not r0["ok"] and not r1["ok"])
+	_check("M2 Ohne Schneide keine Scheibe (%s); ein Stab von 4 cm ist zu dünn (%s)" % [str(r0["message"]), str(r1["message"])], not r0["ok"] and not r1["ok"])
+	var small := _piece(e["life"], "wood", "rod", Vector3(0.03, 0.1, 0.1), e["p"], "Scheibe")
+	small.lithic = {"kind": "worked", "bore_m": 0.03, "holes": 1}
+	_check("M2 Eine Scheibe von 10 cm mit Loch ist zu klein für ein Rad, taugt aber als Seilrolle", not ms.wheel_of(small)["ok"] and ms.is_sheave(small))
 	var kg0 := _mass(ctx)
 	var s := 0.0
 	var disc := 0
@@ -578,3 +587,309 @@ func _m09_far_links() -> void:
 	var lane := nav.find_path(from, far)
 	_check("M9 Ein Hohlweg zwischen zwei Wänden, %d Spalten weit: die weite Suche findet ihn (%d Schritte), auch für Räder" % [38, (lane["path"] as Array).size()],
 		lane["ok"] and nav.check_path(from, lane["path"]) == "" and nav.find_path(from, far, 0.0, "wagen")["ok"], str(lane["reason"]))
+
+
+# ── M10 bis M15: Heben ────────────────────────────
+
+func _m10_rope() -> void:
+	var e := _track()
+	var ctx: LifeContext = e["ctx"]
+	var a: Creature = e["a"]
+	var bs: Array = []
+	for i in 4:
+		var f := _piece(e["life"], "plant_fiber", "bundle", Vector3(0.4, 0.011, 0.011), a.position + Vector3(0.1 * float(i), 0, 0.1), "Fasern")
+		f.lithic = {"kind": "fiber", "quality": 0.6, "length_m": 0.4}
+		bs.append(f)
+	var kg := 0.0
+	for f in bs:
+		kg += (f as MaterialPiece).mass_kg
+	var m0 := _mass(ctx)
+	ToolUseSystem.hold(ctx, a, (bs[0] as MaterialPiece).id, "one")
+	var r := _act(e, a, "fiber_work", 0, {"op": "twist", "diameter_m": 0.006, "parts": [bs[1].id, bs[2].id, bs[3].id]})
+	var rope: MaterialPiece = bs[0]
+	var solid := PI * 0.25 * 0.006 * 0.006 * float(ctx.tc("fiber").get("packing", 0.5))
+	var want := kg / rope.material().density / solid
+	_check("M10 Vier Bündel (%.0f g) werden ein Seil von %.1f m (Handrechnung %.1f m), es hält %.0f N; Masse bleibt" % [kg * 1000.0, FiberSystem.length_of(rope), want, float(rope.lithic.get("break_n", 0.0))],
+		r["ok"] and absf(rope.mass_kg - kg) < 1e-9 and absf(FiberSystem.length_of(rope) - want) < 0.01 and not ctx.material_pieces.has((bs[1] as MaterialPiece).id) and absf(_mass(ctx) - m0) < 1e-9 and str(rope.lithic["kind"]) == "cord", str(r["message"]))
+
+
+## Schacht: eine Spalte, depth Zellen tief, am Ende der Bahn. Rückgabe Spalte.
+func _shaft(e: Dictionary, dx: int, depth: int) -> Vector2i:
+	var ctx: LifeContext = e["ctx"]
+	var nav := ctx.nav
+	var c: Vector2i = (e["c0"] as Vector2i) + Vector2i(dx, 0)
+	for k in depth:
+		var v := Vector3i(c.x, nav.ground[c.x + nav.w * c.y] - 1, c.y)
+		ctx.world.set_voxel(v, 0)
+		nav.on_terrain_changed(v)
+	return c
+
+
+func _rope(e: Dictionary, l: float, n: float) -> MaterialPiece:
+	var mp := _piece(e["life"], "plant_fiber", "cord", Vector3(l, 0.008, 0.008), e["p"], "Seil")
+	mp.lithic = {"kind": "cord", "quality": 0.6, "twist": 0.7, "break_n": n, "length_m": l, "diameter_m": 0.008}
+	return mp
+
+
+func _sheave(e: Dictionary, d: float = 0.1) -> MaterialPiece:
+	var mp := _piece(e["life"], "wood", "rod", Vector3(0.04, d, d), e["p"], "Rolle")
+	mp.lithic = {"kind": "worked", "bore_m": 0.02, "holes": 1}
+	return mp
+
+
+## Hebewerk aus Testteilen fertig bauen (Prüfung und Einbau über die wirklichen Regeln, ohne Wege und Zeit). parts: Rolle → Stück überschreibt.
+func _lift(e: Dictionary, kind: String, shaft: Vector2i, rim: Vector2i, rope_m: float = 14.4, rope_n: float = 400.0, beam_d: float = 0.05) -> int:
+	var ctx: LifeContext = e["ctx"]
+	var ms: MechanicsSystem = e["ms"]
+	var st := ms.site_for(shaft, rim)
+	if not st["ok"]:
+		return 0
+	var s := BuildingSystem.create_site(ctx, kind, st["pos"], float(st["heading"]), 0, "test_equipment")
+	for i in s.slots.size():
+		var mp: MaterialPiece = null
+		match BuildingSystem.role_of(ctx, s, i):
+			"pfosten_hoch":
+				mp = _piece(e["life"], "wood", "rod", Vector3(1.6, 0.05, 0.05), e["p"], "Stab")
+			"ausleger":
+				mp = _piece(e["life"], "wood", "rod", Vector3(1.4, beam_d, beam_d), e["p"], "Stab")
+			"rolle":
+				mp = _sheave(e)
+			"trommel":
+				mp = _piece(e["life"], "wood", "rod", Vector3(0.4, 0.08, 0.08), e["p"], "Stab")
+			"kurbel":
+				mp = _piece(e["life"], "wood", "rod", Vector3(0.6, 0.03, 0.03), e["p"], "Stab")
+			"hubseil":
+				mp = _rope(e, rope_m, rope_n)
+			"plattform":
+				mp = _piece(e["life"], "wood", "block", Vector3(0.42, 0.03, 0.42), e["p"], "Brett")
+		var chk := StructureSystem.check_part(ctx, s, mp.id, i)
+		if not chk.ok:
+			notes.append("Hebewerk: Platz %d (%s): %s" % [i + 1, BuildingSystem.role_of(ctx, s, i), chk.message])
+			return 0
+		StructureSystem.place(ctx, s, i, mp, 0)
+		while BuildingSystem.next_joint(ctx, s) >= 0:
+			var b := BuildingSystem.bind(ctx, s, BuildingSystem.next_joint(ctx, s), _string(e, 200.0).id, 0)
+			if not b["ok"]:
+				notes.append("Hebewerk: " + str(b["message"]))
+				return 0
+	return s.id
+
+
+func _m11_lift() -> void:
+	var e := _track(24, 7)
+	var ctx: LifeContext = e["ctx"]
+	var ms: MechanicsSystem = e["ms"]
+	var nav := ctx.nav
+	var shaft := _shaft(e, 12, 8)
+	var rim := shaft + Vector2i(-1, 0)
+	var flat := ms.site_for((e["c0"] as Vector2i) + Vector2i(4, 0), (e["c0"] as Vector2i) + Vector2i(3, 0))
+	var st := ms.site_for(shaft, rim)
+	_check("M11 Bauplatz: am Schacht ja, auf ebenem Boden nicht (%s)" % str(flat["why"]), st["ok"] and not flat["ok"])
+	var s := BuildingSystem.create_site(ctx, "aufzug", st["pos"], float(st["heading"]), 0, "test_equipment")
+	var rim_c := nav.world_to_col(StructureSystem.slot_world(s, 0))
+	var back_c := nav.world_to_col(StructureSystem.slot_world(s, 1))
+	_check("M11 Der vordere Pfosten steht am Rand, der hintere dahinter, die Plattform hängt über dem Schacht", rim_c == rim and back_c == rim + Vector2i(-1, 0) and nav.world_to_col(StructureSystem.slot_world(s, 6)) == shaft)
+	var disc := _piece(e["life"], "wood", "rod", Vector3(0.04, 0.1, 0.1), e["p"], "Scheibe")
+	var early := StructureSystem.check_part(ctx, s, _sheave(e).id, 3)
+	var id := _lift_into(e, s)
+	var no_hole := StructureSystem.check_part(ctx, s, disc.id, 3)
+	var short := StructureSystem.check_part(ctx, s, _rope(e, 8.0, 400.0).id, 5)
+	var weak := StructureSystem.check_part(ctx, s, _rope(e, 14.0, 90.0).id, 5)
+	var twig := StructureSystem.check_part(ctx, s, _piece(e["life"], "wood", "block", Vector3(0.2, 0.02, 0.1), e["p"], "Brettchen").id, 6)
+	_check("M11 Abgewiesen: Rolle ohne Ausleger (%s); Scheibe ohne Loch (%s); Seil zu kurz (%s); Seil zu schwach (%s); Brett zu klein (%s)" % [early.message, no_hole.message, short.message, weak.message, twig.message],
+		not early.ok and not no_hole.ok and not short.ok and not weak.ok and not twig.ok and id)
+	StructureSystem.place(ctx, s, 3, _sheave(e), 0)
+	StructureSystem.place(ctx, s, 4, _sheave(e), 0)
+	StructureSystem.place(ctx, s, 6, _piece(e["life"], "wood", "block", Vector3(0.42, 0.03, 0.42), e["p"], "Brett"), 0)
+	var before := ms.lift_spec(s.id)
+	var no := nav.find_path(rim, shaft)
+	StructureSystem.place(ctx, s, 5, _rope(e, 14.2, 400.0), 0)
+	var sp := ms.lift_spec(s.id)
+	# Ausleger 5 cm: 2e7 · π · 0,05³ / 32 / 0,32 = 767 N; Seil: (14,2 − 2,1) / 3 = 4,03 m
+	var bn := 2.0e7 * PI * pow(0.05, 3.0) / 32.0 / 0.32
+	_check("M11 Ohne Seil unfertig und ohne Weg; mit Seil: %s; Ausleger trägt %.0f N (Handrechnung %.0f N), Seil reicht %.2f m tief" % [str(sp["why"]), float(sp["max_n"]), bn, float(sp["reach"])],
+		not before["ok"] and not no["ok"] and sp["ok"] and absf(float(sp["max_n"]) - bn) < 0.01 and absf(float(sp["reach"]) - 12.1 / 3.0) < 1e-4 and absf(float(sp["depth"]) - 4.0) < 1e-6, str(sp))
+	var yes := nav.find_path(rim, shaft)
+	_check("M11 Jetzt führt ein Weg hinunter und hinauf, für Räder nicht; Prüfung ohne Befund", yes["ok"] and nav.find_path(shaft, rim)["ok"] and not nav.find_path(rim, shaft, 0.0, "wagen")["ok"] and (e["life"] as LifeSimulation).audit().is_empty(), "; ".join((e["life"] as LifeSimulation).audit()))
+
+
+## Pfosten und Ausleger setzen und binden.
+func _lift_into(e: Dictionary, s: Structure) -> bool:
+	var ctx: LifeContext = e["ctx"]
+	for i in 3:
+		var mp := _piece(e["life"], "wood", "rod", Vector3(1.6 if i < 2 else 1.4, 0.05, 0.05), e["p"], "Stab")
+		if not StructureSystem.check_part(ctx, s, mp.id, i).ok:
+			return false
+		StructureSystem.place(ctx, s, i, mp, 0)
+	for k in 2:
+		if not BuildingSystem.bind(ctx, s, k, _string(e, 200.0).id, 0)["ok"]:
+			return false
+	return true
+
+
+func _m12_ride() -> void:
+	var e := _track(30, 7, -1, "weite_landschaft", 2)
+	var ctx: LifeContext = e["ctx"]
+	var ms: MechanicsSystem = e["ms"]
+	var nav := ctx.nav
+	var a: Creature = e["a"]
+	var b: Creature = e["b"]
+	var shaft := _shaft(e, 12, 8)
+	var rim := shaft + Vector2i(-1, 0)
+	var sid := _lift(e, "aufzug", shaft, rim)
+	var top := nav.ground_y(rim)
+	a.position = nav.col_center(rim + Vector2i(-3, 0))
+	b.position = nav.col_center(rim + Vector2i(-4, 2))
+	var r1 := _walk(e, a, nav.col_center(shaft), 200.0, 0.2)
+	_check("M12 Hinunter: das Wesen geht zum Schacht, tritt auf die Plattform und ist nach %.0f s unten (%.2f m tiefer)" % [float(r1["s"]), top - a.position.y], sid != 0 and r1["ok"] and absf(a.position.y - nav.ground_y(shaft)) < 0.05 and nav.world_to_col(a.position) == shaft and int(ms.lifts[sid]["rider"]) == 0, str(r1["message"]))
+	var sp := ms.lift_spec(sid)
+	var f := ms.ride_forces(sp, a, ms.rider_kg(a))
+	var w := (float(sp["deck_kg"]) + a.mass_kg) * 9.81
+	var hand := w / (1.0 + 0.9 + 0.81)
+	var v := 1.8 * a.mass_kg / (hand * 3.0)
+	var e0: float = a.metabolism.totals["action_j"]
+	var r2 := _walk(e, a, nav.col_center(rim + Vector2i(-3, 0)), 200.0, 0.2)
+	var spent: float = (a.metabolism.totals["action_j"] as float) - e0
+	_check("M12 Hinauf mit eigener Kraft: %.0f N Gewicht, %.0f N an der Hand (Handrechnung %.0f N), %.2f m/s, %.0f s; Muskelarbeit %.0f J für %.0f J Hub" % [w, float(f["hand"]), hand, float(f["v"]), float(r2["s"]), spent, w * 4.0],
+		r2["ok"] and absf(float(f["hand"]) - hand) < 0.01 and absf(float(f["v"]) - v) < 1e-4 and spent > w * 4.0 and float(r2["s"]) > 4.0 / v and float(r2["s"]) < 4.0 / v + 20.0 and absf(a.position.y - top) < 0.05, str(r2["message"]))
+	# zwei wollen hinunter: einer nach dem anderen
+	ctx.executor.request(a.id, "move_to", 0, nav.col_center(shaft), {"arrive_radius_m": 0.2, "timeout_s": 300.0})
+	ctx.executor.request(b.id, "move_to", 0, nav.col_center(shaft), {"arrive_radius_m": 0.3, "timeout_s": 300.0})
+	var both := false
+	var t := 0.0
+	while t < 200.0 and (ctx.executor.running.has(a.id) or ctx.executor.running.has(b.id)):
+		(e["life"] as LifeSimulation).step(DT)
+		t += DT
+		var ha := a.position.y > nav.ground_y(shaft) + 0.2 and a.position.y < top - 0.2
+		var hb := b.position.y > nav.ground_y(shaft) + 0.2 and b.position.y < top - 0.2
+		both = both or ha and hb
+		if OS.has_environment("MECH_DBG") and int(t * 60.0) % 60 == 0:
+			print("t %.1f a %s lift %d Pfad %d/%d %s | b %s lift %d Pfad %d/%d %s | Plattform %s" % [t, str(a.position), a.lift_id, a.path_i, a.path.size(), str(ctx.executor.running.has(a.id)), str(b.position), b.lift_id, b.path_i, b.path.size(), str(ctx.executor.running.has(b.id)), str(ms.lifts[sid])])
+	_check("M12 Zwei nacheinander: nie beide zugleich unterwegs, nach %.0f s sind beide unten" % t, not both and absf(a.position.y - nav.ground_y(shaft)) < 0.1 and absf(b.position.y - nav.ground_y(shaft)) < 0.1, "%s | %s" % [str(a.last_result.get("message", "")), str(b.last_result.get("message", ""))])
+	_check("M12 Das Seil nutzt sich ab (%.2f %% nach %d Fahrten); Prüfung ohne Befund" % [(ctx.material_pieces[int(sp["rope_id"])] as MaterialPiece).wear * 100.0, int(ms.stats["rides"])], (ctx.material_pieces[int(sp["rope_id"])] as MaterialPiece).wear > 0.0 and int(ms.stats["rides"]) == 4 and (e["life"] as LifeSimulation).audit().is_empty(), "; ".join((e["life"] as LifeSimulation).audit()))
+
+
+func _m13_break() -> void:
+	var e := _track(30, 7)
+	var ctx: LifeContext = e["ctx"]
+	var ms: MechanicsSystem = e["ms"]
+	var nav := ctx.nav
+	var a: Creature = e["a"]
+	var shaft := _shaft(e, 12, 8)
+	var rim := shaft + Vector2i(-1, 0)
+	var sid := _lift(e, "aufzug", shaft, rim)
+	a.position = nav.col_center(shaft)
+	var sp := ms.lift_spec(sid)
+	var rope: MaterialPiece = ctx.material_pieces[int(sp["rope_id"])]
+	# ein fast durchgescheuertes Seil: ein vorsichtiges Wesen steigt nicht auf
+	var f := ms.ride_forces(sp, a, a.mass_kg)
+	rope.wear = 1.0 - 1.02 * float(f["rope"]) / float(rope.lithic["break_n"])
+	var ref := _walk(e, a, nav.col_center(rim), 60.0, 0.2)
+	_check("M13 Das Seil hält nur noch %.0f N, nötig sind %.0f N: das Wesen steigt nicht auf (%s)" % [float(ms.lift_spec(sid)["rope_n"]), float(f["rope"]), str(ref["message"])], not ref["ok"] and a.position.y < nav.ground_y(shaft) + 0.1)
+	rope.wear = 0.0
+	ctx.executor.request(a.id, "move_to", 0, nav.col_center(rim), {"arrive_radius_m": 0.2, "timeout_s": 200.0})
+	var t := 0.0
+	while t < 60.0 and float(ms.lifts[sid]["y"]) < nav.ground_y(shaft) + 3.0:
+		(e["life"] as LifeSimulation).step(DT)
+		t += DT
+	var h := float(ms.lifts[sid]["y"]) - nav.ground_y(shaft)
+	var m0 := _mass(ctx)
+	var v0 := a.health.damage_of(a.plan.root_id())
+	rope.wear = 0.95          # jetzt ist es durch
+	(e["life"] as LifeSimulation).step(DT)
+	(e["life"] as LifeSimulation).step(DT)
+	var dmg := a.health.damage_of(a.plan.root_id()) - v0
+	_check("M13 In %.1f m Höhe reißt das Seil: das Wesen liegt unten, Schaden %.2f (Handrechnung %.2f), es lebt" % [h, dmg, (h - 1.0) * 9.81 * 0.004], h >= 3.0 and absf(a.position.y - nav.ground_y(shaft)) < 0.1 and absf(dmg - (h - 1.0) * 9.81 * 0.004) < 0.01 and a.alive and int(ms.stats["falls"]) == 1)
+	(e["life"] as LifeSimulation).step(DT2)
+	_check("M13 Aufzug beschädigt, zwei Seilstücke liegen da, kein Weg mehr hinauf; Masse bleibt", (ctx.structures[sid] as Structure).status != "fertig" and not ctx.material_pieces.has(rope.id) and not nav.find_path(shaft, rim)["ok"] and absf(_mass(ctx) - m0) < 1e-9 and (e["life"] as LifeSimulation).audit().is_empty(), "; ".join((e["life"] as LifeSimulation).audit()))
+	# neues Seil: wieder benutzbar
+	StructureSystem.place(ctx, ctx.structures[sid], 5, _rope(e, 14.4, 400.0), 0)
+	var up := _walk(e, a, nav.col_center(rim), 100.0, 0.2)
+	_check("M13 Neues Seil eingehängt: das Wesen kommt wieder hinauf", up["ok"] and absf(a.position.y - nav.ground_y(rim)) < 0.1, str(up["message"]))
+
+
+func _m14_winch() -> void:
+	var e := _track(30, 7, -1, "weite_landschaft", 2)
+	var ctx: LifeContext = e["ctx"]
+	var ms: MechanicsSystem = e["ms"]
+	var nav := ctx.nav
+	var a: Creature = e["a"]
+	var b: Creature = e["b"]
+	var shaft := _shaft(e, 12, 6)
+	var rim := shaft + Vector2i(-1, 0)
+	var sid := _lift(e, "winde", shaft, rim, 9.0, 500.0, 0.06)
+	var sp := ms.lift_spec(sid)
+	_check("M14 Winde: %s; an der Winde führt kein Weg hinunter (allein käme niemand wieder hoch)" % str(sp.get("why", "")), sid != 0 and sp["ok"] and not nav.find_path(rim, shaft)["ok"])
+	if sid == 0:
+		return
+	a.position = nav.col_center(rim)
+	b.position = nav.col_center(shaft)
+	var st: Array = []
+	for i in 3:
+		st.append(_stone(e, 0.16, nav.col_center(shaft)))
+	var early := _act(e, b, "load_lift", sid, {"object": (st[0] as MaterialPiece).id})
+	var dn := _act(e, a, "crank_lift", sid, {"up": false})
+	_check("M14 Die Plattform steht oben: unten kann niemand laden (%s); hinuntergelassen in %.0f s" % [str(early["message"]), float(dn["s"])], not early["ok"] and dn["ok"] and absf(float(ms.lifts[sid]["y"]) - nav.ground_y(shaft)) < 0.01)
+	for mp in st:
+		_act(e, b, "load_lift", sid, {"object": (mp as MaterialPiece).id})
+	var much := _act(e, a, "crank_lift", sid, {"up": true}, 900.0)
+	_check("M14 Drei Steine sind dem Wesen an der Kurbel zu schwer (%s); einer kommt herunter" % str(much["message"]), not much["ok"] and ms.unload_lift(b, sid, (st[2] as MaterialPiece).id).size() == 1)
+	var kg := ms._lift_load_kg(ms.lifts[sid])
+	var f := ms.ride_forces(sp, a, kg)
+	var w := (float(sp["deck_kg"]) + kg) * 9.81
+	var hand := w * (0.04 + 0.004) / (0.3 * 0.75 * 0.9)
+	var e0: float = a.metabolism.totals["action_j"]
+	var up := _act(e, a, "crank_lift", sid, {"up": true}, 900.0)
+	_check("M14 %.0f kg heraufgekurbelt in %.0f s: %.0f N Last, %.0f N an der Kurbel (Handrechnung %.0f N); Muskelarbeit %.0f J für %.0f J Hub" % [kg, float(up["s"]), w, float(f["hand"]), hand, (a.metabolism.totals["action_j"] as float) - e0, w * 3.0],
+		up["ok"] and absf(float(f["hand"]) - hand) < 0.01 and absf((st[0] as MaterialPiece).position.y - nav.ground_y(rim)) < 0.3 and (a.metabolism.totals["action_j"] as float) - e0 > w * 3.0, str(up["message"]))
+	var off := _act(e, a, "unload_lift", sid)
+	_check("M14 Oben abgeladen: die Steine liegen am Rand", off["ok"] and (ms.lifts[sid]["load"] as Array).is_empty() and absf((st[1] as MaterialPiece).position.y - nav.ground_y(rim)) < 0.1 and (e["life"] as LifeSimulation).audit().is_empty(), "; ".join((e["life"] as LifeSimulation).audit()))
+	ms.lifts[sid]["load"] = []
+	var big := _piece(e["life"], "stone", "block", Vector3(0.42, 0.42, 0.42), a.position, "Fels")
+	big.position = a.position
+	var no := ms.stow_lift(a, sid, big.id)
+	_check("M14 Ein Fels von %.0f kg ist zu schwer (%s)" % [big.mass_kg, str(no["message"])], not no["ok"] and str(no.get("code", "")) == "over_capacity")
+
+
+func _m15_lift_save() -> void:
+	var e := _track(30, 7)
+	var ctx: LifeContext = e["ctx"]
+	var ms: MechanicsSystem = e["ms"]
+	var nav := ctx.nav
+	var a: Creature = e["a"]
+	var shaft := _shaft(e, 12, 7)
+	var rim := shaft + Vector2i(-1, 0)
+	var sid := _lift(e, "aufzug", shaft, rim, 13.0)
+	a.position = nav.col_center(shaft)
+	ctx.executor.request(a.id, "move_to", 0, nav.col_center(rim + Vector2i(-3, 0)), {"arrive_radius_m": 0.2, "timeout_s": 200.0})
+	var t := 0.0
+	while t < 90.0 and (int(ms.lifts[sid]["rider"]) != a.id or float(ms.lifts[sid]["y"]) < nav.ground_y(shaft) + 1.5):
+		(e["life"] as LifeSimulation).step(DT)
+		t += DT
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_aufzug.json"
+	var sv: Dictionary = SaveManager.save(e["life"], path)
+	var life2 := _env()
+	var lr := SaveManager.load_into(life2, path)
+	var ms2: MechanicsSystem = life2.ctx.mechanics
+	var a2: Creature = life2.ctx.creatures.get(a.id, null)
+	var same: bool = lr.get("ok", false) and ms2.lifts.has(sid) and absf(float(ms2.lifts[sid]["y"]) - float(ms.lifts[sid]["y"])) < 1e-6 and int(ms2.lifts[sid]["rider"]) == a.id and a2 != null and absf(a2.position.y - a.position.y) < 1e-4
+	_check("M15 Mitten in der Fahrt gespeichert und geladen: Plattform auf gleicher Höhe, das Wesen steht darauf, der Weg ist wieder da", sv.get("ok", false) and same and life2.ctx.nav.find_path(shaft, rim)["ok"] and life2.audit().is_empty(), "%s | %s | %s | y %.3f/%.3f | %s" % [str(lr.get("message", "")).substr(0, 160), str(ms.lifts.get(sid)), str(ms2.lifts.get(sid)), a.position.y, a2.position.y if a2 != null else 0.0, "; ".join(life2.audit())])
+	if same:
+		if not life2.ctx.executor.running.has(a2.id):
+			life2.ctx.executor.request(a2.id, "move_to", 0, nav.col_center(rim + Vector2i(-3, 0)), {"arrive_radius_m": 0.2, "timeout_s": 200.0})
+		t = 0.0
+		while life2.ctx.executor.running.has(a2.id) and t < 200.0:
+			life2.step(DT)
+			t += DT
+		_check("M15 Danach fährt es weiter und steht oben", absf(a2.position.y - nav.ground_y(rim)) < 0.05, str(a2.last_result.get("message", "")))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	# der Schacht wird tiefer: das Seil reicht nicht mehr
+	ctx.executor.cancel(a.id, "test", "Test")
+	a.position = _col(e, 2)
+	ms.lifts[sid]["rider"] = 0
+	_shaft(e, 12, 1)
+	for i in 6:
+		(e["life"] as LifeSimulation).step(DT2)
+	var sp := ms.lift_spec(sid)
+	_check("M15 Der Schacht ist eine Zelle tiefer: %s; kein Weg, bis ein längeres Seil hängt (nötig %.1f m)" % [str(sp["why"]), ms.rope_need_m(ctx.structures[sid])], not sp["ok"] and not nav.find_path(rim, shaft)["ok"] and absf(ms.rope_need_m(ctx.structures[sid]) - 14.1) < 1e-4)

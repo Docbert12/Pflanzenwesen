@@ -8,8 +8,15 @@ Plan: `docs/plan_alpha_1_18.md`.
 - **Neu: Räder steigen keine Stufe.** Hinauf und hinunter geht es nur über eine Rampe aus zwei Stäben oder einem Brett. Zu dünne Stäbe brechen, wer loslässt, dem rollt der Karren zurück.
 - **Neu: Verschleiß.** Das Achsloch reibt sich aus, Fett oder Wachs hilft; ein ausgeriebenes Rad bricht, alles bleibt liegen.
 - **Neu: Rollen.** Lasten, die niemand ziehen kann, gehen auf mindestens drei ähnlich dicken runden Stäben; das Umlegen kostet Zeit.
+- **Neu (AP3): Seil.** Mehrere Faserbündel lassen sich zusammenlegen und zu einem langen oder dicken Seil drehen.
+- **Neu (AP3): Winde.** Pfosten, Ausleger, Rolle, Trommel mit Kurbel, Seil und Plattform; oben kurbelt jemand, unten lädt jemand. Die Handkraft folgt aus Kurbelarm und Trommel, der Ausleger trägt, was sein Holz aushält.
+- **Neu (AP4, D16): Seilaufzug.** Zwei Rollen, Seil und Plattform an einem Ausleger über dem Schacht oder vor einer Wand. Wer auf der Plattform steht, zieht sich selbst hoch (Flaschenzug: ein Drittel der Kraft, dreimal so viel Seil). Für die Wegsuche ist er ein Weg wie eine Leiter; einer fährt, die anderen warten. Wer tiefer gräbt, braucht ein längeres Seil.
+- **Neu: Das Seil nutzt sich ab und kann reißen.** Dann fällt die Plattform, der Schaden folgt aus der Höhe. Vorsichtige Wesen steigen auf ein straffes Seil nicht auf.
+- **Geändert (Darstellung): Bauwerke sehen aus wie gebaut.** Pfosten stehen, Balken und Riegel liegen auf ihnen, Bindungen sitzen am Kreuzungspunkt; die Platzmarken verschwinden, sobald das Bauwerk fertig ist (vorher lagen alle Stäbe waagerecht in der Luft).
+- **Behoben (Leitern):** Ein Ziel am Fuß einer Leiter galt als erreicht, während das Wesen noch oben hing; und es ging waagerecht weiter, bevor es unten war.
 - **Behoben (Wegsuche auf großen Karten, seit 1.2):** Zwei Orte galten als „unerreichbar“, obwohl ein Weg da war, wenn am Rand eines Suchfelds mitten im Durchgang eine hohe Stufe lag (Damm, Grube, Mauer). Leitern kannte die weite Suche gar nicht: Ein Schacht mit Leiter war nur aus der Nähe erreichbar. Beides behoben; „Lichtung“ bleibt bitgleich.
-- Modul `technology.mechanics` (36 Module, 30 Abschnitte, optional). Definitionen: `mechanics.json`. Tests: `tests/test_mechanics.gd`.
+- **Geänderte Prüfung:** `tests/test_modules.gd` – Listen und Zeitmessung um `technology.mechanics` ergänzt (36 Module, 30 Abschnitte); Reihenfolge und Strenge unverändert.
+- Modul `technology.mechanics` (36 Module, 30 Abschnitte, optional). Definitionen: `mechanics.json`; Baupläne `aufzug` und `winde` in `settlement.json`. Tests: `tests/test_mechanics.gd`.
 
 ## Alpha 1.17 – Große Welt II: Boote, Weltkarte und Inselwelt (in Arbeit)
 Plan: `docs/plan_alpha_1_17.md`.

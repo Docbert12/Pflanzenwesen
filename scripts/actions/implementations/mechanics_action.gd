@@ -9,6 +9,9 @@ extends ActionImpl
 ##   load_cart     target Karren; Gehaltenes, Getragenes oder params object · unload_cart target Karren; params object (0 = alles)
 ##   grease_cart   target Karren; Fett oder Wachs in der Hand
 ##   place_ramp    target erster Stab; params pieces [IDs], low [x, z], high [x, z]
+##   load_lift     target Hebewerk (Bauwerk): Gehaltenes oder params object auf die Plattform · unload_lift target Hebewerk; params object (0 = alles)
+##   crank_lift    target Winde; params up – die Plattform hinauf- oder hinunterkurbeln
+## Mit dem Seilaufzug fährt ein Wesen beim Gehen (move_to): er ist ein Weg wie eine Leiter.
 
 func _ms(ctx: LifeContext) -> MechanicsSystem:
 	return ctx.mechanics
@@ -24,6 +27,8 @@ func estimate_s(a: GameAction, ctx: LifeContext) -> float:
 			return float(c.get("cart", {}).get("build_s", 240.0)) * Practice.factor(ctx, ctx.creature(a.actor_id), "bauen")
 		"push_cart":
 			return 600.0
+		"crank_lift":
+			return 120.0
 		"place_ramp":
 			return float(c.get("ramp", {}).get("place_s", 10.0))
 		"grease_cart":
@@ -52,6 +57,13 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 					return ActionResult.fail("out_of_reach", "#%d liegt zu weit weg." % int(id))
 			if (a.params.get("low", []) as Array).size() != 2 or (a.params.get("high", []) as Array).size() != 2:
 				return ActionResult.fail("no_target", "Keine Stufe angegeben.")
+		"load_lift", "unload_lift", "crank_lift":
+			if not ms.lifts.has(a.target_id) or not ctx.structures.has(a.target_id):
+				return ActionResult.fail("bad_target", "Kein Hebewerk #%d." % a.target_id)
+			if ctx.distance_xz(cr.position, (ctx.structures[a.target_id] as Structure).position) > 1.8:
+				return ActionResult.fail("out_of_reach", "Das Hebewerk ist zu weit weg.")
+			if a.type == "crank_lift" and cr.position.y < float(ms.lift_spec(a.target_id).get("top", 0.0)) - 0.3:
+				return ActionResult.fail("out_of_reach", "Die Kurbel ist oben.")
 		"slice_log", "bore_wheel":
 			var p2 = ctx.position_of(a.target_id)
 			if p2 == null or ctx.distance_xz(cr.position, p2) > 1.8:
@@ -83,6 +95,15 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 			return ActionResult.success("%s zu %.0f %%" % ["Kerbe" if a.type == "slice_log" else "Loch", a.progress * 100.0], {"done": true}) if a.elapsed_s >= estimate_s(a, ctx) else ActionResult.success()
 		"push_cart":
 			return _push(a, ctx, cr, ms, dt)
+		"crank_lift":
+			var k := ms.crank(cr, a.target_id, bool(a.params.get("up", true)), dt)
+			if not k["ok"]:
+				return ActionResult.fail(str(k.get("code", "failed")), str(k["message"]))
+			a.progress = clampf(a.elapsed_s / maxf(1.0, estimate_s(a, ctx)), 0.0, 0.99)
+			if k["done"]:
+				a.consumed = {"op": a.type, "id": a.target_id}
+				return ActionResult.success(str(k["message"]), {"done": true, "id": a.target_id})
+			return ActionResult.success()
 	var need := estimate_s(a, ctx)
 	a.progress = clampf(a.elapsed_s / need, 0.0, 1.0)
 	if a.elapsed_s < need:
@@ -104,6 +125,11 @@ func step(a: GameAction, ctx: LifeContext, dt: float) -> ActionResult:
 			r = {"ok": not got.is_empty(), "message": "%d Dinge abgeladen" % got.size() if not got.is_empty() else "nichts abzuladen", "objects": got}
 		"grease_cart":
 			r = ms.grease(cr, a.target_id)
+		"load_lift":
+			r = ms.stow_lift(cr, a.target_id, int(a.params.get("object", 0)))
+		"unload_lift":
+			var off := ms.unload_lift(cr, a.target_id, int(a.params.get("object", 0)))
+			r = {"ok": not off.is_empty(), "message": "%d Dinge heruntergenommen" % off.size() if not off.is_empty() else "nichts herunterzunehmen"}
 		"place_ramp":
 			var lo: Array = a.params["low"]
 			var hi: Array = a.params["high"]
@@ -150,6 +176,6 @@ func power_w(a: GameAction, _ctx: LifeContext) -> float:
 			return 35.0
 		"bore_wheel", "build_cart", "place_ramp":
 			return 20.0
-		"push_cart":
+		"push_cart", "crank_lift":
 			return 2.0          # die Arbeit am Karren rechnet MechanicsSystem (pull_w)
 	return 8.0

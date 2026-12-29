@@ -36,6 +36,7 @@ var body_version: int = 0            # erhöht sich bei jeder Körperänderung (
 var pull_id: int = 0                  # Alpha 1.18: Karren, den der Akteur vorn zieht (MechanicsSystem.carts; nicht gespeichert, folgt aus dem Gespann)
 var pull_factor: float = 1.0          # so viel langsamer geht er dabei (Kraft × Geschwindigkeit ≤ Leistung; 0 = zu schwer)
 var pull_w: float = 0.0               # Muskelleistung für das Ziehen in diesem Takt [W]
+var lift_id: int = 0                  # Alpha 1.18: Aufzug, auf dessen Plattform der Akteur steht (nicht gespeichert, folgt aus MechanicsSystem.lifts)
 var growth: float = 1.0               # Jugendzeit (Fortbewegung und Greifen × growth, wächst auf 1); 1 = erwachsen
 
 

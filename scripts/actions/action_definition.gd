@@ -305,6 +305,12 @@ const TYPES := {
 		"description": "Die Achse eines Karrens (Ziel) mit dem gehaltenen Fett oder Wachs schmieren."},
 	"place_ramp": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Zwei Stäbe oder ein Brett (params pieces) als Rampe an eine Stufe legen (params low, high)."},
+	"load_lift": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Das Gehaltene oder ein Ding in Reichweite (params object) auf die Plattform eines Hebewerks (Ziel) legen."},
+	"unload_lift": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Von der Plattform eines Hebewerks (Ziel) nehmen (params object, 0 = alles)."},
+	"crank_lift": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "An der Kurbel einer Winde (Ziel) die Plattform hinauf- (params up) oder hinunterlassen."},
 	"make_ruler": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Einen Stab (Ziel) in gleichen Abständen kerben: Messstab (params template: Einheit übernehmen)."},
 	"measure_length": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
@@ -401,7 +407,7 @@ const TYPES := {
 
 
 const LABELS := {"slice_log": "Scheibe abhacken", "bore_wheel": "Achsloch arbeiten", "build_cart": "Karren bauen", "hitch_cart": "Karren ziehen", "unhitch_cart": "Karren stehen lassen",
-	"push_cart": "Karren schieben", "load_cart": "Karren beladen", "unload_cart": "Karren abladen", "grease_cart": "Achse schmieren", "place_ramp": "Rampe legen",
+	"push_cart": "Karren schieben", "load_cart": "Karren beladen", "unload_cart": "Karren abladen", "grease_cart": "Achse schmieren", "place_ramp": "Rampe legen", "load_lift": "Plattform beladen", "unload_lift": "Plattform abladen", "crank_lift": "Kurbeln",
 	"build_raft": "Floß binden", "hollow_log": "Stamm aushöhlen", "launch_boat": "Zu Wasser lassen", "board_boat": "Einsteigen", "leave_boat": "Aussteigen", "stow_cargo": "Verladen",
 	"unload_cargo": "Ausladen", "sail_boat": "Boot fahren", "rig_sail": "Segel setzen", "fit_keel": "Kielbrett anbringen", "set_out": "Aufs Meer hinausfahren",
 	"move_to": "Gehen", "pick_up": "Aufnehmen", "eat": "Essen", "drop": "Ablegen", "wait": "Warten",
