@@ -135,6 +135,8 @@ func tick(dt: float) -> void:
 		else:
 			hours_since_rain += dt / hour_s
 	if not active():
+		if ctx.nav != null and not ctx.nav.hot.is_empty():
+			ctx.nav.hot = {}
 		return
 	_acc += dt
 	var step := float(cfg.get("step_s", 0.25))
@@ -149,6 +151,39 @@ func tick(dt: float) -> void:
 	_step_embers(sdt)
 	_cook(sdt)
 	_burns(sdt)
+	_mark_hot()
+
+
+## Spalten in Flammen für die Wegsuche: brennende Zellen und Stücke, an denen man sich verbrennt.
+func _mark_hot() -> void:
+	if ctx.nav == null:
+		return
+	var h := {}
+	var extra := float(cfg.get("path_cost", 8.0))
+	var nav := ctx.nav
+	if ctx.ecology != null:
+		var per := maxi(1, roundi(ctx.ecology.grid_m / nav.cell))
+		for c in cells:
+			var x0: int = int(c) % ctx.ecology.gw * per
+			var z0: int = int(c) / ctx.ecology.gw * per
+			for dz in per:
+				for dx in per:
+					if x0 + dx < nav.w and z0 + dz < nav.d:
+						h[x0 + dx + nav.w * (z0 + dz)] = extra
+	for id in burning:
+		var mp: MaterialPiece = ctx.material_pieces.get(id, null)
+		if mp != null and mp.carrier_id == 0 and scorches(mp):
+			var col := nav.world_to_col(mp.position)
+			if nav.in_bounds(col):
+				h[col.x + nav.w * col.y] = extra
+	nav.hot = h
+
+
+## Leistung eines brennenden Stücks groß genug, dass man sich daran verbrennt (burn_min_w)?
+func scorches(mp: MaterialPiece) -> bool:
+	var f := fuel(mp)
+	var air := float(cfg.get("char_air", 0.08)) if bool(burning.get(mp.id, {}).get("covered", false)) else 1.0
+	return not f.is_empty() and burn_rate_kg_s(mp, f, air) * float(f.get("hoc", 0.0)) > float(cfg.get("burn_min_w", 500.0))
 
 
 func _step_pieces(dt: float, raining: bool) -> void:
@@ -195,7 +230,7 @@ func _burn(mp: MaterialPiece, dm: float, de: float, f: Dictionary, r_heat: float
 	ctx.thermal.fire_energy_j += e
 	book["energy_j"] += e
 	book["burned_kg"] += dm
-	var ash := dm * float(f["ash"])
+	var ash := dm * float(f["ash"]) if mp.carrier_id == 0 else 0.0          # unterwegs verweht die Asche (zählt zu den Gasen), sonst lägen überall Häufchen
 	var gas := dm - ash
 	book["ash_kg"] += ash
 	book["gas_kg"] += gas
@@ -318,12 +353,9 @@ func _finish(mp: MaterialPiece, why: String) -> void:
 		var f := fuel(mp)
 		if not f.is_empty():
 			_burn(mp, mp.mass_kg, mp.thermal_energy_j, f, 0.0, float(cfg.get("flame_k", 1000.0)))
-	if mp.carrier_id != 0 and ctx.creatures.has(mp.carrier_id):
-		ToolUseSystem.release(ctx, ctx.creatures[mp.carrier_id], "abgebrannt")
-	if mp.assembly_id == 0:
-		ctx.thermal.environment_energy_j += maxf(0.0, mp.thermal_energy_j)
-		mp.thermal_energy_j = 0.0
-		ConstructionSystem.remove_piece(ctx, mp.id)
+	ctx.thermal.environment_energy_j += maxf(0.0, mp.thermal_energy_j)
+	mp.thermal_energy_j = 0.0
+	ConstructionSystem.lose_piece(ctx, mp, "verbrannt")
 
 
 # ── Vegetationsfeuer ─────────────────────────────
@@ -631,7 +663,7 @@ func _burning_branches(plant_id: int, piece_id: int, pos: Vector3) -> void:
 	if pl == null or not pl.alive():
 		return
 	for i in int(cfg.get("lightning_branches", 2)):
-		var r := NatureFinds.fallen_branch(ctx, pl, pl.position + Vector3(0.35 if i % 2 == 0 else -0.35, 0, 0.25))
+		var r := NatureFinds.fallen_branch(ctx, pl, pl.position + Vector3(0.35 if i % 2 == 0 else -0.35, 0, 0.25), float(cfg.get("lightning_branch_frac", 0.4)))
 		if r.get("ok", false):
 			ignite_piece(ctx.material_pieces[int(r["piece_id"])], "Glut nach Blitzschlag")
 

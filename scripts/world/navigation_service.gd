@@ -46,7 +46,8 @@ var stats := {"requests": 0, "found": 0, "failed": 0, "expansions": 0, "column_u
 	"hier_requests": 0, "hier_found": 0, "abstract_expansions": 0}
 
 const HIER_DEFAULTS := {"mode": "auto", "min_columns": 16384, "cluster_cols": 16, "local_search_cols": 24,
-	"max_abstract_expansions": 6000, "slope_cost": 0.5, "water_cost_per_m": 4.0, "symmetric_drop": true, "symmetric_diag": true}
+	"max_abstract_expansions": 6000, "slope_cost": 0.5, "water_cost_per_m": 4.0, "symmetric_drop": true, "symmetric_diag": true,
+	"local_max_expansions": 900, "cluster_builds_per_tick": 8, "fill_every_ticks": 4}
 ## Körpergrößenklassen (vorbereitet, Weltarchitektur §12). „mittel“ übernimmt die Werte aus `locomotion`.
 const SIZE_CLASS_DEFAULTS := {
 	"klein": {"width_cols": 1, "clearance_cells": 1, "max_step_up_cells": 1, "max_drop_cells": 2, "max_water_depth_m": 0.1},
@@ -58,6 +59,10 @@ var hcfg: Dictionary = {}
 var slope_cost: float = 0.5
 var water_cost: float = 0.0
 var local_search_cols: int = 24
+var local_max: int = 900          # Alpha 1.10 (Plan B23): Knotenlimit der feinen Suche auf großen Karten; reicht es nicht, übernimmt die hierarchische
+var builds_per_tick: int = 8          # höchstens so viele neue Cluster je Takt für laufende Anfragen, der Rest folgt im nächsten Takt („busy“)
+var fill_every: int = 4          # alle so viele Takte wird ein fehlender Cluster auf Vorrat gebaut (0 = nie)
+var _fill_t: int = 0
 var max_abstract: int = 6000
 var cluster_cols: int = 16
 var size_classes: Dictionary = {}
@@ -116,6 +121,9 @@ func set_hierarchical(on: bool, p_cluster_cols: int = -1) -> void:
 	hierarchical = on
 	cluster_cols = int(hcfg.get("cluster_cols", 16)) if p_cluster_cols < 0 else p_cluster_cols
 	local_search_cols = int(hcfg.get("local_search_cols", 24))
+	local_max = int(hcfg.get("local_max_expansions", 900))
+	builds_per_tick = int(hcfg.get("cluster_builds_per_tick", 8))
+	fill_every = int(hcfg.get("fill_every_ticks", 4))
 	max_abstract = int(hcfg.get("max_abstract_expansions", 6000))
 	slope_cost = float(hcfg.get("slope_cost", 0.5))
 	water_cost = float(hcfg.get("water_cost_per_m", 4.0)) if on else 0.0
@@ -171,6 +179,13 @@ func on_terrain_changed(c: Vector3i) -> void:
 
 func begin_tick() -> void:
 	budget = budget_max
+	if not hierarchical:
+		return
+	var hc := _hier("mittel")
+	hc.builds_left = builds_per_tick
+	_fill_t += 1
+	if fill_every > 0 and _fill_t % fill_every == 0:
+		hc.fill_one(_fill_t)
 
 
 func take_request_budget() -> bool:
@@ -234,6 +249,9 @@ func can_step(a: Vector2i, b: Vector2i) -> bool:
 ## links[i_von][i_nach] = {"ladder": Verbund-ID, "dh_cells": Höhenunterschied}. Ohne Leitern leer – dann ist die
 ## Wegsuche genau wie bisher (Gleichheitsnachweis „Lichtung“).
 var links: Dictionary = {}
+## Alpha 1.10 (Plan B20): Spalten in Flammen → Zusatzkosten je Schritt; Wege führen darum herum, solange es einen Umweg gibt. Vom FireSystem gesetzt,
+## leer ohne Feuer. Nur in der feinen Suche (die gemerkten Wegkosten großer Karten bleiben, wie sie sind).
+var hot: Dictionary = {}
 
 
 func has_link(a: Vector2i, b: Vector2i) -> bool:
@@ -292,13 +310,16 @@ func diag_ok(a: Vector2i, b: Vector2i) -> bool:
 ## Wegsuche. Ziel erreicht, wenn Spalte == to oder (radius > 0) Abstand der Spaltenmitten ≤ radius.
 ## Ist das Ziel selbst nicht begehbar, reicht eine angrenzende Spalte. size_class: Körpergrößenklasse.
 ## Ergebnis {"ok", "path": [Vector2i…] ohne Startspalte, "code", "reason", "expansions"}.
-func find_path(from: Vector2i, to: Vector2i, arrive_radius_m: float = 0.0, size_class: String = "mittel") -> Dictionary:
+## may_defer (Alpha 1.10, Plan B23): Fehlen auf einer großen Karte noch viele Cluster, bricht die Suche mit code „busy“ ab und baut im nächsten Takt weiter,
+## statt das Spiel für eine Sekunde anzuhalten.
+func find_path(from: Vector2i, to: Vector2i, arrive_radius_m: float = 0.0, size_class: String = "mittel", may_defer: bool = false) -> Dictionary:
 	if not hierarchical and size_class == "mittel":
 		return _find_path_flat(from, to, arrive_radius_m)
-	return _find_path_h(from, to, arrive_radius_m, size_class)
+	return _find_path_h(from, to, arrive_radius_m, size_class, may_defer)
 
 
-## Feine A*-Suche über alle Spalten wie bis Alpha 1.1 (Karte „Lichtung“, unverändert).
+## Feine A*-Suche über alle Spalten wie bis Alpha 1.1 (Karte „Lichtung“, gleiche Wege). Alpha 1.10 (Plan B23): Begehbarkeit wird je Spalte
+## nur einmal geprüft, sonst gleiche Regeln in gleicher Reihenfolge.
 func _find_path_flat(from: Vector2i, to: Vector2i, arrive_radius_m: float = 0.0) -> Dictionary:
 	stats["requests"] += 1
 	if not in_bounds(from) or not in_bounds(to):
@@ -308,22 +329,32 @@ func _find_path_flat(from: Vector2i, to: Vector2i, arrive_radius_m: float = 0.0)
 		radius = maxf(radius, cell * 1.5)
 	var goal_center := Vector2((to.x + 0.5) * cell, (to.y + 0.5) * cell)
 	var start_i := from.x + w * from.y
+	var to_i := to.x + w * to.y
 	var g_score := {start_i: 0.0}
 	var came := {}
 	var heap_f: Array = [_h(from, to)]
 	var heap_n: Array = [start_i]
 	var closed := {}
+	var walk := {}          # Spalte -> begehbar (0/1), nur für diese Suche
 	var expansions := 0
+	var gr := ground
+	var ww := w
+	var dd := d
+	var up := max_up
+	var drop := max_drop
+	var linked := not links.is_empty()
+	var fire := not hot.is_empty()
+	var tx := to.x
+	var tz := to.y
 	while heap_n.size() > 0:
 		var cur: int = _pop(heap_f, heap_n)
 		if closed.has(cur):
 			continue
 		closed[cur] = true
 		expansions += 1
-		var cx := cur % w
-		var cz := cur / w
-		var cc := Vector2i(cx, cz)
-		var reached := cc == to
+		var cx := cur % ww
+		var cz := cur / ww
+		var reached := cur == to_i
 		if not reached and radius > 0.0:
 			reached = Vector2((cx + 0.5) * cell, (cz + 0.5) * cell).distance_to(goal_center) <= radius
 		if reached:
@@ -332,28 +363,70 @@ func _find_path_flat(from: Vector2i, to: Vector2i, arrive_radius_m: float = 0.0)
 			return {"ok": true, "path": _rebuild(came, cur, start_i), "code": "ok", "reason": "", "expansions": expansions}
 		if expansions >= max_expansions:
 			return _fail("search_limit", "Wegsuche nach %d Knoten abgebrochen (Ziel zu weit oder unerreichbar)." % expansions, expansions)
-		for dz in [-1, 0, 1]:
-			for dx in [-1, 0, 1]:
-				if dx == 0 and dz == 0:
+		var hcur := gr[cur]
+		var gcur: float = g_score[cur]
+		for q in 8:
+			var nx: int = cx + _DX[q]
+			var nz: int = cz + _DZ[q]
+			if nx < 0 or nz < 0 or nx >= ww or nz >= dd:
+				continue
+			var ni := nx + ww * nz
+			if closed.has(ni):
+				continue
+			var ok: int = walk.get(ni, -1)
+			if ok < 0:
+				ok = int(is_walkable(Vector2i(nx, nz)))
+				walk[ni] = ok
+			if ok == 0:
+				continue
+			var dh := gr[ni] - hcur
+			if (dh > up or -dh > drop) and not (linked and _link_i(cur, ni)):
+				continue
+			var step_cost := 1.0
+			if nx != cx and nz != cz:
+				var o1 := nx + ww * cz
+				var o2 := cx + ww * nz
+				var k1: int = walk.get(o1, -1)
+				if k1 < 0:
+					k1 = int(is_walkable(Vector2i(nx, cz)))
+					walk[o1] = k1
+				if k1 == 0:
 					continue
-				var n := Vector2i(cx + dx, cz + dz)
-				if not is_walkable(n) or not can_step(cc, n):
+				var k2: int = walk.get(o2, -1)
+				if k2 < 0:
+					k2 = int(is_walkable(Vector2i(cx, nz)))
+					walk[o2] = k2
+				if k2 == 0:
 					continue
-				if dx != 0 and dz != 0 and not diag_ok(cc, n):
+				var d1 := gr[o1] - hcur
+				var d2 := gr[o2] - hcur
+				if ((d1 > up or -d1 > drop) and not (linked and _link_i(cur, o1))) or ((d2 > up or -d2 > drop) and not (linked and _link_i(cur, o2))):
 					continue
-				var ni := n.x + w * n.y
-				if closed.has(ni):
-					continue
-				var step_cost := 1.41421 if dx != 0 and dz != 0 else 1.0
-				step_cost += 0.5 * absi(ground[ni] - ground[cur])
-				if not links.is_empty():
-					step_cost += link_cost(cc, n)
-				var tentative: float = g_score[cur] + step_cost
-				if tentative < float(g_score.get(ni, INF)):
-					g_score[ni] = tentative
-					came[ni] = cur
-					_push(heap_f, heap_n, tentative + _h(n, to), ni)
+				if symmetric_diag:
+					var e1 := gr[ni] - gr[o1]
+					var e2 := gr[ni] - gr[o2]
+					if ((e1 > up or -e1 > drop) and not (linked and _link_i(o1, ni))) or ((e2 > up or -e2 > drop) and not (linked and _link_i(o2, ni))):
+						continue
+				step_cost = 1.41421
+			step_cost += 0.5 * absi(dh)
+			if linked:
+				step_cost += link_cost(Vector2i(cx, cz), Vector2i(nx, nz))
+			if fire:
+				step_cost += float(hot.get(ni, 0.0))
+			var tentative: float = gcur + step_cost
+			if tentative < float(g_score.get(ni, INF)):
+				g_score[ni] = tentative
+				came[ni] = cur
+				var hx := absi(nx - tx)
+				var hz := absi(nz - tz)
+				_push(heap_f, heap_n, tentative + (float(maxi(hx, hz)) + 0.41421 * float(mini(hx, hz))), ni)
 	return _fail("unreachable", "Kein begehbarer Weg zum Ziel (Hindernisse, Wasser, Stufen > %d Zelle)." % max_up, expansions)
+
+
+## Leiter von Spalte a nach b (Index)?
+func _link_i(a: int, b: int) -> bool:
+	var la: Dictionary = links.get(a, {})
+	return la.has(b)
 
 
 # ── Alpha 1.2 (AP6): Klassen, Wegkosten, lokale und hierarchische Suche ───────────
@@ -483,143 +556,220 @@ func local_fields(r: Rect2i, k: Dictionary) -> Dictionary:
 const _DX := [-1, 0, 1, -1, 1, -1, 0, 1]
 const _DZ := [-1, -1, -1, 0, 0, 1, 1, 1]
 
-## Dijkstra innerhalb eines Rechtecks. sources: lokaler Index -> Anfangskosten. reverse: Kosten **zu**
-## den Quellen (Vorgänger statt Nachfolger, gleiche Schritt- und Eckenregeln). Ergebnis je lokalem Index.
-## Gleiche Regeln und Kosten wie step_ok_k/step_cost_k, aber auf den Feldern von local_fields.
-func dijkstra_local(r: Rect2i, f: Dictionary, sources: Dictionary, reverse: bool, k: Dictionary) -> PackedFloat64Array:
+## Erlaubte Schritte je Spalte eines Rechtecks als Bitmuster (Bit q = Richtung _DX/_DZ[q]); reverse: Schritte zu dieser Spalte her.
+## Gleiche Regeln wie step_ok_k (ohne Leitern) auf den Feldern von local_fields; einmal je Rechteck, dann für alle Suchen darin (Plan 1.10 B23).
+func step_mask(r: Rect2i, f: Dictionary, reverse: bool, k: Dictionary) -> PackedByteArray:
 	var rw := r.size.x
 	var rh := r.size.y
 	var walk: PackedByteArray = f["walk"]
 	var h: PackedInt32Array = f["h"]
-	var wd: PackedFloat64Array = f["wd"]
 	var up := int(k["max_step_up_cells"])
 	var drop := int(k["max_drop_cells"])
+	var out := PackedByteArray()
+	out.resize(rw * rh)
+	for lz in rh:
+		for lx in rw:
+			var cur := lx + rw * lz
+			if walk[cur] == 0:
+				continue
+			var hc := h[cur]
+			var m := 0
+			for q in 8:
+				var nx: int = lx + _DX[q]
+				var nz: int = lz + _DZ[q]
+				if nx < 0 or nz < 0 or nx >= rw or nz >= rh:
+					continue
+				var ni := nx + rw * nz
+				if walk[ni] == 0:
+					continue
+				# vorwärts: cur → ni; rückwärts: ni → cur
+				var ha := h[ni] if reverse else hc
+				var hb := hc if reverse else h[ni]
+				var dh := hb - ha
+				if dh > up or -dh > drop:
+					continue
+				if nx != lx and nz != lz:
+					var o1 := nx + rw * lz
+					var o2 := lx + rw * nz
+					if walk[o1] == 0 or walk[o2] == 0:
+						continue
+					var h1 := h[o1]
+					var h2 := h[o2]
+					if h1 - ha > up or ha - h1 > drop or h2 - ha > up or ha - h2 > drop:
+						continue
+					if symmetric_diag and (hb - h1 > up or h1 - hb > drop or hb - h2 > up or h2 - hb > drop):
+						continue
+				m |= 1 << q
+			out[cur] = m
+	return out
+
+
+## Kürzeste Wege innerhalb eines Rechtecks. sources: lokaler Index -> Anfangskosten. reverse: Kosten **zu** den Quellen. Ergebnis je lokalem Index.
+## Gleiche Regeln und Kosten wie step_ok_k/step_cost_k. Alpha 1.10 (Plan B23): Fächer der Breite 1 statt einer Halde; jeder Schritt kostet mindestens 1,
+## deshalb ist jede Spalte eines Fachs beim Öffnen endgültig (Denardo und Fox 1979). mask: Ergebnis von step_mask, falls schon da.
+func dijkstra_local(r: Rect2i, f: Dictionary, sources: Dictionary, reverse: bool, k: Dictionary, mask := PackedByteArray()) -> PackedFloat64Array:
+	var rw := r.size.x
+	var n := rw * r.size.y
+	var h: PackedInt32Array = f["h"]
+	var wd: PackedFloat64Array = f["wd"]
+	if mask.is_empty():
+		mask = step_mask(r, f, reverse, k)
+	var off := PackedInt32Array([-1 - rw, -rw, 1 - rw, -1, 1, rw - 1, rw, rw + 1])
 	var dist := PackedFloat64Array()
-	dist.resize(rw * rh)
+	dist.resize(n)
 	dist.fill(INF)
-	var hf: Array = []
-	var hn: Array = []
+	var bins: Array = [[]]
 	for s in sources:
 		var si := int(s)
 		var sv := float(sources[s])
 		if sv < dist[si]:
 			dist[si] = sv
-			_push(hf, hn, sv, si)
+			var sb := int(sv)
+			while bins.size() <= sb:
+				bins.append([])
+			bins[sb].append(si)
 	var done := PackedByteArray()
-	done.resize(rw * rh)
-	while hn.size() > 0:
-		var cur: int = _pop(hf, hn)
-		if done[cur] == 1:
-			continue
-		done[cur] = 1
-		var lx := cur % rw
-		var lz := cur / rw
-		var dcur := dist[cur]
-		for q in 8:
-			var dx: int = _DX[q]
-			var dz: int = _DZ[q]
-			var nx: int = lx + dx
-			var nz: int = lz + dz
-			if nx < 0 or nz < 0 or nx >= rw or nz >= rh:
+	done.resize(n)
+	var wet := water_cost > 0.0
+	var b := 0
+	while b < bins.size():
+		for cur: int in bins[b]:
+			if done[cur] == 1:
 				continue
-			var ni := nx + rw * nz
-			if done[ni] == 1 or walk[ni] == 0:
+			done[cur] = 1
+			var m := mask[cur]
+			if m == 0:
 				continue
-			# vorwärts: cur → ni; rückwärts: ni → cur (Vorgänger)
-			var ai := ni if reverse else cur
-			var bi := cur if reverse else ni
-			var dh := h[bi] - h[ai]
-			if dh > up or -dh > drop:
-				continue
-			var diag := dx != 0 and dz != 0
-			if diag:
-				# Ecken aus Sicht des Ausgangspunkts a: (b.x, a.z) und (a.x, b.z)
-				var ax := ai % rw
-				var az := ai / rw
-				var bx := bi % rw
-				var bz := bi / rw
-				var o1 := bx + rw * az
-				var o2 := ax + rw * bz
-				if walk[o1] == 0 or walk[o2] == 0:
+			var dcur := dist[cur]
+			var hc := h[cur]
+			for q in 8:
+				if m & (1 << q) == 0:
 					continue
-				var d1 := h[o1] - h[ai]
-				var d2 := h[o2] - h[ai]
-				if d1 > up or -d1 > drop or d2 > up or -d2 > drop:
+				var ni := cur + off[q]
+				if done[ni] == 1:
 					continue
-				if symmetric_diag:
-					# AP7: auch von den Ecken zum Ziel b
-					var e1 := h[bi] - h[o1]
-					var e2 := h[bi] - h[o2]
-					if e1 > up or -e1 > drop or e2 > up or -e2 > drop:
-						continue
-			var sc := (1.41421 if diag else 1.0) + slope_cost * absi(dh)
-			if water_cost > 0.0:
-				sc += water_cost * wd[bi]
-			var t := dcur + sc
-			if t < dist[ni]:
-				dist[ni] = t
-				_push(hf, hn, t, ni)
+				var t := dcur + (1.41421 if q in [0, 2, 5, 7] else 1.0) + slope_cost * absi(h[ni] - hc)
+				if wet:
+					t += water_cost * (wd[cur] if reverse else wd[ni])
+				if t < dist[ni]:
+					dist[ni] = t
+					var tb := int(t)
+					while bins.size() <= tb:
+						bins.append([])
+					bins[tb].append(ni)
+		b += 1
 	return dist
 
 
-## A*-Suche für eine Klasse innerhalb eines Rechtecks (Zielregel wie die feine Suche).
+## A*-Suche für eine Klasse innerhalb eines Rechtecks (Zielregel wie die feine Suche). Alpha 1.10 (Plan B23): Begehbarkeit, Standhöhe und Wasser
+## werden je Spalte nur einmal geholt; Regeln und Reihenfolge wie step_ok_k und step_cost_k.
 func _astar(from: Vector2i, to: Vector2i, arrive_radius_m: float, k: Dictionary, r: Rect2i, max_exp: int) -> Dictionary:
 	var radius := arrive_radius_m
 	if not walkable_k(to, k):
 		radius = maxf(radius, cell * 1.5)
 	var goal_center := Vector2((to.x + 0.5) * cell, (to.y + 0.5) * cell)
-	var start_i := from.x + w * from.y
+	var ww := w
+	var start_i := from.x + ww * from.y
+	var to_i := to.x + ww * to.y
 	var g_score := {start_i: 0.0}
 	var came := {}
 	var hf: Array = [octile(from, to)]
 	var hn: Array = [start_i]
 	var closed := {}
+	var hh := {}          # Spalte -> Standhöhe, −1 = nicht begehbar (nur für diese Suche)
+	var h_start := foot_ground(from, k)
 	var expansions := 0
+	var x0 := r.position.x
+	var z0 := r.position.y
+	var x1 := r.end.x
+	var z1 := r.end.y
+	var up := int(k["max_step_up_cells"])
+	var drop := int(k["max_drop_cells"])
+	var linked := not links.is_empty()
+	var by_link := linked and int(k["width_cols"]) <= 1
+	var fire := not hot.is_empty()
+	var tx := to.x
+	var tz := to.y
 	while hn.size() > 0:
 		var cur: int = _pop(hf, hn)
 		if closed.has(cur):
 			continue
 		closed[cur] = true
 		expansions += 1
-		var cx := cur % w
-		var cz := cur / w
-		var cc := Vector2i(cx, cz)
-		var reached := cc == to
+		var cx := cur % ww
+		var cz := cur / ww
+		var reached := cur == to_i
 		if not reached and radius > 0.0:
 			reached = Vector2((cx + 0.5) * cell, (cz + 0.5) * cell).distance_to(goal_center) <= radius
 		if reached:
 			return {"ok": true, "path": _rebuild(came, cur, start_i), "code": "ok", "reason": "", "expansions": expansions}
 		if expansions >= max_exp:
 			return {"ok": false, "path": [], "code": "search_limit", "reason": "Wegsuche nach %d Knoten abgebrochen (Ziel zu weit oder unerreichbar)." % expansions, "expansions": expansions}
-		for dz in [-1, 0, 1]:
-			for dx in [-1, 0, 1]:
-				if dx == 0 and dz == 0:
+		var hcur: int = h_start if cur == start_i else int(hh[cur])
+		var gcur: float = g_score[cur]
+		for q in 8:
+			var nx: int = cx + _DX[q]
+			var nz: int = cz + _DZ[q]
+			if nx < x0 or nz < z0 or nx >= x1 or nz >= z1:
+				continue
+			var ni := nx + ww * nz
+			if closed.has(ni):
+				continue
+			var hb: int = hh.get(ni, -2)
+			if hb == -2:
+				hb = foot_ground(Vector2i(nx, nz), k) if walkable_k(Vector2i(nx, nz), k) else -1
+				hh[ni] = hb
+			if hb < 0:
+				continue
+			var dh := hb - hcur
+			if (dh > up or -dh > drop) and not (by_link and _link_i(cur, ni)):
+				continue
+			var sc := 1.0
+			if nx != cx and nz != cz:
+				var o1 := nx + ww * cz
+				var o2 := cx + ww * nz
+				var h1: int = hh.get(o1, -2)
+				if h1 == -2:
+					h1 = foot_ground(Vector2i(nx, cz), k) if walkable_k(Vector2i(nx, cz), k) else -1
+					hh[o1] = h1
+				if h1 < 0:
 					continue
-				var n := Vector2i(cx + dx, cz + dz)
-				if not r.has_point(n) or not walkable_k(n, k) or not step_ok_k(cc, n, k):
+				var h2: int = hh.get(o2, -2)
+				if h2 == -2:
+					h2 = foot_ground(Vector2i(cx, nz), k) if walkable_k(Vector2i(cx, nz), k) else -1
+					hh[o2] = h2
+				if h2 < 0:
 					continue
-				var diag: bool = dx != 0 and dz != 0
-				if diag:
-					var o1 := Vector2i(cx + dx, cz)
-					var o2 := Vector2i(cx, cz + dz)
-					if not walkable_k(o1, k) or not walkable_k(o2, k) or not step_ok_k(cc, o1, k) or not step_ok_k(cc, o2, k):
+				var d1 := h1 - hcur
+				var d2 := h2 - hcur
+				if ((d1 > up or -d1 > drop) and not (by_link and _link_i(cur, o1))) or ((d2 > up or -d2 > drop) and not (by_link and _link_i(cur, o2))):
+					continue
+				if symmetric_diag:
+					var e1 := hb - h1
+					var e2 := hb - h2
+					if ((e1 > up or -e1 > drop) and not (by_link and _link_i(o1, ni))) or ((e2 > up or -e2 > drop) and not (by_link and _link_i(o2, ni))):
 						continue
-					if symmetric_diag and (not step_ok_k(o1, n, k) or not step_ok_k(o2, n, k)):
-						continue
-				var ni := n.x + w * n.y
-				if closed.has(ni):
-					continue
-				var tentative: float = float(g_score[cur]) + step_cost_k(cc, n, diag, k)
-				if tentative < float(g_score.get(ni, INF)):
-					g_score[ni] = tentative
-					came[ni] = cur
-					_push(hf, hn, tentative + octile(n, to), ni)
+				sc = 1.41421
+			sc += slope_cost * absi(dh)
+			if linked:
+				sc += link_cost(Vector2i(cx, cz), Vector2i(nx, nz))
+			if water_cost > 0.0:
+				sc += water_cost * world.water.depth_m(ni)
+			if fire:
+				sc += float(hot.get(ni, 0.0))
+			var tentative: float = gcur + sc
+			if tentative < float(g_score.get(ni, INF)):
+				g_score[ni] = tentative
+				came[ni] = cur
+				var ox := absi(nx - tx)
+				var oz := absi(nz - tz)
+				_push(hf, hn, tentative + (float(maxi(ox, oz)) + 0.41421 * float(mini(ox, oz))), ni)
 	return {"ok": false, "path": [], "code": "unreachable", "reason": "Kein begehbarer Weg zum Ziel (Hindernisse, Wasser, Stufen > %d Zelle)." % int(k["max_step_up_cells"]), "expansions": expansions}
 
 
 ## Suche für große Karten und andere Klassen: kurz → fein (mit Knotenlimit), sonst bzw. danach
 ## hierarchisch (NavClusters). Bei veraltetem Zwischenspeicher (z. B. Wasser) einmal neu.
-func _find_path_h(from: Vector2i, to: Vector2i, arrive_radius_m: float, size_class: String) -> Dictionary:
+func _find_path_h(from: Vector2i, to: Vector2i, arrive_radius_m: float, size_class: String, may_defer: bool = false) -> Dictionary:
 	stats["requests"] += 1
 	if not in_bounds(from) or not in_bounds(to):
 		return _fail("out_of_world", "Start oder Ziel außerhalb der Welt.", 0)
@@ -633,7 +783,7 @@ func _find_path_h(from: Vector2i, to: Vector2i, arrive_radius_m: float, size_cla
 	var full := Rect2i(0, 0, w, d)
 	var exp := 0
 	if not hierarchical or octile(from, to) <= local_search_cols:
-		var r := _astar(from, to, arrive_radius_m, k, full, max_expansions)
+		var r := _astar(from, to, arrive_radius_m, k, full, local_max if hierarchical else max_expansions)
 		exp += int(r["expansions"])
 		if r["ok"]:
 			return _found(r["path"], exp)
@@ -641,12 +791,17 @@ func _find_path_h(from: Vector2i, to: Vector2i, arrive_radius_m: float, size_cla
 			return _fail(str(r["code"]), str(r["reason"]), exp)
 	stats["hier_requests"] += 1
 	var last := {}
+	_hier(size_class).may_defer = may_defer
 	for attempt in 2:
 		last = _hier_once(from, to, arrive_radius_m, k, size_class)
 		exp += int(last["expansions"])
 		if last["ok"]:
 			stats["hier_found"] += 1
 			return _found(last["path"], exp)
+		if str(last["code"]) == "busy":
+			stats["expansions"] += exp
+			stats["deferred"] = int(stats.get("deferred", 0)) + 1
+			return {"ok": false, "path": [], "code": "busy", "reason": "Wegdaten werden noch gebaut (nächster Takt).", "expansions": exp}
 		if str(last["code"]) != "stale":
 			break
 	var code := str(last["code"])
@@ -688,9 +843,10 @@ func _hier_once(from: Vector2i, to: Vector2i, arrive_radius_m: float, k: Diction
 	var rs := hc.cluster_rect(sc)
 	var rg := hc.cluster_rect(gc)
 	var exp := 0
-	var start_dist := dijkstra_local(rs, local_fields(rs, k), {hc.local_of(rs, from_i): 0.0}, false, k)
+	var fs: Dictionary = hc.fields_of(sc)
+	var start_dist := dijkstra_local(rs, fs, {hc.local_of(rs, from_i): 0.0}, false, k, fs["mask"])
 	var goal_center := Vector2((to.x + 0.5) * cell, (to.y + 0.5) * cell)
-	var fg := local_fields(rg, k)
+	var fg: Dictionary = hc.fields_of(gc)
 	var mg: PackedByteArray = fg["walk"]
 	var srcs := {}
 	for lz in rg.size.y:
@@ -702,11 +858,13 @@ func _hier_once(from: Vector2i, to: Vector2i, arrive_radius_m: float, k: Diction
 			if cc == to or (radius > 0.0 and Vector2((cc.x + 0.5) * cell, (cc.y + 0.5) * cell).distance_to(goal_center) <= radius):
 				srcs[li] = 0.0
 	if srcs.is_empty():
-		return {"ok": false, "code": "unreachable", "reason": "Ziel und seine Umgebung sind nicht begehbar.", "expansions": 0, "path": []}
+		return _stale(hc, [gc], 0)          # _goal_open hat eine offene Spalte gesehen: die gemerkten Felder sind veraltet
 	var goal_dist := dijkstra_local(rg, fg, srcs, true, k)
 	var a := hc.search(from_i, to, radius / cell, start_dist, goal_dist, max_abstract)
 	exp += int(a["expansions"])
 	stats["abstract_expansions"] += int(a["expansions"])
+	if not a["ok"] and str(a["code"]) == "busy":
+		return {"ok": false, "code": "busy", "reason": "", "expansions": exp, "path": []}
 	if not a["ok"]:
 		var why := "Hierarchische Wegsuche nach %d Portalknoten abgebrochen." % int(a["expansions"]) if str(a["code"]) == "search_limit" \
 			else "Kein begehbarer Weg zum Ziel (Hindernisse, Wasser, Stufen > %d Zelle)." % int(k["max_step_up_cells"])
