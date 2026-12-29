@@ -13,11 +13,12 @@ Plan: `docs/plan_alpha_1_17.md`.
 - **Neu (AP5): Tausch und Überfälle.** Wesen tauschen jetzt von sich aus (bisher gab es das Tauschsystem, aber niemand nutzte es): Sie bieten an, was ihnen weniger nützt als das, was der andere in der Hand hat. Als Gäste auf anderen Inseln tauschen sie ebenso. Ein Überfall raubt herumliegende Nahrung; Schaden entsteht nur durch ausgeführte Angriffe.
 - **Vorschlag zur Fairness (du entscheidest):** Überfälle treffen keine Insel im ersten Jahr, keine mit weniger als 8 Wesen und keine, die weniger als halb so viele Erfindungen hat. Besuchen und tauschen darf jeder. Einstellbar in `data/config/voyages.json → fairness`.
 - **Neu (AP6): Göttermenü „Boot hinstellen“** (Floß mit Segel, zwei Paddel) zum Ausprobieren. Ein Geschenk, keine Entdeckung.
+- **Neu (Erfindungschronik):** Floß, Einbaum, Segelboot und Paddel werden eingetragen, sobald ein Wesen sie selbst gebaut bzw. gebraucht hat – geschenkte Boote zählen nicht.
 - **Behoben (Windrichtung):** Samen flogen gegen den Wind (Nord und Süd vertauscht) und Feuer breitete sich in eine andere Richtung aus als der Wind. Jetzt rechnen Samen, Feuer, Rauch und Boote mit derselben Windrichtung (`WeatherSystem.blows_to`). „Lichtung“ bleibt bitgleich.
 - **Geändert:** Wer mit dem Boot fort ist, steht in der Bevölkerungsliste als „verreist“ und zählt nicht als gestorben.
 - **Geänderte Prüfung:** `tests/test_modules.gd` – Listen und Zeitmessung um `technology.boats` und `world.archipelago` ergänzt (35 Module, 29 Abschnitte); Reihenfolge und Strenge unverändert.
 - Module: `technology.boats`, `world.archipelago` (35 Module, beide Abschnitte optional). Definitionen: `boats.json`, `world_map.json`, `voyages.json`.
-- Tests: `tests/test_boats.gd` (45 Prüfungen), `tests/test_archipelago.gd` (51 Prüfungen), Karte `pruefsee` (nur für Tests).
+- Tests: `tests/test_boats.gd` (49 Prüfungen), `tests/test_archipelago.gd` (51 Prüfungen), Karte `pruefsee` (nur für Tests).
 
 ## Alpha 1.16 – Zeichen, Zählen, Maße, Schrift und Bücher (in Arbeit)
 - **Zeichen und Schrift:** Wesen prägen eigene Zeichen (Strichmuster) und halten damit fest, was ihnen wichtig ist: gelungene Verfahren, Fehlschläge, ergiebige Orte, Warnungen, Vorräte, Maße, Himmelsregeln, Regeln, Deutungen.

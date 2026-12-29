@@ -119,6 +119,17 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 			var stc: Structure = ctx.structures.get(int(cs.get("structure", 0)), null)
 			if stc != null and stc.blueprint == "unterstand" and stc.status == "fertig":
 				_add(ctx, "Stangenhütte", actor, "Pfosten, Balken und Dach gebunden: %.2f m² überdacht" % BuildingSystem.roof_area(ctx, stc), "bauen:")
+		# ── Alpha 1.17: Boote (nur eigene, kein Geschenk) ──
+		"raft_built":
+			if bool(cs.get("afloat", false)):
+				_add(ctx, "Floß", actor, "%d Stämme mit Schnur verbunden, es schwimmt" % int(cs.get("logs", 0)), "")
+		"dugout_made":
+			_add(ctx, "Einbaum", actor, "Stamm #%d ausgehöhlt (%.0f kg)" % [int(ev.get("target", 0)), float(cs.get("kg", 0.0))], "")
+		"sail_rigged":
+			_add(ctx, "Segelboot", actor, "Stange und %.2f m² Tuch auf ein Boot gesetzt" % float(cs.get("area_m2", 0.0)), "")
+		"boat_landed":
+			if int(cs.get("paddle", 0)) != 0 and not bool(cs.get("gift", false)):
+				_add(ctx, "Paddel", actor, "%.0f m mit #%d in der Hand gepaddelt" % [float(cs.get("m", 0.0)), int(cs.get("paddle", 0))], "")
 		# ── Alpha 1.13: Ton, Keramik, Öfen, Kalk ──
 		"clay_formed":
 			if str(cs.get("technique", "")) == "drehen":

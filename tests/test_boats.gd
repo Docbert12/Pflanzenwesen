@@ -272,6 +272,7 @@ func _b04_paddle() -> void:
 		r["ok"] and ctx.distance_xz(p1, to) < 3.2 and went > 5.0 and went / maxf(1.0, float(r["s"])) <= float(with["v"]) * 1.02 and went / maxf(1.0, float(r["s"])) > float(with["v"]) * 0.6, str(r["message"]))
 	_check("B4 Paddeln kostet Energie (%.0f J, davon mindestens %.0f J Muskelarbeit)" % [used, 1.8 * a.mass_kg * float(r["s"])], used >= 1.8 * a.mass_kg * float(r["s"]) * 0.95)
 	_check("B4 Das Wesen ist mitgefahren und noch an Bord", bs.boat_of(a) == id and ctx.distance_xz(a.position, p1) < 1.2 and ctx.distance_xz(p0, p1) > 4.0)
+	_check("B4 Chronik: nach der ersten Fahrt mit einem flachen Holz in der Hand steht das Paddel darin", ctx.chronicle.entries.any(func(x): return str(x["invention"]) == "Paddel"), str(ctx.chronicle.entries.map(func(x): return x["invention"])))
 	# zu flach: das Boot läuft nicht auf
 	var shallow := bs.find_path(id, e["p"])
 	var ok := true
@@ -507,6 +508,7 @@ func _b09_autonomous() -> void:
 			_feed(a)
 		steps += 1
 	_check("B9 Von sich aus: %d Stämme und Fasern am Ufer werden zu einem Floß" % logs.size(), not o.is_empty() and int(bs.stats["built"]) == 1, str(seen).left(400))
+	_check("B9 Chronik: das Floß steht als eigene Erfindung darin", ctx.chronicle.entries.any(func(x): return str(x["invention"]) == "Floß" and int(x["creature"]) == a.id), str(ctx.chronicle.entries.map(func(x): return x["invention"])))
 	_check("B9 Es fährt hinaus (%d Fahrten, %.0f m) und steht am Ende wieder an Land" % [bs.stats["trips"], bs.stats["distance_m"]], int(bs.stats["trips"]) >= 1 and float(bs.stats["distance_m"]) > 5.0 and bs.boat_of(a) == 0 and ctx.nav.is_walkable(ctx.nav.world_to_col(a.position)), str(seen).left(600))
 
 
@@ -548,6 +550,7 @@ func _b14_own_dugout() -> void:
 	var seen := _live(e, a, ["hollow_boat"], 40, func(): return bool(log.lithic.get("canoe", false)))
 	var spells := seen.filter(func(x): return str(x).contains("höhlt")).size()
 	_check("B14 Von sich aus: ein dicker Stamm wird in %d Abschnitten (%.0f Minuten) zu einem Einbaum" % [spells, (ctx.now() - t0) / 60.0], bool(log.lithic.get("canoe", false)) and spells >= 5 and bs.boats.has(log.id), str(seen).left(500))
+	_check("B14 Chronik: Einbaum", ctx.chronicle.entries.any(func(x): return str(x["invention"]) == "Einbaum" and int(x["creature"]) == a.id), str(ctx.chronicle.entries.map(func(x): return x["invention"])))
 
 
 func _b15_own_sail() -> void:
@@ -574,6 +577,7 @@ func _b15_own_sail() -> void:
 	var s1 := _live(e, a, ["rig_boat"], 12, func(): return float(bs.hull(id).get("sail_m2", 0.0)) > 0.0)
 	_check("B15 Von sich aus: Stange, Matte und Schnur werden ein Segel (%.2f m²)" % float(bs.hull(id).get("sail_m2", 0.0)), float(bs.hull(id).get("sail_m2", 0.0)) > 0.4, str(s1).left(400))
 	var s2 := _live(e, a, ["boat_trip"], 12, func(): return bs.boat_of(a) != 0)
+	_check("B15 Chronik: Segelboot", ctx.chronicle.entries.any(func(x): return str(x["invention"]) == "Segelboot"), str(ctx.chronicle.entries.map(func(x): return x["invention"])))
 	_check("B15 Zum Fahren nimmt es das flache Holz als Paddel mit", bs.boat_of(a) == id and a.held_object_id == pad.id, str(s2).left(400))
 
 
