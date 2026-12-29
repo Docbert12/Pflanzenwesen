@@ -50,19 +50,19 @@ und kann sich ausbreiten.
 ## 3. Aufgabenliste mit Nachweis
 | Nr | Aufgabe | Nachweis | Status |
 |---|---|---|---|
-| F1 | Verbrauch, Energie, Produkte, Wärmebilanz, Ende, Stein brennt nicht | `test_fire` F1 | Entwurf |
-| F2 | Feuer greift auf Nachbarstücke über (Zündtemperatur) | F2 | Entwurf |
-| F3 | Blitz nur bei Trockenheit | F3 | Entwurf |
-| F4 | Vegetationsfeuer begrenzt, Bilanzen, Regen löscht | F4 | Entwurf |
-| F5 | Reibungsfeuer braucht Arbeit (Hände: keine Glut; Bogenbohrer: Glut) | F5 | Entwurf |
-| F6 | Schlagfeuer nur mit Feuerstein und Pyrit | F6 | Entwurf |
-| F7 | Garen ändert Nahrung (Masse, Verdaulichkeit), Nahrungsbilanz | F7 | Entwurf |
-| F8 | Holzkohle-Ausbeute | F8 | Entwurf |
-| F9 | Wärme und Licht | F9 | Entwurf |
-| F10 | Verbrennungen | F10 | Entwurf |
-| F11 | Laufendes Feuer im Spielstand | F11 | Entwurf |
-| F12 | Feuer im Entscheider (wärmen, Fackel heimtragen → Feuerstelle) | F12 | Entwurf |
-| F13 | „Lichtung“ unverändert | F13, Prüfsummen | Entwurf |
+| F1 | Verbrauch, Energie, Produkte, Wärmebilanz, Ende, Stein brennt nicht | `test_fire` F1 | erledigt |
+| F2 | Feuer greift auf Nachbarstücke über (Zündtemperatur) | F2 | erledigt |
+| F3 | Blitz nur bei Trockenheit | F3 | erledigt |
+| F4 | Vegetationsfeuer begrenzt, Bilanzen, Regen löscht | F4 | erledigt |
+| F5 | Reibungsfeuer braucht Arbeit (Hände: keine Glut; Bogenbohrer: Glut) | F5 | erledigt |
+| F6 | Schlagfeuer nur mit Feuerstein und Pyrit | F6 | erledigt |
+| F7 | Garen ändert Nahrung (Masse, Verdaulichkeit), Nahrungsbilanz | F7 | erledigt |
+| F8 | Holzkohle-Ausbeute | F8 | erledigt |
+| F9 | Wärme und Licht | F9 | erledigt |
+| F10 | Verbrennungen | F10 | erledigt |
+| F11 | Laufendes Feuer im Spielstand | F11 | erledigt |
+| F12 | Feuer im Entscheider (wärmen, Fackel heimtragen → Feuerstelle) | F12 | erledigt |
+| F13 | „Lichtung“ unverändert | F13, Prüfsummen | erledigt |
 | F14 | Fundstücke: feste Plätze je Startwert, Ast mit geschlossener Bilanz, eigener Antrieb, Treibholz als gezählter Zufluss, Speichern (B15) | `tests/test_finds.gd` N1–N5 | erledigt |
 | F15 | Vorhaben ohne Weg: Führt zu einem selbst gewählten Ziel kein Weg, ruht das Vorhaben 45 s (`Creature.no_way`), eine solche Pflanze gilt 300 s als unerreichbar (Fund im Gesamtlauf: 36 vergebliche Wege zu einem Strauch in fünf Sekunden) | `tests/test_finds.gd` N6, Dauerlauf A11 | erledigt |
 | F16 | Flammen, Rauch, Licht aus den Daten; Fackel hochgehalten; Pause; ausgebrannt = weg (B16) | `tests/test_fire.gd` F16, Bilder `docs/bilder/alpha_1_10_feuer_nacht.png`, `alpha_1_10_buschfeuer.png` | erledigt |

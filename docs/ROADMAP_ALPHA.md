@@ -1,6 +1,6 @@
 # Roadmap Alpha 1.x – Pflanzenwesen
 
-**Stand:** 29.12.2026 · Ausgangsversion **v0.6.1** (Prompt 6B) · geliefert **Alpha 1.1 – 1.9** · als Nächstes 1.10 … 1.20 (D20; 1.10–1.14 sind auf ihren Arbeitszweigen gebaut) · Plan bis **Alpha 1.33** (D19, Bauvorlage `docs/planung_alpha_1_24_bis_1_33.md`) · Dauerlauf bleibt angehalten (D10)
+**Stand:** 29.12.2026 · Ausgangsversion **v0.6.1** (Prompt 6B) · geliefert **Alpha 1.1 – 1.10** · als Nächstes 1.11 … 1.20 (D20; 1.11–1.18 sind auf ihren Arbeitszweigen gebaut) · Plan bis **Alpha 1.33** (D19, Bauvorlage `docs/planung_alpha_1_24_bis_1_33.md`) · Dauerlauf bleibt angehalten (D10)
 **Status:** verbindlicher Plan; Reihenfolge und Zuschnitt dürfen sich nur mit Begründung ändern (Änderungsprotokoll am Ende).
 
 Dieses Dokument ist zusammen mit `docs/HANDOVER.md` das Gedächtnis des Projekts für alle weiteren Versionen. Wer an Pflanzenwesen weiterarbeitet, liest **zuerst HANDOVER, dann dieses Dokument**, dann den Abschnitt der anstehenden Version und die dort genannten Prompt-Texte. Kein Wissen darf nur im Chat stehen. Was hier fehlt, gilt als nicht beschlossen.
@@ -1067,7 +1067,7 @@ Die Schleife ist eine **Option im einzigen Entscheider** (`DecisionSystem`), kei
 | 1.7 | **geliefert** | 23.12.2026 | 047ea24 | 1.331/1.331 (3.437,3 s) auf Godot 4.7.2, 1.331/1.331 (2.941,9 s) auf 4.5; Lichtung bitgleich; zehn Merkmale, Mutationen, Merkmalsaufnahme über das Wurzelbeet; Anderssein und Fremdteile (D22); auf „Lichtung im Jahreslauf“ werden aus 3 Wesen in zwei Spieljahren 17, keine Toten (ein Lauf) |
 | 1.8 | **geliefert** | 23.12.2026 | a741aa3 | 1.419/1.419 (3.179,9 s) auf Godot 4.7.2, 1.419/1.419 (3.230,5 s) auf 4.5; Lichtung bitgleich; Steinbearbeitung, Abtrag, Fasern, Werfen, Farbe, Klang, Problemlöse-Schleife, Chronik, Ideenkatalog, Leiter (D16); auf „Lichtung im Jahreslauf“ werden aus 3 Wesen in zwei Spieljahren 18, keine Toten (ein Lauf), ein Eintrag in der Chronik |
 | 1.9 | **geliefert** | 29.12.2026 | d583769 | 1.532/1.532 (2.781,3 s) auf Godot 4.7.2, 1.532/1.532 (3.134,9 s) auf 4.5; Lichtung bitgleich; Tiere mit Körper, Stoffwechsel, Jagd und Fortpflanzung, tierische Werkstoffe, Nähen, Bogen, Tierteile und Kupfer im Lebensbaum (D22, D23); „Seenland“: 3 → 16 Wesen in zwei Spieljahren, keine Toten, kein Biss auf ein Wesen (ein Lauf) |
-| 1.10 | geplant | – | – | – |
+| 1.10 | **geliefert** | 29.12.2026 | 60ebbdc | 1.604/1.604 (4.786,5 s) auf Godot 4.7.2, 1.604/1.604 (5.697,2 s) auf 4.5; Lichtung bitgleich; Feuer aus Blitz, Reibung und Funken, Ausbreitung nach Feuchte, Wärme, Licht, Garen, Holzkohle, Feuerstelle; Holz und Steine in der Natur; „Lichtung im Jahreslauf“: 3 → 16 Wesen in zwei Spieljahren, keine Toten, 24 Blitze, 2 Naturfeuer (ein Lauf) |
 | 1.11 | geplant | – | – | – |
 | 1.12 | geplant | – | – | – |
 | 1.13 | geplant | – | – | – |
@@ -1153,3 +1153,4 @@ Diese Punkte hat Claude nach D1 entschieden. Sie sind keine offenen Fragen; der 
 | 23.12.2026 | **Alpha 1.7 geliefert.** Während der Abnahme eingeschoben: Anderssein mit Bewunderung und Abscheu, Stein, Kupfer und Holz im Körper (D22). Neu entschieden und auf 1.9 und 1.14 verteilt: Kupfer im Lebensbaum, Einfluss, eigene Linie, Opferung, Rückkehr zum Ursprung (D23). | D20, D21, D22, D23 |
 | 23.12.2026 | **Alpha 1.8 geliefert.** Mehrstöckige Wegsuche (Tunnel) nach 1.15 verschoben, keine Strickleiter. Feuerstein als Einbau und sichtbare Körperbemalung kamen aus D22 dazu. Der Testlauf ist jetzt in Abschnitte gegliedert und lässt sich nach einem Abbruch fortsetzen. | D16, D20, D22 |
 | 29.12.2026 | **Alpha 1.9 geliefert.** Dazu kamen aus dem Beobachtungslauf: Raubtierlösung T21, volle Bissen im Vorrat (T27), ruhiger See (T29), Stellen ohne Weg (T30), Winterfutter und kleinerer Startbestand (T31), Zu- und Abwanderung am Kartenrand (T32), Flucht mit Ausweg (T33). | D20, D22 c, D23 a |
+| 29.12.2026 | **Alpha 1.10 geliefert.** Dazu kamen aus den Beobachtungsläufen: Holz und Steine in der Natur (B15), sichtbares Feuer (B16), Schwelbrand nach Blitz (B18, vorher zündete im Spiel kein einziger), Ausbreitung nach Bodenfeuchte (B19, vorher brannte jedes Feuer die ganze Karte ab), Flucht (B20), Glut holen und Feuer erhalten (B21), Wegsuche ohne Ruckler (B23). | D20 |

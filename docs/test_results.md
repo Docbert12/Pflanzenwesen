@@ -1,4 +1,4 @@
-# Testergebnisse (Alpha 1.9; darunter Alpha 1.8, darunter Alpha 1.7, darunter Alpha 1.6, darunter Alpha 1.5.1, darunter Alpha 1.5, Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 6B und älter)
+# Testergebnisse (Alpha 1.10; darunter Alpha 1.9, darunter Alpha 1.8, darunter Alpha 1.7, darunter Alpha 1.6, darunter Alpha 1.5.1, darunter Alpha 1.5, Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 6B und älter)
 
 Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.2026; Prompt 6: 22.11.2026; die Abschnitte zu Prompt 5 und Prompt 4 weiter unten sind vom 21.11. bzw. 19.11.2026. Protokolle liegen in `docs/test_reports/`.
 
@@ -19,6 +19,22 @@ Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.20
 - echte Grafikkarte;
 - Bedienung mit Maus und Tastatur von Hand. Die Szenentests rufen dieselben Funktionen auf, die auch die Knöpfe auslösen.
 - **echtes Ollama** (nicht erreichbar, kein Modell, keine GPU).
+
+## Gesamtergebnis (Alpha 1.10 – Feuer, 29.12.2026)
+
+| Lauf | Godot 4.7.2 | Godot 4.5 |
+|---|---|---|
+| `tests/run_tests.gd` vollständig auf einer Kopie des Lieferstands | **1.604/1.604 (4.786,5 s)** | **1.604/1.604 (5.697,2 s)** |
+| Start aller Szenen (`tools/scene_smoke.gd`) | **10/10** | – |
+| Python-Tests (`tools/tests`) | **40/40** | – |
+| Prüfsummen „Lichtung“ | alle drei gleich den Sollwerten | – |
+
+**Beobachtungslauf über zwei Spieljahre** (`tools/oekologie_jahr.gd -- lichtung_jahreslauf 64 3 1/60`; `docs/test_reports/alpha110_zwei_jahre.csv`): „Lichtung im Jahreslauf“, Start 3 Wesen: 9 nach dem ersten Spieljahr, 16 nach dem zweiten (13 Geburten, keine Toten); mittlerer Hunger am Ende 0,54, Vorrat 1.797 kJ.
+Feuer aus der Natur: 24 Blitze, 4 Schwelbrände, 2 Feuer; verbrannt sind 1,3 kg Bewuchs (Trockenmasse) und 1,5 kg Holz. 15 von 16 Wesen haben ein Feuer gesehen. Es entstand eine Feuerstelle am Lebensbaum. Eigene Entdeckungen: 3 Einträge in der Chronik (Tragekorb (Tag 13,9), Glut tragen (Tag 15,0), Feuerstelle (Tag 15,0)).
+**Was frühere Läufe zeigten:** Im ersten Beobachtungslauf der 1.10 schlugen in zwei Spieljahren 24 Blitze ein, und keiner zündete, weil es bei Gewitter schon vor dem ersten Blitz regnet. Danach brannte in der Messung jedes Feuer die ganze Karte ab. Beides ist behoben (Plan B18, B19); die Zahlen oben sind vom Lieferstand.
+**Glut heimtragen:** In einem Spielstand aus einem früheren Lauf wurde ein Blitzschlag ausgelöst; in beiden Versuchen trug ein Wesen von sich aus einen brennenden Ast zur Feuerstelle.
+**Wegsuche** („Seenland“, erster Spieltag, ohne Grafikkarte): schlechtester Takt 3.669 → 108 ms, Wegsuche 55,6 → 13,5 s, ganzer Tag 249 → 192 s.
+**Wiederholter Abschnitt:** Im ersten Lauf auf Godot 4.5 verfehlte die Zeitprüfung A15/Ü4 (50 Wesen, 20 mit Erdarbeiten) ihre Grenze (8,84 ms, erlaubt 7,65 ms), während nebenher Dateien kopiert wurden. Abschnitt 12 wurde auf einem freien Kern mit demselben Code wiederholt und bestand; das Gesamtergebnis oben enthält die Wiederholung.
 
 ## Gesamtergebnis (Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe, 29.12.2026)
 

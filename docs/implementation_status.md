@@ -1,6 +1,23 @@
-# Implementierungsstand (Alpha 1.9; darunter Alpha 1.8, darunter Alpha 1.7, darunter Alpha 1.6, darunter Alpha 1.5.1, darunter Alpha 1.5, darunter Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
+# Implementierungsstand (Alpha 1.10; darunter Alpha 1.9, darunter Alpha 1.8, darunter Alpha 1.7, darunter Alpha 1.6, darunter Alpha 1.5.1, darunter Alpha 1.5, darunter Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
 
 Statuswerte: **fertig + getestet** · **fertig, Sichtprüfung** · **teilweise** · **nicht implementiert (bewusst)**
+
+## Alpha 1.10 – Feuer (29.12.2026)
+Aufgabenliste mit Nachweis: `docs/plan_alpha_1_10.md` Abschnitt 3. Prüfungen in `tests/test_fire.gd`, `tests/test_finds.gd`, `tests/test_world_large.gd` (M7/B23).
+
+| Bereich | Stand |
+|---|---|
+| Verbrennung, Wärme, Licht, Asche, Holzkohle | fertig + getestet; Werte sind Annahmen |
+| Blitz, Schwelbrand, Vegetationsfeuer nach Bodenfeuchte | fertig + getestet; Zahlen sind Spielwerte |
+| Feuerbohrer, Schlagfeuer | fertig + getestet |
+| Garen, Wärmen, Nachlegen, Glut heimtragen, Feuerstelle | fertig + getestet |
+| Flucht vor Feuer, Wege um Flammen | fertig + getestet |
+| Flammen, Rauch, Feuerschein | fertig + getestet mit Software-Rendering; Grafikkarte nicht verifiziert |
+| Holz und Steine in der Natur | fertig + getestet; nur neue Spiele mit Jahreslauf |
+| Wegsuche auf großen Karten | fertig + getestet; Messwert oben (Plan B23) |
+| Kochen mit heißen Steinen | offen bis 1.13 (kein dichtes Gefäß) |
+| Bevölkerungsverlauf | Messwert: 3 → 16 Wesen in zwei Spieljahren, keine Toten (ein Lauf) |
+| Grafikkarte, Windows, Bedienung von Hand | nicht verifiziert |
 
 ## Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe (29.12.2026)
 Aufgabenliste mit Nachweis: `docs/plan_alpha_1_9.md` Abschnitt 3. Prüfungen in `tests/test_animals.gd`.
