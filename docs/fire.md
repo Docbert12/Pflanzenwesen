@@ -1,7 +1,7 @@
 # Feuer (Alpha 1.10)
 
 Plan: `docs/plan_alpha_1_10.md`. Werte: `data/config/fire.json` (Spielwerte und Annahmen), Brennstoffdaten in den Materialdateien
-(`combustion`). Prüfungen: `tests/test_fire.gd` (F1–F13).
+(`combustion`). Prüfungen: `tests/test_fire.gd` (F1–F13, F16, F17).
 
 ## Verbrennung
 Ein Stück aus brennbarem Stoff brennt ab seiner **Zündtemperatur**. Je Schritt verbrennt `dm = Abbrand × Oberfläche × Luft × dt`
@@ -39,6 +39,14 @@ verkohlt (25 % Ausbeute). **Verbrennungen:** wer in der Flamme steht (0,35 m, ü
 Nur wenn ein Feuer brennt oder ein Wesen eine Fackel trägt: ans Feuer setzen (kalt), Portion zum Garen hinlegen, nachlegen,
 Fackel entzünden und heimtragen (Feuerstelle). Wer ein Feuer sieht, merkt es sich (`tech.fire`).
 
+## Darstellung (`FireViews`)
+Gezeichnet wird, was im `FireSystem` brennt: Stücke, die höchstens 0,5 m auseinanderliegen, sind ein Feuer, jede brennende Rasterzelle ist
+eines. **Flammenhöhe** nach Heskestad (1984): L = 0,235 · Q^0,4 − 1,02 · D (Q in kW, D = Durchmesser der Brandfläche in m), begrenzt auf
+0,08 bis 3 m. Sieben Äste (94 kW) brennen damit 0,94 m hoch. Der **Rauch** zieht mit dem Wind des Wetters, unter Erde gibt es nur Rauch.
+Eine **Fackel** wird hochgehalten, ihre Flamme sitzt am freien Ende. Höchstens 48 Feuer und 5 Lichter im Umkreis von 80 m um den Blick.
+Bilder: `tools/capture_fire.gd`. **Unter Wasser brennt nichts:** Stücke und Streu unter dem Wasserspiegel lassen sich nicht anzünden, ein
+brennendes Stück, das hineinfällt, geht aus.
+
 ## Grenzen
-Kein wasserdichtes Gefäß (Kochen mit heißen Steinen ab 1.13); Flammen und Rauch noch nicht gezeichnet; keine Ofen-Luftzufuhr
+Kein wasserdichtes Gefäß (Kochen mit heißen Steinen ab 1.13); keine Ofen-Luftzufuhr
 (1.13); Rauch hat keine Wirkung.

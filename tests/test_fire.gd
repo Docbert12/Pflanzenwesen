@@ -21,7 +21,7 @@ func run_all(p_only: String = "") -> Array:
 	db.load_all()
 	sc = MindScenarios.new(db)
 	for f in [_t01_burn, _t02_spread_pieces, _t03_lightning, _t04_vegetation, _t05_drill, _t06_strike, _t07_cook, _t08_charcoal,
-			_t09_warmth_light, _t10_burns, _t11_save, _t12_behavior, _t13_lichtung]:
+			_t09_warmth_light, _t10_burns, _t11_save, _t12_behavior, _t13_lichtung, _t16_views, _t17_water]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Feuer-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -452,3 +452,97 @@ func _t13_lichtung() -> void:
 	var life := _env()
 	life.new_game(12345, "lichtung")
 	_check("F13 Lichtung: Feuer-Abschnitt nur {fire_on: false}, nichts brennt", life.modules.get_module("technology.fire").save_section() == {"fire_on": false} and not life.ctx.fire.active())
+
+
+# ── F16 Darstellung (Plan B16) ────────────────────
+
+func _t16_views() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var fs: FireSystem = ctx.fire
+	var parent := Node3D.new()
+	sc.nodes.append(parent)
+	var fv := FireViews.new()
+	fv.setup(life, parent)
+	var p := ctx.nav.col_center(ctx.nav.world_to_col(Vector3(12, 0, 12)))
+	fv.sync(p, 0.1)
+	var none := fv.fires.is_empty() and fv.flames.multimesh.visible_instance_count == 0 and not fv.flames.visible
+	# drei Stäbe nebeneinander sind ein Feuer, ein vierter 4 m weiter ein zweites
+	var sticks: Array = []
+	for i in 3:
+		sticks.append(ConstructionSystem.new_piece(ctx, "wood", "rod", Vector3(0.6, 0.05, 0.05), 293.15, p + Vector3(0, 0, 0.08 * i), "test_equipment", "Stab", true)["piece"])
+	var lone: MaterialPiece = ConstructionSystem.new_piece(ctx, "wood", "rod", Vector3(0.6, 0.05, 0.05), 293.15, p + Vector3(4, 0, 0), "test_equipment", "Stab", true)["piece"]
+	var q := 0.0
+	for mp in sticks + [lone]:
+		fs.ignite_piece(mp, "Prüfung")
+		var f := FireSystem.fuel(mp)
+		if mp != lone:
+			q += float(f["rate"]) * (mp as MaterialPiece).surface_area_m2() * float(f["hoc"])
+	fv.sync(p, 0.1)
+	var one: Dictionary = fv.fires[0] if not fv.fires.is_empty() else {}
+	var d := 2.0 * sqrt(3.0 * 0.6 * 0.05 / PI)
+	var want := 0.235 * pow(q / 1000.0, 0.4) - 1.02 * d
+	_check("F16 Drei Stäbe nebeneinander sind ein Feuer von %.1f kW mit %.2f m hohen Flammen (Heskestad, Handrechnung %.2f m); der vierte brennt für sich" % [float(one.get("q_w", 0.0)) / 1000.0, float(one.get("len_m", 0.0)), want],
+		none and fv.fires.size() == 2 and absf(float(one["len_m"]) - want) < 0.005 and absf(float(one["q_w"]) - q) < 1.0 and fv.flames.multimesh.visible_instance_count == 2 * FireViews.PER_FIRE)
+	_check("F16 Mehr Leistung, höhere Flamme; ein Glimmen bleibt sichtbar, nichts wird höher als 3 m", FireViews.flame_height_m(2.0e4, 0.2) > FireViews.flame_height_m(5.0e3, 0.2) and FireViews.flame_height_m(10.0, 0.2) == 0.08 and FireViews.flame_height_m(1.0e8, 0.2) == 3.0)
+	# geht das erste aus, behält das zweite seinen Platz; zugedeckt gibt es nur Rauch
+	var slot := int(fv.fires[1]["slot"])
+	for mp in sticks:
+		fs.burning.erase((mp as MaterialPiece).id)
+	fs.burning[lone.id]["covered"] = true
+	fv.sync(p, 0.1)
+	var drawn: Dictionary = fv._set.get(slot, {})          # ohne Bildschirm merkt sich das Netz keine Werte, die Ansicht schon
+	_check("F16 Das andere Feuer behält seinen Platz im Netz; unter Erde (Holzkohle) sieht man nur Rauch, kein Licht", fv.fires.size() == 1 and int(fv.fires[0]["slot"]) == slot and float(drawn.get("len", 1.0)) == 0.0
+		and float(drawn.get("smoke", 0.0)) > 0.1 and not (fv.lights[0] as OmniLight3D).visible)
+	# eine Fackel in der Hand: die Flamme geht mit
+	fs.burning[lone.id]["covered"] = false
+	var cr: Creature = ctx.creatures[ctx.creatures.keys()[0]]
+	ToolUseSystem.hold(ctx, cr, lone.id, "one")
+	fv.sync(cr.position, 0.1)
+	var at0: Vector3 = fv.fires[0]["pos"]
+	cr.position += Vector3(1.0, 0, 0)
+	ConstructionSystem.sync_positions(ctx)
+	fv.sync(cr.position, 0.1)
+	_check("F16 Die Flamme einer Fackel wandert mit dem Wesen (%.2f m)" % at0.distance_to(fv.fires[0]["pos"]), absf(at0.distance_to(fv.fires[0]["pos"]) - 1.0) < 0.05 and (fv.lights[0] as OmniLight3D).visible)
+	var body := WorkPose.body(cr.plan, cr.hold_side if cr.hold_side != "" else "r")
+	var grip := WorkPose.grip_local(body, WorkPose.torch_hold())
+	var tip := WorkPose.head_local(body, WorkPose.torch_hold(), 0.6)
+	_check("F16 Eine brennende Fackel wird hochgehalten: Griff %.2f m, Flamme %.2f m über dem Boden und %.2f m vor dem Körper" % [grip.y, tip.y, tip.z], tip.y > grip.y + 0.4 and tip.z > grip.z + 0.2 and grip.z > 0.05)
+	var t0 := fv._t
+	fv.sync(cr.position, 0.0)
+	fs.burning.clear()
+	var frozen := fv._t == t0
+	fv.sync(cr.position, 0.1)
+	_check("F16 In der Pause steht die Flamme still; ausgebrannt ist nichts mehr zu sehen", frozen and fv.fires.is_empty() and not fv.flames.visible and not (fv.lights[0] as OmniLight3D).visible)
+
+
+# ── F17 Kein Feuer unter Wasser (Plan B17) ────────
+
+func _t17_water() -> void:
+	var life := _game()
+	var ctx := life.ctx
+	var fs: FireSystem = ctx.fire
+	var wet := Vector3.INF
+	for i in ctx.nav.w * ctx.nav.d:
+		var c := Vector2i(i % ctx.nav.w, i / ctx.nav.w)
+		if ctx.nav.water_depth(c) > 0.3 and ctx.nav.water_depth(ctx.nav.world_to_col(fs.cell_center(ctx.ecology.cell_of(ctx.nav.col_center(c))))) > 0.3:
+			wet = ctx.nav.col_center(c)
+			break
+	if wet == Vector3.INF:
+		_check("F17 Teich gefunden", false)
+		return
+	fs.hours_since_rain = 200.0
+	var cell: int = ctx.ecology.cell_of(wet)
+	ctx.ecology.add_organic(wet, 1.0, 0.01, "dung")
+	var on_water := fs.ignite_cell(wet, "Prüfung")
+	var land := ctx.nav.col_center(ctx.nav.world_to_col(Vector3(12, 0, 12)))
+	var mp: MaterialPiece = ConstructionSystem.new_piece(ctx, "wood", "rod", Vector3(0.6, 0.05, 0.05), 293.15, land, "test_equipment", "Stab", true)["piece"]
+	var lit := fs.ignite_piece(mp, "Prüfung")
+	for i in 40:
+		life.step(DT)
+	var burns := fs.is_burning(mp.id)
+	mp.position = Vector3(wet.x, ctx.nav.ground_y(ctx.nav.world_to_col(wet)) + 0.02, wet.z)
+	for i in 40:
+		life.step(DT)
+	_check("F17 Auf dem Teich brennt keine Streu (%.2f kg liegen dort); ein brennender Stab, der hineinfällt, geht aus und lässt sich dort nicht wieder anzünden" % fs.cell_fuel_dm(cell),
+		not on_water and lit and burns and not fs.is_burning(mp.id) and not fs.ignite_piece(mp, "Prüfung"))
