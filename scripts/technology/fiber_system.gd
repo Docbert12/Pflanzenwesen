@@ -23,6 +23,22 @@ static func fiber_of(ctx: LifeContext, species_id: String) -> Dictionary:
 
 
 ## Fasern von Pflanze pl nehmen (höchstens want_kg Trockenmasse). Rückgabe {"ok", "piece_id", "kg", "message"}.
+## Nächste Pflanze im Umkreis r, die mindestens min_kg Fasern hergibt; skip: gerade nicht erreichbare (Creature.unreachable).
+static func nearest_plant(ctx: LifeContext, pos: Vector3, r: float, min_kg: float, skip: Dictionary = {}) -> Plant:
+	var best: Plant = null
+	var bd := r
+	for pid in ctx.ecology.plants:
+		var pl: Plant = ctx.ecology.plants[pid]
+		var d := ctx.distance_xz(pos, pl.position)
+		if d >= bd or skip.has(pid):
+			continue
+		var fb := fiber_of(ctx, pl.species)
+		if not fb.is_empty() and float(pl.get(str(fb.get("part", "leaf")))) * float(fb.get("max_frac", 0.5)) >= min_kg:
+			bd = d
+			best = pl
+	return best
+
+
 static func gather(ctx: LifeContext, pl: Plant, want_kg: float, pos: Vector3, actor: int = 0) -> Dictionary:
 	if pl == null or ctx.ecology == null:
 		return {"ok": false, "message": "keine Pflanze"}

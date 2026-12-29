@@ -295,6 +295,8 @@ func from_dict(d: Dictionary) -> Array:
 			t["piece"] = int(t.get("piece", 0))
 			t["slot"] = int(t.get("slot", -1))
 			t["joint"] = int(t.get("joint", -1))
+			if t.has("avoid"):
+				t["avoid"] = (t["avoid"] as Array).map(func(v): return int(v))
 		projects[int(k)] = p
 	next_id = int(d.get("next_id", 1))
 	for k in d.get("stats", {}):
