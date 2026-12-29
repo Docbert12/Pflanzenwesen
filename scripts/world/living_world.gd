@@ -97,6 +97,7 @@ var _window_calls: Array = []
 var _chronicle_panel: ChroniclePanel   # Alpha 1.8: Erfindungs-Chronik und Ideenkatalog (J)
 var plant_views: PlantViews           # Alpha 1.5 (AP10): Pflanzen in Sichtweite, Größe nach Stufe, Farbe nach Phase
 var animal_views: AnimalViews         # Alpha 1.9: Tiere und Kadaver
+var fire_views: FireViews             # Alpha 1.10: Flammen, Rauch, Feuerschein
 var tree_views: TreeViews             # Alpha 1.6: Keimlinge der Lebensbäume, gegründete Bäume
 var _pv_accum: float = 0.0
 var benchmark: BenchmarkScene = null # Alpha 1.2 (AP11): Messszene „Leistungsprobe“ (nur im Modus „messung“)
@@ -218,6 +219,8 @@ func _ready() -> void:
 	tree_views.refresh()
 	animal_views = AnimalViews.new()
 	animal_views.setup(life, life.objects_root)
+	fire_views = FireViews.new()
+	fire_views.setup(life, life.objects_root)
 	if benchmark != null:
 		benchmark.setup(self, str(benchmark.get_meta("pid")), float(benchmark.get_meta("ng_ms")))
 	_sync_views(0.0)
@@ -303,6 +306,8 @@ func _process(delta: float) -> void:
 	_sync_views(0.0 if get_tree().paused else delta)
 	if animal_views != null:
 		animal_views.sync(camera.target, 0.0 if get_tree().paused else delta)
+	if fire_views != null:
+		fire_views.sync(camera.target, 0.0 if get_tree().paused else delta, piece_nodes)
 	_update_light()
 	_ui_accum += delta
 	_pv_accum += delta
@@ -478,7 +483,8 @@ func _sync_views(delta: float) -> void:
 				anim = "idle"
 				drive = {}
 			e["anim"] = anim
-		var info := {"tool_h": WorkPose.tool_reach(ctx, cr.held_object_id) if holding else 0.0, "hold_mode": hold_mode,
+		var info := {"tool_h": WorkPose.tool_reach(ctx, cr.held_object_id) if holding else 0.0,
+			"hold_mode": "torch" if hold_mode == "one" and ctx.fire != null and ctx.fire.is_burning(cr.held_object_id) else hold_mode,
 			"moving": cr.speed_now > 0.05, "target_local": null}
 		if drive.has("target"):
 			var tg: Array = drive["target"]

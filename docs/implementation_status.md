@@ -1,6 +1,23 @@
-# Implementierungsstand (Alpha 1.8; darunter Alpha 1.7, darunter Alpha 1.6, darunter Alpha 1.5.1, darunter Alpha 1.5, darunter Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
+# Implementierungsstand (Alpha 1.9; darunter Alpha 1.8, darunter Alpha 1.7, darunter Alpha 1.6, darunter Alpha 1.5.1, darunter Alpha 1.5, darunter Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 1 bis 6B)
 
 Statuswerte: **fertig + getestet** · **fertig, Sichtprüfung** · **teilweise** · **nicht implementiert (bewusst)**
+
+## Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe (29.12.2026)
+Aufgabenliste mit Nachweis: `docs/plan_alpha_1_9.md` Abschnitt 3. Prüfungen in `tests/test_animals.gd`.
+
+| Bereich | Stand |
+|---|---|
+| Tiere: Körper, Stoffwechsel, Fressen, Jagen, Fliehen, Fortpflanzung, Herden | fertig + getestet; Werte sind Annahmen |
+| Kadaver, Zerlegen, Aas | fertig + getestet; Summe = Körpermasse |
+| Haut, Sehne, Knochen, Nadel, Nähen, Körperhülle | fertig + getestet |
+| Pfeil und Bogen | fertig + getestet; ohne Luftwiderstand |
+| Tierteile einbauen, Hörner über das Wurzelbeet (D22) | fertig + getestet |
+| Kupfer, Stein, Feuerstein im Lebensbaum (D23) | fertig + getestet |
+| Raubtiere und Startbevölkerung (T21) | fertig + getestet; Messwert unten |
+| Pilzwesen (5 Arten) | importiert, Körperform offen |
+| Ruhiger See (T29) | fertig + getestet; geladen = ununterbrochen |
+| Bevölkerungsverlauf | Messwert: 3 → 16 Wesen in zwei Spieljahren, keine Toten (ein Lauf) |
+| Grafikkarte, Windows, Bedienung von Hand | nicht verifiziert |
 
 ## Alpha 1.8 – Steinzeit I: Steinbearbeitung, Fasern, Werfen, Leiter (23.12.2026)
 Aufgabenliste mit Nachweis: `docs/plan_alpha_1_8.md` Abschnitt 3. Prüfungen in `tests/test_stone_tools.gd`.

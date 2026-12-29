@@ -297,6 +297,9 @@ static func _eat_step(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Diction
 		if pbest != 0:
 			var pl2: Plant = ctx.ecology.plants[pbest]
 			return _approach_and(a, ctx, sys, b, pbest, pl2.position, pd, "graze", "Blätter von %s (%.0f g)" % [pl2.species, pl2.leaf * 1000.0])
+	# Plan T34: Wer schon Schaden nimmt und nichts Grünes sieht, zieht fort, statt alte Futterplätze abzulaufen und dort zu verhungern
+	if a.health.starvation >= float(sys.mig().get("leave_starvation", 0.05)) and _leave_step(a, ctx, sys, a.metabolism.hunger(), running):
+		return true
 	# c2) Plan T31: nichts Grünes in Sicht – dürres Gras und Laub
 	if _litter_step(a, ctx, sys, b, running):
 		return true
@@ -337,7 +340,30 @@ static func _litter_step(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dict
 			if running == null or running.type != "move_to":
 				_move(a, ctx, lp, false, 0.6)
 			return true
-	return false
+	# Alpha 1.11 (Plan T34): ringsum ist alles abgefressen – die nächste Stelle in Sichtweite, an der sich das Fressen lohnt; das Revier wandert mit
+	if running != null and running.type == "move_to" and a.goal.get("type", "") == "approach_graze":
+		return true          # schon unterwegs
+	var best := Vector3.INF
+	var bd := float(b.get("sight_m", 14.0))
+	var n := int(bd / g)
+	for dz in range(-n, n + 1):
+		for dx in range(-n, n + 1):
+			var d := Vector2(dx, dz).length() * g
+			if d >= bd or d <= g:
+				continue
+			var q := a.position + Vector3(float(dx) * g, 0, float(dz) * g)
+			var qc := ctx.nav.world_to_col(q)
+			if ctx.nav.in_bounds(qc) and ctx.nav.is_walkable(qc) and ctx.ecology.litter_free(ctx.ecology.cell_of(q), lm) > float(b.get("litter_walk_kg", 0.1)) and not no_way_to(a, q, ctx, b):
+				bd = d
+				best = q
+	if best == Vector3.INF:
+		return false
+	a.goal = {"type": "approach_graze", "id": 0}
+	a.behavior_state = "Annäherung"
+	a.behavior_reason = "hungrig (%.0f %%): ringsum abgefressen, zieht %.0f m weiter" % [a.metabolism.hunger() * 100.0, bd]
+	a.home = a.home.lerp(best, 0.5)
+	_move(a, ctx, best, false, 0.6)
+	return true
 
 
 ## Plan T32: sehr hungrig und nichts zu fressen in Sicht – über den Kartenrand fortziehen, wo die Landschaft weitergeht.
