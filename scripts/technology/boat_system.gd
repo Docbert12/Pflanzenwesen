@@ -479,13 +479,33 @@ func unload(id: int, oid: int, to: Vector3) -> bool:
 
 # ── Fahren ────────────────────────────────────────
 
+## Aus dem Göttermenü (Boot oder Stück)?
+func gifted(id: int) -> bool:
+	var asm: Assembly = ctx.assemblies.get(id, null)
+	var mp: MaterialPiece = ctx.material_pieces.get(id, null)
+	return (asm != null and asm.origin.begins_with("eingriff:")) or (mp != null and mp.origin.begins_with("eingriff:"))
+
+
+## Flach und breit genug für ein Paddelblatt?
+func _is_blade(mp: MaterialPiece) -> bool:
+	return mp.material_id in ["wood", "bone"] and minf(mp.dims_m.y, mp.dims_m.z) < 0.05 and maxf(mp.dims_m.y, mp.dims_m.z) >= float(_c("paddle").get("blade_min_w_m", 0.07))
+
+
+## Paddelblatt in der Hand (0 = keines).
+func blade_in_hand(cr: Creature) -> int:
+	for p in (_parts(cr.held_object_id) if cr.held_object_id != 0 else []):
+		if _is_blade(p):
+			return (p as MaterialPiece).id
+	return 0
+
+
 ## Leistung und Wirkungsgrad eines Wesens am Paddel (Blatt), an der Stange (flaches Wasser) oder mit den Händen.
 func paddle_power(cr: Creature, depth: float) -> float:
 	var pc := _c("paddle")
 	var eff := float(pc.get("eff_hand", 0.1))
 	for p in (_parts(cr.held_object_id) if cr.held_object_id != 0 else []):
 		var mp := p as MaterialPiece
-		if mp.material_id in ["wood", "bone"] and minf(mp.dims_m.y, mp.dims_m.z) < 0.05 and maxf(mp.dims_m.y, mp.dims_m.z) >= float(pc.get("blade_min_w_m", 0.07)):
+		if _is_blade(mp):
 			eff = maxf(eff, float(pc.get("eff_blade", 0.45)))
 		elif mp.shape == "rod" and mp.dims_m.x >= float(pc.get("pole_min_len_m", 1.0)) and depth <= float(pc.get("pole_depth_m", 1.0)):
 			eff = maxf(eff, float(pc.get("eff_pole", 0.55)))

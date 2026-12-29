@@ -132,6 +132,17 @@ func on_event(ctx: LifeContext, ev: Dictionary) -> void:
 			_add(ctx, "Wagen mit Scheibenrädern", actor, "Karren #%d mit %d Rädern von %.0f cm, trägt %.0f kg" % [int(cs.get("assembly", 0)), int(cs.get("wheels", 0)), float(cs.get("d_m", 0.0)) * 100.0, float(cs.get("cap_kg", 0.0))], "")
 		"ramp_placed":
 			_add(ctx, "Rampe zum Steintransport", actor, "Rampe von %.2f m für %.2f m Höhe" % [float(cs.get("len_m", 0.0)), float(cs.get("height_m", 0.0))], "")
+		# ── Alpha 1.17: Boote (nur eigene, kein Geschenk) ──
+		"raft_built":
+			if bool(cs.get("afloat", false)):
+				_add(ctx, "Floß", actor, "%d Stämme mit Schnur verbunden, es schwimmt" % int(cs.get("logs", 0)), "")
+		"dugout_made":
+			_add(ctx, "Einbaum", actor, "Stamm #%d ausgehöhlt (%.0f kg)" % [int(ev.get("target", 0)), float(cs.get("kg", 0.0))], "")
+		"sail_rigged":
+			_add(ctx, "Segelboot", actor, "Stange und %.2f m² Tuch auf ein Boot gesetzt" % float(cs.get("area_m2", 0.0)), "")
+		"boat_landed":
+			if int(cs.get("paddle", 0)) != 0 and not bool(cs.get("gift", false)):
+				_add(ctx, "Paddel", actor, "%.0f m mit #%d in der Hand gepaddelt" % [float(cs.get("m", 0.0)), int(cs.get("paddle", 0))], "")
 		# ── Alpha 1.13: Ton, Keramik, Öfen, Kalk ──
 		"clay_formed":
 			if str(cs.get("technique", "")) == "drehen":

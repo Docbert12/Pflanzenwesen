@@ -136,6 +136,10 @@ func _sail(a: GameAction, ctx: LifeContext, cr: Creature, bs: BoatSystem, dt: fl
 	a.state["went"] = float(a.state["went"]) + float(s["moved_m"])
 	a.progress = clampf(float(a.state["went"]) / float(a.state["len"]), 0.0, 1.0)
 	if s["arrived"]:
+		if float(a.state["went"]) >= 3.0:          # Chronik „Paddel“: mit etwas Flachem in der Hand gefahren, nicht mit einem geschenkten Boot
+			var blade := bs.blade_in_hand(cr)
+			ctx.publish({"type": "boat_landed", "actor": cr.id, "target": id, "position": cr.position,
+				"consequences": {"m": snappedf(float(a.state["went"]), 0.1), "paddle": blade, "gift": bs.gifted(id) or bs.gifted(blade)}, "visibility_m": 8.0})
 		return ActionResult.success("angekommen (%.0f m)" % float(a.state["went"]), {"done": true})
 	a.state["still"] = float(a.state["still"]) + dt if float(s["moved_m"]) < 0.001 * dt else 0.0
 	if float(a.state["still"]) > 30.0:
