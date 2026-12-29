@@ -34,6 +34,7 @@ Entscheidung **D20**.
 | H11 | **Öl pressen nicht umgesetzt:** es gibt keine Ölpflanze (Excel, eigene Arten) – offen, bis eine kommt; Fett auslassen ist da | keine erfundene Art |
 | H12 | **Optionen im Entscheider** (`HusbandryBehavior`): sich nähern, füttern, Tier führen, säen – nur satt, aus eigenem Wissen, mit Tagesbudget | §13 „kein globaler Freischalter“, §14 Budgets |
 | H13 | **Format 6 bleibt:** neuer optionaler Abschnitt `ecology.farm`; neue Felder (Tier `carry`, Portion `dried/smoked/rendered`, Nahrungsbilanz `sown_kg/dried_loss_kg/used_kg`, Wasserkreislauf `taken_m3/poured_m3`) nur, wenn belegt | Gleichheitsnachweis |
+| H22 | **Tiere im Gleichgewicht** (aus dem Beobachtungslauf der 1.9, dort T34 vorgemerkt): Dürres Gras und Laub zählt nicht mehr für den Stufenwechsel; ist ringsum alles abgefressen, zieht das Tier zur nächsten Stelle in Sichtweite, sein Revier wandert mit; mit leerem Speicher zieht es über den Kartenrand fort, bevor es stirbt; Zuzug der Pflanzen- und Allesfresser 0,04 statt 0,02/0,03 je fehlendem Tier und Tag | In 1.9 wuchsen Grasfresser mit Notnahrung in einem halben Jahr auf rund 100 kg, danach verhungerten 25 von 27; größer wird ein Tier jetzt nur noch mit gutem Futter, also auch durch Haltung |
 
 ## 3. Aufgabenliste mit Nachweis
 | Nr | Aufgabe | Nachweis | Status |
