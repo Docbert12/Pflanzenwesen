@@ -478,6 +478,7 @@ func refill_test(kg: float) -> float:
 func population_summary() -> Dictionary:
 	var alive := 0
 	var dead := 0
+	var away := 0
 	var hunger := 0.0
 	var states := {}
 	for id in ctx.creatures:
@@ -486,6 +487,8 @@ func population_summary() -> Dictionary:
 			alive += 1
 			hunger += cr.metabolism.hunger()
 			states[cr.behavior_state] = int(states.get(cr.behavior_state, 0)) + 1
+		elif cr.death.has("verreist") and not bool(cr.death.get("verschollen", false)):          # Alpha 1.17: mit dem Boot unterwegs oder auf einer anderen Insel
+			away += 1
 		else:
 			dead += 1
 	var food := 0.0
@@ -501,7 +504,7 @@ func population_summary() -> Dictionary:
 	for iid in ctx.items:
 		if ctx.items[iid].carrier_id == 0:
 			ground_items += 1
-	return {"alive": alive, "dead": dead, "avg_hunger": hunger / maxf(alive, 1), "states": states, "food_kg": food, "food_free_kg": food_free,
+	return {"alive": alive, "dead": dead, "away": away, "avg_hunger": hunger / maxf(alive, 1), "states": states, "food_kg": food, "food_free_kg": food_free,
 		"food_sources": ctx.foods.size(), "food_sources_nonempty": nonempty, "items": ctx.items.size(), "ground_items": ground_items,
 		"time_s": ctx.now(), "clock": ctx.day_night.clock_text(ctx.now()), "phase": ctx.day_night.phase_name(ctx.now()),
 		"light": ctx.day_night.light(ctx.now()), "date": ctx.day_night.date_text(ctx.now()), "sky": sky_summary(), "running_actions": ctx.executor.running.size(), "reservations": ctx.executor.reservations.size()}

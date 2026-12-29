@@ -28,6 +28,8 @@ func _ready() -> void:
 	Nav.label(v, "Welt (N)", 16, false)
 	map_rect = TextureRect.new()
 	map_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	map_rect.stretch_mode = TextureRect.STRETCH_KEEP
+	map_rect.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	map_rect.mouse_filter = Control.MOUSE_FILTER_STOP
 	map_rect.gui_input.connect(_on_map_input)
 	map_rect.draw.connect(_draw_marks)
@@ -86,7 +88,9 @@ func _draw_marks() -> void:
 		var p := _island_pos(int(o["nr"]))
 		var c := {"bespielt": Color("ffe27a"), "begonnen": Color("8fe0ff")}.get(str(o["state"]), Color(1, 1, 1, 0.55)) as Color
 		map_rect.draw_arc(p, 8.0 if int(o["nr"]) != selected else 11.0, 0.0, TAU, 24, c, 2.0)
-		map_rect.draw_string(font, p + Vector2(10, 4), str(o["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, c)
+		var w := font.get_string_size(str(o["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		var left := p.x + 12.0 + w > map_rect.custom_minimum_size.x          # am rechten Rand steht der Name links vom Kreis
+		map_rect.draw_string(font, p + Vector2(-12.0 - w if left else 12.0, 4), str(o["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, c)
 	var now := session.life.ctx.now()
 	for b in session.at_sea():
 		var a := _island_pos(int(b["from"]))

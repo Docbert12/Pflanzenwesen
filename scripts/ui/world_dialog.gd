@@ -36,6 +36,8 @@ func _ready() -> void:
 	seed_edit.text_changed.connect(func(_t): _refresh())
 	map_rect = TextureRect.new()
 	map_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	map_rect.stretch_mode = TextureRect.STRETCH_KEEP
+	map_rect.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	map_rect.custom_minimum_size = Vector2(96 * SCALE, 48 * SCALE)
 	map_rect.draw.connect(_draw_marks)
 	v.add_child(map_rect)
@@ -116,7 +118,12 @@ func _draw_marks() -> void:
 	var sel := island_select.selected + 1 if world_select.selected <= 0 else int((worlds[world_select.selected - 1] as Dictionary)["played"])
 	for e in m.islands:
 		var p := Vector2((float(e["x"]) + 0.5) * SCALE, (float(e["y"]) + 0.5) * SCALE)
-		map_rect.draw_arc(p, 9.0 if int(e["nr"]) == sel else 6.0, 0.0, TAU, 24, Color("ffe27a") if int(e["nr"]) == sel else Color(1, 1, 1, 0.6), 2.0)
+		var here := int(e["nr"]) == sel
+		map_rect.draw_arc(p, 9.0 if here else 6.0, 0.0, TAU, 24, Color("ffe27a") if here else Color(1, 1, 1, 0.6), 2.0)
+		if here:
+			var f := ThemeDB.fallback_font
+			var w := f.get_string_size(str(e["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			map_rect.draw_string(f, p + Vector2(-13.0 - w if p.x + 13.0 + w > 96.0 * SCALE else 13.0, 4), str(e["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("ffe27a"))
 
 
 ## Auswahl als Startauftrag der Spielszene; legt eine neue Welt an. {} = geht nicht (Ordner nicht beschreibbar).
