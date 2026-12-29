@@ -1,7 +1,7 @@
 extends SceneTree
 ## Alpha 1.10 (Plan B16): Bilder vom Feuer aus der Spielszene (Karte „Lichtung im Jahreslauf“). GESTELLT für das Bild: Holz liegt bereit, Uhrzeit und Orte
 ## sind gesetzt; Verbrennung, Flammenhöhe, Licht und Rauch kommen aus FireSystem und FireViews.
-## xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-driver opengl3 --path . -s res://tools/capture_fire.gd -- <nacht.png> <buschfeuer.png>
+## xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-driver opengl3 --path . -s res://tools/capture_fire.gd -- <nacht.png> <buschfeuer.png> <blitzfeuer.png>
 
 var ctx: LifeContext
 
@@ -30,11 +30,12 @@ func _shot(lw: LivingWorld, target: Vector3, dist: float, yaw: float, pitch: flo
 	for i in 40:
 		lw._process(0.05)
 		await process_frame
-	if clear_m > 0.0:
-		for pid in lw.plant_views.eco().plants:
-			var n: Node3D = lw.plant_views.nodes.get(pid, lw.plant_views.spot_nodes.get(pid, null))
-			if n != null and is_instance_valid(n) and ctx.distance_xz(n.global_position, target) < clear_m:
-				n.visible = false
+	# Pflanzen am Motiv (clear_m) und vor der Linse ausblenden
+	var eye := cam.get_viewport().get_camera_3d().global_position
+	for pid in lw.plant_views.eco().plants:
+		var n: Node3D = lw.plant_views.nodes.get(pid, lw.plant_views.spot_nodes.get(pid, null))
+		if n != null and is_instance_valid(n) and (ctx.distance_xz(n.global_position, target) < clear_m or (clear_m < 0.0 and n.global_position.distance_to(eye) < dist * 0.8)):
+			n.visible = false
 	for l in lw.find_children("*", "CanvasLayer", true, false):
 		(l as CanvasLayer).visible = false
 	for l3 in lw.find_children("*", "Label3D", true, false):
@@ -119,4 +120,51 @@ func _run() -> void:
 		for i in 12:
 			ctx.fire.tick(0.25)
 		await _shot(lw, far + Vector3(0, 0.6, 0), 11.0, 0.9, -0.3, a[1], 0.0)
+	if a.size() > 2:
+		# Nach einem Gewitter flammt die Glut in einem getroffenen Strauch auf (Plan B18); zwei Wesen sehen zu, eines trägt einen brennenden Ast heim
+		for id in ctx.fire.burning.keys():
+			ctx.fire.burning.erase(id)
+		ctx.fire.cells.clear()
+		if w3.held_object_id != 0:
+			ToolUseSystem.release(ctx, w3, "Bild")
+		_clock(16.6, 1)
+		ctx.climate.weather.kind = "heiter"
+		ctx.climate.weather.rain_mm_h = 0.0
+		ctx.climate.weather.until_t = ctx.now() + 5000.0
+		ctx.climate.hydro.soil_mm.fill(0.6 * float(ctx.climate.hydro.p["soil_capacity_mm"]))
+		var pl: Plant = null
+		for q in NatureFinds.woody_plants(ctx, spot, 40.0, 40):
+			var cq := ctx.nav.world_to_col((q as Plant).position)
+			var open := 0
+			for k in 16:
+				var c2 := cq + Vector2i(roundi(cos(TAU * k / 16.0) * 9.0), roundi(sin(TAU * k / 16.0) * 9.0))
+				open += int(ctx.nav.in_bounds(c2) and ctx.nav.is_walkable(c2) and absf(ctx.nav.ground_y(c2) - ctx.nav.ground_y(cq)) <= 0.5)
+			if open >= 11 and not ctx.fire.under_water(ctx.fire.cell_center(ctx.ecology.cell_of((q as Plant).position))):
+				pl = q
+				break
+		if pl == null:
+			print("KEIN STRAUCH")
+			quit()
+			return
+		ctx.fire.hours_since_rain = 0.0
+		ctx.fire.cfg["smolder_p"] = 1.0
+		print("BLITZ ", ctx.fire.on_lightning(pl.position)["message"], " Strauch ", pl.species, " ", pl.wood)
+		ctx.fire.hours_since_rain = 30.0
+		for i in 16:
+			ctx.fire.tick(0.25)
+		var cc: Vector3 = ctx.fire.cell_center(ctx.ecology.cell_of(pl.position))
+		var dirs := [Vector2(3.0, 1.2), Vector2(3.2, -0.4), Vector2(1.7, 2.6)]
+		for k in 3:
+			var w: Creature = [w1, w2, w3][k]
+			w.position = cc + Vector3((dirs[k] as Vector2).x, 0, (dirs[k] as Vector2).y)
+			w.position.y = ctx.nav.ground_y(ctx.nav.world_to_col(w.position))
+			w.heading = atan2(cc.x - w.position.x, cc.z - w.position.z)
+		w3.heading += 2.2
+		for id in ctx.fire.burning.keys():
+			if ctx.material_pieces.has(id) and (ctx.material_pieces[id] as MaterialPiece).origin.begins_with("ast:"):
+				ToolUseSystem.hold(ctx, w3, int(id), "one")
+				break
+		ctx.rebuild_spatial_hash()
+		ctx.fire.tick(0.25)
+		await _shot(lw, cc + Vector3(1.2, 0.4, 0.8), 6.0, 0.6, -0.42, a[2], -1.0)
 	quit()

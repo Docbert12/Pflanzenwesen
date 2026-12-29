@@ -1508,6 +1508,43 @@ func _t14_navigation() -> void:
 		"verworfen %d, Innenkanten %d → %d, Knoten %d → %d, Boden %d → %d, %s" % [inv, intra_n, hcs.intra.size(), nodes0, int(hcs.stats["nodes"]), hh, sn.ground[cc.x + sn.w * cc.y], str(smr)])
 	var after := sn.find_path(s0, s1)
 	_check("M7 Nach der Änderung wieder ein gültiger Weg (betroffene Cluster bei Bedarf neu gebaut)", after["ok"] and sn.check_path(s0, after["path"]) == "")
+	# 7. Alpha 1.10 (Plan B23): lange Anfragen bauen ihre Wegdaten über mehrere Takte, auf Vorrat füllt sich der Rest
+	sn.invalidate_all()
+	sn.begin_tick()
+	var def := sn.find_path(s0, s1, 0.0, "mittel", true)
+	var ticks := 1
+	var most := 0
+	var hc2: NavClusters = sn.hier["mittel"]
+	var before := hc2.intra.size()
+	while str(def["code"]) == "busy" and ticks < 200:
+		sn.begin_tick()
+		def = sn.find_path(s0, s1, 0.0, "mittel", true)
+		most = maxi(most, hc2.intra.size() - before)
+		before = hc2.intra.size()
+		ticks += 1
+	_check("M7/B23 Kalter Zwischenspeicher: Die Anfrage verteilt sich auf %d Takte mit höchstens %d neuen Clustern je Takt und findet einen gleich guten Weg" % [ticks, most],
+		ticks > 1 and def["ok"] and most <= sn.builds_per_tick + 1 and absf(sn.path_cost(s0, def["path"]) - sn.path_cost(s0, after["path"])) < 1e-6 and sn.check_path(s0, def["path"]) == "", "%s %s" % [str(def["code"]), str(def["reason"])])
+	var need := hc2.cw * hc2.cd
+	var fill_ticks := 0
+	while hc2.intra.size() < need and fill_ticks < need * sn.fill_every + 200:
+		sn.begin_tick()
+		fill_ticks += 1
+	_check("M7/B23 Auf Vorrat gebaut: nach %d Takten sind alle %d Cluster fertig, danach baut der Vorrat nichts mehr" % [fill_ticks, need], hc2.intra.size() == need)
+	# 8. Wege führen um Flammen herum, durch Flammen nur ohne Umweg (Plan B20)
+	_flat_nav(lich)
+	nav.set_hierarchical(false)
+	var around := true
+	nav.hot = {}
+	for z in range(17, 24):
+		nav.hot[30 + nav.w * z] = 8.0
+	var fp := nav.find_path(Vector2i(25, 20), Vector2i(35, 20))
+	for p in fp["path"]:
+		around = around and not nav.hot.has((p as Vector2i).x + nav.w * (p as Vector2i).y)
+	for z in nav.d:
+		nav.hot[30 + nav.w * z] = 8.0
+	var fp2 := nav.find_path(Vector2i(25, 20), Vector2i(35, 20))
+	nav.hot = {}
+	_check("M7/B20 Ein Weg führt um eine Flammenwand herum; reicht sie über die ganze Karte, führt er hindurch", fp["ok"] and around and fp2["ok"] and (fp2["path"] as Array).size() == 10)
 	notes.append("AP6 Standardkarte (122,154) → (216,9): fein %s, hierarchisch kalt %.0f ms, warm %.0f ms, %d Schritte, Verhältnis zum Optimum %.3f" % [str(flat["code"]), ms_cold, ms_warm, (hwarm["path"] as Array).size(), sratio])
 
 
