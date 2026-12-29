@@ -73,11 +73,13 @@ static func _decide(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dictionar
 		var away := Vector2(a.position.x - float(threat["x"]), a.position.z - float(threat["z"]))
 		if away.length() < 0.01:
 			away = Vector2(cos(a.heading), sin(a.heading))
-		var tgt := a.position + Vector3(away.normalized().x, 0, away.normalized().y) * float(b.get("wander_m", 10.0))
+		var tgt := _flee_target(a, ctx, b, away.normalized())
 		a.goal = {"type": "flee", "id": int(threat["id"]), "fast": true, "since": ctx.now()}
 		a.behavior_state = "Flucht"
 		a.behavior_reason = str(threat["why"])
-		if running == null or running.type != "move_to" or a.goal.get("issued_t", -99.0) < ctx.now() - 2.0:
+		if tgt == Vector3.INF:
+			a.behavior_reason += "; kein Ausweg"
+		elif running == null or running.type != "move_to" or a.goal.get("issued_t", -99.0) < ctx.now() - 2.0:
 			_move(a, ctx, tgt, true)
 			a.goal["issued_t"] = ctx.now()
 		return
@@ -121,6 +123,20 @@ static func _decide(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dictionar
 		a.behavior_state = "Umherziehen"
 		a.behavior_reason = "im Revier (Mitte %.0f m entfernt)" % ctx.distance_xz(a.position, a.home)
 		_move(a, ctx, tgt, false)
+
+
+## Wohin fliehen? Weg von der Gefahr, sonst schräg daran vorbei: die erste begehbare Stelle, zu der es nicht gerade erst keinen Weg fand
+## (vorher lief ein Tier am Ufer viermal je Sekunde gegen dieselbe Stelle im Wasser an und blieb stehen). Vector3.INF = kein Ausweg.
+static func _flee_target(a: Animal, ctx: LifeContext, b: Dictionary, away: Vector2) -> Vector3:
+	var r := float(b.get("wander_m", 10.0))
+	for f in [1.0, 0.6, 0.35]:
+		for ang in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]:
+			var d := away.rotated(ang) * r * float(f)
+			var p := a.position + Vector3(d.x, 0, d.y)
+			var c := ctx.nav.world_to_col(p)
+			if ctx.nav.in_bounds(c) and ctx.nav.is_walkable(c) and not no_way_to(a, p, ctx, b):
+				return p
+	return Vector3.INF
 
 
 ## Nächste Gefahr: Jäger, die diese Art jagen, in Fluchtweite; Wesen sehr nah (je nach Mut); wer angegriffen hat.
