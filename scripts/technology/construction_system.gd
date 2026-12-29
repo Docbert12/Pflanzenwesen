@@ -47,6 +47,21 @@ static func remove_piece(ctx: LifeContext, id: int) -> void:
 	ctx.sim.remove_object(id)
 
 
+## Ein Stück gibt es nicht mehr (verbrannt, Plan 1.10 B22): Sein Verbund fällt auseinander, Hand, Lager, Bauwerk und Behälter lassen es los,
+## sein Inhalt liegt am Ort.
+static func lose_piece(ctx: LifeContext, mp: MaterialPiece, reason: String) -> void:
+	if mp.assembly_id != 0:
+		dissolve(ctx, mp.assembly_id, reason, true)
+	for id in ctx.material_pieces:
+		if (ctx.material_pieces[id] as MaterialPiece).container_id == mp.id:
+			(ctx.material_pieces[id] as MaterialPiece).container_id = 0
+	if mp.carrier_id != 0 and ctx.creatures.has(mp.carrier_id):
+		ToolUseSystem.release(ctx, ctx.creatures[mp.carrier_id], reason)
+	StorageSystem.forget_piece(ctx, mp.id)
+	StructureSystem.forget_piece(ctx, mp.id)
+	remove_piece(ctx, mp.id)
+
+
 # ── Abfragen ─────────────────────────────────────
 
 ## Oberstes Objekt: Bauteil → sein Verbund, sonst das Stück selbst. 0 wenn unbekannt.

@@ -84,13 +84,19 @@
   "_note": "Plan T32: Zu- und Abwanderung am Kartenrand. Eine Karte wie „Seenland“ ist ein Ausschnitt; hinter dem Rand geht die Landschaft weiter. Zuzug: je fehlendem Tier (gegen den Startbestand der Karte) und Spieltag kommt mit dieser Wahrscheinlichkeit eines über eine begehbare Randzelle. Abzug: ein Tier, das sehr hungrig ist und in Sicht nichts findet, zieht über den Rand fort. Inseln haben keinen begehbaren Rand – dort gibt es beides nicht. Beides steht im Protokoll und in der Massenbilanz. Spielwerte (Annahmen).",
   "enabled": true,
   "check_days": 0.25,
-  "in_per_missing_day": {"herbivore": 0.02, "omnivore": 0.03, "carnivore": 0.08},
+  "in_per_missing_day": {
+   "herbivore": 0.04,
+   "omnivore": 0.04,
+   "carnivore": 0.08
+  },
   "arrive_creature_m": 16.0,
   "leave_hunger": 0.9,
   "stay_trust": 0.4,
   "leave_max_m": 160.0,
   "herd_leave_starvation": 0.35,
-  "herd_leave_m": 48.0
+  "herd_leave_m": 48.0,
+  "leave_starvation": 0.05,
+  "_t34_note": "Alpha 1.11 (Plan T34): Ein Tier, dessen Speicher leer ist (Verhungern ab leave_starvation), zieht fort, bevor es stirbt; Zuzug der Pflanzen- und Allesfresser von 0,02/0,03 auf 0,04 je fehlendem Tier und Tag. Spielwerte."
  },
  "population": {
   "max_animals": 400,
@@ -141,12 +147,14 @@
   "growth_energy_frac": 0.5,
   "stage_xp_kg": 0.5,
   "min_bite_kg": 0.01,
-  "_stage_note": "Stufenwechsel: Erfahrungspunkte der nächsten Excel-Stufe × stage_xp_kg = nötige gefressene Menge (Pflanzen: xp_plant, Fleisch: xp_kill); Bissen unter min_bite_kg zählen nicht."
+  "_stage_note": "Stufenwechsel: Erfahrungspunkte der nächsten Excel-Stufe × stage_xp_kg = nötige gefressene Menge (Pflanzen: xp_plant, Fleisch: xp_kill); Bissen unter min_bite_kg zählen nicht.",
+  "_t34_note": "Alpha 1.11 (Plan T34): Dürres Gras und Laub zählt nicht für den Stufenwechsel. Vorher wuchsen Grasfresser mit Notnahrung in einem halben Spieljahr auf rund 100 kg und verhungerten danach."
  },
  "behavior": {
   "sight_m": 14.0,
   "flee_m": 8.0,
   "flee_creature_m": 4.0,
+  "flee_fire_m": 6.0,
   "chase_max_s": 25.0,
   "attack_range_m": 1.0,
   "bite_s": 1.2,
@@ -177,7 +185,8 @@
   "no_way_max": 16,
   "_no_way_note": "Alpha 1.9: Findet ein Tier zu Futter, Beute oder Partner keinen Weg (Wasser, Steilhang), versucht es diese Stelle und alles im Umkreis no_way_radius_m für no_way_s Sekunden (6 Spielstunden) nicht mehr; höchstens no_way_max Stellen. Annahme (Spielwert).",
   "_taste_note": "Plan T21: Pflanzenwesen bestehen aus Pflanzengewebe und geben kein Fleisch. Ein Jäger, der taste_bites-mal in ein Wesen gebissen hat, ohne etwas zu fressen, jagt Wesen taste_memory_days Spieltage lang nicht mehr. Annahme (Spielwert).",
-  "_note": "Spielwerte. damage_per_attack × Angriff/10 ÷ Verteidigung/10 des Opfers je Biss."
+  "_note": "Spielwerte. damage_per_attack × Angriff/10 ÷ Verteidigung/10 des Opfers je Biss.",
+  "litter_walk_kg": 0.1
  },
  "reproduction": {
   "mature_stage": 0,
@@ -1750,7 +1759,10 @@
   },
   "wiesenlaeufer": {
    "name": "Wiesenläufer",
-   "proportions": {"horn_len": 0.22, "_note": "Hörner: Annahme (D22), die Excel nennt keine"},
+   "proportions": {
+    "horn_len": 0.22,
+    "_note": "Hörner: Annahme (D22), die Excel nennt keine"
+   },
    "excel_family": [
     "KR079",
     "KR080",
@@ -1809,7 +1821,10 @@
   },
   "waldkuh": {
    "name": "Waldkuh",
-   "proportions": {"horn_len": 0.16, "_note": "Hörner: Annahme (D22), die Excel nennt keine"},
+   "proportions": {
+    "horn_len": 0.16,
+    "_note": "Hörner: Annahme (D22), die Excel nennt keine"
+   },
    "excel_family": [
     "KR082",
     "KR083",
