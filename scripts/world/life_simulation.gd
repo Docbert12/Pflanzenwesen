@@ -548,7 +548,7 @@ func audit() -> Array:
 			p.append("Gegenstand #%d: negative Masse" % iid)
 		if it.carrier_id != 0:
 			var c := ctx.creature(it.carrier_id)
-			if c == null or c.carried_item_id != iid:
+			if not PackAnimal.holds(ctx, it.carrier_id, int(iid)) and (c == null or c.carried_item_id != iid):      # Alpha 1.11: Last am Tier
 				p.append("Gegenstand #%d: Träger #%d hält ihn nicht" % [iid, it.carrier_id])
 	return p
 

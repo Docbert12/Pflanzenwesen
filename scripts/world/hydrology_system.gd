@@ -18,14 +18,19 @@ extends RefCounted
 ## Ändert sich die Landfläche einer Rasterzelle, bleibt ihre Bodenfeuchte als MENGE erhalten (mm werden umgerechnet);
 ## fällt die Landfläche ganz weg, wird die Menge als Versickern gebucht. Der geänderte Bestand steht im Spielstand.
 ## Schritt: alle step_s Sekunden Simulationszeit (Vorgabe 25 s = eine Spielstunde; aus der Simulationszeit
-## abgeleitet, wie das Wassermodell). Regen, Verdunstung und Grundwasser ändern alle Gewässerspalten gleichmäßig
-## und brauchen keine Neuberechnung des Wassermodells; aktiviert werden nur Spalten, die Quellwasser bekommen.
+## abgeleitet, wie das Wassermodell). Regen, Quellwasser, Verdunstung und Grundwasser ändern die Spalten eines
+## Beckens gleichmäßig: Zwischen zwei Nachbarn DESSELBEN Beckens ändert sich die Spiegeldifferenz nicht (Grundwasser
+## verkleinert sie), dort fließt durch die Buchung nichts Neues. Alpha 1.9 (Leistung): Aktiviert werden deshalb nur
+## Spalten am RAND eines Beckens (`edge`: Ufer, Bachbett, Nachbar mit anderer Buchung) und Spalten, die eine Buchung
+## nicht voll tragen konnten (fast trocken), dazu der Rand der überspülten Fläche am Ufer. Regel (geprüft in Test _t14b):
+## Kein Paar von Nachbarspalten schläft mit einem Gefälle über der Ruheschwelle – deshalb rechnet ein laufendes Spiel wie
+## ein geladenes, in dem jede nasse Spalte wach ist. Bis 1.8 weckte jede Spielstunde das ganze Gewässer.
 ## Zeitmaß: Das Spieljahr hat 32 Tage, die Jahresmengen (Regen ≈ 800 mm, Verdunstung ≈ 700 mm von offenen
 ## Flächen) sind die eines Erdjahres – je Spielstunde fällt und verdunstet deshalb rund elfmal so viel wie in der Natur.
 
 const DEFAULTS := {"step_s": 25.0, "soil_capacity_mm": 60.0, "soil_start_fraction": 0.5, "baseflow_per_h": 0.01,
 	"evap_mm_h_at_20c": 1.8, "evap_wind_factor": 0.08, "evap_cloud_loss": 0.5, "et_factor": 0.6,
-	"groundwater_per_h": 0.1, "melt_mm_h_per_c": 0.5, "rest_mm": 0.01, "film_mm": 1.0}
+	"groundwater_per_h": 0.1, "melt_mm_h_per_c": 0.5, "rest_mm": 1.0, "film_mm": 1.0}
 const SURVEY_QUIET_STEPS := 48           # so viele Schritte ohne Änderung, dann endet das Nachmessen (2 Spieltage)
 
 var p: Dictionary = DEFAULTS.duplicate()
@@ -55,7 +60,13 @@ var steps: int = 0
 var totals := {"precip_m3": 0.0, "evap_m3": 0.0, "et_m3": 0.0, "ground_in_m3": 0.0, "ground_out_m3": 0.0, "water_net_m3": 0.0}
 var start_store_m3: float = 0.0          # Bodenfeuchte + Schnee zu Beginn
 var done: int = -1                       # letzter gerechneter Schritt (aus der Simulationszeit)
-var changed_cols := PackedInt32Array()   # in diesem Takt mit Quellwasser gespeiste, aktivierte Spalten (für die Darstellung)
+var changed_cols := PackedInt32Array()   # in diesem Takt mit Quellwasser gespeiste Spalten (für die Darstellung)
+# Alpha 1.9 (Leistung): aus Aufbau und Gelände abgeleitet, nicht im Spielstand
+var edge := PackedByteArray()            # 1 = Gewässerspalte mit einem Nachbarn, der anders gebucht wird (Ufer, Bachbett)
+var crossed := PackedInt32Array()        # Spalten, deren Tiefe dieser Takt über eine Grenze der Navigation gebracht hat
+var shore_of := PackedInt32Array()       # Spalte → Gewässer, zu dessen Ufer auf Seehöhe sie gehört (−1 = keine solche Spalte)
+var _synced := Vector2i(-1, -1)          # (Aufbau, WaterSystem.setup_count), für die edge, shore_of und das Verzeichnis gelten
+var _shore_dirty: bool = false           # Gelände am Wasser hat sich geändert: Ufer vor dem nächsten Schritt neu zuordnen
 # Alpha 1.4 (AP6): Gewässer folgen dem Gelände
 var size_x: int = 0
 var size_z: int = 0
@@ -232,6 +243,7 @@ func mark_survey(col: int) -> void:
 		return
 	survey_cols[col] = true
 	survey_left = SURVEY_QUIET_STEPS
+	_shore_dirty = true
 
 
 ## Spalten melden, die ins Gezeitengebiet gekommen sind oder es verlassen haben (AP6). Zweimal gemeldet = wie vorher.
@@ -396,9 +408,96 @@ func due(t: float) -> int:
 	return floori(t / float(p["step_s"]) + 1e-6)
 
 
+## Randspalten, Ufer auf Seehöhe und Verzeichnis des Wassers außerhalb der Gewässer zum jetzigen Stand (Alpha 1.9): nach
+## jedem Neuaufbau, nach dem Laden und nach Geländeänderungen am Wasser. Alles nur aus Gelände und Aufbau abgeleitet.
+func _sync(wa: WaterSystem) -> void:
+	var key := Vector2i(structure_count, wa.setup_count)
+	if key == _synced and edge.size() == wa.amount.size() and not _shore_dirty:
+		return
+	_shore_dirty = false
+	var n := size_x * size_z
+	edge = PackedByteArray()
+	edge.resize(n)
+	var mask := PackedByteArray()
+	mask.resize(n)
+	var with_sea := sea_used.size() == n
+	for i in all_wet:
+		mask[i] = 1
+		edge[i] = 1 if _is_edge(wa, i) else 0
+	if with_sea:
+		for i in n:
+			if sea_used[i] == 1:
+				mask[i] = 1
+	# Ufer auf Seehöhe: vom Rand der Gewässer aus über zusammenhängende Spalten, deren Boden genau auf dem Bezugsspiegel
+	# liegt (Breitensuche in fester Reihenfolge; jede Spalte gehört zum ersten Gewässer, das sie erreicht)
+	shore_of = PackedInt32Array()
+	shore_of.resize(n)
+	shore_of.fill(-1)
+	var queue := PackedInt32Array()
+	for i in all_wet:
+		if edge[i] == 1:
+			queue.append(i)
+	var head := 0
+	while head < queue.size():
+		var i := queue[head]
+		head += 1
+		var b := col_body[i] if col_body[i] != -1 else shore_of[i]
+		var x := i % size_x
+		for nb in [i - 1 if x > 0 else -1, i + 1 if x + 1 < size_x else -1, i - size_x, i + size_x]:
+			var j: int = nb
+			if j < 0 or j >= n or mask[j] == 1 or shore_of[j] != -1:
+				continue
+			if absf(float(wa.ground[j]) * wa.cell - ref_level_m) < 1e-6:
+				shore_of[j] = b
+				queue.append(j)
+	if key != _synced:
+		wa.set_bodies(mask)
+	_synced = key
+
+
+## Hat die Gewässerspalte einen Nachbarn, der anders gebucht wird? Anders gebucht: gehört nicht zum selben Gewässer,
+## oder nur eine der beiden Spalten liegt unter dem Bezugsspiegel (nur dort gleicht sich der See dem Grundwasser an).
+func _is_edge(wa: WaterSystem, i: int) -> bool:
+	var b := col_body[i]
+	if b == -1:
+		return false
+	var low := float(wa.ground[i]) * wa.cell < ref_level_m - 1e-9
+	var x := i % size_x
+	for nb in [i - 1 if x > 0 else -1, i + 1 if x + 1 < size_x else -1, i - size_x, i + size_x]:
+		var j: int = nb
+		if j < 0 or j >= size_x * size_z:
+			continue
+		if col_body[j] != b or (float(wa.ground[j]) * wa.cell < ref_level_m - 1e-9) != low:
+			return true
+	return false
+
+
+## Liegt die überspülte Uferspalte am Rand der überspülten Fläche ihres Gewässers – neben einer Spalte, die der Schritt
+## anders bucht (trocken, anderes Gewässer, höheres oder tieferes Land)?
+func _is_rim(wa: WaterSystem, i: int, body: int) -> bool:
+	var x := i % size_x
+	for nb in [i - 1 if x > 0 else -1, i + 1 if x + 1 < size_x else -1, i - size_x, i + size_x]:
+		var j: int = nb
+		if j < 0 or j >= size_x * size_z or col_body[j] == body:
+			continue
+		if shore_of[j] != body or wa.amount[j] <= 0.0:
+			return true
+	return false
+
+
+## Das Gelände einer Spalte hat sich geändert: Lag sie auf Seehöhe oder liegt sie jetzt dort, gehört sie zum Ufer oder nicht
+## mehr – vor dem nächsten Schritt neu zuordnen (so rechnet ein laufendes Spiel wie ein geladenes).
+func note_ground(wa: WaterSystem, col: int) -> void:
+	if gw == 0 or shore_of.size() != wa.ground.size() or col < 0 or col >= shore_of.size():
+		return
+	if shore_of[col] != -1 or absf(float(wa.ground[col]) * wa.cell - ref_level_m) < 1e-6:
+		_shore_dirty = true
+
+
 ## Fällige Schritte bis zur Zeit `now` rechnen. hour_s = Sekunden je Spielstunde.
 func run_due(now: float, dt: float, wa: WaterSystem, hour_s: float, air_c: float, wind_m_s: float, cloud: float) -> int:
 	changed_cols = PackedInt32Array()
+	crossed = PackedInt32Array()
 	if gw == 0:
 		return 0
 	if done < 0:
@@ -415,6 +514,22 @@ func run_due(now: float, dt: float, wa: WaterSystem, hour_s: float, air_c: float
 func _step(wa: WaterSystem, hours: float, air_c: float, wind_m_s: float, cloud: float) -> void:
 	steps += 1
 	survey(wa)
+	_sync(wa)
+	# Überspültes Ufer (Alpha 1.9): Spalten auf Seehöhe, auf denen Wasser steht, zählen in diesem Schritt als Wasser –
+	# Regen fällt hinein statt in den Boden, sie verdunsten, bekommen ihren Teil des Quellwassers und folgen dem Grundwasser
+	# wie der See. Bis 1.8 blieb jede Stunde ein Unterschied, den der ganze See durch Fließen ausgleichen musste.
+	var outs: Array = wa.outside.keys()
+	outs.sort()
+	var fz := not wa.frozen.is_empty()
+	var flooded := PackedInt32Array()      # überspülte Spalten je Rasterzelle
+	flooded.resize(gw * gh)
+	var flooded_body := PackedInt32Array()
+	flooded_body.resize(body_size.size())
+	for key in outs:
+		var i: int = key
+		if shore_of[i] != -1 and not (fz and wa.frozen[i] == 1):
+			flooded[(i % size_x) / per + ((i / size_x) / per) * gw] += 1
+			flooded_body[shore_of[i]] += 1
 	var rain := pending_rain_mm
 	var snow := pending_snow_mm
 	pending_rain_mm = 0.0
@@ -437,8 +552,9 @@ func _step(wa: WaterSystem, hours: float, air_c: float, wind_m_s: float, cloud: 
 		var area := land_m2[g]
 		if area <= 0.0:
 			continue
-		var s := soil_mm[g] + rain + melt
-		var et := minf(s, et_k * minf(1.0, s / cap) if cap > 0.0 else 0.0)
+		var dry := 1.0 - float(flooded[g]) * col_area / area      # Anteil ohne überspültes Ufer
+		var s := soil_mm[g] + rain * dry + melt
+		var et := minf(s, et_k * dry * minf(1.0, s / cap) if cap > 0.0 else 0.0)
 		s -= et
 		totals["et_m3"] += et * 0.001 * area
 		var out := s * base_k
@@ -471,50 +587,117 @@ func _step(wa: WaterSystem, hours: float, air_c: float, wind_m_s: float, cloud: 
 		if cell_body.has(tgt):
 			body_share[int(cell_body[tgt])] += float(inflow[tgt])
 	for b in body_share.size():
-		body_share[b] = body_share[b] / float(maxi(body_size[b], 1))
+		body_share[b] = body_share[b] / float(maxi(body_size[b] + flooded_body[b], 1))
 	var keys: Array = wet_cols.keys()
 	keys.sort()
+	var evap := 0.0
+	var g_in := 0.0
+	var g_out := 0.0
+	# Tiefengrenzen der Navigation: Regen, Verdunstung und Grundwasser heben und senken den Spiegel außerhalb des
+	# Wassermodells – Spalten, die dabei eine Grenze kreuzen, meldet dieser Schritt selbst (Alpha 1.9).
+	var marks := wa.depth_marks
+	var mark_max := marks[marks.size() - 1] if not marks.is_empty() else -1.0
+	# örtliche Namen für die Felder des Wassermodells (derselbe Speicher): die Schleife läuft über jede Gewässerspalte
+	var am := wa.amount
+	var gr := wa.ground
+	var wc := wa.cell
+	var ar := wa.area
+	var low_m := ref_level_m - 1e-9
 	for g in keys:
 		var cols: PackedInt32Array = wet_cols[g]
 		var fed := false
 		for i in cols:
-			if body_share[col_body[i]] > 0.0:
+			var share := body_share[col_body[i]]
+			if share > 0.0:
 				fed = true
-				wa.active[i] = true      # der Spiegel steigt: am Ufer kann Wasser übertreten – das Wassermodell rechnet nach
+			var a0 := am[i]
+			var a := a0 + direct + share
+			var wake := edge[i] == 1
+			if a < e_col:
+				wake = true                # fast trocken: trägt die Verdunstung nicht voll
+				evap += a
+				a = 0.0
+			else:
+				evap += e_col
+				a -= e_col
+			var ground_m := gr[i] * wc
+			if ground_m < low_m:
+				# Seebecken: Spiegel gleicht sich dem Grundwasserspiegel an (äußerer Fluss „Grundwasser“)
+				var dv := (ref_level_m - (ground_m + a / ar)) * gk * ar
+				if dv >= 0.0:
+					g_in += dv
+				else:
+					if a < -dv:
+						wake = true
+						dv = -a
+					g_out += -dv
+				a += dv
+			net += a - a0
+			am[i] = a
+			if wake:
+				wa.active[i] = true        # am Rand kann Wasser übertreten – das Wassermodell rechnet dort nach
+			var d1 := a / ar
+			var d0 := a0 / ar
+			if d1 <= mark_max or d0 <= mark_max:
+				for m in marks:
+					if (d0 > m) != (d1 > m):
+						crossed.append(i)
+						break
 		if fed:
 			changed_cols.append_array(cols)
-		for i in cols:
-			var a := wa.amount[i] + direct + body_share[col_body[i]]
+	# Wasser außerhalb der Gewässer (Verzeichnis WaterSystem.outside, aufsteigend):
+	# 1. Überspültes Ufer: dieselbe Buchung wie im See (siehe oben).
+	# 2. Dünne Filme versickern (nur mit Grundwasseraustausch): Wasser, das sich als Film von weniger als film_mm über
+	#    trockenes Land verteilt hat, geht in den Boden (Abgang „Grundwasser“). Ohne das bleiben tausende fast trockene
+	#    Spalten dauernd aktiv. Am Ufer auf Seehöhe gilt ein Zehntel davon, sonst zöge jede Stunde neues Wasser aus dem See
+	#    nach. Alpha 1.9: gilt für JEDEN Film, auch wenn er schon ruht – ein geladenes Spiel rechnet so wie ein laufendes.
+	var film_m3 := float(p.get("film_mm", 0.0)) * 0.001 * col_area if gk > 0.0 else 0.0
+	var rain_col := rain * 0.001 * col_area
+	for key in outs:
+		var i: int = key
+		if fz and wa.frozen[i] == 1:
+			continue
+		var a0 := am[i]
+		var a := a0
+		var limit := film_m3
+		var sb := shore_of[i]
+		var wake := false
+		if sb != -1:
+			limit = film_m3 * 0.1
+			a += rain_col + body_share[sb]
 			var ev := minf(a, e_col)
+			evap += ev
 			a -= ev
-			totals["evap_m3"] += ev
-			var ground_m := float(wa.ground[i]) * wa.cell
-			if ground_m < ref_level_m - 1e-9:
-				# Seebecken: Spiegel gleicht sich dem Grundwasserspiegel an (äußerer Fluss „Grundwasser“)
-				var dv := (ref_level_m - (ground_m + a / wa.area)) * gk * wa.area
-				if dv >= 0.0:
-					totals["ground_in_m3"] += dv
-				else:
-					dv = -minf(a, -dv)
-					totals["ground_out_m3"] += -dv
-				a += dv
-			net += a - wa.amount[i]
-			wa.amount[i] = a
-	# Dünne Wasserfilme außerhalb der Gewässer versickern (nur mit Grundwasseraustausch): Wasser, das sich als Film
-	# von weniger als film_mm über trockenes Land verteilt hat, geht in den Boden (Abgang „Grundwasser“). Ohne das
-	# bleiben tausende fast trockene Spalten dauernd im Wassermodell aktiv.
-	var film_m3 := float(p.get("film_mm", 0.0)) * 0.001 * col_area
-	if film_m3 > 0.0 and gk > 0.0:
-		var fz := not wa.frozen.is_empty()
-		for key in wa.active:
-			var i: int = key
-			if col_body[i] != -1 or (fz and wa.frozen[i] == 1):
-				continue
-			var a := wa.amount[i]
-			if a > 0.0 and a < film_m3:
-				totals["ground_out_m3"] += a
-				net -= a
-				wa.amount[i] = 0.0
+			var want := (ref_level_m - (gr[i] * wc + a / ar)) * gk * ar
+			var dv := maxf(-a, want)
+			if dv >= 0.0:
+				g_in += dv
+			else:
+				g_out += -dv
+			a += dv
+			# Am Rand der überspülten Fläche ändert sich die Spiegeldifferenz zum Nachbarn: dort rechnet das Wassermodell nach.
+			wake = ev < e_col or dv != want or _is_rim(wa, i, sb)
+		if a < limit:
+			g_out += a
+			a = 0.0
+			wa.outside.erase(i)
+			wake = true                    # versickert: tiefer als seine Nachbarn, die noch Wasser tragen
+		if a == a0:
+			continue
+		net += a - a0
+		am[i] = a
+		if wake:
+			wa.active[i] = true
+		var d1 := a / ar
+		var d0 := a0 / ar
+		if d1 <= mark_max or d0 <= mark_max:
+			for m in marks:
+				if (d0 > m) != (d1 > m):
+					crossed.append(i)
+					break
+	totals["evap_m3"] += evap
+	totals["ground_in_m3"] += g_in
+	totals["ground_out_m3"] += g_out
 	totals["water_net_m3"] += net
 
 
@@ -555,9 +738,11 @@ func from_dict(d: Dictionary, sea: PackedByteArray = PackedByteArray()) -> Array
 	var pd = d.get("params", {})
 	if typeof(pd) != TYPE_DICTIONARY:
 		return ["Wasserkreislauf: params muss ein Objekt sein."]
+	var rest_now := float(p.get("rest_mm", DEFAULTS["rest_mm"]))
 	var errs := setup(pd)
 	if not errs.is_empty():
 		return errs
+	p["rest_mm"] = rest_now      # Alpha 1.9: die Ruheschwelle gehört zur Rechnung, nicht zur Welt – auch ältere Spielstände rechnen mit der jetzigen
 	var bytes := Marshalls.base64_to_raw(str(d.get("soil_b64", "")))
 	var arr := bytes.to_float64_array()
 	if arr.size() != gw * gh or int(d.get("cells", -1)) != gw * gh:
