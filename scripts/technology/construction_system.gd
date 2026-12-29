@@ -348,7 +348,7 @@ static func audit(ctx: LifeContext) -> Array:
 				p.append("Verbund #%d: verschlissene Verbindung besteht noch" % aid)
 		if a.carrier_id != 0:
 			var cr := ctx.creature(a.carrier_id)
-			if cr == null or (cr.held_object_id != aid and int(cr.tech.get("worn", 0)) != aid):      # Alpha 1.9: gehalten oder angezogen
+			if not PackAnimal.holds(ctx, a.carrier_id, aid) and (cr == null or (cr.held_object_id != aid and int(cr.tech.get("worn", 0)) != aid)):      # Alpha 1.9: gehalten oder angezogen; 1.11: Geschirr und Last am Tier
 				p.append("Verbund #%d: Träger #%d hält ihn nicht" % [aid, a.carrier_id])
 	for mid in ctx.material_pieces:
 		var mp2: MaterialPiece = ctx.material_pieces[mid]
@@ -360,7 +360,7 @@ static func audit(ctx: LifeContext) -> Array:
 			p.append("Stück #%d: Masse ≤ 0" % mid)
 		if mp2.carrier_id != 0:
 			var cr2 := ctx.creature(mp2.carrier_id)
-			if cr2 == null or cr2.held_object_id != mid:
+			if not PackAnimal.holds(ctx, mp2.carrier_id, mid) and (cr2 == null or cr2.held_object_id != mid):
 				p.append("Stück #%d: Träger #%d hält es nicht" % [mid, mp2.carrier_id])
 		if mp2.container_id != 0 and mp2.container_id == mid:
 			p.append("Stück #%d liegt in sich selbst" % mid)

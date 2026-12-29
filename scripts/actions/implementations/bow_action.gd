@@ -42,6 +42,8 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 	if str(a.params.get("op", "")) == "build":
 		r = BowSystem.build(ctx, cr.id, int(a.params["stave"]), int(a.params["string"]))
 	else:
+		if a.target_id != 0 and ctx.position_of(a.target_id) == null:
+			return ActionResult.fail("target_lost", "Ziel #%d ist nicht mehr da." % a.target_id)      # Plan T32
 		var tp: Vector3 = ctx.position_of(a.target_id) if a.target_id != 0 else a.target_pos
 		if a.target_id != 0 and not ctx.animals.is_empty() and ctx.animals.has(a.target_id):
 			tp += Vector3(0, AnimalBody.height_m((ctx.animals[a.target_id] as Animal).plan) * 0.7, 0)

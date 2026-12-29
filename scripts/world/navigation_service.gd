@@ -626,6 +626,10 @@ func _find_path_h(from: Vector2i, to: Vector2i, arrive_radius_m: float, size_cla
 	if not size_classes.has(size_class):
 		return _fail("unknown_class", "Unbekannte Körpergrößenklasse „%s“." % size_class, 0)
 	var k: Dictionary = size_classes[size_class]
+	# Alpha 1.9 (Leistung): Liegt keine begehbare Spalte im Ankunftskreis (Ziel im Wasser, in einer Wand), steht das
+	# Ergebnis fest. Bis 1.8 durchsuchte die feine Suche dafür erst tausende Spalten (über 100 ms je Anfrage).
+	if not _goal_open(to, arrive_radius_m, k):
+		return _fail("unreachable", "Ziel und seine Umgebung sind nicht begehbar.", 0)
 	var full := Rect2i(0, 0, w, d)
 	var exp := 0
 	if not hierarchical or octile(from, to) <= local_search_cols:
@@ -649,6 +653,21 @@ func _find_path_h(from: Vector2i, to: Vector2i, arrive_radius_m: float, size_cla
 	if code == "stale":
 		code = "unreachable"
 	return _fail(code, str(last["reason"]), exp)
+
+
+## Gibt es eine begehbare Spalte, an der die Suche ankommen darf (Zielregel wie _astar und _hier_once)?
+func _goal_open(to: Vector2i, arrive_radius_m: float, k: Dictionary) -> bool:
+	if walkable_k(to, k):
+		return true
+	var radius := maxf(arrive_radius_m, cell * 1.5)
+	var center := Vector2((to.x + 0.5) * cell, (to.y + 0.5) * cell)
+	var n := ceili(radius / cell)
+	for dz in range(-n, n + 1):
+		for dx in range(-n, n + 1):
+			var c := Vector2i(to.x + dx, to.y + dz)
+			if in_bounds(c) and Vector2((c.x + 0.5) * cell, (c.y + 0.5) * cell).distance_to(center) <= radius and walkable_k(c, k):
+				return true
+	return false
 
 
 func _found(path: Array, exp: int) -> Dictionary:

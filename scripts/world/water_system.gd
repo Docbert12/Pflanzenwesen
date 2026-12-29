@@ -38,6 +38,12 @@ var frozen := PackedByteArray()
 ## Ruhe, statt endlos Bruchteile von Mikrometern auszugleichen (die Spalten bleiben sonst dauernd aktiv).
 ## 1e-9 = Verhalten bis Alpha 1.2 (bitgleich); Welten mit Wasserkreislauf setzen den Wert aus `hydrology.rest_mm`.
 var rest_m: float = 1e-9
+## Alpha 1.9 (Leistung): Merkfeld der Spalten, die der Wasserkreislauf führt (1 = Gewässer oder Meer; leer = Welt ohne
+## Wasserkreislauf), und ein Verzeichnis aller Spalten AUSSERHALB davon, auf denen Wasser steht (überspültes Ufer,
+## dünne Filme). Das Verzeichnis folgt jedem Schritt; HydrologySystem lässt daraus Filme versickern – auch solche, die
+## schon ruhen –, ohne die Karte abzusuchen. Es ist aus dem Zustand abgeleitet und steht nicht im Spielstand.
+var body_mask := PackedByteArray()
+var outside := {}
 var _act := PackedByteArray()       # Merkfeld des Schritts: 1 = aktive Spalte
 var _seen := PackedByteArray()      # Merkfeld des Schritts: 1 = schon als Ursprung aufgenommen
 var depth_marks := PackedFloat64Array()   # Tiefengrenzen [m]; Kreuzungen landen in last_crossed (Navigation)
@@ -53,6 +59,8 @@ func setup(data: VoxelData, palette: VoxelPalette, initial: PackedFloat64Array, 
 	amount = initial.duplicate()
 	if frozen.size() != w * d:
 		frozen = PackedByteArray()      # andere Welt; gleiche Welt (Laden): die Meldung des Gezeitengebiets bleibt
+	body_mask = PackedByteArray()       # der Wasserkreislauf meldet seine Spalten vor seinem nächsten Schritt neu (setup_count)
+	outside = {}
 	ground.resize(w * d)
 	for z in d:
 		for x in w:
@@ -81,6 +89,17 @@ func set_frozen(mask: PackedByteArray) -> void:
 	for i in active.keys():
 		if frozen[int(i)] == 1:
 			active.erase(i)
+
+
+## Spalten des Wasserkreislaufs übernehmen (HydrologySystem; leer = keiner) und das Verzeichnis `outside` neu aufbauen.
+func set_bodies(mask: PackedByteArray) -> void:
+	outside = {}
+	body_mask = mask if mask.size() == amount.size() else PackedByteArray()
+	if body_mask.is_empty():
+		return
+	for i in amount.size():
+		if body_mask[i] == 0 and amount[i] > 0.0:
+			outside[i] = true
 
 
 ## Eine Spalte (Index x + w·z) aktiv setzen, z. B. nachdem ihre Menge von außen geändert wurde.
@@ -224,6 +243,13 @@ func step(dt: float) -> float:
 		next[c] = true
 		_seen[c] = 0
 	active = next
+	if not body_mask.is_empty():
+		for c in touched:
+			if body_mask[c] == 0:
+				if amount[c] > 0.0:
+					outside[c] = true
+				else:
+					outside.erase(c)
 	if marks:
 		var cr: Array = []
 		for u in touched.size():
