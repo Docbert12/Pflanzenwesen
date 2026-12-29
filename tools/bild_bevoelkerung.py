@@ -16,7 +16,11 @@ end = max(val(r, "tag")[-1] for _, r in data)
 panels = [("Lebende Wesen", "Wesen", lambda r: val(r, "wesen_lebend")),
           ("Nahrung in der Welt und im Vorrat", "kJ", lambda r: [a + b for a, b in zip(val(r, "nahrung_kj"), val(r, "vorrat_kj"))]),
           ("Stickstoff im Boden der Karte", "kg", lambda r: val(r, "boden_n_kg"))]
-fig, axs = plt.subplots(3, 1, figsize=(13, 9.5), sharex=True, gridspec_kw={"hspace": 0.32})
+steps = [0]          # Felder mit ganzen Zahlen: als Treppe, Endwert beschriftet
+if any(max(val(r, "tiere")) > 0 for _, r in data):          # Alpha 1.9: Karten mit Tieren
+    panels.insert(1, ("Tiere auf der Karte", "Tiere", lambda r: val(r, "tiere")))
+    steps.append(1)
+fig, axs = plt.subplots(len(panels), 1, figsize=(13, 0.5 + 3.0 * len(panels)), sharex=True, gridspec_kw={"hspace": 0.32})
 for pi, (ax, (t, unit, f)) in enumerate(zip(axs, panels)):
     for k in range(int(end // 8) + 1):
         a, b = 8 * k, min(8 * k + 8, end)
@@ -28,8 +32,8 @@ for pi, (ax, (t, unit, f)) in enumerate(zip(axs, panels)):
             ax.text((a + b) / 2, 1.02, ["Frühling", "Sommer", "Herbst", "Winter"][k % 4], transform=ax.get_xaxis_transform(), ha="center", va="bottom", color=TXT2, fontsize=10)
     for i, (n, rows) in enumerate(data):
         ys = f(rows)
-        ax.plot(val(rows, "tag"), ys, color=COL[i], lw=2.2, drawstyle="steps-post" if pi == 0 else "default", label=n)
-        if pi == 0:
+        ax.plot(val(rows, "tag"), ys, color=COL[i], lw=2.2, drawstyle="steps-post" if pi in steps else "default", label=n)
+        if pi in steps:
             # dicht beieinander liegende Endwerte auseinanderziehen, damit die Zahlen lesbar bleiben
             near = [f(r)[-1] for j, (_, r) in enumerate(data) if j != i and abs(f(r)[-1] - ys[-1]) < 2]
             dy = 0 if not near else (7 if ys[-1] > max(near) or (ys[-1] == max(near) and i == 0) else -7)

@@ -1,7 +1,7 @@
 extends SceneTree
-## Alpha 1.18: Bild aus einem Spielstand – nichts gestellt, der Zustand ist der des Spiels (ältere Spielstände werden beim Laden übertragen).
+## Alpha 1.10: Bild aus einem Spielstand – nichts gestellt, der Zustand ist der des Spiels (ältere Spielstände werden beim Laden übertragen).
 ## xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-driver opengl3 --path . -s res://tools/capture_save.gd -- <bild.png> <spielstand.json> <blick> [abstand=6] [yaw=-0.7] [pitch=-0.35] [sekunden=0]
-##   blick: wesen:<Nr.> | karren:<Nr.> | bauwerk:<Nr.> | baum | x,z     (Nr. 0 = das erste)
+##   blick: wesen:<Nr.> | karren:<Nr.> | bauwerk:<Nr.> | feuer | baum | x,z     (Nr. 0 = das erste)
 ##   sekunden: so lange läuft das Spiel nach dem Laden noch weiter (1/60 s je Schritt)
 
 func _initialize() -> void:
@@ -16,8 +16,11 @@ func _look(ctx: LifeContext, what: String) -> Vector3:
 			var ids: Array = ctx.creatures.keys().filter(func(i): return (ctx.creatures[i] as Creature).alive)
 			ids.sort()
 			return (ctx.creatures[nr if ctx.creatures.has(nr) else int(ids[0])] as Creature).position
-		"karren":
+		"karren":          # Alpha 1.18
 			return ctx.mechanics.pos3(ctx.mechanics.carts[nr if ctx.mechanics.carts.has(nr) else ctx.mechanics.carts.keys()[0]])
+		"feuer":
+			var h := FireBehavior._hearth(ctx)
+			return h["pos"] if not h.is_empty() else FireBehavior.home(ctx)
 		"bauwerk":
 			return (ctx.structures[nr if ctx.structures.has(nr) else ctx.structures.keys()[0]] as Structure).position
 		"baum":

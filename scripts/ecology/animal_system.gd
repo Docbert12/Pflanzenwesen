@@ -232,7 +232,9 @@ func tick(dt: float) -> void:
 		if a.health.is_dead():
 			on_death(a, "verhungert" if a.health.starvation >= 1.0 else "Verletzungen")
 			continue
-		_grow(a, dt, day_s)
+		# Alpha 1.10 (Plan B23): Wachstum einmal je Sekunde statt je Takt (der Körper wird dabei neu vermessen), versetzt nach Kennung
+		if dt >= 1.0 or fposmod(ctx.now() + float(id) * 0.137, 1.0) < dt:
+			_grow(a, maxf(1.0, dt), day_s)
 		_pregnancy(a, day_s)
 		if a.behavior_enabled:
 			AnimalBehavior.tick(a, ctx, self)
@@ -778,7 +780,7 @@ func digest(a: Animal, kg: float, props: Dictionary, kind: String) -> void:
 			a.stage_progress["meat_kg"] = float(a.stage_progress["meat_kg"]) + kg
 	else:
 		a.book["eaten_plant_kg"] = float(a.book["eaten_plant_kg"]) + kg
-		if kg >= min_bite:
+		if kg >= min_bite and kind != "dry":          # Alpha 1.11 (Plan T34): Notnahrung (dürres Gras und Laub) macht niemanden zur nächsten Stufe
 			a.stage_progress["plant_kg"] = float(a.stage_progress["plant_kg"]) + kg
 	# Kot: der nicht verdaute Anteil geht als Trockenmasse in die Streu (Wasseranteil der Nahrung abgezogen)
 	var dung_dm := (kg - assim) * (1.0 - float(props.get("water", 0.7)))

@@ -56,7 +56,11 @@
       "local_search_cols": 24,
       "max_abstract_expansions": 6000,
       "slope_cost": 0.5,
-      "water_cost_per_m": 4.0
+      "water_cost_per_m": 4.0,
+      "local_max_expansions": 900,
+      "cluster_builds_per_tick": 8,
+      "fill_every_ticks": 4,
+      "_builds_info": "Alpha 1.10 (Plan B23): Wegsuche ohne Ruckler – Knotenlimit der feinen Suche, neue Cluster je Takt für laufende Anfragen, Bau auf Vorrat"
     },
     "size_classes": {
       "info": "Körpergrößenklassen (Alpha 1.2 vorbereitet, Weltarchitektur §12); mittel übernimmt Stufen und Wassertiefe aus locomotion",

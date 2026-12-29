@@ -56,16 +56,16 @@ const SHIPPED_DEFINITIONS := {
 	"alpha-1.7": "850a32ded8d3868868bb42b63d78c4f9b5625d1ea30b3601dc0807d32dd6c831",
 	# Alpha 1.8 ausgeliefert 23.12.2026: endgültiger Fingerabdruck.
 	"alpha-1.8": "5e72c5dc14d3e0a51add69c959394fa9bfe4e0a8c063d76e44edfd2cca54f470",
-	# Alpha 1.9 (Arbeitsstand; wird bei der Lieferung endgültig gesetzt).
+	# Alpha 1.9 ausgeliefert 29.12.2026: endgültiger Fingerabdruck.
 	"alpha-1.9": "4b4edd212baac8c8583325c0f535b2569e8faad5a05aee5267fecfd1864ccd1a",
 	# Alpha 1.10 (Arbeitsstand; wird bei der Lieferung endgültig gesetzt).
-	"alpha-1.10": "aff2d93e602a0be64989d84ca9cbf53e82d56d3189ccf8105eb33e3e0b13cfb6",
+	"alpha-1.10": "bf14ff2ebe5f177de291ff1450c7ee75affecf02185a9e28dbf80394b092170b",
 	# Alpha 1.16 (Arbeitsstand; wird bei der Lieferung endgültig gesetzt).
-	"alpha-1.16": "b7d69c90959374c3b6f3b2bade78f0396dc61c1fd465c25b847baad789f1f072",
+	"alpha-1.16": "43a9963c128ec84f95a02596c2d845e103e32dfca0abc95d6e341ecab1c1e7aa",
 	# Alpha 1.17 (Arbeitsstand; wird bei der Lieferung endgültig gesetzt).
-	"alpha-1.17": "89e9fb4a42d4a6511fef6a0170759f131bbddeac7d1dea9b6ccc15700c0e68c6",
+	"alpha-1.17": "77499bf85b47ef2aca554114dc781463769348a39ae7fc310edef9deb0c03a67",
 	# Alpha 1.18 (Arbeitsstand; wird bei der Lieferung endgültig gesetzt).
-	"alpha-1.18": "348e0b1326572345cf1f23281108aef53948e1c498dd8b0ae80576664ddc1acb",
+	"alpha-1.18": "93b1615d554afb48e32552b0300db3dd7a1d172ee24e466d4bc3870b469ce98a",
 }
 
 
