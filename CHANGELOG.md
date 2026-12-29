@@ -19,6 +19,11 @@ Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.12` (Prompt 9 vollständig,
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.11` (Prompt 8 §10–14). Entscheidungen H1–H13 und Nachweise: `docs/plan_alpha_1_11.md`; Fachdokumente `docs/taming_and_breeding.md`, `docs/agriculture.md`.
 - **Geänderte Prüfung:** `tests/test_modules.gd` – Modulliste, Abschnittsliste und Zeitmessung um das neue Modul `ecology.farm` ergänzt (28 Module, 22 Abschnitte); Reihenfolge und Strenge unverändert.
 - **Neu:** Beziehung je Tier und Wesen im Gedächtnis des Tieres (`AnimalRelation`, `scripts/ecology/animal_relation.gd`: Vertrautheit, Vertrauen, gute und schlechte Kontakte, Folgen). **Gewöhnung ≠ Vertrauen:** friedliche Nähe macht vertraut; Vertrauen wächst nur mit guten Kontakten (Füttern, ruhige Annäherung), nach Art und Temperament; **zahm** (Vertrauen ≥ 0,6 und Vertrautheit ≥ 0,5) nur gegenüber genau diesem Wesen – Fluchtabstand sinkt; Schläge senken Vertrauen stark (`AnimalEncounter.hurt`). **Folgen** als gelernte Antwort auf das Signal „folgen“ (belohnt mit Füttern). Jungtiere erben keine Beziehung.
+- **Geändert (Plan H22, Befund aus dem Beobachtungslauf der 1.9): Tiere im Gleichgewicht.** In 1.9 fraßen sich Grasfresser an altem Laub auf rund 100 kg groß und
+  verhungerten danach (25 von 27 Todesfällen, 7 von 25 Tieren blieben nach zwei Jahren). Jetzt zählt Notnahrung (dürres Gras, Laub) nicht für den
+  Stufenwechsel; ist ringsum alles abgefressen, zieht ein Tier zur nächsten Stelle in Sichtweite und sein Revier wandert mit; mit leerem Speicher zieht es über
+  den Kartenrand fort, bevor es stirbt; Zuzug je fehlendem Tier und Tag 0,04 (Pflanzen- und Allesfresser). Prüfungen Z29 (`tests/test_animals.gd`).
+- **Darstellung (zu 1.10 B16):** Eine Kerze brennt sichtbar mit einer kleinen Flamme oben auf dem Wachs. Prüfung W1.
 - **Neu (mit T32 aus 1.9):** Ein Tier, das einem lebenden Wesen vertraut, zieht nicht über den Kartenrand fort; geht ein beladenes Tier, bleiben Geschirr und Last liegen (`AnimalSystem.may_leave`, Prüfung Z16).
 - **Behoben (gefunden beim Einmischen von 1.9/1.10):** Der Verbindung des Tragegeschirrs fehlten Felder; die Konsistenzprüfung brach daran mit einem Laufzeitfehler ab und meldete nichts mehr. Dahinter lag ein zweiter Fehler: Geschirr und Last galten als „Träger hält ihn nicht“, ein Spielstand mit Lasttier hätte sich nicht laden lassen. Beides behoben, die Prüfung Z13 lädt jetzt auch Nahrung als Last.
 - **Neu:** **Zucht** über das neue Gen `tameness` (0,5–1,5) in `AnimalGenetics`: Nachkommen aus den Eltern plus Mutation, Auslese = welche Tiere ein Wesen zusammenführt.
@@ -45,6 +50,11 @@ Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.10`. Entscheidungen B1–B1
   Jahreslauf haben jetzt Lesesteine, einzelne Feuersteinknollen und tote Äste unter Sträuchern; Wesen brechen selbst Äste ab, wenn ihnen ein Stab
   fehlt (Holz und Stickstoff werden dem Strauch abgebucht); an Küsten spült das Meer Treibholz an. Niemand weiß von selbst, wozu die Dinge taugen.
   „Lichtung“ und ältere Spielstände bleiben, wie sie sind. Prüfungen: `tests/test_finds.gd` N1–N6.
+- **Neu (Plan B16): Feuer ist zu sehen.** Flammen, Rauch und Feuerschein (`FireViews`, `scripts/world/fire_views.gd`) aus dem, was im `FireSystem` brennt;
+  die Flammenhöhe folgt aus der Leistung (Heskestad 1984), der Rauch zieht mit dem Wind, unter einer Erdabdeckung gibt es nur Rauch. Eine brennende
+  Fackel wird hochgehalten (`WorkPose.torch_hold`). Bildwerkzeug `tools/capture_fire.gd`. Prüfungen F16. Auf einer Grafikkarte nicht verifiziert.
+- **Behoben (Plan B17): Feuer unter Wasser.** Streu auf dem Grund eines Teichs konnte brennen. Jetzt lassen sich Stücke und Streu unter dem Wasserspiegel nicht
+  anzünden, und ein brennendes Stück, das ins Wasser fällt, geht aus. Prüfung F17.
 - **Darstellung:** lose Matten, Netze und Häute liegen flach auf dem Boden (seit 1.8 standen sie auf der Kante).
 - **Behoben (Wesen lief gegen ein unerreichbares Ziel an, Plan F15):** Sah ein Wesen einen Strauch am anderen Ufer, entschied es sich achtmal je Sekunde neu für
   denselben versperrten Weg (36 vergebliche Wege in fünf Sekunden, gefunden durch den Dauerlauf A11 im Gesamtlauf). Jetzt ruht jedes Vorhaben, zu dessen
@@ -61,11 +71,12 @@ Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.10`. Entscheidungen B1–B1
 - **Neu:** Modul **`technology.fire`** (optionaler Abschnitt; ohne Feuer nur `{"fire_on": false}`; laufende Feuer im Spielstand). Definitionsdatei `data/config/fire.json`.
 - **Neu:** Chronik-Erkenner Feuerbohren, Schlagfeuer, Fackel, Feuer nutzen, Glut tragen, Feuerstelle (Präfix `feuer:`); Leitlinie A 265 → 294 (Feuer machen, Feuer nutzen, Kochen, Licht durch Feuer, Holzkohle; Material Holzkohle).
 - **Behoben während der Prüfung:** Fremdzündung an der Flamme bei der Gültigkeitsgrenze der Stoffdaten (Holz gilt nur bis 500 K, Zündtemperatur 573 K – die Zersetzungsgase brennen an der benachbarten Flamme; Annahme, Plan B2); der Griff einer Fackel (brennender Holzstab ab 0,3 m) löst keinen Hitzereflex aus; die Feuerstelle wird auf einer begehbaren Spalte im Ring um den Baum angelegt.
-- **Prüfungen:** `tests/test_fire.gd` F1–F13 (23 Prüfungen) mit Starter `tools/run_fire_tests.gd`, im Gesamtlauf; F7 schaltet den Verderb der Testportion aus (Garen wird gemessen, nicht Verderb), F8 misst die Ausbeute an umgesetztem Holz. Ergebnis im Einzellauf 23/23; Prüfsummen „Lichtung“ gleich.
+- **Prüfungen:** `tests/test_fire.gd` F1–F13, F16, F17 (30 Prüfungen) mit Starter `tools/run_fire_tests.gd`, im Gesamtlauf; F7 schaltet den Verderb der Testportion aus (Garen wird gemessen, nicht Verderb), F8 misst die Ausbeute an umgesetztem Holz. Ergebnis im Einzellauf 30/30; Prüfsummen „Lichtung“ gleich.
 
-## Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe (in Arbeit)
+## Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe (29.12.2026)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.9`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_9.md`;
 Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/build_species_status.py`).
+- **Abnahme und Lieferung:** „Seenland“ mit Raubtieren, Start 3 Wesen: 8 nach dem ersten Spieljahr, 16 nach dem zweiten (13 Geburten, keine Toten); mittlerer Hunger am Ende 0,47, Vorrat 1.204 kJ. Raubtiere (T21): In zwei Spieljahren gab es keinen Biss auf ein Wesen; näher als 30,9 m kam kein Jäger. Tiere: 25 am Anfang, 23 nach dem ersten Jahr, 7 nach dem zweiten (6 Grasfresser, 1 Waldläufer); 9 geboren, 27 gestorben (davon 2 gerissen, die übrigen verhungert), 10 zugezogen, 10 über den Kartenrand fortgezogen. Tests 1.532/1.532 (2.781,3 s) auf Godot 4.7.2, 1.532/1.532 (3.134,9 s) auf 4.5, Szenen 10/10, Python 40/40. Leitlinie +39 (geplant +47, der Rest hängt an Gerben und Klebstoff, 1.10/1.11). Versionsvergleich `reports/versionsvergleiche/versionsvergleich_alpha-1.8_zu_alpha-1.9.md`.
 - **Geänderte Prüfung:** `tests/test_modules.gd` – Modulliste, Abschnittsliste und Zeitmessung um das neue Modul `ecology.animals` ergänzt (26 Module, 20 Abschnitte); Reihenfolge und Strenge unverändert.
 - **Geändert:** `NutrientReturn` (1.6) rechnet von Tieren gefressene Nahrung heraus – Tiere geben ihren Stickstoff selbst über Kot und Kadaver zurück, sonst entstünde er zweimal. Neue Prüfung in `TestLifeTree._t10`.
 - **Behoben (Rechenzeit auf Karten mit Seen, Plan T29):** Ein See mit Bachzulauf kam nie zur Ruhe; auf „Seenland“ rechnete das Wassermodell
@@ -86,6 +97,8 @@ Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/bu
   davon 26 verhungert, 2 Geburten). Das Spiel begann mit Tieren bis 640 kg auf 1,7 ha; sie brauchten am Tag mehr Blätter, als auf der ganzen Karte
   wuchsen, und im Winter gab es kein Futter. Jetzt beginnt nur die erste Stufe (2 bis 40 kg), die Geschlechter wechseln sich ab, und hungrige
   Pflanzen- und Allesfresser fressen **dürres Gras und Laub** (Streu; ein Viertel verdaulich, gebucht als Abfuhr `grazed_litter_dm`). Prüfung Z27.
+- **Bekannt (Plan T34):** Im zweiten Spieljahr werden die Weidetiere für „Seenland“ zu groß, ein Teil verhungert (7 von 25 bleiben). Kommt mit der Tierhaltung in 1.11 dran.
+- **Werkzeug:** `tools/bild_bevoelkerung.py` zeigt auch die Zahl der Tiere.
 - **Neu (Plan T32): Zu- und Abwanderung am Kartenrand.** Eine Karte wie „Seenland“ ist ein Ausschnitt einer Landschaft. Fehlen Tiere gegen den
   Startbestand, kommen mit der Zeit welche über eine begehbare Randzelle herein; ein Tier, das sehr hungrig ist und in Sicht nichts findet, zieht
   über den Rand fort. Beides steht im Protokoll (`animal_arrived`, `animal_left`) und in der Massenbilanz der Tiere. Inseln haben keinen

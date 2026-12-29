@@ -25,7 +25,7 @@ func run_all(p_only: String = "") -> Array:
 	sc = MindScenarios.new(db)
 	for f in [_t01_actor_base, _t02_species, _t03_body, _t04_graze, _t05_feed_reserve, _t06_autonomous, _t07_flee, _t08_reproduction,
 			_t09_growth_stage, _t10_death_carcass, _t11_hunt, _t12_save, _t13_creature_flee, _t14_creature_hunt, _t15_butcher,
-			_t16_bone_tools, _t17_hide_garment, _t18_bow, _t19_animal_traits, _t20_herds, _t21_all_playable, _t22_predators_and_creatures, _t23_animal_parts, _t24_copper_tree, _t25_performance, _t26_no_way, _t27_winter_fodder, _t28_migration]:
+			_t16_bone_tools, _t17_hide_garment, _t18_bow, _t19_animal_traits, _t20_herds, _t21_all_playable, _t22_predators_and_creatures, _t23_animal_parts, _t24_copper_tree, _t25_performance, _t26_no_way, _t27_winter_fodder, _t28_migration, _t29_balance]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Tier-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1487,6 +1487,92 @@ func _t28_migration() -> void:
 		sys._migration_tick(600.0)
 	_check("Z28 Eine Insel hat keinen begehbaren Rand (%d Zellen) – dort kommt und geht niemand; abgeschaltet kommt auch hier keines" % isl.ctx.animals_sys.edge_cells().size(),
 		isl.ctx.animals_sys.edge_cells().is_empty() and ctx.animals.size() == t0)
+	mc.clear()
+	mc.merge(mc0, true)
+
+
+# ── Z29 Bestand im Gleichgewicht (Alpha 1.11, Plan T34) ─────
+
+func _t29_balance() -> void:
+	# a) Notnahrung macht niemanden zur nächsten Stufe
+	var life := _game()
+	_clear_creatures(life)
+	var ctx := life.ctx
+	var sys: AnimalSystem = ctx.animals_sys
+	var p := _free_spot(life, Vector3(16, 0, 16), 2.0)
+	var a := _animal(life, "grasfresser", p, 0, 1.0, "f", 0.9)
+	var b := _animal(life, "grasfresser", _free_spot(life, p + Vector3(5, 0, 0), 2.0), 0, 1.0, "f", 0.9)
+	a.behavior_enabled = false
+	b.behavior_enabled = false
+	for i in 200:
+		sys.digest(a, 0.1, sys.litter_props(0.01), "dry")
+		sys.digest(b, 0.1, sys.leaf_props(), "plant")
+	sys._grow(a, 1.0, 600.0)
+	sys._grow(b, 1.0, 600.0)
+	_check("Z29 20 kg dürres Gras: gefressen gezählt (%.0f kg), aber keine höhere Stufe (%d); 20 kg grüne Blätter: Stufe %d" % [float(a.book["eaten_plant_kg"]), a.stage, b.stage],
+		a.stage == 0 and b.stage == 1 and absf(float(a.book["eaten_plant_kg"]) - 20.0) < 1e-9 and float(a.stage_progress["plant_kg"]) == 0.0)
+	# b) ringsum abgefressen: weiter zur nächsten Stelle in Sicht, das Revier wandert mit
+	var big := _env()
+	big.new_game(12345, "seenland")
+	var c2 := big.ctx
+	var s2: AnimalSystem = c2.animals_sys
+	var eco: EcologySystem = c2.ecology
+	_clear_creatures(big)
+	for id in s2.living_ids().duplicate():
+		s2.leave(c2.animals[id], "Prüfung")
+	var mc: Dictionary = s2.cfg["migration"]
+	var mc0 := mc.duplicate(true)
+	mc["in_per_missing_day"] = {}
+	var lm := float(s2.bcfg()["litter_min_kg_m2"])
+	var spot := Vector3.INF
+	var edge := Vector3.INF
+	for c in s2.edge_cells():
+		var q := c2.nav.col_center(Vector2i(clampi(c.x, 50, c2.nav.w - 51), clampi(c.y, 50, c2.nav.d - 51)))
+		if c2.nav.is_walkable(c2.nav.world_to_col(q)) and c2.nav.water_depth(c2.nav.world_to_col(q)) <= 0.0 and bool(c2.nav.find_path(c2.nav.world_to_col(q), c, 0.5)["ok"]):
+			spot = q
+			edge = c2.nav.col_center(c)
+			break
+	for pid in eco.plants_near(spot, 40.0):
+		eco.graze(eco.plants[pid], 1000.0, 1.0)
+	for fid in c2.foods.keys():          # auch keine Beeren in Sicht (Testaufbau)
+		if c2.distance_xz((c2.foods[fid] as FoodSource).position, spot) < 40.0:
+			c2.foods.erase(fid)
+	for i in eco.litter.size():          # alles abgefressen bis auf den Rest …
+		eco.graze_litter(Vector3((float(i % eco.gw) + 0.5) * eco.grid_m, 0, (float(i / eco.gw) + 0.5) * eco.grid_m), 1.0e6, lm)
+	var there := Vector3.INF
+	for k in 24:          # … nur an einer Stelle in rund 9 m Entfernung liegt noch etwas
+		var q := spot + Vector3(cos(TAU * k / 24.0), 0, sin(TAU * k / 24.0)) * 9.0
+		var way: Dictionary = c2.nav.find_path(c2.nav.world_to_col(spot), c2.nav.world_to_col(q), 0.5)
+		if way["ok"] and (way["path"] as Array).size() < 40:
+			there = q
+			break
+	eco.add_organic(there, 6.0, 0.06, "dung")
+	var g := _animal(big, "grasfresser", spot, 0, 1.0, "f", 0.3)
+	g.home = spot
+	var why := ""
+	for i in 60:
+		_run(big, 1.0)
+		if g.behavior_reason.contains("ringsum"):
+			why = g.behavior_reason
+		if float(eco.book.get("grazed_litter_dm", 0.0)) > 0.0 and g.metabolism.hunger() < 0.6:
+			break
+	_check("Z29 Ringsum abgefressen: es geht zur nächsten Stelle in Sicht und frisst dort (%s; Hunger danach %.0f %%); das Revier ist %.1f m mitgewandert" % [why, g.metabolism.hunger() * 100.0, c2.distance_xz(g.home, spot)],
+		why != "" and c2.distance_xz(g.position, there) < 3.0 and g.metabolism.hunger() < 0.69 and c2.distance_xz(g.home, spot) > 2.0, "%s | %s" % [g.behavior_reason, str(there)])
+	# c) leerer Speicher, nichts in Sicht, aber ein alter Futterplatz im Kopf: fortziehen statt dort zu verhungern
+	s2.leave(g, "Prüfung")
+	eco.graze_litter(there, 1.0e6, lm)
+	var h := _animal(big, "grasfresser", spot, 0, 1.0, "f", 0.0)
+	h.health.starvation = 0.06
+	h.food_places = [{"pos": [spot.x + 12.0, spot.y, spot.z], "t": c2.now(), "kind": "gras"}]
+	var died0 := int(s2.stats["died"])
+	var t0 := c2.now()
+	why = ""
+	while c2.animals.has(h.id) and h.alive and c2.now() - t0 < 400.0:
+		_run(big, 1.0)
+		if c2.animals.has(h.id):
+			why = h.behavior_reason
+	_check("Z29 Mit leerem Speicher zieht ein Tier über den %.0f m entfernten Rand fort, bevor es stirbt (%.0f s; %s)" % [c2.distance_xz(spot, edge), c2.now() - t0, why],
+		not c2.animals.has(h.id) and int(s2.stats["died"]) == died0 and s2.audit().is_empty(), "%s Verhungern %.2f" % [str(s2.audit()), h.health.starvation])
 	mc.clear()
 	mc.merge(mc0, true)
 

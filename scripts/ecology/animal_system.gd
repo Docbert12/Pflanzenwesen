@@ -775,7 +775,7 @@ func digest(a: Animal, kg: float, props: Dictionary, kind: String) -> void:
 			a.stage_progress["meat_kg"] = float(a.stage_progress["meat_kg"]) + kg
 	else:
 		a.book["eaten_plant_kg"] = float(a.book["eaten_plant_kg"]) + kg
-		if kg >= min_bite:
+		if kg >= min_bite and kind != "dry":          # Alpha 1.11 (Plan T34): Notnahrung (dürres Gras und Laub) macht niemanden zur nächsten Stufe
 			a.stage_progress["plant_kg"] = float(a.stage_progress["plant_kg"]) + kg
 	# Kot: der nicht verdaute Anteil geht als Trockenmasse in die Streu (Wasseranteil der Nahrung abgezogen)
 	var dung_dm := (kg - assim) * (1.0 - float(props.get("water", 0.7)))

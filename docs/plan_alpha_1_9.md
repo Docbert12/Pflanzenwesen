@@ -63,6 +63,7 @@ tierische Werkstoffe.
 | T31 | **Tiere überleben ein Jahr:** Der Beobachtungslauf (64 Tage, „Seenland“) endete für die Tiere am Tag 32: 26 von 27 verhungerten. Ursache (gemessen): Startbestand mit Tieren bis 640 kg auf 1,7 ha, Bedarf rund 28 kg Blätter am Tag bei 24 kg Bestand; im Winter kein Futter. Lösung: Start nur mit der ersten Stufe (`start.stage_weights` [1,0]), Geschlechter abwechselnd; hungrige Pflanzen- und Allesfresser fressen dürres Gras und Laub aus der Streu des Ökosystems (`EcologySystem.graze_litter`, ein Rest von 50 g/m² bleibt liegen; verdaulich 0,25 statt 0,6; 40 g Nährstoffe je kg; Annahmen). Herden in der Ferne ebenso. Größere Tiere entstehen weiter durch Wachstum und Stufen. | Verhungern alle Tiere im ersten Jahr, gibt es keine Nahrungskette; die Streu ist im Modell da (3,9 t auf der Karte) und wird sonst nur zersetzt |
 | T32 | **Kartenrand:** Für Karten, die ein Ausschnitt sind, geht die Landschaft hinter dem Rand weiter. Zuzug: Alle 6 Spielstunden je Art mit der Wahrscheinlichkeit 1 − e^(−Rate × fehlende Tiere × Zeit), Maß ist der Startbestand der Karte (`wanted`, im Spielstand); Zufall nur aus Welt, Art und Zeit, kein eigener Zustand. Abzug: Hunger über 90 % und nichts zu fressen in Sicht → zum nächsten Rand und fort. Masse in der Tierbilanz (`arrived_kg`, `left_kg`), Protokoll `animal_arrived`/`animal_left`. Inseln: kein begehbarer Rand, also weder noch. | Auf 1,7 ha kann ein einzelner Wolf keine Beute auf Dauer finden; ohne Austausch mit der Umgebung verschwindet jede kleine Teilpopulation für immer |
 | T33 | **Flucht mit Ausweg:** Endet der gerade Fluchtweg im Wasser oder an einem Steilhang, wählt das Tier die erste begehbare Richtung schräg an der Gefahr vorbei (bis 100°, auch kürzere Strecken); Stellen ohne Weg gelten auch auf der Flucht (`no_way`) | Dauerlauf A11: zwei Grasfresser standen am Ufer und forderten 86-mal denselben unmöglichen Weg an, statt zu fliehen |
+| T34 | **Vorgemerkt für 1.11 (Tierhaltung):** Im zweiten Jahr wachsen die Grasfresser auf Stufe 2 (rund 100 kg) und brauchen mehr, als 1,7 ha hergeben; 25 von 27 toten Tieren verhungerten, meist im Frühling und Sommer des zweiten Jahres. Frisches Gras machte nur 22 kg der gefressenen 3,4 t Trockenmasse aus, der Rest war Streu | Abwandern schon bei anhaltendem Hunger, Zuzug und Futterangebot aufeinander abstimmen; gehört zu Weide und Haltung, nicht in eine bereits geprüfte 1.9 |
 | T20 | Spielstand: keine Formatänderung; Prüflinge 1.8 laden ohne Migration | Format 6 |
 
 ## 3. Aufgabenliste mit Nachweis
@@ -84,13 +85,13 @@ Prüfungen in `tests/test_animals.gd` (Z1–Z28), sonst wie angegeben.
 | M12 | Bogen mit Federmodell, Pfeilflug | Z18 | erledigt |
 | M13 | Merkmale aus Tierteilen mit Herkunft, Tierteile im Körper, Hörner (D22 c) | Z19, Z23 | erledigt |
 | M14 | Kupfer und Stein im Lebensbaum, Verblassen (D23 a) | Z24 | erledigt |
-| M15 | Raubtiere schützen die Startbevölkerung nicht vor Gefahr, aber vor dem Auslöschen (T21) | Z22; Beobachtungslauf auf „Seenland“ | Prüfung erledigt, Lauf bei der Lieferung |
+| M15 | Raubtiere schützen die Startbevölkerung nicht vor Gefahr, aber vor dem Auslöschen (T21) | Z22; Beobachtungslauf auf „Seenland“ | erledigt: in zwei Spieljahren kein Biss auf ein Wesen, 3 → 16 Wesen, keine Toten |
 | M16 | Volle Bissen im Vorrat (T27) | `tests/test_food_supply.gd` B3 „Kleine Portionen“, „Handvoll“ | erledigt |
 | M17 | Rechenzeit: ruhende Stücke (T28), Takt mit Tieren und 50 Wesen | `tests/test_suite.gd` „Ruhendes Stück …“, Z25 | erledigt |
 | M19 | Ruhiger See, überspültes Ufer, geladen = ununterbrochen (T29) | `tests/test_climate.gd` „M9 See im Regen kommt zur Ruhe“ und folgende (6 Prüfungen, darunter „Kein schlafendes Gefälle“); `tests/test_terrain.gd` A14/Ü2 | erledigt |
 | M20 | Tier lässt von unerreichbarem Futter ab (T30) | Z26 | erledigt |
-| M21 | Tiere überleben Winter und Jahr: Startbestand passt zur Karte, Winterfutter (T31) | Z27; Beobachtungslauf | Prüfung erledigt, Lauf bei der Lieferung |
-| M22 | Zu- und Abwanderung am Kartenrand, Bilanz geschlossen, Inseln ausgenommen (T32) | Z28; Beobachtungslauf | Prüfung erledigt, Lauf bei der Lieferung |
+| M21 | Tiere überleben Winter und Jahr: Startbestand passt zur Karte, Winterfutter (T31) | Z27; Beobachtungslauf | erledigt: 23 von 25 Tieren leben nach dem ersten Jahr; im zweiten Jahr bleiben 7 (T34) |
+| M22 | Zu- und Abwanderung am Kartenrand, Bilanz geschlossen, Inseln ausgenommen (T32) | Z28; Beobachtungslauf | erledigt: 10 zugezogen, 10 fortgezogen |
 | M23 | Ein Tier mit dem Rücken zum Wasser weicht seitlich aus (T33) | Z7, Dauerlauf A11 | erledigt |
 | M18 | Spielstand mit Tieren, Kadavern, Trächtigkeit; Prüflinge aus 1.8 | Z12; `tests/test_save_fixtures.gd` (4 Prüflinge aus 1.8) | erledigt |
 | B1 | Beobachtungslauf mit 3 Wesen über zwei Spieljahre auf „Seenland“ (Karte mit Raubtieren) | `tools/oekologie_jahr.gd` | bei der Lieferung |
@@ -108,4 +109,4 @@ Prüfungen in `tests/test_animals.gd` (Z1–Z28), sonst wie angegeben.
 | AP6 | Tierische Werkstoffe, Nähen, Körperhülle | **erledigt** |
 | AP7 | Bogen, Merkmale von Tieren | **erledigt** |
 | AP9 | Tierteile im Körper, Hörner, sichtbare Kleidung (D22 c), Kupfer im Lebensbaum, Verblassen (D23 a) | **erledigt** (23.12.2026): Z17 (sichtbare Hülle), Z23 (4 Prüfungen), Z24 (6 Prüfungen), V11 mit Hörnern; Bild `docs/bilder/alpha19_tierteile_und_kupfer.png` |
-| AP8 | Darstellung, Inspektor, Beobachtungslauf, Leistung, Lieferung | Darstellung, Inspektor, Leistung erledigt; Beobachtungslauf und Lieferung offen |
+| AP8 | Darstellung, Inspektor, Beobachtungslauf, Leistung, Lieferung | **erledigt**, geliefert 29.12.2026 |
