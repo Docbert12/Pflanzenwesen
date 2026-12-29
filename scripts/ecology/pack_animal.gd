@@ -62,6 +62,12 @@ static func is_gear(ctx: LifeContext, id: int) -> bool:
 	return false
 
 
+## Trägt dieses Tier (falls es eines ist) den Gegenstand – als Geschirr oder als Last?
+static func holds(ctx: LifeContext, animal_id: int, obj_id: int) -> bool:
+	var an: Animal = ctx.animals.get(animal_id, null)
+	return an != null and (int(an.carry.get("gear", 0)) == obj_id or obj_id in an.carry.get("load", []))
+
+
 ## Tragfähigkeit des Tieres [kg]: Excel-Stufe carry_kg × Größe × capacity_frac; höchstens, was der Gurt hält (F/g).
 static func capacity_kg(ctx: LifeContext, an: Animal) -> float:
 	var c := cfg(ctx)

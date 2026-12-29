@@ -762,6 +762,9 @@ func _t13_save() -> void:
 	PackAnimal.attach(ctx, cr, an)
 	var st := ConstructionSystem.new_piece(ctx, "stone", "block", Vector3(0.1, 0.1, 0.1), 293.15, cr.position, "test", "Stein", true)["piece"] as MaterialPiece
 	PackAnimal.load_obj(ctx, cr, an, st.id)
+	var meal := _item(life, "N001", 0.3, cr.position)
+	var ml := PackAnimal.load_obj(ctx, cr, an, meal.id)
+	var clean := life.audit()
 	var grain := _item(life, "F001", 0.1, cr.position, cr.id)
 	cr.carried_item_id = grain.id
 	ctx.farm.sow(cr, grain.id, cr.position + Vector3(0.5, 0, 0))
@@ -779,11 +782,11 @@ func _t13_save() -> void:
 	var fm2: FarmModule = life2.modules.get_module("ecology.farm")
 	var ok: bool = bool(lr.get("ok", false)) and an2 != null
 	if ok:
-		ok = AnimalRelation.is_tame(c2, an2, cr.id) and AnimalRelation.follows(c2, an2, cr.id) and int(an2.carry.get("gear", 0)) == gid and st.id in an2.carry.get("load", [])
+		ok = AnimalRelation.is_tame(c2, an2, cr.id) and AnimalRelation.follows(c2, an2, cr.id) and int(an2.carry.get("gear", 0)) == gid and st.id in an2.carry.get("load", []) and bool(ml["ok"]) and meal.id in an2.carry.get("load", []) and clean.is_empty()
 		ok = ok and c2.farm.fields.size() == ctx.farm.fields.size() and c2.items.has(dry.id) and absf((c2.items[dry.id] as FoodItem).dried - 0.4) < 1e-12 and fm2.spread.has(dry.id)
 		ok = ok and absf(c2.ledger.sown_kg - ctx.ledger.sown_kg) < 1e-12 and c2.ecology.germ_boost.size() == ctx.ecology.germ_boost.size()
 	_check("Z13 Speichern/Laden: Beziehung (zahm, folgt), Geschirr und Last, Felder, Trocknung, Buchungen gleich (%s)" % str(lr.get("message", "")).substr(0, 80),
-		sv.get("ok", false) and ok)
+		sv.get("ok", false) and ok, str(clean) + str(ml.get("message", "")))
 
 
 func _t14_lichtung() -> void:
