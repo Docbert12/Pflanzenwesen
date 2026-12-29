@@ -151,15 +151,15 @@ func on_action_finished(a: GameAction, ctx: LifeContext) -> void:
 			var fid: int = goal.get("id", 0)
 			if fid != 0:
 				unreachable[fid] = ctx.now() + float(ctx.c("perception").get("unreachable_blacklist_s", 60.0))
-	if a.type == "move_to" and a.status == ActionDefinition.STATUS_FAILED:
+	if a.type in ["move_to", "equip_tool"] and a.status == ActionDefinition.STATUS_FAILED:
 		_note_no_way(a, ctx)
 	if a.status != ActionDefinition.STATUS_SUCCEEDED and a.type in ["pick_up", "eat", "harvest_part"] and a.result_code in ["unavailable", "target_lost", "out_of_reach"]:
 		if a.target_id != 0 and a.target_id != carried_item_id:
 			food_memory.erase(a.target_id)
 
 
-const NO_WAY_CODES := ["unreachable", "search_limit", "path_blocked", "target_not_reached", "out_of_world"]
-const NO_WAY_FREE := ["", "rest", "wait", "explore", "seek_food", "search_food", "follow_plan", "flee_animal"]      # eigener Umgang mit versperrten Wegen
+const NO_WAY_CODES := ["unreachable", "search_limit", "path_blocked", "target_not_reached", "out_of_world", "blocked"]          # „blocked“: kein Platz zum Greifen (equip_tool)
+const NO_WAY_FREE := ["", "rest", "wait", "explore", "seek_food", "search_food", "follow_plan", "flee_animal", "flee_fire"]      # eigener Umgang mit versperrten Wegen
 
 
 ## Alpha 1.10 (Plan F15): Zum Ziel eines Vorhabens führt kein Weg. Es ruht no_way_s Sekunden, sonst entschiede sich das Wesen im nächsten

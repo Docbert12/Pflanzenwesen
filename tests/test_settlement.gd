@@ -478,6 +478,23 @@ func _t07_functions() -> void:
 	_check("8 Regen (4 mm/h): das Feuer unter dem Dach brennt weiter (%s), das im Freien erlischt (%s) – Regen und Löschen sind simuliert" % [str(ctx.fire.is_burning(inside.id)), str(ctx.fire.is_burning(outside.id))],
 		ctx.fire.is_burning(inside.id) and not ctx.fire.is_burning(outside.id))
 	ctx.climate.weather.rain_mm_h = 0.0
+	# Brand (1.10 B22): Dachmatten und ein Balken verbrennen – das Bauwerk verliert sie, der Rest steht, die Prüfung bleibt sauber
+	var roof_at := p + Vector3(0.8, 0.1, 0.8)
+	var was := BuildingSystem.covered(ctx, roof_at)
+	var gone: Array = [int(s.slots[6]["part_id"]), int(s.slots[7]["part_id"]), int(s.slots[4]["part_id"])]
+	for pid in gone:
+		ctx.fire.ignite_piece(ctx.material_pieces[pid], "Test")
+	var tb := 0.0
+	while tb < 300.0 and ctx.material_pieces.has(gone[0]):
+		_run(life, 5.0)
+		tb += 5.0
+	for pid in gone:          # der dicke Balken brennt länger als diese Prüfung: sein Ende vorziehen
+		if ctx.material_pieces.has(pid):
+			ctx.fire._finish(ctx.material_pieces[pid], "Testaufbau")
+	var ev2 := BuildingSystem.evaluate(ctx, s)
+	_check("8 Brand (%.0f s): Dach und ein Balken sind weg, der Unterstand ist „%s“ und schützt nicht mehr; Pfosten stehen, Prüfung sauber" % [tb, s.status],
+		was and not gone.any(func(q): return ctx.material_pieces.has(q)) and int(s.slots[6]["part_id"]) == 0 and int(s.slots[4]["part_id"]) == 0 and int(s.slots[0]["part_id"]) != 0
+		and not BuildingSystem.covered(ctx, roof_at) and not bool(ev2.get("ueberdacht", false)) and s.status != "fertig" and life.audit().is_empty(), str(life.audit()).left(300))
 	# Zaun: sperrt die Spalten zwischen gebundenen Pfosten, die Öffnung bleibt
 	var pz := _flat(life, 5.0, 0.5)
 	var z := BuildingSystem.create_site(ctx, "zaun", pz, 0.0, a.id, "test")

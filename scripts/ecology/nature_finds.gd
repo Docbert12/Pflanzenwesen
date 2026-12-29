@@ -113,20 +113,19 @@ static func breakable_d(ctx: LifeContext, cr: Creature, length_m: float) -> floa
 	return pow(32.0 * f * length_m * 0.5 / (PI * float(c.get("wood_bend_pa", 6.0e7))), 1.0 / 3.0)
 
 
-## Ast von einem Strauch brechen: Holz (höchstens branch_frac) und sein Stickstoff werden der Pflanze abgebucht.
-static func break_branch(ctx: LifeContext, cr: Creature, pl: Plant, pos: Vector3) -> Dictionary:
+## Ein Ast weniger am Strauch: Holz (höchstens frac davon) und sein Stickstoff werden der Pflanze abgebucht. d_max = dickster Ast [m].
+static func _branch(ctx: LifeContext, pl: Plant, pos: Vector3, d_max: float, frac: float) -> Dictionary:
 	if pl == null or not active(ctx):
 		return {"ok": false, "message": "keine Pflanze"}
 	var c := cfg(ctx)
 	if pl.wood < float(c.get("branch_min_wood_kg", 0.3)):
 		return {"ok": false, "message": "der Strauch hat zu wenig Holz (%.2f kg)" % pl.wood}
 	var m := ctx.sim.materials.get_material("wood")
-	var L := clampf(float(c.get("branch_len_per_kg_root", 0.95)) * pow(pl.wood, 1.0 / 3.0), 0.35, 1.2)
-	var d := minf(breakable_d(ctx, cr, L), float(c.get("branch_d_max_m", 0.03)))
-	var kg := minf(PI * 0.25 * d * d * L * m.density, pl.wood * float(c.get("branch_frac", 0.2)))
+	var L := _branch_len(c, pl)
+	var kg := minf(PI * 0.25 * d_max * d_max * L * m.density, pl.wood * frac)
 	if kg < 0.02:
 		return {"ok": false, "message": "nur dünne Zweige"}
-	d = sqrt(4.0 * kg / (PI * L * m.density))
+	var d := sqrt(4.0 * kg / (PI * L * m.density))
 	var sp: Dictionary = ctx.ecology.species(pl.species)
 	var nfrac := float(sp.get("n_frac", {}).get("wood", 0.0))
 	pl.wood -= kg
@@ -137,8 +136,30 @@ static func break_branch(ctx: LifeContext, cr: Creature, pl: Plant, pos: Vector3
 	var mp := _piece(ctx, "wood", "rod", Vector3(L, d, d), pos, "ast:%s#%d" % [pl.species, pl.id], "Ast")
 	if mp == null:
 		return {"ok": false, "message": "Ast konnte nicht angelegt werden"}
-	ctx.publish({"type": "branch_broken", "actor": cr.id, "target": 0, "position": pos, "consequences": {"piece": mp.id, "kg": snappedf(kg, 0.001), "species": pl.species}, "visibility_m": 6.0, "audible": true})
 	return {"ok": true, "piece_id": mp.id, "kg": kg, "message": "Ast %.2f m, %.0f mm dick" % [L, d * 1000.0]}
+
+
+static func _branch_len(c: Dictionary, pl: Plant) -> float:
+	return clampf(float(c.get("branch_len_per_kg_root", 0.95)) * pow(pl.wood, 1.0 / 3.0), 0.35, 1.2)
+
+
+## Ast von einem Strauch brechen (so dick, wie das Wesen ihn mit den Händen bricht).
+static func break_branch(ctx: LifeContext, cr: Creature, pl: Plant, pos: Vector3) -> Dictionary:
+	if pl == null or not active(ctx):
+		return {"ok": false, "message": "keine Pflanze"}
+	var c := cfg(ctx)
+	var r := _branch(ctx, pl, pos, minf(breakable_d(ctx, cr, _branch_len(c, pl)), float(c.get("branch_d_max_m", 0.03))), float(c.get("branch_frac", 0.2)))
+	if r["ok"]:
+		ctx.publish({"type": "branch_broken", "actor": cr.id, "target": 0, "position": pos, "consequences": {"piece": r["piece_id"], "kg": snappedf(float(r["kg"]), 0.001), "species": pl.species}, "visibility_m": 6.0, "audible": true})
+	return r
+
+
+## Ein Ast fällt von selbst (vom Blitz getroffener Strauch, Plan B18). Liegt am Boden neben dem Strauch.
+static func fallen_branch(ctx: LifeContext, pl: Plant, pos: Vector3, frac: float) -> Dictionary:
+	var col := ctx.nav.world_to_col(pos)
+	if ctx.nav.in_bounds(col):
+		pos.y = ctx.nav.ground_y(col)
+	return _branch(ctx, pl, pos, 0.08, frac)
 
 
 ## Treibholz (nur Karten mit Meer): höchstens ein Stamm je Spieltag, Ort und Größe aus Startwert und Tag. last_day = zuletzt geprüfter Tag.

@@ -6,6 +6,7 @@ extends ActionImpl
 ## Prompt 6B: Bewegungsphasen (Anlauf bis Greifabstand → bücken/greifen → aufnehmen → aufrichten).
 ## params.carry = true: Aufnehmen zum TRAGEN – ein Stück, das für eine Hand zu schwer ist, wird mit
 ## beiden freien Händen genommen (hold_mode "two"); mit nur einer Hand wird nachvollziehbar abgelehnt.
+## params.torch = true (Alpha 1.10): einen brennenden Ast am kalten Ende aufheben.
 
 func estimate_s(_a: GameAction, ctx: LifeContext) -> float:
 	return float(ctx.tc("hands").get("equip_s", 1.0)) + float(ctx.tc("motion").get("approach_budget_s", 2.5)) + float(ctx.tc("motion").get("recover_s", 0.3))
@@ -14,7 +15,7 @@ func estimate_s(_a: GameAction, ctx: LifeContext) -> float:
 func _mode_check(a: GameAction, ctx: LifeContext, cr: Creature) -> Dictionary:
 	if bool(a.params.get("carry", false)):
 		return ToolUseSystem.check_carry(ctx, cr, a.target_id)
-	var g := ToolUseSystem.check_grasp(ctx, cr, a.target_id)
+	var g := ToolUseSystem.check_torch(ctx, cr, a.target_id) if bool(a.params.get("torch", false)) else ToolUseSystem.check_grasp(ctx, cr, a.target_id)
 	return {"ok": g.ok, "mode": "one", "code": g.code, "message": g.message}
 
 
