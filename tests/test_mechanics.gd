@@ -1115,6 +1115,27 @@ func _m19_wish_lift() -> void:
 		bn += 1 if q.material_id == "plant_fiber" and q.shape == "bundle" else 0
 	_check("M19 Ohne Fasern: von %d Pflanzen kommen %.0f g zusammen, alles in einem Bündel in der Hand" % [plants.size(), (held.mass_kg if held != null else 0.0) * 1000.0], held != null and held.mass_kg >= 0.03 - 1e-6 and plants.size() >= 3 and bn == 1 and absf(_mass(c2) - m1 - held.mass_kg) < 1e-6, "%d Schritte, %d Bündel" % [steps, bn])
 
+	# eine fertige Matte liegt 24 m entfernt: hinbringen statt eine zweite zu flechten
+	var e3 := _track(60, 7)
+	var c3: LifeContext = e3["ctx"]
+	c3.exploration = null          # Testaufbau: das Wesen wird versetzt; ohne Karte im Kopf gälte die Baustelle als unbekanntes Gebiet
+	var d: Creature = e3["a"]
+	d.personality.values["beharrlichkeit"] = 0.9
+	var sh3 := _shaft(e3, 8, 6)
+	var st3: Dictionary = (e3["ms"] as MechanicsSystem).site_for(sh3, sh3 + Vector2i(1, 0))
+	var pr3: Dictionary = c3.projects.propose(d, "aufzug", st3["pos"], float(st3["heading"]))
+	var s3: Structure = c3.structures[int(pr3["structure"])]
+	_lift_into(e3, s3)
+	for i in [3, 4]:
+		StructureSystem.place(c3, s3, i, _sheave(e3), 0)
+	StructureSystem.place(c3, s3, 5, _rope(e3, 12.0, 400.0), 0)
+	var mat := _piece(e3["life"], "plant_fiber", "mat", Vector3(0.5, 0.4, 0.008), _col(e3, 57), "Matte")
+	mat.lithic = {"kind": "mat", "area_m2": 0.2}
+	d.position = _col(e3, 54)
+	var far0 := c3.distance_xz(mat.position, s3.position)
+	var s4 := _own(e3, d, ["lift_part"], 12, func(): return c3.distance_xz(mat.position, s3.position) < 19.5)
+	_check("M19 Eine fertige Matte in %.0f m Entfernung holt es zur Baustelle, statt eine zweite zu flechten" % far0, far0 > 20.0 and d.held_object_id == mat.id and c3.distance_xz(mat.position, s3.position) < 20.0, "%s | %s | %.1f m" % [str(s4).left(300), str(d.last_result).left(200), c3.distance_xz(mat.position, s3.position)])
+
 
 func _m20_reopen() -> void:
 	var e := _track(40, 7)

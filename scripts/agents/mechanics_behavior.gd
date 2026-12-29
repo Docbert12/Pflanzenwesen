@@ -297,6 +297,13 @@ static func make_step(cr: Creature, ctx: LifeContext, s: Structure, role: String
 	for m in _makers(ctx, cr):
 		for pid in m.get("parts", []):
 			gone[int(pid)] = true
+	# ein fertiges Teil liegt weit weg (Fasern wachsen, wo sie wachsen): hinbringen statt ein zweites zu machen
+	for oid in (cr.tech["objects"] as Dictionary).keys() + [cr.held_object_id]:
+		var mp: MaterialPiece = ctx.material_pieces.get(int(oid), null)
+		if mp == null or gone.has(mp.id) or not (mp.is_free() or mp.id == cr.held_object_id) or mp.structure_id != 0 or not _suits(ctx, mp, role) or role == "hubseil" and FiberSystem.length_of(mp) < ctx.mechanics.rope_need_m(s):
+			continue
+		if ctx.distance_xz(cr.position, mp.position) <= 30.0 and ctx.distance_xz(mp.position, s.position) > (3.0 if mp.id == cr.held_object_id else 15.0):
+			return {"do": "bring", "piece": mp.id, "parts": [mp.id], "role": role, "site": s.id}
 	var st := _make(cr, ctx, near.filter(func(q): return not gone.has(q.id)) if not gone.is_empty() else near, role, ctx.mechanics.rope_need_m(s))
 	if not st.is_empty():
 		st["role"] = role
@@ -533,6 +540,16 @@ static func _part(cr: Creature, st: Dictionary, ctx: LifeContext) -> Dictionary:
 	match str(st["do"]):
 		"slice", "bore":
 			return _wheelwork(cr, st, ctx, "für eine Seilrolle")
+		"bring":
+			var bs: Structure = ctx.structures.get(int(st["site"]), null)
+			var bp = ctx.position_of(int(st["piece"]))
+			if bs == null or bp == null:
+				return {"ok": false, "state": "", "reason": "das Teil oder die Baustelle ist weg"}
+			if cr.held_object_id != int(st["piece"]):
+				return WritingBehavior._go(cr, ctx, bp, "holt ein fertiges Teil für den Aufzug") if ctx.distance_xz(cr.position, bp) > 0.9 else WritingBehavior._lift(cr, ctx, int(st["piece"]), "nimmt ein fertiges Teil für den Aufzug")
+			var br := ctx.executor.request(cr.id, "move_to", 0, StructureSystem.slot_world(bs, 1), {"arrive_radius_m": 2.0, "timeout_s": 300.0})
+			var bok: bool = (br["result"] as ActionResult).ok
+			return {"ok": bok, "state": "trägt", "reason": "trägt ein fertiges Teil zum Aufzug" if bok else (br["result"] as ActionResult).message}
 		"gather":
 			var pl: Plant = ctx.ecology.plants.get(int(st["plant"]), null)
 			if pl == null:
