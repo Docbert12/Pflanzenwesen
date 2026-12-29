@@ -751,3 +751,43 @@ Details: `docs/plan_alpha_1_16.md`, `docs/writing_and_literacy.md`, `docs/docume
 - `ExplorationModule.explore_target`: Gebiete mit gelesener Warnung oder eigenem Biss werden gemieden; `AnimalEncounter.note_attack` merkt den Ort.
 - `ObjectGenerator`: lose Matten, Netze, Häute und Blätter liegen flach (vorher standen sie auf der Kante).
 - `ContextBuilder`: Das Sprachmodell bekommt nur Aussagen, die das Wesen verstanden hat, mit Quelle und Sicherheit.
+
+
+# Ergänzungen aus Alpha 1.17 – Boote, Weltkarte, Inselwelt
+
+Details: `docs/plan_alpha_1_17.md`, `docs/boats_and_islands.md`.
+
+## Neue Module (Alpha 1.17)
+| Modul-ID | Datei | Aufgabe | Abschnitt |
+|---|---|---|---|
+| `technology.boats` | `scripts/modules/boats_module.gd` `BoatsModule` | `ctx.boats` (`BoatSystem`): Boote, Besatzung, Ladung, Fahrt; tut nichts ohne Boot | optional |
+| `world.archipelago` | `scripts/modules/archipelago_module.gd` `ArchipelagoModule` | `ctx.archipelago` (`Archipelago`): Insel als Teil einer Welt, Horizont, Abfahrt, Ankunft; außerhalb einer Inselwelt aus | optional |
+
+## Neue Teile (Alpha 1.17)
+| Teil | Datei | Aufgabe |
+|---|---|---|
+| Physik der Boote | `scripts/technology/boat_physics.gd` `BoatPhysics` | Auftrieb, Freibord, Widerstand, Segel – reine Rechnung |
+| Boote | `scripts/technology/boat_system.gd` `BoatSystem` | Bauen, Aushöhlen, Besegeln, Einsteigen, Ladung, Wasserwege, Fahrt |
+| Verhalten | `scripts/agents/boat_behavior.gd`, `sea_behavior.gd`, `trade_behavior.gd` | Optionen für den einen Entscheider: Bauen und Ausflüge, Reisen, Tausch |
+| Handlungen | `scripts/actions/implementations/boat_action.gd` | bauen, aushöhlen, zu Wasser lassen, ein- und aussteigen, verladen, fahren, aufbrechen |
+| Weltkarte | `scripts/world/world_map.gd` `WorldMap` | Felder, Klimazonen, Inseln, Entfernung und Richtung, Kartenvorlagen, Bild |
+| Ordner einer Welt | `scripts/world/world_store.gd` `WorldStore` | Verzeichnis, Pfade, Reisedateien; Schreiben über Zwischendatei |
+| Insel in der Welt | `scripts/world/archipelago.gd` `Archipelago` | Horizont, Schätzung, Abfahrt, Ankunft, Speichern in fester Reihenfolge, Regel für Überfälle |
+| Überfahrt | `scripts/world/sea_leg.gd` `SeaLeg` | Wetter, Fahrt, Stoffwechsel, Essen, Seegang in 30-s-Schritten |
+| Umzug von Dingen und Wesen | `scripts/world/cargo_transfer.gd` `CargoTransfer` | Gegenstände, Verbünde, Aufzeichnungen, Zeichensysteme, Wesen mit neuen Nummern; Wissen je Insel ruhend |
+| Fernrechner | `scripts/world/far_runner.gd` `FarRunner`, `far_main.gd` `FarMain` | die übrigen Inseln mit demselben Modell in groben Schritten, eigener Prozess |
+| Laufende Inselwelt | `scripts/world/world_session.gd` `WorldSession` | Öffnen, Weltzeit, Auftrag an den Fernrechner, Wechsel |
+| Fenster | `scripts/ui/world_panel.gd` (Taste N), `world_dialog.gd` (Startbildschirm) | Weltkarte, Stand der Inseln, Boote auf See, Wechsel, neue Welt |
+| Göttermenü | `scripts/god/boat_kit.gd` `BoatKit` | Boot als Geschenk |
+
+## Änderungen an bestehendem Code (Alpha 1.17, mit Grund)
+- `MapTemplate.load_id`: Kennungen `welt<Startwert>_<Nummer>` werden aus der Weltkarte erzeugt statt aus einer Datei gelesen.
+- `GameCalendar.south`, `DayNightSystem`, `SkyModel.star_seed`: Jahreszeiten südlich des Äquators versetzt, derselbe Sternenhimmel für alle Inseln einer Welt.
+- `WeatherSystem.blows_to()`: einzige Umrechnung der Windrichtung; `EcologySystem` (Samen) und `FireSystem` benutzen sie jetzt (Fehlerbehebung).
+- `LifeSimulation.start_time_s`, `start_empty`: neue Insel zur laufenden Weltzeit, auf Wunsch ohne Wesen. `population_summary` zählt Verreiste getrennt.
+- `ResourceLedger`: Posten `exported_kg` und `imported_kg` für Nahrung, die mit Booten geht und kommt.
+- `BasicBehavior.choose_food(…, not_cargo)`: Ladung in Booten zählt beim Zusammentragen von Vorrat nicht.
+- `ConflictSystem.choose_step`: Ursache „überfall“ (der Räuber droht, greift nur Schwächere an, zieht sonst ab).
+- `AbrasionSystem.engrave(…, sharp, chips)`: Späne beim Aushöhlen; Volumen und Abnutzung getrennt.
+- `ObjectGenerator`: Boote und Segel aus ihren Teilen, große Stücke gröber, viele Späne als flacher Haufen.
+- `MainMenu`: Einstieg „Inselwelt“; startet das Programm mit `--fern=<welt>`, wird es zum Fernrechner.

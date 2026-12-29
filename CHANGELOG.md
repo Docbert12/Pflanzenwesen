@@ -7,8 +7,17 @@ Plan: `docs/plan_alpha_1_17.md`.
 - **Neu: Wasserwege** (nie über Land, nie durch zu flaches Wasser), Ladung, Ein- und Aussteigen. Wer an Bord ist, hat nur die Fahrt als Möglichkeit – niemand läuft übers Wasser.
 - **Neu: Verhalten** ohne Freischalter: Floß bauen, Stamm aushöhlen (in Abschnitten über Tage), Segel setzen, hinausfahren und zurückkommen, zu Nahrung übersetzen, die zu Fuß nicht erreichbar ist.
 - **Geändert (Rechenzeit der Darstellung):** Stücke mit mehr als rund 20.000 Zellen werden gröber gezeichnet. Ein Stamm von 1,8 m brauchte vorher mehrere Sekunden, bis er zu sehen war. Viele Späne liegen als flacher Haufen da, nicht als Kugel.
-- Module: `technology.boats` (34 Module, optionaler Abschnitt).
-- Tests: `tests/test_boats.gd` (42 Prüfungen), Karte `pruefsee` (nur für Tests).
+- **Neu (AP2, D13 b): Weltkarte.** Aus einem Startwert entstehen Meer, Festland und 14 spielbare Inseln zwischen 65° Nord und 65° Süd in fünf Klimazonen. Jede Insel ist eine eigene Karte mit eigenem Klima; südlich des Äquators liegen die Jahreszeiten ein halbes Jahr versetzt.
+- **Neu (AP3): Inselwelt** (Startbildschirm → „Inselwelt“). Jede Insel hat ihren eigenen Spielstand in einem Ordner je Welt, alle teilen eine Weltzeit; auch später begonnene Inseln starten zur aktuellen Weltzeit. Du spielst eine Insel, die anderen rechnet ein zweiter Prozess ohne Fenster mit demselben Modell in groben Schritten mit. Fenster **„Welt“ (Taste N)**: Weltkarte, Stand jeder Insel, Boote auf See, Insel wechseln.
+- **Neu (AP4): Reisen.** Wer vom Ufer aus eine Insel am Horizont gesehen hat und ein Boot hat, kann von selbst aufbrechen: Vorrat verladen, Freunde fahren mit, hinaus über den Kartenrand. Die Überfahrt rechnet Wetter, Wind, Kraft und Essen; wer zu wenig mitnimmt, kommt nicht an. Gäste kehren nach einigen Tagen heim und behalten ihre Nummer und ihr Wissen; Siedler bleiben. Kommt ein Boot auf eine unberührte Insel, beginnt sie in diesem Augenblick.
+- **Neu (AP5): Tausch und Überfälle.** Wesen tauschen jetzt von sich aus (bisher gab es das Tauschsystem, aber niemand nutzte es): Sie bieten an, was ihnen weniger nützt als das, was der andere in der Hand hat. Als Gäste auf anderen Inseln tauschen sie ebenso. Ein Überfall raubt herumliegende Nahrung; Schaden entsteht nur durch ausgeführte Angriffe.
+- **Vorschlag zur Fairness (du entscheidest):** Überfälle treffen keine Insel im ersten Jahr, keine mit weniger als 8 Wesen und keine, die weniger als halb so viele Erfindungen hat. Besuchen und tauschen darf jeder. Einstellbar in `data/config/voyages.json → fairness`.
+- **Neu (AP6): Göttermenü „Boot hinstellen“** (Floß mit Segel, zwei Paddel) zum Ausprobieren. Ein Geschenk, keine Entdeckung.
+- **Behoben (Windrichtung):** Samen flogen gegen den Wind (Nord und Süd vertauscht) und Feuer breitete sich in eine andere Richtung aus als der Wind. Jetzt rechnen Samen, Feuer, Rauch und Boote mit derselben Windrichtung (`WeatherSystem.blows_to`). „Lichtung“ bleibt bitgleich.
+- **Geändert:** Wer mit dem Boot fort ist, steht in der Bevölkerungsliste als „verreist“ und zählt nicht als gestorben.
+- **Geänderte Prüfung:** `tests/test_modules.gd` – Listen und Zeitmessung um `technology.boats` und `world.archipelago` ergänzt (35 Module, 29 Abschnitte); Reihenfolge und Strenge unverändert.
+- Module: `technology.boats`, `world.archipelago` (35 Module, beide Abschnitte optional). Definitionen: `boats.json`, `world_map.json`, `voyages.json`.
+- Tests: `tests/test_boats.gd` (45 Prüfungen), `tests/test_archipelago.gd` (51 Prüfungen), Karte `pruefsee` (nur für Tests).
 
 ## Alpha 1.16 – Zeichen, Zählen, Maße, Schrift und Bücher (in Arbeit)
 - **Zeichen und Schrift:** Wesen prägen eigene Zeichen (Strichmuster) und halten damit fest, was ihnen wichtig ist: gelungene Verfahren, Fehlschläge, ergiebige Orte, Warnungen, Vorräte, Maße, Himmelsregeln, Regeln, Deutungen.

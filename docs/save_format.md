@@ -312,3 +312,12 @@ Seit 0.6.1 prüft die Stufe 3→4 die aktuellen Definitionen nicht mehr (sie set
 - **Spielstand:** Es gibt genau einen Spielstand (keine Spielstandauswahl). Die Testwerkstatt speichert getrennt unter `user://saves/werkstatt.json`.
 - **Laufende Versuche** werden beim Laden nicht fortgesetzt, sondern als „unterbrochen“ abgeschlossen. Der physikalische Zustand (z. B. Tiegel in der Heizung) läuft weiter.
 - **Laufende Arbeitsketten** werden nach dem Laden **fortgesetzt**: Die vor dem Speichern laufende Handlung wird wie jede Handlung abgebrochen, der aktuelle Schritt wird aus dem Weltzustand neu geprüft (nichts wird doppelt ausgeführt). Die Testszene Werkzeugkette speichert getrennt unter `user://saves/werkzeugkette.json`.
+
+### Abschnitte `technology.boats` und `world.archipelago` (Alpha 1.17, optional)
+Formatversion bleibt **6**, keine Migration; ältere Spielstände laden ohne diese Abschnitte.
+- `technology.boats`: `boats` = Nummer des Verbunds (oder Stamms) → `pos` [x, z], `y`, `heading`, `v`, `crew`, `load` (Nummern der Ladung), `path`, `i`, `by`, `t`; `stats`. Der Rumpf selbst steht im Verbund und in den Stücken (`lithic.canoe`, `lithic.hollow_m3`).
+- `world.archipelago`: außerhalb einer Inselwelt nur `{"world_on": false}`; sonst `slug`, `nr`, `seed`, `small`, `started_t`, `next_voyage`, `outbox` (abgefahrene Reisen, deren Datei noch fehlt), `received` (Kennungen angekommener Reisen), `contacts`, `stats`.
+- Je Wesen in `mind.tech`, nur wenn belegt: `islands` (Heimat, bekannte Inseln, Nummern auf anderen Inseln, ruhendes Wissen), `sea` (laufende Reise), `aboard`, `trip`, `sea_look_t`, `sea_last_t`, `trade_t`. Ein verreistes Wesen bleibt mit `alive: false` und `death.verreist` stehen und bekommt bei der Rückkehr seine Nummer wieder.
+
+### Ordner einer Inselwelt (Alpha 1.17)
+`user://saves/welten/<name>/`: `welt.json` {`name`, `slug`, `seed`, `small`, `time_s`, `played`, `islands`}, je Insel `insel_NN.json` (Format 6, wie jeder Spielstand) und `insel_NN.stand.json` (Kurzfassung), `post/reise_<Insel>_<Nr>.json` (Boot, Besatzung, Ladung, Zeiten, Protokoll) und `fern/ziel.json`, `fern/stand.json`. Alle Dateien werden erst neben die alte geschrieben und dann umbenannt.
