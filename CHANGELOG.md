@@ -7,6 +7,11 @@ Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.10`. Entscheidungen B1–B1
   Jahreslauf haben jetzt Lesesteine, einzelne Feuersteinknollen und tote Äste unter Sträuchern; Wesen brechen selbst Äste ab, wenn ihnen ein Stab
   fehlt (Holz und Stickstoff werden dem Strauch abgebucht); an Küsten spült das Meer Treibholz an. Niemand weiß von selbst, wozu die Dinge taugen.
   „Lichtung“ und ältere Spielstände bleiben, wie sie sind. Prüfungen: `tests/test_finds.gd` N1–N6.
+- **Neu (Plan B16): Feuer ist zu sehen.** Flammen, Rauch und Feuerschein (`FireViews`, `scripts/world/fire_views.gd`) aus dem, was im `FireSystem` brennt;
+  die Flammenhöhe folgt aus der Leistung (Heskestad 1984), der Rauch zieht mit dem Wind, unter einer Erdabdeckung gibt es nur Rauch. Eine brennende
+  Fackel wird hochgehalten (`WorkPose.torch_hold`). Bildwerkzeug `tools/capture_fire.gd`. Prüfungen F16. Auf einer Grafikkarte nicht verifiziert.
+- **Behoben (Plan B17): Feuer unter Wasser.** Streu auf dem Grund eines Teichs konnte brennen. Jetzt lassen sich Stücke und Streu unter dem Wasserspiegel nicht
+  anzünden, und ein brennendes Stück, das ins Wasser fällt, geht aus. Prüfung F17.
 - **Darstellung:** lose Matten, Netze und Häute liegen flach auf dem Boden (seit 1.8 standen sie auf der Kante).
 - **Behoben (Wesen lief gegen ein unerreichbares Ziel an, Plan F15):** Sah ein Wesen einen Strauch am anderen Ufer, entschied es sich achtmal je Sekunde neu für
   denselben versperrten Weg (36 vergebliche Wege in fünf Sekunden, gefunden durch den Dauerlauf A11 im Gesamtlauf). Jetzt ruht jedes Vorhaben, zu dessen
@@ -23,7 +28,7 @@ Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.10`. Entscheidungen B1–B1
 - **Neu:** Modul **`technology.fire`** (optionaler Abschnitt; ohne Feuer nur `{"fire_on": false}`; laufende Feuer im Spielstand). Definitionsdatei `data/config/fire.json`.
 - **Neu:** Chronik-Erkenner Feuerbohren, Schlagfeuer, Fackel, Feuer nutzen, Glut tragen, Feuerstelle (Präfix `feuer:`); Leitlinie A 265 → 294 (Feuer machen, Feuer nutzen, Kochen, Licht durch Feuer, Holzkohle; Material Holzkohle).
 - **Behoben während der Prüfung:** Fremdzündung an der Flamme bei der Gültigkeitsgrenze der Stoffdaten (Holz gilt nur bis 500 K, Zündtemperatur 573 K – die Zersetzungsgase brennen an der benachbarten Flamme; Annahme, Plan B2); der Griff einer Fackel (brennender Holzstab ab 0,3 m) löst keinen Hitzereflex aus; die Feuerstelle wird auf einer begehbaren Spalte im Ring um den Baum angelegt.
-- **Prüfungen:** `tests/test_fire.gd` F1–F13 (23 Prüfungen) mit Starter `tools/run_fire_tests.gd`, im Gesamtlauf; F7 schaltet den Verderb der Testportion aus (Garen wird gemessen, nicht Verderb), F8 misst die Ausbeute an umgesetztem Holz. Ergebnis im Einzellauf 23/23; Prüfsummen „Lichtung“ gleich.
+- **Prüfungen:** `tests/test_fire.gd` F1–F13, F16, F17 (30 Prüfungen) mit Starter `tools/run_fire_tests.gd`, im Gesamtlauf; F7 schaltet den Verderb der Testportion aus (Garen wird gemessen, nicht Verderb), F8 misst die Ausbeute an umgesetztem Holz. Ergebnis im Einzellauf 30/30; Prüfsummen „Lichtung“ gleich.
 
 ## Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe (29.12.2026)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.9`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_9.md`;

@@ -62,7 +62,7 @@ func is_burning(id: int) -> bool:
 ## Zündquelle und ist dort gebucht). Rückgabe ok.
 func ignite_piece(mp: MaterialPiece, why: String, actor: int = 0) -> bool:
 	var f := fuel(mp)
-	if f.is_empty() or burning.has(mp.id):
+	if f.is_empty() or burning.has(mp.id) or under_water(mp.position):
 		return false
 	if mp.temperature_k() < float(f["ignition_k"]):
 		var e_need := mp.mass_kg * mp.material().enthalpy_from_temperature(float(f["ignition_k"]), 0.0) - mp.thermal_energy_j
@@ -75,6 +75,17 @@ func ignite_piece(mp: MaterialPiece, why: String, actor: int = 0) -> bool:
 	ctx.publish({"type": "fire_started", "actor": actor, "target": mp.id, "position": mp.position,
 		"consequences": {"piece": mp.id, "material": mp.material_id, "why": why}, "visibility_m": float(cfg.get("fire_visibility_m", 25.0))}, "warning")
 	return true
+
+
+## Unter Wasser brennt nichts (Plan B17): Stelle tiefer als der Wasserspiegel der Spalte.
+func under_water(pos: Vector3) -> bool:
+	if ctx.nav == null:
+		return false
+	var c := ctx.nav.world_to_col(pos)
+	if not ctx.nav.in_bounds(c):
+		return false
+	var w := ctx.nav.water_depth(c)
+	return w > 0.03 and pos.y < ctx.nav.ground_y(c) + w - 0.01
 
 
 ## Liegt über dem Stück eine feste Zelle (Erdabdeckung einer Grube)? Dann wenig Luft → Verkohlen.
@@ -129,6 +140,10 @@ func _step_pieces(dt: float, raining: bool) -> void:
 		var covered := _covered(mp.position)
 		st["covered"] = covered
 		var carried := mp.carrier_id != 0 or mp.assembly_id != 0
+		if under_water(mp.position):
+			burning.erase(id)
+			ctx.log_event("fire_out", [id], {"why": "ins Wasser gefallen"})
+			continue
 		if raining and not covered and not bool(st.get("sheltered", false)):
 			burning.erase(id)
 			book["rain_out"] = int(book["rain_out"]) + 1
@@ -316,7 +331,7 @@ func ignite_cell(pos: Vector3, why: String) -> bool:
 	if eco._idx_dirty:
 		eco._rebuild_index()
 	var c := eco.cell_of(pos)
-	if cells.has(c) or cells.size() >= int(cfg.get("max_cells", 60)):
+	if cells.has(c) or cells.size() >= int(cfg.get("max_cells", 60)) or under_water(cell_center(c)):
 		return false
 	var fuel_dm := cell_fuel_dm(c)
 	if fuel_dm < float(cfg.get("cell_min_fuel_kg", 0.05)) or dryness() < float(cfg.get("min_dryness", 0.5)):
