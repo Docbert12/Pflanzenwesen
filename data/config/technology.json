@@ -365,6 +365,7 @@
     "reach_m": 1.2,
     "durations_s": {
       "gather": 20.0,
+      "branch": 8.0,
       "twist": 90.0,
       "weave": 600.0
     }

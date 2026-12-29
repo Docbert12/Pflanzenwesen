@@ -8,6 +8,7 @@ extends SimModule
 ## Ein Spielstand ohne diesen Abschnitt lädt im Profil „statisch“: er läuft so weiter, wie er gespeichert wurde.
 
 var eco := EcologySystem.new()
+var _drift_day: int = -1          # Alpha 1.10: zuletzt auf Treibholz geprüfter Spieltag (−1 = keiner; nur Karten mit Meer)
 var _armed: bool = false        # nach build_world: wartet auf on_new_game (neues Spiel) oder after_load (Laden)
 var _cfg: Dictionary = {}
 var _cell_m: float = 0.5
@@ -150,6 +151,7 @@ func on_new_game() -> void:
 	if not _armed:
 		return
 	_armed = false
+	_drift_day = -1
 	var prof: String = life.map.ecology_profile if life.map != null else EcologySystem.STATIC
 	if prof != EcologySystem.CYCLE:
 		return
@@ -181,6 +183,7 @@ func on_new_game() -> void:
 	var wild := _plant_wild_stand(season)
 	eco.begin_balance(ctx.foods)
 	ctx.log_event("ecology_start", [], {"profile": eco.profile, "plants": eco.plants.size(), "grid": eco.gw * eco.gh, "wild": wild})
+	NatureFinds.spawn_start(ctx, int(life.world.world_seed), life.map != null and str(life.map.geology_profile) == "schichten")      # Alpha 1.10 (B15)
 
 
 ## Alpha 1.5.1 (Plan F3): Wildbestand essbarer Kräuter und Gräser zusätzlich zu den Standorten des Generators – je Biom eine
@@ -348,6 +351,12 @@ func _biome_at(x_m: float, z_m: float) -> String:
 func tick(_dt: float, _zone: int) -> void:
 	if eco.enabled():
 		eco.run_due(ctx.now(), ctx.foods, ctx.ledger)
+		if not life.world.sea_mask.is_empty() and ctx.day_night != null:      # Alpha 1.10 (B15): Treibholz, einmal je Spieltag geprüft
+			var day := ctx.day_night.day_number(ctx.now())
+			if day != _drift_day:
+				if _drift_day >= 0:
+					NatureFinds.driftwood(ctx, int(life.world.world_seed), day)
+				_drift_day = day
 
 
 ## AP11: Sandbox-Modus ausdrücklich ein- oder ausschalten (Göttermenü). Das Umschalten steht im Protokoll des
@@ -363,7 +372,10 @@ func set_sandbox(on: bool) -> Dictionary:
 func save_section() -> Dictionary:
 	if not eco.enabled():
 		return {"eco_profile": EcologySystem.STATIC}
-	return eco.to_dict()
+	var d := eco.to_dict()
+	if _drift_day >= 0:
+		d["drift_day"] = _drift_day
+	return d
 
 
 func load_section(d: Dictionary) -> Dictionary:
@@ -379,6 +391,7 @@ func load_section(d: Dictionary) -> Dictionary:
 		if pl.food_id != 0 and not ctx.foods.has(pl.food_id):
 			return {"ok": false, "code": "invalid", "message": "Abschnitt ecology.plants: Pflanze #%d verweist auf die fehlende Nahrungsquelle #%d." % [pl.id, pl.food_id]}
 	_armed = false
+	_drift_day = int(d.get("drift_day", -1))
 	return {"ok": true}
 
 

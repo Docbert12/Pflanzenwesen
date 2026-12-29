@@ -51,6 +51,7 @@ Entscheidung **D20**.
 | Z13 | Speichern/Laden der Zwischenzustände (§21.16) | Z13 | Entwurf |
 | Z14 | „Lichtung“ unverändert | Z14, Prüfsummen | Entwurf |
 | Z15 | Optionen im Entscheider nur satt | Z15 | Entwurf |
+| Z16 | Zahme Tiere ziehen nicht über den Kartenrand fort; Last bleibt liegen (T32 aus 1.9) | Z16 | erledigt |
 | B1 | Beobachtungslauf mit festen Startwerten: Populationsverläufe, Ressourcen, eigenständige Zähmung/Aussaat als Messwert (§21) | offen | offen |
 
 ## 4. Abweichungen und offene Punkte

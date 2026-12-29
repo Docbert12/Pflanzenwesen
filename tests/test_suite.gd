@@ -17,6 +17,7 @@ const MATERIALS := {
 	"1.11": ["beeswax", "salt"],
 	"1.13": ["earthenware", "glass", "glass_batch", "lime_mortar", "potash", "quicklime", "slaked_lime"],
 	"1.15": ["brass", "bronze", "calamine", "copper_oxide", "galena", "gold", "lead", "lead_oxide", "malachite", "silver", "slag", "solder", "tin", "tin_ore", "zinc_oxide"],
+	"1.16": ["ink", "paper"],
 }
 
 

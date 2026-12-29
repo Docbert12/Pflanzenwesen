@@ -2,6 +2,7 @@ class_name FiberWorkAction
 extends ActionImpl
 ## Alpha 1.8: Faserarbeit (FiberSystem). params.op:
 ##   "gather" – Fasern von einer Pflanze mit Fasern nehmen (params.plant = ID im Ökosystem, in Reichweite; params.kg)
+##   "branch" – Alpha 1.10: einen Ast von einer Holzpflanze brechen (params.plant; NatureFinds.break_branch)
 ##   "twist"  – das gehaltene Faser- oder (Alpha 1.9) Sehnenbündel zur Schnur drehen (params.diameter_m, Sorgfalt aus der Geschicklichkeit);
 ##              Alpha 1.18: params.parts – weitere Faserbündel in Reichweite vorher dazulegen (Seil)
 ##   "weave"  – aus Faser- und Schnurstücken in Reichweite flechten (params.kind basket|mat|net, params.parts = IDs)
@@ -23,6 +24,13 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 				return ActionResult.fail("out_of_reach", "Die Pflanze ist zu weit weg.")
 			if FiberSystem.fiber_of(ctx, pl.species).is_empty():
 				return ActionResult.fail("no_fiber", "Diese Pflanze hat keine brauchbaren Fasern.")
+		"branch":
+			if ctx.ecology == null or not ctx.ecology.plants.has(int(a.params.get("plant", 0))):
+				return ActionResult.fail("no_plant", "Keine solche Pflanze.")
+			if ctx.distance_xz(cr.position, (ctx.ecology.plants[int(a.params["plant"])] as Plant).position) > float(ctx.tc("fiber").get("reach_m", 1.2)):
+				return ActionResult.fail("out_of_reach", "Die Pflanze ist zu weit weg.")
+			if (ctx.ecology.plants[int(a.params["plant"])] as Plant).wood < float(NatureFinds.cfg(ctx).get("branch_min_wood_kg", 0.3)):
+				return ActionResult.fail("no_wood", "Diese Pflanze hat kein Holz zum Abbrechen.")
 		"twist":
 			var b: MaterialPiece = ctx.material_pieces.get(cr.held_object_id, null)
 			if b == null or not b.material_id in ["plant_fiber", "sinew"] or b.shape != "bundle":
@@ -56,6 +64,8 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 	match str(a.params.get("op", "")):
 		"gather":
 			r = FiberSystem.gather(ctx, ctx.ecology.plants.get(int(a.params.get("plant", 0)), null), float(a.params.get("kg", 0.05)), cr.position + Vector3(0.2, 0, 0.1), cr.id)
+		"branch":
+			r = NatureFinds.break_branch(ctx, cr, ctx.ecology.plants.get(int(a.params.get("plant", 0)), null), cr.position + Vector3(0.25, 0, 0.1))
 		"twist":
 			# Sorgfalt: Übung im Drehen (Anzahl gedrehter Schnüre im praktischen Wissen) und Beharrlichkeit
 			var done_n := int(cr.tech.get("fiber_counts", {}).get("twist", 0))

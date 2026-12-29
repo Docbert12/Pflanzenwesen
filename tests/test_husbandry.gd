@@ -20,7 +20,7 @@ func run_all(p_only: String = "") -> Array:
 	db.load_all()
 	sc = MindScenarios.new(db)
 	for f in [_t01_habituation, _t02_individual, _t03_bad_contact, _t04_follow, _t05_breeding, _t06_pack, _t07_seed_and_soil,
-			_t08_sow_germinate, _t09_water, _t10_knowledge, _t11_preserve, _t12_tanning, _t13_save, _t14_lichtung, _t15_options]:
+			_t08_sow_germinate, _t09_water, _t10_knowledge, _t11_preserve, _t12_tanning, _t13_save, _t14_lichtung, _t15_options, _t16_stays]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		var t0 := Time.get_ticks_msec()
@@ -762,6 +762,9 @@ func _t13_save() -> void:
 	PackAnimal.attach(ctx, cr, an)
 	var st := ConstructionSystem.new_piece(ctx, "stone", "block", Vector3(0.1, 0.1, 0.1), 293.15, cr.position, "test", "Stein", true)["piece"] as MaterialPiece
 	PackAnimal.load_obj(ctx, cr, an, st.id)
+	var meal := _item(life, "N001", 0.3, cr.position)
+	var ml := PackAnimal.load_obj(ctx, cr, an, meal.id)
+	var clean := life.audit()
 	var grain := _item(life, "F001", 0.1, cr.position, cr.id)
 	cr.carried_item_id = grain.id
 	ctx.farm.sow(cr, grain.id, cr.position + Vector3(0.5, 0, 0))
@@ -779,11 +782,11 @@ func _t13_save() -> void:
 	var fm2: FarmModule = life2.modules.get_module("ecology.farm")
 	var ok: bool = bool(lr.get("ok", false)) and an2 != null
 	if ok:
-		ok = AnimalRelation.is_tame(c2, an2, cr.id) and AnimalRelation.follows(c2, an2, cr.id) and int(an2.carry.get("gear", 0)) == gid and st.id in an2.carry.get("load", [])
+		ok = AnimalRelation.is_tame(c2, an2, cr.id) and AnimalRelation.follows(c2, an2, cr.id) and int(an2.carry.get("gear", 0)) == gid and st.id in an2.carry.get("load", []) and bool(ml["ok"]) and meal.id in an2.carry.get("load", []) and clean.is_empty()
 		ok = ok and c2.farm.fields.size() == ctx.farm.fields.size() and c2.items.has(dry.id) and absf((c2.items[dry.id] as FoodItem).dried - 0.4) < 1e-12 and fm2.spread.has(dry.id)
 		ok = ok and absf(c2.ledger.sown_kg - ctx.ledger.sown_kg) < 1e-12 and c2.ecology.germ_boost.size() == ctx.ecology.germ_boost.size()
 	_check("Z13 Speichern/Laden: Beziehung (zahm, folgt), Geschirr und Last, Felder, Trocknung, Buchungen gleich (%s)" % str(lr.get("message", "")).substr(0, 80),
-		sv.get("ok", false) and ok)
+		sv.get("ok", false) and ok, str(clean) + str(ml.get("message", "")))
 
 
 func _t14_lichtung() -> void:
@@ -810,3 +813,35 @@ func _t15_options() -> void:
 		ids1.append(o["id"])
 	_check("Z15 Satt und neugierig: Option „sich nähern“ an ein Tier in Sicht (%s); hungrig keine Haltungsoption (%d)" % [str(ids1), o2.size()],
 		"approach_animal" in ids1 and o2.is_empty())
+
+
+# ── Zahme Tiere ziehen nicht fort (Zuzug und Abzug am Kartenrand seit 1.9, Plan T32) ─────
+
+func _t16_stays() -> void:
+	var life := _env()
+	life.new_game(12345, "seenland")
+	var ctx := life.ctx
+	var sys: AnimalSystem = ctx.animals_sys
+	var ids := _ids(life)
+	var cr: Creature = ctx.creatures[int(ids[0])]
+	_park(life, [cr.id])
+	for id in sys.living_ids().duplicate():
+		sys.leave(ctx.animals[id], "Testaufbau")
+	var wild := _animal(life, "schattenwolf", _free_spot(life, cr.position + Vector3(6, 0, 0), 1.0), 0, 1.0, "m", 0.03)
+	var tame := _animal(life, "schattenwolf", _free_spot(life, cr.position + Vector3(4, 0, 3), 1.0), 0, 1.0, "f", 0.03)
+	for a in [wild, tame]:
+		a.behavior_enabled = false
+	AnimalRelation.rel(tame, cr.id)["trust"] = 0.8
+	AnimalRelation.rel(tame, cr.id)["fam"] = 0.8
+	var b: Dictionary = sys.bcfg()
+	sys.nearest_edge(wild.position, 200.0)
+	var goes := AnimalBehavior._leave_step(wild, ctx, sys, 0.97, null)
+	var stays := not AnimalBehavior._leave_step(tame, ctx, sys, 0.97, null)
+	_check("Z16 Hungrig und nichts zu fressen in Sicht: das wilde Tier zieht fort (%s), das zahme bleibt bei seinem Wesen" % wild.behavior_reason, goes and stays and not b.is_empty() and sys.may_leave(wild) and not sys.may_leave(tame))
+	# Geschirr und Last bleiben liegen, wenn ein beladenes Tier doch geht
+	var st: MaterialPiece = ConstructionSystem.new_piece(ctx, "stone", "block", Vector3(0.1, 0.1, 0.1), 293.15, wild.position, "test", "Stein", true)["piece"]
+	wild.carry = {"gear": 0, "load": [st.id]}
+	st.carrier_id = wild.id
+	sys.leave(wild, "Test")
+	_check("Z16 Die Last eines Tieres, das fortzieht, bleibt auf der Karte liegen; Bilanzen geschlossen", ctx.material_pieces.has(st.id) and st.carrier_id == 0 and not ctx.animals.has(wild.id) and sys.audit().is_empty() and ConstructionSystem.audit(ctx).is_empty(),
+		str(sys.audit()) + str(ConstructionSystem.audit(ctx)))
