@@ -319,6 +319,37 @@ func _t03_project_volunteers() -> void:
 	var s2: Structure = c2.structures[int(r2["structure"])]
 	_check("3 Ein Pfosten von %.1f kg ist für eine Hand zu schwer (%.1f kg): das Wesen kommt aus %.0f m Entfernung, trägt ihn mit beiden Händen und setzt ihn (%d Teile nach %.0f s)" % [kg, one, d0, s2.filled(), t2],
 		s2.filled() == 2 and d0 > 20.0)
+	# keine Schnur da: es dreht sie selbst aus Fasern, die herumliegen – und wenn auch die fehlen, von einer Pflanze
+	for f in 3:
+		var fb := _piece(life2, "plant_fiber", "bundle", Vector3(0.4, 0.012, 0.012), p2 + Vector3(-0.6, 0, -0.4 - 0.2 * f), "Fasern")
+		fb.lithic = {"kind": "fiber", "quality": 0.6, "length_m": 0.4}
+		ProceduralKnowledge.see_object(c2, a2, fb.id, 1.0)
+	for k in 2:
+		_rod(life2, 1.1, 0.025, p2 + Vector3(-1.2, 0, k * 0.3))
+	_drive(life2, [a2], int(r2["id"]), 420.0)
+	var holds: Array = s2.joints.map(func(j): return roundi(float(j["hold_n"])))
+	_check("3 Ohne Schnur, aber mit Fasern dreht es sie selbst: %d Verbindungen, sie halten %s N (nötig 80)" % [s2.joints.size(), str(holds)], s2.joints.size() >= 2 and holds.all(func(n): return n >= 80), str(a2.last_result))
+	var life3 := _game("lichtung_jahreslauf")
+	var c3 := life3.ctx
+	var a3: Creature = c3.creatures[int(_ids(life3)[0])]
+	var pl := FiberSystem.nearest_plant(c3, a3.position, 200.0, 0.005)
+	if pl != null:
+		a3.position = _spot(life3, pl.position + Vector3(3, 0, 0), 2.0)
+	var steps: Array = []
+	var cord := 0.0
+	for i in 12:
+		var mk := ProjectBehavior.make_cord(a3, c3, 80.0)
+		steps.append(str(mk.get("state", "—")))
+		if mk.is_empty() or not mk["ok"]:
+			break
+		while c3.executor.running.has(a3.id):
+			life3.step(DT)
+		ExperimentSystem.perceive_objects(a3, c3)
+		var hp: MaterialPiece = c3.material_pieces.get(a3.held_object_id, null)
+		if hp != null and str(hp.lithic.get("kind", "")) == "cord":
+			cord = float(hp.lithic["break_n"])
+			break
+	_check("3 Ohne Fasern holt es welche von einer Pflanze und dreht daraus eine Schnur, die %.0f N hält" % cord, pl != null and cord >= 80.0 and "sammelt_fasern" in steps, str(steps))
 
 
 # ── 4/5 Abbruch einer Transportaufgabe, Tod eines Beteiligten ──
