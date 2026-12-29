@@ -5,14 +5,17 @@ extends RefCounted
 ## Geprüft: lädt ohne Migration der Formatversion, kein Spawner-Aufruf, geladener Zustand = Datei, läuft ohne Befund weiter.
 
 const DT := 1.0 / 60.0
-const FIXTURES := [["alpha-1.5.1", "alpha151"], ["alpha-1.6", "alpha16"], ["alpha-1.7", "alpha17"], ["alpha-1.8", "alpha18"], ["alpha-1.9", "alpha19"]]
+const FIXTURES := [["alpha-1.5.1", "alpha151"], ["alpha-1.6", "alpha16"], ["alpha-1.7", "alpha17"], ["alpha-1.8", "alpha18"], ["alpha-1.9", "alpha19"], ["alpha-1.10", "alpha110"]]
 ## Zusätzliche Prüflinge einer Version mit Inhalten, die das normale Spiel selten erzeugt.
 ## alpha17_einbau: Kupfer-, Stein- und Holzteile in Wesen, Haltungen dazu (Bewunderung, Abscheu), aufgenommenes Merkmal.
 ## alpha18_steinzeit: Feuersteinkern und Abschlag, Schnur, Korb, Leiter in einem Schacht, Bemalung, offener Bedarf, Einträge der Chronik.
 ## alpha19_tiere: Kadaver, geschabte Häute, Körperhülle am Körper, Bogen, Sehnenschnur, Kupfer im Lebensbaum, Bissgefahr, Stelle ohne Weg, überspültes Ufer.
+## alpha110_feuer: brennende Feuerstelle, Fackel in der Hand, glimmendes Holz unter Erde (Holzkohle, Asche), brennendes Gras, angegarte Portion,
+## Verbrennung, gebrochener Ast, ruhendes Vorhaben ohne Weg.
 const EXTRA := [["alpha-1.7", "alpha17", "save_v6_alpha17_einbau.json", "lichtung_jahreslauf", "Einbauten"],
 	["alpha-1.8", "alpha18", "save_v6_alpha18_steinzeit.json", "lichtung_jahreslauf", "Steinzeit"],
-	["alpha-1.9", "alpha19", "save_v6_alpha19_tiere.json", "lichtung_jahreslauf", "Tiere"]]
+	["alpha-1.9", "alpha19", "save_v6_alpha19_tiere.json", "lichtung_jahreslauf", "Tiere"],
+	["alpha-1.10", "alpha110", "save_v6_alpha110_feuer.json", "lichtung_jahreslauf", "Feuer"]]
 const MAPS := [["", "lichtung"], ["_jahreslauf", "lichtung_jahreslauf"], ["_seenland", "seenland"]]
 const KEYS := ["foods", "items", "ledger", "material_pieces", "assemblies", "storages", "structures", "social", "interventions",
 	"communication", "dig_work", "dig_totals", "dig_build", "dig_props"]
@@ -119,6 +122,26 @@ func _one(sc: MindScenarios, db: DefinitionDB, version: String, file: String, ma
 				needs += 1 if not (c.get("mind", {}).get("tech", {}).get("needs", {}) as Dictionary).is_empty() else 0
 			_check("Spielstand %s: Chronik (%d Einträge), Leiter mit senkrechtem Weg (%d), Bemalung (%d) und offener Bedarf (%d) wie gespeichert" % [label, life.ctx.chronicle.entries.size(), life.ctx.nav.links.size(), painted, needs],
 				sd.is_empty() and life.ctx.chronicle.entries.size() >= 3 and life.ctx.ladders.size() == 1 and not life.ctx.nav.links.is_empty() and painted >= 1 and needs >= 1, "; ".join(sd).substr(0, 300))
+		if extra == "Feuer":
+			var fd: Array = []
+			for k3 in ["burning", "burnt", "cells", "fire_book", "smolders", "hours_since_rain"]:
+				var d3 := TestTechnology.first_diff(TestWorldLarge._n(raw.get(k3)), TestWorldLarge._n(snap.get(k3)), k3)
+				if d3 != "":
+					fd.append(d3)
+			var torch := 0
+			var burned := 0
+			var rests := 0
+			for id in life.ctx.creatures:
+				var cr: Creature = life.ctx.creatures[id]
+				torch += int(cr.held_object_id != 0 and life.ctx.fire.burning.has(cr.held_object_id))
+				burned += int(cr.health.damage_of("torso") > 0.0)
+				rests += int(not cr.no_way.is_empty())
+			var half := 0
+			for iid in life.ctx.items:
+				var ck: float = (life.ctx.items[iid] as FoodItem).cooked
+				half += int(ck > 0.0 and ck < 1.0)
+			_check("Spielstand %s: Feuer wie gespeichert (%d brennende Stücke, %d brennende Rasterzellen, Holzkohle und Asche gebucht), Fackel in der Hand (%d), Verbrennung (%d), angegarte Portion (%d), ruhendes Vorhaben (%d)" % [label, life.ctx.fire.burning.size(), life.ctx.fire.cells.size(), torch, burned, half, rests],
+				fd.is_empty() and life.ctx.fire.burning.size() >= 6 and life.ctx.fire.cells.size() >= 1 and torch == 1 and burned >= 1 and half >= 1 and rests == 1, "; ".join(fd).substr(0, 300))
 		for i in int(round(5.0 / DT)):
 			life.step(DT)
 		var problems := life.audit()

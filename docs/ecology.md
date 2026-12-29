@@ -91,6 +91,25 @@ Lichtnutzung × `growth_rate`; Welkepunkt = 0,1 + 0,2 × `water_need`, volle Was
 8. Schaden: Dürre (Boden unter dem Welkepunkt), Frost unter `frost_c` außerhalb der Winterruhe; Erholung bei guter
    Versorgung. Tod bei Schaden 1 oder wenn die lebende Masse unter `min_living_kg` fällt: alles wird Streu.
 
+**Sträucher über viele Jahre (Alpha 1.11, Plan T35).** Bis Alpha 1.10 wurden die Wurzeln der Sträucher jedes Jahr kleiner, weil
+ihr Umsatz auch im Winter gleich blieb und der Zuwachs fest verteilt war. Außerdem heilte Dürreschaden in der Winterruhe nicht: Kam
+nach einem trockenen Herbst ein trockener Frühling, starben alle Sträucher einer Karte auf einmal. Seit 1.11 gilt für die Form
+`strauch` (Werte in `data/config/ecology.json`, alle als Spielwerte gekennzeichnet):
+
+| Regel | Wert | Wirkung |
+|---|---|---|
+| `drought_leaf_fall_per_bioday`, `drought_rest_factor` | 0,02; 0,35 | In der Dürre fällt das Laub nach und nach ab. Kahl ruht der Strauch (Phase „Trockenruhe“) und nimmt nur noch ein Drittel des Dürreschadens |
+| `drought_rm_factor` | 0,5 | Ganz ohne Wasser atmet er nur halb so viel |
+| Erholung in der Ruhe | halbe Rate | Schaden heilt auch ohne Laub, sobald der Boden wieder feucht ist |
+| `turnover_q10` | an | Holz und Wurzel erneuern sich bei Kälte kaum |
+| `root_feedback`, `leaf_feedback` | 0,5; 0,8 | Fehlt Wurzel oder (Frühling, Sommer) Laub, geht mehr Zuwachs dorthin |
+| `reserve_before_fruit` | 0,8 | Bei leerer Reserve gibt es weniger Beeren, erst füllt sich die Reserve |
+| `wood_sprout_per_bioday` | 0,002 | Ist die Reserve ganz leer, treibt er aus Holz und Wurzel aus; Hunger geht dann auf Kosten von Holz und Wurzel zugleich |
+
+Geprüft wird das am gemessenen Klima eines Beobachtungslaufs („Seenland“, drei Jahre mit Dürren,
+`tests/fixtures/klima_seenland_3_jahre.json`): neun Jahre überlebt der Strauch, mit den alten Regeln stirbt er im dritten. In einem
+Dürrejahr trägt er fast keine Beeren.
+
 ## 4a. Arten und Formen (Muss 2, AP7)
 
 | Form | Arten | Teile | Besonderheiten |
@@ -415,4 +434,5 @@ Auf der „Lichtung“ (Profil „statisch“) bleibt die Entscheidung unveränd
 - Die Frucht eines Strauchs ist eine Nahrungsquelle; einzelne Beeren gibt es nicht.
 - **Tragfähigkeit:** In Alpha 1.5 verhungerten 50 Wesen auf „Lichtung im Jahreslauf“ bis Tag 6 (Plan 1.5, O6). Seit Alpha 1.5.1
   (Abschnitte 4b, 12–14) leben dort nach einem Spieljahr 50 von 50, auf „Seenland“ 50 von 50 (`docs/test_results.md`).
-- Beobachtet ist ein Spieljahr; das Gleichgewicht über mehrere Jahre (Streu, Bewuchs großer Karten) ist nicht gemessen.
+- Bis Alpha 1.10 liefen Beobachtungen höchstens zwei Spieljahre; der Einbruch im dritten Jahr blieb deshalb unbemerkt (behoben in 1.11,
+  Abschnitt 4). Seitdem gehen sie über drei Spieljahre.

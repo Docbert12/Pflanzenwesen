@@ -8,6 +8,12 @@ Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.11` (Prompt 8 §10–14). E
   verhungerten danach (25 von 27 Todesfällen, 7 von 25 Tieren blieben nach zwei Jahren). Jetzt zählt Notnahrung (dürres Gras, Laub) nicht für den
   Stufenwechsel; ist ringsum alles abgefressen, zieht ein Tier zur nächsten Stelle in Sichtweite und sein Revier wandert mit; mit leerem Speicher zieht es über
   den Kartenrand fort, bevor es stirbt; Zuzug je fehlendem Tier und Tag 0,04 (Pflanzen- und Allesfresser). Prüfungen Z29 (`tests/test_animals.gd`).
+- **Fehler behoben (betraf 1.5 bis 1.10): Nach zwei bis drei Spieljahren ging die Nahrung aus.** Die Wurzeln der Sträucher schrumpften jedes Jahr, Dürreschaden heilte im
+  Winter nicht, und in einer langen Frühlingsdürre starben dann alle Sträucher auf einmal; danach verhungerten die Wesen. Aufgefallen ist es erst im ersten Lauf über drei Jahre,
+  weil die Beobachtungen vorher nach zwei Jahren endeten. Jetzt ruhen Sträucher in der Dürre ohne Laub, erholen sich auch in der Ruhe, bilden zuerst fehlende Wurzeln, Blätter und
+  Reserven nach und treiben notfalls aus dem Holz aus (Plan H23, T35; `docs/ecology.md` Abschnitt 4). Im Dürrejahr tragen sie fast keine Beeren.
+- **Fehler behoben (betraf 1.8 bis 1.10): Körbe aus fremden Bindungen.** Beim Korbflechten nahm ein Wesen auch Fasern, die ein fertiges Werkzeug in der Nähe zusammenhielten; das
+  Werkzeug blieb als halber Verbund zurück. Jetzt bleiben solche Fasern, wo sie sind; verschwindet doch einmal ein Teil, fällt das Werkzeug auseinander (Plan H24, T36).
 - **Darstellung (zu 1.10 B16):** Eine Kerze brennt sichtbar mit einer kleinen Flamme oben auf dem Wachs. Prüfung W1.
 - **Neu (mit T32 aus 1.9):** Ein Tier, das einem lebenden Wesen vertraut, zieht nicht über den Kartenrand fort; geht ein beladenes Tier, bleiben Geschirr und Last liegen (`AnimalSystem.may_leave`, Prüfung Z16).
 - **Behoben (gefunden beim Einmischen von 1.9/1.10):** Der Verbindung des Tragegeschirrs fehlten Felder; die Konsistenzprüfung brach daran mit einem Laufzeitfehler ab und meldete nichts mehr. Dahinter lag ein zweiter Fehler: Geschirr und Last galten als „Träger hält ihn nicht“, ein Spielstand mit Lasttier hätte sich nicht laden lassen. Beides behoben, die Prüfung Z13 lädt jetzt auch Nahrung als Last.

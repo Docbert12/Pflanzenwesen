@@ -11,7 +11,7 @@ extends SceneTree
 ##                    Fehlt der Zwischenstand, beginnt der Lauf von vorn. Mit denselben übrigen Argumenten aufrufen.
 ## Laden ist keine bitgleiche Fortsetzung: SaveManager bricht einzelne laufende Handlungen ab (Ladeverhalten seit v0.6.0).
 
-const CSV_HEAD := "tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher;arten;wesen_lebend;wesen_tot;hunger;gegessen_kg;nahrung_frei_kg;todesursachen;nahrung_kj;ernteteile_kg;fische_kg;gefangen_kg;vorrat_kj;verdorben_kg;gegessen_kj;bewunderung;abscheu;selbst_anders;gemerkt;erfindungen;eigene_erfindungen;verfahren;tiere;tierarten;herden;tiere_geboren;tiere_gestorben;gerissen;bisse_wesen;wesen_gerissen;jaeger_nah_m;jaeger_meiden;tiere_zugezogen;tiere_fortgezogen;blitze;schwelbraende;blitzfeuer;bewuchs_verbrannt_kg;holz_verbrannt_kg;feuer_gesehen;feuerstellen"
+const CSV_HEAD := "tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher;arten;wesen_lebend;wesen_tot;hunger;gegessen_kg;nahrung_frei_kg;todesursachen;nahrung_kj;ernteteile_kg;fische_kg;gefangen_kg;vorrat_kj;verdorben_kg;gegessen_kj;bewunderung;abscheu;selbst_anders;gemerkt;erfindungen;eigene_erfindungen;verfahren;tiere;tierarten;herden;tiere_geboren;tiere_gestorben;gerissen;bisse_wesen;wesen_gerissen;jaeger_nah_m;jaeger_meiden;tiere_zugezogen;tiere_fortgezogen;blitze;schwelbraende;blitzfeuer;bewuchs_verbrannt_kg;holz_verbrannt_kg;feuer_gesehen;feuerstellen;vertraute_tiere;zahme_tiere;folgende_tiere;fuetterungen;anbauwissen;saat_kg;gesaet_kg;beete;ernten;getrocknet_kg;verbraucht_kg"
 
 
 func _initialize() -> void:
@@ -85,8 +85,16 @@ func _run() -> void:
 		quit(1)
 		return
 	var t0 := Time.get_ticks_msec()
+	var dead_seen := {}
+	for id in life.ctx.creatures:
+		if not life.ctx.creatures[id].alive:
+			dead_seen[id] = true
 	while life.ctx.now() < days * day_s:
 		life.step(dt)
+		for id in life.ctx.creatures:
+			if not life.ctx.creatures[id].alive and not dead_seen.has(id):
+				dead_seen[id] = true
+				print("Tod Tag %.2f: %s" % [life.ctx.now() / day_s, _state_of(life, life.ctx.creatures[id])])
 		if harvest and life.ctx.now() >= harvest_next:
 			harvest_next += 30.0
 			for fid in life.ctx.foods:
@@ -131,10 +139,14 @@ func _run() -> void:
 					food += (life.ctx.foods[fid] as FoodSource).amount_kg
 				else:
 					shrooms += (life.ctx.foods[fid] as FoodSource).amount_kg
+			for id in life.ctx.creatures:          # Alpha 1.11: wer hungert, mit Vorhaben und Nahrung ringsum (Ursachensuche)
+				var hc: Creature = life.ctx.creatures[id]
+				if hc.alive and hc.metabolism.energy_fraction() < 0.2:
+					print("Hunger Tag %.2f: %s" % [life.ctx.now() / day_s, _state_of(life, hc)])
 			if csv != null:
 				csv.store_line(";".join([str(snappedf(life.ctx.now() / day_s, 0.01)), dn.season_name(life.ctx.now()), str(snappedf(life.ctx.climate.base_air_c(), 0.01)), str(snappedf(pm._moist(Vector3(10, 0, 10)), 0.001)),
 					str(int(m.get("lebend", 0))), str(leaf), str(wood), str(root_kg), str(res), str(food), str(m.get("streu_tm_kg", 0.0)), str(m.get("boden_n_kg", 0.0)),
-					str(m.get("gebunden_kg", 0.0)), str(m.get("veratmet_kg", 0.0)), str(m.get("zersetzt_kg", 0.0)), str(life.ctx.ledger.grown_kg), str(life.ctx.ledger.to_litter_kg), str(fungi), str(mycel), str(shrooms), str(pm.eco.book["respired_fungi"]), str(pm.eco.totals(life.ctx.foods)["seeds_dm"]), str(pm.eco.book["germinated"]), str(pm.eco.book["died"]), str(int(m.get("lebend", 0)) - fungi), _species_counts(pm)] + _creature_cols(life) + [str(snappedf(_food_kj(life), 0.1)), _harvest_by_species(life)] + _supply_cols(life) + _regard_cols(life) + _invention_cols(life) + _animal_cols(life) + _fire_cols(life)))
+					str(m.get("gebunden_kg", 0.0)), str(m.get("veratmet_kg", 0.0)), str(m.get("zersetzt_kg", 0.0)), str(life.ctx.ledger.grown_kg), str(life.ctx.ledger.to_litter_kg), str(fungi), str(mycel), str(shrooms), str(pm.eco.book["respired_fungi"]), str(pm.eco.totals(life.ctx.foods)["seeds_dm"]), str(pm.eco.book["germinated"]), str(pm.eco.book["died"]), str(int(m.get("lebend", 0)) - fungi), _species_counts(pm)] + _creature_cols(life) + [str(snappedf(_food_kj(life), 0.1)), _harvest_by_species(life)] + _supply_cols(life) + _regard_cols(life) + _invention_cols(life) + _animal_cols(life) + _fire_cols(life) + _farm_cols(life)))
 				csv.flush()
 			print("Tag %5.1f %-9s %5.1f°C feucht %.2f | lebend %d Blatt %.2f Holz %.1f Res %.2f Beeren %.2f kg | Streu %.1f N %.3f | geb %.2f vera %.2f zers %.2f | Fehler TM %s N %s | Pilze %d Myzel %.2f Fruchtk. %.2f kg | Samen %.3f kg gekeimt %d tot %d | max Schaden %.2f %s | Nahrung %.0f kJ %s" % [
 				life.ctx.now() / day_s, dn.season_name(life.ctx.now()), life.ctx.climate.base_air_c(), pm._moist(Vector3(10, 0, 10)), int(m.get("lebend", 0)), leaf, wood, res, food,
@@ -210,6 +222,57 @@ func _fire_cols(life: LifeSimulation) -> Array:
 		seen += int(cr.alive and int(cr.tech.get("fire", {}).get("seen_n", 0)) > 0)
 	return [str(int(life.ctx.climate.weather.flashes)), str(int(fs.book["smolders"])), str(int(fs.book["lightning_fires"])), str(snappedf(float(fs.book["veg_burned_dm"]), 0.001)), str(snappedf(float(fs.book["burned_kg"]), 0.001)),
 		str(seen), str(int(fs.book.get("hearths", 0)))]
+
+
+## Alpha 1.11 (Plan B1): Tiere, die einem lebenden Wesen vertraut sind (Vertrautheit ab 0,3), zahm sind, auf sein Zeichen folgen; gute Kontakte (Füttern);
+## Wesen mit eigenem Wissen vom Keimen einer Art; Saat gesammelt und gesät [kg Trockenmasse], vorbereitete Beete, Ernten; verdampftes Wasser beim
+## Haltbarmachen und als Werkstoff verbrauchte Nahrung [kg].
+func _farm_cols(life: LifeSimulation) -> Array:
+	var fam := 0
+	var tame := 0
+	var fol := 0
+	var fed := 0
+	for id in life.ctx.animals:
+		var a: Animal = life.ctx.animals[id]
+		if not a.alive:
+			continue
+		var f := [false, false, false]
+		for cid in a.known:
+			if not a.known[cid] is Dictionary or not life.ctx.creatures.has(cid) or not life.ctx.creatures[cid].alive:
+				continue
+			f[0] = f[0] or AnimalRelation.value(a, cid, "fam") >= 0.3
+			f[1] = f[1] or AnimalRelation.is_tame(life.ctx, a, cid)
+			f[2] = f[2] or AnimalRelation.follows(life.ctx, a, cid)
+			fed += int((a.known[cid] as Dictionary).get("pos", 0))
+		fam += int(f[0])
+		tame += int(f[1])
+		fol += int(f[2])
+	var agri := 0
+	for id in life.ctx.creatures:
+		var lv := -1
+		var ag: Dictionary = life.ctx.creatures[id].tech.get("agri", {})
+		for sid in ag:
+			lv = maxi(lv, int(ag[sid]))
+		agri += int(life.ctx.creatures[id].alive and lv >= 2)
+	var bk: Dictionary = life.ctx.farm.book if life.ctx.farm != null else {}
+	return [str(fam), str(tame), str(fol), str(fed), str(agri), str(snappedf(float(bk.get("seed_collected_dm", 0.0)), 1e-5)), str(snappedf(float(bk.get("sown_dm", 0.0)), 1e-5)),
+		str(int(bk.get("prepared_cells", 0))), str(int(bk.get("harvests", 0))), str(snappedf(life.ctx.ledger.dried_loss_kg, 1e-4)), str(snappedf(life.ctx.ledger.used_kg, 1e-4))]
+
+
+## Alpha 1.11: Zustand eines Wesens für die Ursachensuche (Hunger, Tod).
+func _state_of(life: LifeSimulation, cr: Creature) -> String:
+	var near := INF
+	var kj20 := 0.0
+	for fid in life.ctx.foods:
+		var f: FoodSource = life.ctx.foods[fid]
+		if f.available_kg() < 0.01:
+			continue
+		var d := life.ctx.distance_xz(cr.position, f.position)
+		near = minf(near, d)
+		if d <= 20.0:
+			kj20 += f.available_kg() * f.energy_j_per_kg / 1000.0
+	return "Wesen #%d (%.0f, %.0f) Energie %.0f %% %s | %s: %s | Ziel %s | kennt %d Nahrungsstellen, %d Vorhaben ruhen, nächste Nahrung %.1f m, im Umkreis 20 m %.0f kJ | %s" % [cr.id, cr.position.x, cr.position.z, 100.0 * cr.metabolism.energy_fraction(),
+		"tot" if not cr.alive else "lebt", cr.behavior_state, cr.behavior_reason.left(120), str(cr.goal).left(80), cr.food_memory.size(), cr.no_way.size(), near, kj20, str(cr.decision.get("chosen", "")).left(60)]
 
 
 ## Alpha 1.8 (Plan B1): eigenständige Entdeckungen – Einträge der Erfindungs-Chronik, davon eigene (ohne Leitlinien-Eintrag),

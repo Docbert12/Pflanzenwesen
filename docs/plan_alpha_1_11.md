@@ -35,6 +35,8 @@ Entscheidung **D20**.
 | H12 | **Optionen im Entscheider** (`HusbandryBehavior`): sich nähern, füttern, Tier führen, säen – nur satt, aus eigenem Wissen, mit Tagesbudget | §13 „kein globaler Freischalter“, §14 Budgets |
 | H13 | **Format 6 bleibt:** neuer optionaler Abschnitt `ecology.farm`; neue Felder (Tier `carry`, Portion `dried/smoked/rendered`, Nahrungsbilanz `sown_kg/dried_loss_kg/used_kg`, Wasserkreislauf `taken_m3/poured_m3`) nur, wenn belegt | Gleichheitsnachweis |
 | H22 | **Tiere im Gleichgewicht** (aus dem Beobachtungslauf der 1.9, dort T34 vorgemerkt): Dürres Gras und Laub zählt nicht mehr für den Stufenwechsel; ist ringsum alles abgefressen, zieht das Tier zur nächsten Stelle in Sichtweite, sein Revier wandert mit; mit leerem Speicher zieht es über den Kartenrand fort, bevor es stirbt; Zuzug der Pflanzen- und Allesfresser 0,04 statt 0,02/0,03 je fehlendem Tier und Tag | In 1.9 wuchsen Grasfresser mit Notnahrung in einem halben Jahr auf rund 100 kg, danach verhungerten 25 von 27; größer wird ein Tier jetzt nur noch mit gutem Futter, also auch durch Haltung |
+| H23 | **Sträucher über viele Jahre** (T35): Trockenruhe, Erholung in der Ruhe, Umsatz nach Temperatur, Zuwachs dorthin, wo etwas fehlt, Reserve vor Beeren, Austrieb aus Holz und Wurzel – nur für die Form `strauch` | Im Beobachtungslauf über drei Jahre (Lauf t34a, „Seenland“) starben in der Dürre des dritten Frühlings alle Sträucher; die Nahrung fiel von 11.640 auf 15 kJ, die Wesen verhungerten |
+| H24 | **Teile gehören ihrem Verbund** (T36): Flechten nimmt keine Fasern, die etwas zusammenhalten; verschwindet ein Teil doch, fällt der Verbund auseinander | Im selben Lauf fehlte einem Verbund am Ende die Bindung (Konsistenzprüfung); ein Wesen hatte sie in einen Korb geflochten |
 
 ## 3. Aufgabenliste mit Nachweis
 | Nr | Aufgabe | Nachweis | Status |
@@ -53,7 +55,9 @@ Entscheidung **D20**.
 | Z14 | „Lichtung“ unverändert | Z14, Prüfsummen | Entwurf |
 | Z15 | Optionen im Entscheider nur satt | Z15 | Entwurf |
 | Z16 | Zahme Tiere ziehen nicht über den Kartenrand fort; Last bleibt liegen (T32 aus 1.9) | Z16 | erledigt |
-| B1 | Beobachtungslauf mit festen Startwerten: Populationsverläufe, Ressourcen, eigenständige Zähmung/Aussaat als Messwert (§21) | offen | offen |
+| T35 | Sträucher überleben mehrere Jahre im gemessenen Klima samt Dürren; Gegenprobe mit den alten Regeln | `test_ecology` T35 (3 Prüfungen), Messlauf „Lichtung im Jahreslauf“ über fünf Jahre | Messlauf offen |
+| T36 | Bindungen fertiger Werkzeuge werden nicht verflochten; verschwindet ein Teil, bleibt kein halber Verbund | `test_stone_tools` T36 (2 Prüfungen) | erledigt |
+| B1 | Beobachtungslauf über **drei** Spieljahre mit festen Startwerten: Populationsverläufe, Ressourcen, eigenständige Zähmung und Aussaat als Messwert (§21); neue Spalten für Vertrautheit, Zahmheit, Füttern, Saat, Beete, Ernten und Haltbarmachen, dazu Zustand hungernder und gestorbener Wesen im Protokoll | „Seenland“, 3 Wesen, 96 Tage | läuft |
 
 ## 4. Abweichungen und offene Punkte
 - ~~Öl pressen (H11) offen.~~ Mit dem Nachtrag D19 umgesetzt (Wildkohlsamen, Abschnitt 5). Gerberei mit Rinde (Leitlinie) nicht – es gibt keine Rinde als Stoff; Hirn- und Rauchgerbung sind da.
