@@ -21,6 +21,8 @@ func tick(_dt: float, _zone: int) -> void:
 
 
 func actor_tick(cr: Creature, dt: float) -> void:
+	if cr.tech.has("worn") or cr.worn_kg > 0.0:
+		WireCraft.worn_tick(ctx, cr)                           # Alpha 1.19: Gewicht des Getragenen, Schutz des Kettenhemds
 	var shade := Photosynthesis.shade_at(ctx, cr.position)
 	var lw := Photosynthesis.power_w(float(cr.caps.get("leaf_area_m2", 0.0)), _light, shade, ctx.cfg)
 	if _climate_on:
@@ -39,7 +41,7 @@ func actor_tick(cr: Creature, dt: float) -> void:
 	if cr.pull_w > 0.0:
 		aw += cr.pull_w                                        # Alpha 1.18: Arbeit beim Ziehen eines Karrens
 		cr.pull_w = 0.0
-	var res := cr.metabolism.step(dt, cr.living_kg(), int(cr.caps.get("leaf_count", 0)), cr.tick_moved_m, aw, lw, ctx.cfg, cr.foreign_kg)
+	var res := cr.metabolism.step(dt, cr.living_kg(), int(cr.caps.get("leaf_count", 0)), cr.tick_moved_m, aw, lw, ctx.cfg, cr.foreign_kg + cr.worn_kg)
 	cr.stats["light_j"] = float(cr.stats.get("light_j", 0.0)) + lw * dt
 	if res["energy_empty"]:
 		cr.health.starvation = minf(1.0, cr.health.starvation + float(_mcfg.get("starvation_damage_per_s", 0.004)) * dt)

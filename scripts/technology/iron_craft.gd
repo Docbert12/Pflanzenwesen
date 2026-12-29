@@ -34,15 +34,25 @@ static func check(mp: MaterialPiece, kind: String) -> Dictionary:
 	var kc := shape_cfg(kind)
 	if kc.is_empty():
 		return {"ok": false, "code": "unknown", "message": "unbekannte Gestalt „%s“" % kind}
-	if mp == null or not mp.material_id in ["iron", "steel"]:
-		return {"ok": false, "code": "no_iron", "message": "Gusseisen lässt sich nicht schmieden" if mp != null and mp.material_id == "cast_iron" else "kein schmiedbares Eisen"}
+	if mp == null or not forgeable(mp):
+		return {"ok": false, "code": "no_iron", "message": "Gusseisen lässt sich nicht schmieden" if mp != null and mp.material_id == "cast_iron" else "kein schmiedbares Metall"}
 	if mp.assembly_id != 0 or mp.container_id != 0:
 		return {"ok": false, "code": "bound", "message": "das Stück ist verbaut oder steckt in einem Behälter"}
 	if mp.volume_m3() < float(kc["min_m3"]):
 		return {"ok": false, "code": "too_small", "message": "zu wenig Eisen für %s (%.0f g, nötig %.0f g)" % [str(kc["name"]), mp.mass_kg * 1000.0, float(kc["min_m3"]) * mp.material().density * 1000.0]}
-	if mp.temperature_k() < float(fc().get("forge_min_k", 1000.0)):
-		return {"ok": false, "code": "too_cold", "message": "das Eisen glüht nicht mehr (%.0f °C)" % (mp.temperature_k() - 273.15)}
+	if mp.temperature_k() < min_k(mp):
+		return {"ok": false, "code": "too_cold", "message": "das Eisen glüht nicht mehr (%.0f °C)" % (mp.temperature_k() - 273.15) if IronSystem.is_iron(mp) else "zu kalt zum Schmieden (%.0f °C)" % (mp.temperature_k() - 273.15)}
 	return {"ok": true, "message": ""}
+
+
+## Lässt sich das Metall warm in eine neue Gestalt treiben? Eisen, Stahl und jedes andere formbare Metall (Kupfer, Bronze, Messing, Gold …).
+static func forgeable(mp: MaterialPiece) -> bool:
+	return MetalCraft.is_metal(mp) and mp.material().is_plastic() and mp.liquid_fraction() <= 0.0
+
+
+## Mindesttemperatur zum Schmieden in Form [K].
+static func min_k(mp: MaterialPiece) -> float:
+	return float(fc().get("forge_min_k", 1000.0)) if IronSystem.is_iron(mp) else float(fc().get("other_min_frac", 0.6)) * mp.material().melting_point
 
 
 static func start(mp: MaterialPiece, kind: String) -> Dictionary:
@@ -92,7 +102,7 @@ static func strike(ctx: LifeContext, mp: MaterialPiece, work_j: float) -> Dictio
 	if kc.is_empty():
 		mp.lithic.erase("forge")
 		return {}
-	if t < float(fc().get("forge_min_k", 1000.0)):
+	if t < min_k(mp):
 		return {"ok": true, "kind": "cold", "d_strain": 0.0, "damage": mp.damage, "message": "zu kalt zum Schmieden (%.0f °C) – neu erhitzen" % (t - 273.15)}
 	var strain := float(kc.get("strain", 1.0))
 	var dp := minf(MaterialProcessSystem.MAX_STRAIN_PER_STRIKE / strain, w / (_stress(mp) * mp.volume_m3() * strain * float(fc().get("work_factor", 0.6))))
@@ -128,7 +138,7 @@ static func finish(ctx: LifeContext, mp: MaterialPiece, kind: String) -> void:
 		mp.lithic["socket"] = bool(kc.get("socket", false))
 	if bool(kc.get("holes", false)):
 		mp.lithic["holes_mm"] = (AlloySystem.section("wire").get("holes_mm", [4.0, 3.0, 2.0, 1.5, 1.0]) as Array).duplicate()
-	mp.label = "%s aus %s" % [str(kc["name"]), IronSystem.name_of(mp.material_id)]
+	mp.label = "%s aus %s" % [str(kc["name"]), IronSystem.name_of(mp.material_id) if IronSystem.is_iron(mp) else str(mp.material().display_name).split(" (")[0]]
 	mp.visual_version += 1
 	mp.add_history(ctx.now(), "%s geschmiedet" % str(kc["name"]))
 	ctx.publish({"type": "iron_forged", "actor": mp.reserved_by, "target": mp.id, "position": mp.position,

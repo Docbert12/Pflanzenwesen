@@ -19,6 +19,10 @@ func damage_of(pid: String) -> float:
 ## Fügt Schaden zu. Rückgabe {"removed": Array} falls ein Teil verloren ging.
 ## Alpha 1.7: Widerstandsfähigkeit aus den Genen (Genome.toughness); 1 = Startbevölkerung. Nicht gespeichert.
 var toughness: float = 1.0
+## Alpha 1.19: Kettenhemd – Anteil eines Stoßes, Bisses oder Hiebs, den es abfängt (nicht am Kopf). Von WireCraft.worn_tick gesetzt, nicht gespeichert;
+## armor_taken sammelt das Abgefangene für die Abnutzung.
+var armor: float = 0.0
+var armor_taken: float = 0.0
 
 
 ## Alpha 1.7 (D22): mechanical = Stoß, Schlag, Einsturz – dann fängt eine Einlage im Teil einen Anteil (shield) ab und nutzt
@@ -39,6 +43,11 @@ func damage_part(plan: BodyPlan, pid: String, amount: float, cause: String, t: f
 				plan.remove_part(inl, "zerbrochen (%s)" % cause)
 				part_damage.erase(inl)
 				broken.append(inl)
+	if mechanical and armor > 0.0 and amount > 0.0 and pid != "head" and str(plan.parts[pid].get("type", "")) != "leaf":
+		var held := amount * armor
+		absorbed += held
+		armor_taken += held
+		amount -= held
 	if toughness != 1.0 and amount > 0.0:
 		amount /= toughness           # Alpha 1.7: Merkmal „Widerstandsfähigkeit“
 	var d := clampf(damage_of(pid) + amount, 0.0, 1.0)

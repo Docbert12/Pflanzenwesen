@@ -175,6 +175,9 @@ static func garment_info(ctx: LifeContext, assembly_id: int, cr: Creature) -> Di
 		var p: MaterialPiece = ctx.material_pieces.get(int(pid), null)
 		if p == null:
 			continue
+		if p.role == "geflecht" and str(p.lithic.get("kind", "")) == "mail":          # Alpha 1.19: Kettenhemd – schützt, wärmt kaum
+			var ma := float(p.lithic.get("area_m2", 0.0))
+			return {"coverage": snappedf(clampf(ma / body_area_m2(cr), 0.0, 1.0) if cr != null else 0.0, 0.001), "insulation": 0.005, "area_m2": ma, "shield": snappedf(WireCraft.shield_of(p), 0.001)}
 		if p.role == "haut" and str(p.lithic.get("part", "")) == "hide":
 			area += p.dims_m.x * p.dims_m.z
 			thick = maxf(thick, p.dims_m.y)
@@ -210,6 +213,10 @@ static func worn_color(ctx: LifeContext, cr: Creature) -> String:
 	var a: Assembly = ctx.assemblies.get(int(cr.tech.get("worn", 0)), null)
 	if a == null or a.carrier_id != cr.id or not ctx.sim.materials.has_material("hide"):
 		return ""
+	for pid in a.part_ids:          # Alpha 1.19: Kettenhemd in der Farbe seines Metalls
+		var p: MaterialPiece = ctx.material_pieces.get(int(pid), null)
+		if p != null and p.role == "geflecht":
+			return p.material().color.to_html(false)
 	return ctx.sim.materials.get_material("hide").color.to_html(false)
 
 

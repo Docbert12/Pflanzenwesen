@@ -20,6 +20,7 @@ const METHODS := {
 	"schaftloch": {"label": "Holzstiel im Schaftloch eines gegossenen Kopfes (Alpha 1.15)", "binding_material": "", "creature_usable": true},
 	"loetung": {"label": "Gelötet (Lot, stoffschlüssig, Alpha 1.15)", "binding_material": "", "creature_usable": true},
 	"zange": {"label": "Gelenk einer Zange (zwei Stäbe mit Schnur, Alpha 1.19)", "binding_material": "", "creature_usable": true},
+	"ringe": {"label": "Ringgeflecht eines Kettenhemds (Alpha 1.19)", "binding_material": "", "creature_usable": true},
 	"griff": {"label": "Stück in der Zange (löst sich beim Öffnen, Alpha 1.19)", "binding_material": "", "creature_usable": true},
 	"wagen": {"label": "Karren (Achse mit Rädern unter die Holme gebunden, Alpha 1.18)", "binding_material": "", "creature_usable": true},
 	"docht": {"label": "Docht (Schnur in Wachs geknetet – Kerze)", "binding_material": "", "creature_usable": true},

@@ -40,7 +40,7 @@ func start(a: GameAction, ctx: LifeContext) -> ActionResult:
 		r = IronCraft.start(mp, str(a.params["forge"]))
 	elif a.params.has("weld"):
 		r = IronCraft.start_weld(ctx, mp, int(a.params["weld"]))
-	elif mp != null and IronSystem.is_iron(mp):
+	elif mp != null and (IronSystem.is_iron(mp) or mp.lithic.has("forge")):
 		mp.lithic.erase("weld")
 		mp.lithic.erase("forge")
 	if not r["ok"]:

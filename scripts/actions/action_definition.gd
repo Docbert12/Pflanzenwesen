@@ -257,6 +257,12 @@ const TYPES := {
 		"description": "Das Stück in der Zange ablegen: am Zielort, auf dem Amboss (params on) oder in einer Brennstelle (params kiln)."},
 	"cut_iron": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Von glühendem Eisen (Ziel) ein Stück abschroten (params kg)."},
+	"draw_wire": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Einen dünnen Metallstab oder Draht (Ziel) durch das nächste Loch eines Zieheisens (params plate) ziehen."},
+	"strand_wire": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Mindestens drei gleiche Drähte (Ziel und params others) zu einem Drahtseil drehen."},
+	"make_mail": {"capabilities": ["grasp"], "target": "entity", "interruptible": true, "reserves": false, "on_load": "cancel",
+		"description": "Drähte (Ziel und params others) zu Ringen biegen und zum Kettenhemd verflechten."},
 	"quench": {"capabilities": ["grasp"], "target": "none", "interruptible": true, "reserves": false, "on_load": "cancel",
 		"description": "Ein glühendes Stück ins Wasser tauchen (Gewässer in der Nähe oder params vessel); Stahl wird dabei hart."},
 	# ── Alpha 1.16: Zeichen, Schrift, Bücher, Maße, Papier (WritingAction, MeasureAction) ──

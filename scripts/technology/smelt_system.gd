@@ -449,6 +449,8 @@ func anneal_step(mp: MaterialPiece, dt: float) -> void:
 		return
 	var s0 := mp.strain
 	mp.strain = maxf(0.0, s0 * exp(-float(ac.get("per_h", 3.0)) * (t - t0) / 100.0 * OreSystem.hours(ctx, dt)))
+	if WireCraft.is_wire(mp):
+		WireCraft.update(mp)          # Alpha 1.19: weichgeglühter Draht hält weniger
 	if mp.strain < 0.02:
 		mp.strain = 0.0
 		if s0 >= 0.02:

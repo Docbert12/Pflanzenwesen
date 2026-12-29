@@ -34,24 +34,24 @@ erst Stahl, und zwar durch Kohlenstoff, Abschrecken und Anlassen.
 | I12 | **Aufkohlen:** Dünnes Eisen, das in glühender Holzkohle liegt, wird zu Stahl; die Zeit wächst mit dem Quadrat der Dicke | Diffusion wie I4 |
 | I13 | **Feuerschweißen:** Zwei Stücke über 1.550 K werden mit Schlägen eins; aus Eisen und Stahl wird geschichteter Stahl | Leitlinie „Damaszierte Klinge“ |
 | I14 | **Gusseisen und Frischen:** Im geschlossenen Tiegel mit reichlich Holzkohle schmilzt das Eisen, weil es Kohlenstoff bis 4,3 % aufnimmt (Schmelzpunkt 1.147 °C); es füllt eine zweiteilige Form und ist hart, aber spröde. Luft über der Schmelze verbrennt den Kohlenstoff wieder | Eisen-Kohlenstoff-Diagramm (Lehrbuch) |
-| I15 | **Draht (D19):** Ziehstein aus gehärtetem Stahl mit Lochreihe. Je Zug höchstens die Spannung, die der dünnere Draht aushält (Grenze 63 % Querschnitt, mit Reibung weniger); die Kraft muss das Wesen aufbringen, eine Winde hilft. Kaltverfestigung zwingt zum Weichglühen. Draht ist eine Schnur aus Metall: binden, Seil drehen, Ringe | Ziehkraft F = A₁ · σ · ln(A₀/A₁) (DoITPoMS, Universität Cambridge) |
-| I16 | **Kettenhemd:** Ringe aus Draht als Körperhülle; hält Bisse und Hiebe ab, wiegt und wärmt kaum | D19 |
+| I15 | **Draht (D19):** Zieheisen aus gehärtetem Stahl mit Lochreihe (40 Löcher, je rund 4,5 % weniger Durchmesser). Je Zug höchstens die Spannung, die der dünnere Draht aushält (Grenze 63 % Querschnitt, mit Reibung weniger); die Kraft muss das Wesen aufbringen (rund 190 N), eine Winde hilft mit ihrer echten Übersetzung. Kaltverfestigung zwingt zum Weichglühen. Den dünnen Stab dafür schmiedet es warm („Drahtstab“; geht jetzt auch mit Kupfer, Bronze, Messing, Gold). Draht ist eine Schnur aus Metall: binden, Drahtseil drehen, Ringe | Ziehkraft F = A₁ · σ · ln(A₀/A₁) (DoITPoMS, Universität Cambridge) |
+| I16 | **Kettenhemd:** Ringe aus Draht als Körperhülle; fängt je nach Härte und bedeckter Fläche einen Teil von Bissen, Stößen und Hieben ab (nicht am Kopf), nutzt sich dabei ab, wärmt kaum und ist schwer (rund 8,5 kg je m² bei 1 mm Draht). Das Gewicht des Getragenen zählt ab jetzt bei Tempo und Bewegungsarbeit, auch bei Fellhüllen | D19 |
 | I17 | **Rost:** Eisen und Stahl verlieren im Regen und im Wasser langsam Masse; andere Metalle nicht | Leitlinie „Oxidation“ |
 | I18 | **Einbau und Lebensbaum (D22, D23):** Eisen und Stahl wie die anderen Metalle | D22, D23 |
 | I19 | **Verhalten und Wissen aus Beobachtung:** Arbeitsketten „rennen“ (Erz zur Luppe) und „schmieden“ (Luppe oder Eisen zum Werkzeug, mit Härten und Anlassen); sechs neue Verfahren in `MetalLore`. Kein Freischalter | ein Entscheider, eine Arbeitskettenlogik |
 | I20 | **Göttermenü:** Eisenerz, Luppe, Eisen, Stahl als Gabe; „Schmiede hinstellen“ (Rennofen, Blasebalg, Amboss, Zange, Hammer, Erz, Holzkohle). Zählt nicht als Entdeckung | wie Gießerei (1.15) |
-| I21 | **Format 6 bleibt:** Zustand steht in den Stücken (`lithic`) und im Abschnitt `technology.metallurgy`; Werte in `data/config/iron.json` | keine Migration nötig |
+| I21 | **Format 6 bleibt:** Zustand steht in den Stücken (`lithic`) und im Abschnitt `technology.metallurgy`; Werte in `data/config/metallurgy.json` (Abschnitte `bloomery` bis `mail`) | keine Migration nötig |
 
 ## 3. Arbeitspakete
 | AP | Inhalt | Prüfungen | Stand |
 |---|---|---|---|
-| 1 | Stoffe, Eisen-Kohlenstoff-Legierungen, Funde, Rösten (I1) | Fe1–Fe3 | offen |
-| 2 | Rennofen, Reduktion, Luppe, Kohlenstoff, Gusseisen (I2–I4, I14) | Fe4–Fe7 | offen |
-| 3 | Zange, Amboss, Ausschmieden, Zunder, Schmieden in Form, Feuerschweißen (I5–I9, I13) | Fe8–Fe12 | offen |
-| 4 | Härten, Anlassen, Aufkohlen, Werkzeugleistung, Rost (I10–I12, I17) | Fe13–Fe16 | offen |
-| 5 | Ziehstein, Draht, Seil, Kettenhemd (I15, I16) | Fe17–Fe19 | offen |
-| 6 | Verhalten, Wissen, Chronik, Göttermenü, Einbau, Lebensbaum, Darstellung (I18–I20) | Fe20–Fe24 | offen |
-| 7 | Speichern, „Lichtung“, Doku, Leitlinie, Abnahme, Lieferung | Fe25, Prüfsummen | offen |
+| 1 | Stoffe, Eisen-Kohlenstoff-Legierungen, Funde, Rösten (I1) | Fe1–Fe3 | erledigt |
+| 2 | Rennofen, Reduktion, Luppe, Kohlenstoff, Gusseisen (I2–I4, I14) | Fe4–Fe7 | erledigt |
+| 3 | Zange, Amboss, Ausschmieden, Zunder, Schmieden in Form, Feuerschweißen (I5–I9, I13); glühende Stücke strahlen Wärme ab | Fe8–Fe12 | erledigt |
+| 4 | Härten, Anlassen, Aufkohlen, Werkzeugleistung, Rost (I10–I12, I17) | Fe13–Fe17 | erledigt |
+| 5 | Zieheisen, Draht, Drahtseil, Kettenhemd (I15, I16) | Fe18–Fe21 | erledigt |
+| 6 | Verhalten, Wissen, Chronik, Göttermenü, Einbau, Lebensbaum, Darstellung (I18–I20) | ab Fe22 | offen |
+| 7 | Speichern, „Lichtung“, Doku, Leitlinie, Abnahme, Lieferung | Prüfsummen | offen |
 
 ## 4. Quellen
 | Kurz | Quelle |
@@ -77,3 +77,4 @@ Sollwerte Plan 1.3 Abschnitt 5.
 | Zeit | Was |
 |---|---|
 | 29.12. 11:30 | Plan angelegt, Quellen nachgeschlagen |
+| 29.12. 12:26 | AP1–AP5: Erz, Rennofen, Luppe, Kohlenstoff, Gusseisen, Zange, Schmieden, Schweißen, Härten, Anlassen, Aufkohlen, Rost, Draht, Drahtseil, Kettenhemd gehen als Handlung; Prüfungen Fe1–Fe21 einzeln gelaufen (Godot 4.7.2) |

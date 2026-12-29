@@ -64,6 +64,7 @@ func _init(p_ctx: LifeContext) -> void:
 		"skim_slag": MetalAction.new(), "join_mold": MetalAction.new(), "open_mold": MetalAction.new(), "haft_tool": MetalAction.new(),
 		"solder_parts": MetalAction.new(), "roll_pipe": MetalAction.new(),
 		"make_tongs": MetalAction.new(), "grip_tongs": MetalAction.new(), "release_tongs": MetalAction.new(), "cut_iron": MetalAction.new(), "quench": MetalAction.new(),
+		"draw_wire": MetalAction.new(), "strand_wire": MetalAction.new(), "make_mail": MetalAction.new(),
 		"mark_surface": WritingAction.new(), "write_record": WritingAction.new(), "read_record": WritingAction.new(), "copy_record": WritingAction.new(), "teach_symbols": WritingAction.new(), "demonstrate_from_record": WritingAction.new(), "organize_collection": WritingAction.new(),
 		"build_raft": BoatAction.new(), "hollow_log": BoatAction.new(), "launch_boat": BoatAction.new(), "board_boat": BoatAction.new(), "leave_boat": BoatAction.new(), "stow_cargo": BoatAction.new(),
 		"set_out": BoatAction.new(), "unload_cargo": BoatAction.new(), "sail_boat": BoatAction.new(), "rig_sail": BoatAction.new(), "fit_keel": BoatAction.new(),

@@ -15,6 +15,9 @@ extends ActionImpl
 ##   grip_tongs       – mit der gehaltenen Zange ein Stück (target) fassen
 ##   release_tongs    – das gefasste Stück an target_pos, auf params.on (Amboss) oder in die Brennstelle params.kiln legen
 ##   cut_iron         – glühendes Eisen (target) abschroten: params.kg
+##   draw_wire        – Metallstab oder Draht (target) durch das nächste Loch des Zieheisens (params.plate) ziehen
+##   strand_wire      – Drähte (target und params.others) zum Drahtseil drehen
+##   make_mail        – Drähte (target und params.others) zu Ringen biegen und zum Kettenhemd verflechten
 ##   quench           – gefasstes oder nahes Stück (target, 0 = in der Zange) ins Wasser tauchen (Gewässer oder Gefäß params.vessel)
 ## Zerkleinern und Dengeln sind Schläge (strike_target, deform_material) und brauchen keine eigene Handlung.
 
@@ -50,6 +53,18 @@ func estimate_s(a: GameAction, ctx: LifeContext) -> float:
 			return float(IronCraft.tc().get("cut_s", 12.0)) * f
 		"quench":
 			return float(IronCraft.tc().get("quench_s", 4.0))
+		"draw_wire":
+			var wp: MaterialPiece = ctx.material_pieces.get(a.target_id, null)
+			return (float(WireCraft.wc().get("thread_s", 4.0)) + (wp.dims_m.x if wp != null else 0.3) * 1.1 / float(WireCraft.wc().get("speed_m_s", 0.3))) * f
+		"strand_wire":
+			var sp: MaterialPiece = ctx.material_pieces.get(a.target_id, null)
+			return (5.0 + (sp.dims_m.x if sp != null else 1.0) * float(WireCraft.wc().get("strand_s_per_m", 20.0))) * f
+		"make_mail":
+			var kg := 0.0
+			for id in [a.target_id] + (a.params.get("others", []) as Array):
+				var q: MaterialPiece = ctx.material_pieces.get(int(id), null)
+				kg += q.mass_kg if q != null else 0.0
+			return maxf(20.0, kg * float(WireCraft.mc().get("s_per_kg", 240.0))) * f
 	return 5.0
 
 
@@ -91,6 +106,18 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 		if not r.ok:
 			return r
 	match a.type:
+		"draw_wire":
+			r = TechActionUtil.check_reach(ctx, cr, int(a.params.get("plate", 0)))
+			if not r.ok:
+				return r
+			var ck := WireCraft.check(ctx, cr, a.target_id, int(a.params["plate"]))
+			if not ck["ok"]:
+				return ActionResult.fail(str(ck["code"]), str(ck["message"]))
+		"strand_wire", "make_mail":
+			for oid in a.params.get("others", []):
+				r = TechActionUtil.check_reach(ctx, cr, int(oid))
+				if not r.ok:
+					return r
 		"release_tongs":
 			if IronCraft.load_of(ctx, cr.held_object_id) == 0:
 				return ActionResult.fail("empty", "Die Zange ist leer.")
@@ -192,6 +219,12 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 			r = IronCraft.let_go(ctx, cr.held_object_id, at)
 			if r.get("ok", false) and kid != 0 and ctx.kilns != null:
 				ctx.kilns.loaded_by[int(r["id"])] = cr.id
+		"draw_wire":
+			r = WireCraft.draw(ctx, cr, a.target_id, int(a.params["plate"]))
+		"strand_wire":
+			r = WireCraft.strand(ctx, cr, [a.target_id] + (a.params.get("others", []) as Array))
+		"make_mail":
+			r = WireCraft.make_mail(ctx, cr, [a.target_id] + (a.params.get("others", []) as Array))
 		"cut_iron":
 			r = IronCraft.cut(ctx, ctx.material_pieces.get(a.target_id, null), float(a.params.get("kg", 0.0)))
 		"quench":
@@ -232,4 +265,4 @@ static func _skim(ctx: LifeContext, cr: Creature, cup: MaterialPiece) -> Diction
 
 
 func power_w(a: GameAction, _ctx: LifeContext) -> float:
-	return {"wash_ore": 15.0, "roll_pipe": 20.0, "haft_tool": 12.0, "join_mold": 8.0, "cut_iron": 25.0, "make_tongs": 8.0}.get(a.type, 5.0)
+	return {"wash_ore": 15.0, "roll_pipe": 20.0, "haft_tool": 12.0, "join_mold": 8.0, "cut_iron": 25.0, "make_tongs": 8.0, "draw_wire": 40.0, "strand_wire": 12.0, "make_mail": 8.0}.get(a.type, 5.0)

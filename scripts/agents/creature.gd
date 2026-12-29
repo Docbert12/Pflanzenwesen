@@ -25,6 +25,7 @@ var sight_far: Dictionary = {}       # Ziel (Nahrungsquelle) -> frei?
 var sight_item: Dictionary = {}      # Lage einer Portion -> im Umkreis und frei?
 var visible_creatures: Array = []    # letzte Wahrnehmung anderer Wesen [{id, d, alive, carrying}]
 var explore_attempts: int = 0
+var worn_kg: float = 0.0             # Alpha 1.19: Gewicht der getragenen Hülle oder des Kettenhemds (WireCraft.worn_tick; nicht gespeichert)
 var foreign_kg: float = 0.0          # Alpha 1.7 (D22): Masse eingebauter Fremdteile (Prothesen, Einlagen), in mass_kg enthalten
 var drag_kg: float = 0.0             # Alpha 1.14 (D23): Anteil der Last eines festgehaltenen Wesens (SacrificeSystem, nicht gespeichert)
 var looks: Dictionary = {}           # Alpha 1.7 (D22): welches Aussehen es gewohnt ist, Selbstbild (AppearanceSystem); leer = nichts Auffälliges
@@ -128,6 +129,8 @@ func speed_m_s(ctx: LifeContext) -> float:
 		s *= Genome.speed_factor(base_genes)        # Alpha 1.7: sparsamer Stoffwechsel ist langsamer
 	if foreign_kg > 0.0:
 		s *= living_kg() / mass_kg                  # Alpha 1.7 (D22): dieselbe Kraft bewegt mehr Masse
+	if worn_kg > 0.0:
+		s *= mass_kg / (mass_kg + worn_kg)          # Alpha 1.19: ein Kettenhemd ist schwer
 	if drag_kg > 0.0:
 		s *= mass_kg / (mass_kg + drag_kg)          # Alpha 1.14 (D23): zieht ein festgehaltenes Wesen hinter sich her
 	if pull_id != 0:
