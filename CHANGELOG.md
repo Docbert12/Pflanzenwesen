@@ -38,6 +38,19 @@ Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.10`. Entscheidungen B1–B1
 - **Neu (Plan B16): Feuer ist zu sehen.** Flammen, Rauch und Feuerschein (`FireViews`, `scripts/world/fire_views.gd`) aus dem, was im `FireSystem` brennt;
   die Flammenhöhe folgt aus der Leistung (Heskestad 1984), der Rauch zieht mit dem Wind, unter einer Erdabdeckung gibt es nur Rauch. Eine brennende
   Fackel wird hochgehalten (`WorkPose.torch_hold`). Bildwerkzeug `tools/capture_fire.gd`. Prüfungen F16. Auf einer Grafikkarte nicht verifiziert.
+- **Behoben (Plan B18): Im Spiel konnte kein Blitz zünden.** Der erste Beobachtungslauf der 1.10 zeigte es: 24 Blitze in zwei Spieljahren, kein Feuer. Bei
+  Gewitter regnet es schon vor dem ersten Blitz, und auf nassem Boden zündet nichts. Jetzt kann getroffenes Holz weiterglimmen (nur Rauch) und Stunden bis Tage
+  später aufflammen, wenn es trocken ist; dabei fallen zwei brennende Äste. Prüfungen F18.
+- **Geändert (Plan B19): Feuer breitet sich nach der Bodenfeuchte aus.** Vorher brannte in der Messung jedes Feuer die ganze „Lichtung im Jahreslauf“ ab. Jetzt
+  springt es nur in Zellen mit trockener Streu, es verbrennt nur der trockene Teil, die Pflanzen treiben wieder aus, und dieselbe Stelle brennt zehn Spieltage
+  nicht noch einmal. Groß wird ein Feuer nur in der Dürre. Prüfungen F19.
+- **Neu (Plan B20): Flucht.** Wesen und Tiere laufen vor einem Vegetationsfeuer weg, auch mitten aus einer anderen Handlung; Äste und Geräte in den Flammen fangen
+  Feuer. Prüfungen F20.
+- **Neu (Plan B21): Feuer in der Natur kennenlernen.** Neugierige Wesen sehen einem Feuer aus sicherem Abstand zu; brennt daheim noch nichts, hebt eines einen
+  brennenden Ast am kalten Ende auf und trägt ihn zur Feuerstelle am Lebensbaum. Prüfungen F21.
+- **Geänderte Prüfung (Aufbau, nicht Strenge):** F4 beginnt mit dürrem Boden, weil feuchter Boden die Ausbreitung seit B19 bremst. Prüfungen ändern Feuerwerte jetzt nur
+  noch für sich selbst (vorher galten sie für alle folgenden).
+- **Messwerkzeug:** `tools/oekologie_jahr.gd` schreibt Blitze, Schwelbrände, Blitzfeuer, Verbranntes, Feuerkundige und Feuerstellen mit.
 - **Behoben (Plan B17): Feuer unter Wasser.** Streu auf dem Grund eines Teichs konnte brennen. Jetzt lassen sich Stücke und Streu unter dem Wasserspiegel nicht
   anzünden, und ein brennendes Stück, das ins Wasser fällt, geht aus. Prüfung F17.
 - **Darstellung:** lose Matten, Netze und Häute liegen flach auf dem Boden (seit 1.8 standen sie auf der Kante).
@@ -56,7 +69,7 @@ Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.10`. Entscheidungen B1–B1
 - **Neu:** Modul **`technology.fire`** (optionaler Abschnitt; ohne Feuer nur `{"fire_on": false}`; laufende Feuer im Spielstand). Definitionsdatei `data/config/fire.json`.
 - **Neu:** Chronik-Erkenner Feuerbohren, Schlagfeuer, Fackel, Feuer nutzen, Glut tragen, Feuerstelle (Präfix `feuer:`); Leitlinie A 265 → 294 (Feuer machen, Feuer nutzen, Kochen, Licht durch Feuer, Holzkohle; Material Holzkohle).
 - **Behoben während der Prüfung:** Fremdzündung an der Flamme bei der Gültigkeitsgrenze der Stoffdaten (Holz gilt nur bis 500 K, Zündtemperatur 573 K – die Zersetzungsgase brennen an der benachbarten Flamme; Annahme, Plan B2); der Griff einer Fackel (brennender Holzstab ab 0,3 m) löst keinen Hitzereflex aus; die Feuerstelle wird auf einer begehbaren Spalte im Ring um den Baum angelegt.
-- **Prüfungen:** `tests/test_fire.gd` F1–F13, F16, F17 (30 Prüfungen) mit Starter `tools/run_fire_tests.gd`, im Gesamtlauf; F7 schaltet den Verderb der Testportion aus (Garen wird gemessen, nicht Verderb), F8 misst die Ausbeute an umgesetztem Holz. Ergebnis im Einzellauf 30/30; Prüfsummen „Lichtung“ gleich.
+- **Prüfungen:** `tests/test_fire.gd` F1–F13, F16–F21 (43 Prüfungen) mit Starter `tools/run_fire_tests.gd`, im Gesamtlauf; F7 schaltet den Verderb der Testportion aus (Garen wird gemessen, nicht Verderb), F8 misst die Ausbeute an umgesetztem Holz. Ergebnis im Einzellauf 43/43; Prüfsummen „Lichtung“ gleich.
 
 ## Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe (29.12.2026)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.9`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_9.md`;

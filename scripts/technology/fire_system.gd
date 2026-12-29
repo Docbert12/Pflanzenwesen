@@ -10,8 +10,11 @@ extends RefCounted
 ##   Atmosphärenreservoir (gebucht: verbrannt, Sauerstoff, Kohlendioxid, Wasser; Annahme Holz ≈ CH₁,₄O₀,₆). Unter Luftabschluss
 ##   verkohlt Holz (char_yield) statt zu verbrennen.
 ## Vegetationsfeuer: eine Rasterzelle des Ökosystems brennt (Streu, Blätter, Holz der Pflanzen); Ausbreitung zu Nachbarzellen nach
-##   Trockenheit und Wind, höchstens max_cells gleichzeitig; Regen löscht; verbrannte Trockenmasse ist Abfuhr (exported_dm,
-##   Anzeige burned_dm), ein Teil des Stickstoffs entweicht, der Rest geht in den Boden.
+##   Trockenheit, Bodenfeuchte der Nachbarzelle und Wind, höchstens max_cells gleichzeitig; es verbrennt nur der trockene Teil des
+##   Bewuchses (Plan B19); Regen löscht; verbrannte Trockenmasse ist Abfuhr (exported_dm, Anzeige burned_dm), ein Teil des
+##   Stickstoffs entweicht, der Rest geht in den Boden. Brennbare Stücke in der Zelle fangen Feuer (Plan B20).
+## Schwelbrand (Plan B18): Regen fällt schon vor dem ersten Blitz eines Gewitters. Getroffenes Holz kann trotzdem weiterglimmen und
+##   Stunden bis Tage später aufflammen, wenn es trocken ist (Moris u. a. 2023, Earth Syst. Sci. Data 15, 1151–1163).
 ## Zünden: Blitz (ClimateModule), Reibung (fire_drill: Reibleistung erwärmt ein Glutnest bis zur Zündung), Schlagfeuer (Feuerstein
 ##   auf Pyrit: Funken), Berührung eines heißen oder brennenden Stücks.
 ## Nutzen: Wärme (wirksame Temperatur für Wesen), Licht (Wahrnehmung in der Nacht), Garen (Portionen im Umkreis), Glut tragen
@@ -22,13 +25,15 @@ var ctx: LifeContext
 var cfg: Dictionary = {}
 var enabled: bool = false
 var burning: Dictionary = {}        # Stück-ID -> {start_t, covered, ash_id}
-var cells: Dictionary = {}          # Zellindex -> {start_t, fuel_dm, burned_dm}
+var cells: Dictionary = {}          # Zellindex -> {start_t, left_dm, burned_dm, why}
+var burnt: Dictionary = {}          # Zellindex -> Zeit, zu der sie ausbrannte (brennt reburn_h Stunden lang nicht noch einmal: nur Asche und Feuchtes übrig)
+var smolders: Dictionary = {}       # Zellindex -> {start_t, until_t, plant, piece}: Glut im Holz nach einem Blitzschlag (Plan B18)
 var embers: Dictionary = {}         # Glutnest-ID (Feuerbohrer) -> {pos, temp_k, mass_kg, actor, until_t}
 var next_ember_id: int = 1
 var hours_since_rain: float = 48.0
 var book := {"burned_kg": 0.0, "ash_kg": 0.0, "gas_kg": 0.0, "o2_kg": 0.0, "co2_kg": 0.0, "h2o_kg": 0.0, "energy_j": 0.0,
 	"to_objects_j": 0.0, "to_environment_j": 0.0, "charcoal_kg": 0.0, "veg_burned_dm": 0.0, "veg_n_lost": 0.0, "veg_n_to_soil": 0.0,
-	"ignitions": 0, "lightning_fires": 0, "rain_out": 0}
+	"ignitions": 0, "lightning_fires": 0, "rain_out": 0, "smolders": 0, "hearths": 0}
 var _acc: float = 0.0
 
 
@@ -38,7 +43,7 @@ func setup(p_ctx: LifeContext, p_cfg: Dictionary) -> void:
 
 
 func active() -> bool:
-	return not burning.is_empty() or not cells.is_empty() or not embers.is_empty()
+	return not burning.is_empty() or not cells.is_empty() or not embers.is_empty() or not smolders.is_empty()
 
 
 # ── Brennstoffe ─────────────────────────────────
@@ -138,6 +143,7 @@ func tick(dt: float) -> void:
 	var sdt := _acc
 	_acc = 0.0
 	var raining: bool = ctx.climate != null and ctx.climate.enabled and float(ctx.climate.weather.rain_mm_h) >= float(cfg.get("rain_extinguish_mm_h", 1.0))
+	_step_smolders(raining)
 	_step_pieces(sdt, raining)
 	_step_cells(sdt, raining)
 	_step_embers(sdt)
@@ -353,15 +359,49 @@ func ignite_cell(pos: Vector3, why: String) -> bool:
 	var c := eco.cell_of(pos)
 	if cells.has(c) or cells.size() >= int(cfg.get("max_cells", 60)) or under_water(cell_center(c)):
 		return false
+	if burnt.has(c):
+		if ctx.now() - float(burnt[c]) < float(cfg.get("reburn_h", 240.0)) * float(ctx.day_night.day_length_s) / 24.0:
+			return false
+		burnt.erase(c)
 	var fuel_dm := cell_fuel_dm(c)
 	if fuel_dm < float(cfg.get("cell_min_fuel_kg", 0.05)) or dryness() < float(cfg.get("min_dryness", 0.5)):
 		return false
-	cells[c] = {"start_t": ctx.now(), "burned_dm": 0.0, "why": why}
+	cells[c] = {"start_t": ctx.now(), "burned_dm": 0.0, "left_dm": burnable_dm(c), "start_dm": dry_matter(c), "why": why}
 	enabled = true
 	book["ignitions"] = int(book["ignitions"]) + 1
 	ctx.publish({"type": "fire_started", "actor": 0, "target": 0, "position": pos,
 		"consequences": {"cell": c, "fuel_dm": snappedf(fuel_dm, 0.001), "why": why}, "visibility_m": float(cfg.get("fire_visibility_m", 25.0))}, "warning")
 	return true
+
+
+## Wie gut Feuer in dieser Zelle läuft, 0…1 (Plan B19): Streu auf feuchtem Boden zieht Wasser. Voll bis moist_dry des Bodenspeichers,
+## ab moist_out springt nichts mehr über. Ohne Klima 1.
+func cell_dry(c: int) -> float:
+	if ctx.climate == null or not ctx.climate.enabled or ctx.nav == null:
+		return 1.0
+	var col := ctx.nav.world_to_col(cell_center(c))
+	var m: float = ctx.climate.hydro.soil_fraction_at(col.x, col.y)
+	if m < 0.0:
+		return 1.0
+	var out := float(cfg.get("moist_out", 0.5))
+	return clampf((out - m) / maxf(0.01, out - float(cfg.get("moist_dry", 0.1))), 0.0, 1.0)
+
+
+## Brennbare Trockenmasse der Zelle [kg]: Streu, Blätter und wood_burn_frac des Holzes.
+func dry_matter(c: int) -> float:
+	var eco: EcologySystem = ctx.ecology
+	var s := float(eco.litter[c])
+	for pid in eco._cell_ids.get(c, []):
+		var pl: Plant = eco.plants.get(pid, null)
+		if pl != null and pl.alive():
+			s += pl.leaf + float(cfg.get("wood_burn_frac", 0.25)) * pl.wood
+	return s
+
+
+## Davon verbrennt ein Feuer burn_frac[0] (feuchter Boden) bis burn_frac[1] (dürr).
+func burnable_dm(c: int) -> float:
+	var bf: Array = cfg.get("burn_frac", [0.3, 0.9])
+	return lerpf(float(bf[0]), float(bf[1]), cell_dry(c)) * dry_matter(c)
 
 
 func cell_center(c: int) -> Vector3:
@@ -378,6 +418,15 @@ func cell_center(c: int) -> Vector3:
 	return Vector3(x, y, z)
 
 
+## Abstand einer Stelle zum Rand einer Zelle [m], 0 = darin.
+func cell_gap(c: int, pos: Vector3) -> float:
+	var eco: EcologySystem = ctx.ecology
+	var cx := (float(c % eco.gw) + 0.5) * eco.grid_m
+	var cz := (float(c / eco.gw) + 0.5) * eco.grid_m
+	var h := eco.grid_m * 0.5
+	return Vector2(maxf(0.0, absf(pos.x - cx) - h), maxf(0.0, absf(pos.z - cz) - h)).length()
+
+
 func _step_cells(dt: float, raining: bool) -> void:
 	if cells.is_empty():
 		return
@@ -392,44 +441,52 @@ func _step_cells(dt: float, raining: bool) -> void:
 		eco._rebuild_index()
 	var rate := float(cfg.get("cell_burn_kg_s", 0.02)) * (0.5 + dryness())
 	var n_lost := float(cfg.get("veg_n_volatile", 0.5))
+	var wf := float(cfg.get("wood_burn_frac", 0.25))
+	_ignite_in_cells()
 	var keys := cells.keys()
 	keys.sort()
 	var rng := ctx.rng_streams.stream("fire")
 	for c in keys:
-		var want := rate * dt
-		var took := 0.0
-		# Streu zuerst, dann Blätter und Holz der Pflanzen in der Zelle
-		var lit := minf(want, float(eco.litter[c]))
-		if lit > 0.0:
-			var ln := float(eco.litter_n[c]) * lit / maxf(1e-12, float(eco.litter[c]))
-			eco.litter[c] -= lit
-			eco.litter_n[c] -= ln
-			_book_veg(lit, ln, n_lost, c)
-			took += lit
+		# Streu, Blätter und ein Teil des Holzes brennen nebeneinander, jede Art nach ihrem Anteil am Brennbaren
+		var here: Array = []
+		var total := float(eco.litter[c])
 		for pid in eco._cell_ids.get(c, []):
-			if took >= want:
-				break
 			var pl: Plant = eco.plants.get(pid, null)
-			if pl == null or not pl.alive():
-				continue
-			for part in ["leaf", "wood"]:
-				var have := float(pl.get(part))
-				var k := minf(want - took, have)
-				if k <= 0.0:
-					continue
-				var nfrac := float(eco.species(pl.species).get("n_frac", {}).get(part, 0.0))
-				var nn := minf(pl.n, k * nfrac)
-				pl.set(part, have - k)
-				pl.n -= nn
-				_book_veg(k, nn, n_lost, c)
-				took += k
-			pl.damage = clampf(pl.damage + 0.2 * dt, 0.0, 1.0)
-		cells[c]["burned_dm"] = float(cells[c]["burned_dm"]) + took
-		if took < want * 0.05 or cell_fuel_dm(c) < float(cfg.get("cell_min_fuel_kg", 0.05)) * 0.2:
+			if pl != null and pl.alive() and pl.leaf + pl.wood > 1e-9:
+				here.append(pl)
+				total += pl.leaf + wf * pl.wood
+		var took := minf(minf(rate * dt, float(cells[c]["left_dm"])), total)
+		if took > 0.0:
+			var k := took / total
+			var lit := float(eco.litter[c]) * k
+			if lit > 0.0:
+				var ln := float(eco.litter_n[c]) * k
+				eco.litter[c] -= lit
+				eco.litter_n[c] -= ln
+				_book_veg(lit, ln, n_lost, c)
+			for pl2 in here:
+				var p2: Plant = pl2
+				var above := p2.leaf + p2.wood
+				var gone := 0.0
+				for part in ["leaf", "wood"]:
+					var dk := float(p2.get(part)) * k * (1.0 if part == "leaf" else wf)
+					if dk <= 0.0:
+						continue
+					var nn := minf(p2.n, dk * float(eco.species(p2.species).get("n_frac", {}).get(part, 0.0)))
+					p2.set(part, float(p2.get(part)) - dk)
+					p2.n -= nn
+					_book_veg(dk, nn, n_lost, c)
+					gone += dk
+				# verbrannter Anteil am Anfangsbestand (gone ÷ above gilt für den heutigen); Wurzel und Reserve bleiben: die meisten treiben wieder aus
+				p2.damage = clampf(p2.damage + float(cfg.get("veg_damage", 0.6)) * gone / above * total / maxf(total, float(cells[c]["start_dm"])), 0.0, 1.0)
+			cells[c]["burned_dm"] = float(cells[c]["burned_dm"]) + took
+			cells[c]["left_dm"] = float(cells[c]["left_dm"]) - took
+		if took < rate * dt * 0.05 or float(cells[c]["left_dm"]) <= 1e-6:
 			cells.erase(c)
+			burnt[c] = snappedf(ctx.now(), 0.1)
 			ctx.log_event("fire_out", [], {"why": "abgebrannt", "cell": c})
 			continue
-		# Ausbreitung: Nachbarzellen, wahrscheinlicher mit dem Wind und bei Trockenheit
+		# Ausbreitung: Nachbarzellen, wahrscheinlicher mit dem Wind und bei Trockenheit; feuchter Boden bremst (Plan B19)
 		var p := float(cfg.get("spread_per_s", 0.03)) * dryness() * dt
 		var wd := deg_to_rad(float(ctx.climate.weather.wind_dir_deg) + 180.0) if ctx.climate != null and ctx.climate.enabled else 0.0
 		var wv := float(ctx.climate.weather.wind_m_s) if ctx.climate != null and ctx.climate.enabled else 0.0
@@ -441,9 +498,34 @@ func _step_cells(dt: float, raining: bool) -> void:
 			if nx < 0 or nz < 0 or nx >= eco.gw or nz >= eco.gh:
 				continue
 			var align := cos(atan2(float(off.y), float(off.x)) - wd)
-			var pp := p * (1.0 + float(cfg.get("wind_spread", 0.15)) * wv * maxf(0.0, align))
+			var pp := p * (1.0 + float(cfg.get("wind_spread", 0.15)) * wv * maxf(0.0, align)) * cell_dry(nx + nz * eco.gw)
 			if rng.randf() < pp:
 				ignite_cell(cell_center(nx + nz * eco.gw), "Ausbreitung von Zelle %d" % c)
+
+
+## Brennbare Stücke am Boden einer brennenden Zelle fangen Feuer (Plan B20), sobald die Flammen lange genug auf sie wirken.
+func _ignite_in_cells() -> void:
+	for id in ctx.material_pieces.keys():
+		var mp: MaterialPiece = ctx.material_pieces.get(id, null)
+		if mp == null or burning.has(id) or mp.carrier_id != 0:
+			continue
+		var c: int = ctx.ecology.cell_of(mp.position)
+		if cells.has(c) and ctx.now() - float(cells[c]["start_t"]) >= ignition_time_s(mp):
+			ignite_piece(mp, "Vegetationsfeuer")
+
+
+## Zeit bis zur Fremdzündung in den Flammen [s]: dicke Stücke t = π/4 · k·ρ·c · (ΔT/q″)² (nur die Oberfläche wird heiß), dünne t = ρ·c·d/2 · ΔT/q″;
+## es gilt die kürzere. q″ = cell_flux_w_m2 (Annahme für ein niedriges Streufeuer). Unbrennbares: unendlich.
+func ignition_time_s(mp: MaterialPiece) -> float:
+	var f := fuel(mp)
+	if f.is_empty():
+		return INF
+	var m := mp.material()
+	var dt := maxf(0.0, float(f["ignition_k"]) - mp.temperature_k())
+	var q := maxf(1.0, float(cfg.get("cell_flux_w_m2", 30000.0)))
+	var thick := PI * 0.25 * m.conductivity * m.density * m.cp_solid * (dt / q) * (dt / q)
+	var thin := m.density * m.cp_solid * 0.5 * minf(mp.dims_m.y, mp.dims_m.z) * dt / q
+	return minf(thick, thin)
 
 
 func _book_veg(dm: float, n: float, n_lost_frac: float, c: int) -> void:
@@ -465,6 +547,7 @@ func _book_veg(dm: float, n: float, n_lost_frac: float, c: int) -> void:
 
 # ── Zünden ───────────────────────────────────────
 
+## Ein Blitz schlägt ein. Ist es trocken, brennt es sofort. Meist hat es aber schon geregnet: dann kann nur getroffenes Holz weiterglimmen (Plan B18).
 func on_lightning(pos: Vector3) -> Dictionary:
 	if ctx.ecology == null or not ctx.ecology.enabled():
 		return {"ok": false, "message": "kein Ökosystem"}
@@ -478,7 +561,78 @@ func on_lightning(pos: Vector3) -> Dictionary:
 	if ignite_cell(pos, "Blitz"):
 		book["lightning_fires"] = int(book["lightning_fires"]) + 1
 		return {"ok": true, "message": "Blitz zündet trockene Vegetation (Trockenheit %.2f)" % d, "dryness": d}.merged(hit)
-	return {"ok": not hit.is_empty(), "message": "Blitz zündet nicht (Trockenheit %.2f, Brennstoff %.3f kg)" % [d, cell_fuel_dm(ctx.ecology.cell_of(pos))], "dryness": d}
+	var c := _smolder_at(pos)
+	return {"ok": not hit.is_empty(), "message": "Blitz zündet nicht (Trockenheit %.2f, Brennstoff %.3f kg)%s" % [d, cell_fuel_dm(ctx.ecology.cell_of(pos)), ", im Holz glimmt es weiter" if c >= 0 else ""],
+		"dryness": d, "smolder": c}.merged(hit)
+
+
+## Getroffenes Holz: der nächste Strauch mit genug Holz oder ein toter Ast am Boden im Umkreis strike_radius_m (der Blitz sucht sich, was in der Nähe
+## aufragt oder trocken daliegt). Der Lebensbaum leitet den Blitz ab, ohne zu glimmen (Annahme).
+func _struck_wood(pos: Vector3) -> Dictionary:
+	var r := float(cfg.get("strike_radius_m", 6.0))
+	var best := {}
+	for pl in NatureFinds.woody_plants(ctx, pos, r, 1):
+		best = {"plant": int(pl.id), "piece": 0, "pos": pl.position, "d": ctx.distance_xz(pos, pl.position)}
+	for id in ctx.material_pieces:
+		var mp: MaterialPiece = ctx.material_pieces[id]
+		if mp.shape != "rod" or mp.mass_kg < 0.1 or not mp.is_free() or fuel(mp).is_empty() or burning.has(id) or under_water(mp.position):
+			continue
+		var d := ctx.distance_xz(pos, mp.position)
+		if d <= r and (best.is_empty() or d < float(best["d"])):
+			best = {"plant": 0, "piece": int(id), "pos": mp.position, "d": d}
+	return best
+
+
+func _smolder_at(pos: Vector3) -> int:
+	var w := _struck_wood(pos)
+	if w.is_empty():
+		return -1
+	var c: int = ctx.ecology.cell_of(w["pos"])
+	if smolders.has(c) or cells.has(c) or under_water(cell_center(c)):
+		return -1
+	var rng := ctx.rng_streams.stream("fire")
+	if rng.randf() >= float(cfg.get("smolder_p", 0.25)):
+		return -1
+	var h: Array = cfg.get("smolder_h", [12.0, 72.0])
+	smolders[c] = {"start_t": ctx.now(), "until_t": ctx.now() + rng.randf_range(float(h[0]), float(h[1])) * float(ctx.day_night.day_length_s) / 24.0,
+		"plant": int(w["plant"]), "piece": int(w["piece"])}
+	enabled = true
+	book["smolders"] = int(book["smolders"]) + 1
+	ctx.publish({"type": "wood_smolders", "actor": 0, "target": int(w["piece"]), "position": cell_center(c),
+		"consequences": {"cell": c, "plant": int(w["plant"]), "piece": int(w["piece"])}, "visibility_m": float(cfg.get("fire_visibility_m", 25.0))}, "info")
+	return c
+
+
+## Glut im Holz: flammt auf, sobald es nicht mehr regnet und trocken genug ist, sonst verglimmt sie.
+func _step_smolders(raining: bool) -> void:
+	if smolders.is_empty():
+		return
+	var ks := smolders.keys()
+	ks.sort()
+	for c in ks:
+		var s: Dictionary = smolders[c]
+		if ctx.now() >= float(s["until_t"]):
+			smolders.erase(c)
+			ctx.log_event("fire_out", [], {"why": "Glut nach Blitzschlag verglommen", "cell": c})
+		elif not raining and dryness() >= float(cfg.get("min_dryness", 0.5)):
+			smolders.erase(c)
+			if ignite_cell(cell_center(int(c)), "Glut nach Blitzschlag"):
+				book["lightning_fires"] = int(book["lightning_fires"]) + 1
+			_burning_branches(int(s["plant"]), int(s["piece"]), cell_center(int(c)))
+
+
+## Vom getroffenen Strauch fallen brennende Äste (Holz und Stickstoff werden ihm abgebucht wie beim Brechen); ein toter Ast brennt selbst.
+func _burning_branches(plant_id: int, piece_id: int, pos: Vector3) -> void:
+	var mp: MaterialPiece = ctx.material_pieces.get(piece_id, null)
+	if mp != null and mp.carrier_id == 0:
+		ignite_piece(mp, "Glut nach Blitzschlag")
+	var pl: Plant = ctx.ecology.plants.get(plant_id, null)
+	if pl == null or not pl.alive():
+		return
+	for i in int(cfg.get("lightning_branches", 2)):
+		var r := NatureFinds.fallen_branch(ctx, pl, pl.position + Vector3(0.35 if i % 2 == 0 else -0.35, 0, 0.25))
+		if r.get("ok", false):
+			ignite_piece(ctx.material_pieces[int(r["piece_id"])], "Glut nach Blitzschlag")
 
 
 ## Feuerbohrer: Reibleistung P = μ · F · v erwärmt ein Glutnest (Bohrmehl) auf dem Brett; Verlust ∝ Übertemperatur.
@@ -549,8 +703,7 @@ func power_near(pos: Vector3, r: float) -> Dictionary:
 			dmin = minf(dmin, d)
 	if not cells.is_empty() and ctx.ecology != null:
 		for c in cells:
-			var cp := cell_center(c)
-			var d2 := cp.distance_to(pos)
+			var d2 := cell_gap(int(c), pos)
 			if d2 <= r:
 				p += float(cfg.get("cell_burn_kg_s", 0.02)) * float(cfg.get("veg_hoc_j_kg", 1.6e7))
 				dmin = minf(dmin, d2)
@@ -579,7 +732,7 @@ func light_at(pos: Vector3) -> float:
 
 
 func _cook(dt: float) -> void:
-	if burning.is_empty():
+	if burning.is_empty() and cells.is_empty():
 		return
 	var r := float(cfg.get("cook_radius_m", 0.6))
 	var rate := float(cfg.get("cook_per_s", 0.004))
@@ -605,24 +758,44 @@ func _cook(dt: float) -> void:
 			ctx.publish({"type": "food_cooked", "actor": 0, "target": it.id, "position": it.position, "consequences": {"food": it.food_id}, "visibility_m": 4.0})
 
 
+## Verbrennung am Ort, Anteil des vollen Schadens 0…1: in der Flamme eines Stücks voll, in einer brennenden Zelle anteilig (die Flammen
+## füllen sie nie ganz, Annahme). Das eigene gehaltene Stück (Fackel) verbrennt seinen Träger nicht.
+func burn_share(pos: Vector3, own: int = 0) -> float:
+	var r := float(cfg.get("flame_radius_m", 0.35))
+	var p := 0.0
+	for id in burning:
+		var mp: MaterialPiece = ctx.material_pieces.get(id, null)
+		if mp == null or (own != 0 and mp.carrier_id == own) or mp.position.distance_to(pos) > r:
+			continue
+		var f := fuel(mp)
+		p += burn_rate_kg_s(mp, f, float(cfg.get("char_air", 0.08)) if bool(burning[id].get("covered", false)) else 1.0) * float(f.get("hoc", 0.0))
+	if p > float(cfg.get("burn_min_w", 500.0)):
+		return 1.0
+	if not cells.is_empty() and ctx.ecology != null and cells.has(ctx.ecology.cell_of(pos)):
+		return float(cfg.get("cell_flame_share", 0.4))
+	return 0.0
+
+
 func _burns(dt: float) -> void:
 	if burning.is_empty() and cells.is_empty():
 		return
-	var r := float(cfg.get("flame_radius_m", 0.35))
 	var dmg := float(cfg.get("burn_damage_per_s", 0.05))
 	for cid in ctx.creatures:
 		var cr: Creature = ctx.creatures[cid]
 		if not cr.alive:
 			continue
-		var pn := power_near(cr.position, r)
-		if float(pn["power_w"]) > float(cfg.get("burn_min_w", 500.0)):
-			cr.health.damage_part(cr.plan, "torso", dmg * dt, "Verbrennung", ctx.now())
+		var sh := burn_share(cr.position, cr.id)
+		if sh > 0.0:
+			cr.health.damage_part(cr.plan, "torso", dmg * sh * dt, "Verbrennung", ctx.now())
 			cr.refresh_body(ctx)
 	if not ctx.animals.is_empty():
 		for aid in ctx.animals:
 			var an: Animal = ctx.animals[aid]
-			if an.alive and an.herd_id == 0 and float(power_near(an.position, r)["power_w"]) > float(cfg.get("burn_min_w", 500.0)):
-				an.health.damage_part(an.plan, "torso", dmg * dt, "Verbrennung", ctx.now())
+			if not an.alive or an.herd_id != 0:
+				continue
+			var sh2 := burn_share(an.position)
+			if sh2 > 0.0:
+				an.health.damage_part(an.plan, "torso", dmg * sh2 * dt, "Verbrennung", ctx.now())
 
 
 # ── Wissen der Wesen: Feuer gesehen ─────────────
@@ -663,17 +836,29 @@ func to_dict() -> Dictionary:
 		bl.append({"id": id, "start_t": st["start_t"], "covered": st.get("covered", false), "why": str(st.get("why", "")), "char_id": int(st.get("char_id", 0)), "sheltered": bool(st.get("sheltered", false))})
 	var cl: Array = []
 	for c in SaveManager.sorted_keys(cells):
-		cl.append({"cell": c, "start_t": cells[c]["start_t"], "burned_dm": cells[c]["burned_dm"], "why": str(cells[c].get("why", ""))})
-	return {"fire_on": true, "burning": bl, "cells": cl, "hours_since_rain": hours_since_rain, "fire_book": book.duplicate(), "acc": _acc}
+		cl.append({"cell": c, "start_t": cells[c]["start_t"], "burned_dm": cells[c]["burned_dm"], "left_dm": cells[c]["left_dm"], "start_dm": cells[c]["start_dm"], "why": str(cells[c].get("why", ""))})
+	var sl: Array = []
+	for c in SaveManager.sorted_keys(smolders):
+		sl.append({"cell": c, "start_t": smolders[c]["start_t"], "until_t": smolders[c]["until_t"], "plant": smolders[c]["plant"], "piece": smolders[c]["piece"]})
+	var ol: Array = []
+	for c in SaveManager.sorted_keys(burnt):
+		ol.append([c, burnt[c]])
+	return {"fire_on": true, "burning": bl, "cells": cl, "smolders": sl, "burnt": ol, "hours_since_rain": hours_since_rain, "fire_book": book.duplicate(), "acc": _acc}
 
 
 func from_dict(d: Dictionary) -> Array:
 	burning.clear()
 	cells.clear()
+	smolders.clear()
+	burnt.clear()
+	for e in d.get("burnt", []):
+		burnt[int(e[0])] = float(e[1])
 	for b in d.get("burning", []):
 		burning[int(b["id"])] = {"start_t": float(b["start_t"]), "covered": bool(b.get("covered", false)), "why": str(b.get("why", "")), "char_id": int(b.get("char_id", 0)), "sheltered": bool(b.get("sheltered", false))}
 	for c in d.get("cells", []):
-		cells[int(c["cell"])] = {"start_t": float(c["start_t"]), "burned_dm": float(c["burned_dm"]), "why": str(c.get("why", ""))}
+		cells[int(c["cell"])] = {"start_t": float(c["start_t"]), "burned_dm": float(c["burned_dm"]), "left_dm": float(c.get("left_dm", 0.0)), "start_dm": float(c.get("start_dm", 0.0)), "why": str(c.get("why", ""))}
+	for g in d.get("smolders", []):
+		smolders[int(g["cell"])] = {"start_t": float(g["start_t"]), "until_t": float(g["until_t"]), "plant": int(g.get("plant", 0)), "piece": int(g.get("piece", 0))}
 	hours_since_rain = float(d.get("hours_since_rain", 48.0))
 	for k in d.get("fire_book", {}):
 		book[k] = d["fire_book"][k]
