@@ -11,7 +11,7 @@ extends SceneTree
 ##                    Fehlt der Zwischenstand, beginnt der Lauf von vorn. Mit denselben übrigen Argumenten aufrufen.
 ## Laden ist keine bitgleiche Fortsetzung: SaveManager bricht einzelne laufende Handlungen ab (Ladeverhalten seit v0.6.0).
 
-const CSV_HEAD := "tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher;arten;wesen_lebend;wesen_tot;hunger;gegessen_kg;nahrung_frei_kg;todesursachen;nahrung_kj;ernteteile_kg;fische_kg;gefangen_kg;vorrat_kj;verdorben_kg;gegessen_kj;bewunderung;abscheu;selbst_anders;gemerkt;erfindungen;eigene_erfindungen;verfahren;tiere;tierarten;herden;tiere_geboren;tiere_gestorben;gerissen;bisse_wesen;wesen_gerissen;jaeger_nah_m;jaeger_meiden"
+const CSV_HEAD := "tag;jahreszeit;luft_c;feuchte;lebend;blatt_kg;holz_kg;wurzel_kg;reserve_kg;beeren_kg;streu_kg;boden_n_kg;gebunden_kg;veratmet_kg;zersetzt_kg;gewachsen_kg;zu_streu_kg;pilze;myzel_kg;pilze_kg;pilzatmung_kg;samen_kg;gekeimt;gestorben;straeucher;arten;wesen_lebend;wesen_tot;hunger;gegessen_kg;nahrung_frei_kg;todesursachen;nahrung_kj;ernteteile_kg;fische_kg;gefangen_kg;vorrat_kj;verdorben_kg;gegessen_kj;bewunderung;abscheu;selbst_anders;gemerkt;erfindungen;eigene_erfindungen;verfahren;tiere;tierarten;herden;tiere_geboren;tiere_gestorben;gerissen;bisse_wesen;wesen_gerissen;jaeger_nah_m;jaeger_meiden;tiere_zugezogen;tiere_fortgezogen"
 
 
 func _initialize() -> void:
@@ -173,11 +173,11 @@ func _run() -> void:
 
 
 ## Alpha 1.9 (Plan B1, T21): Tiere je Art (mit Herden in der Ferne), Geburten, Todesfälle, gerissene Beute; Bisse auf Pflanzenwesen und dadurch getötete
-## Wesen; Abstand des nächsten Jägers von Wesen zum nächsten lebenden Wesen [m] (leer = keiner); Jäger, die Wesen nach eigener Erfahrung meiden.
+## Wesen; Abstand des nächsten Jägers von Wesen zum nächsten lebenden Wesen [m] (leer = keiner); Jäger, die Wesen nach eigener Erfahrung meiden; über den Kartenrand zu- und fortgezogene Tiere (T32).
 func _animal_cols(life: LifeSimulation) -> Array:
 	var sys: AnimalSystem = life.ctx.animals_sys
 	if sys == null or not sys.enabled:
-		return ["", "", "", "", "", "", "", "", "", ""]
+		return ["", "", "", "", "", "", "", "", "", "", "", ""]
 	var by := {}
 	var near := INF
 	var avoid := 0
@@ -195,7 +195,7 @@ func _animal_cols(life: LifeSimulation) -> Array:
 	var keys := by.keys()
 	keys.sort()
 	return [str(sys.alive_count()), ",".join(keys.map(func(k): return "%s:%d" % [k, by[k]])), str(sys.herds.size()), str(sys.stats["born"]), str(sys.stats["died"]), str(sys.stats["kills"]),
-		str(sys.stats["creature_bites"]), str(sys.stats["creature_kills"]), str(snappedf(near, 0.1)) if near < INF else "", str(avoid)]
+		str(sys.stats["creature_bites"]), str(sys.stats["creature_kills"]), str(snappedf(near, 0.1)) if near < INF else "", str(avoid), str(int(sys.stats.get("arrived", 0))), str(int(sys.stats.get("left", 0)))]
 
 
 ## Alpha 1.8 (Plan B1): eigenständige Entdeckungen – Einträge der Erfindungs-Chronik, davon eigene (ohne Leitlinien-Eintrag),
