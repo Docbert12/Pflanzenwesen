@@ -295,6 +295,30 @@ func _t03_project_volunteers() -> void:
 	var ev := BuildingSystem.evaluate(ctx, s)
 	_check("3 Lagergestell fertig in %.0f s, gebaut von %d Beteiligten (%s); %s; Aufgaben erledigt %d, abgelaufen %d" % [t, builders.size(), str(builders.keys()), str(ev.get("funktion", "")), int(ctx.projects.stats["tasks_done"]), int(ctx.projects.stats["tasks_expired"])],
 		s.status == "fertig" and builders.size() >= 2 and str(pr["status"]) == "fertig" and float(ev.get("tragkraft_kg", 0.0)) > 0.0)
+	# schwerer Pfosten, und das Wesen steht weit weg: erst zur Baustelle, dann umsehen, dann mit beiden Händen tragen
+	var life2 := _game()
+	var c2 := life2.ctx
+	var a2: Creature = c2.creatures[int(_ids(life2)[0])]
+	var p2 := _flat(life2, 1.0, 0.4)
+	var far_c := Vector2i(-1, -1)
+	for z in c2.nav.d:
+		for x in c2.nav.w:
+			var q := Vector2i(x, z)
+			var dq := c2.distance_xz(c2.nav.col_center(q), p2)
+			if c2.nav.is_walkable(q) and dq > 20.5 and (far_c.x < 0 or dq < c2.distance_xz(c2.nav.col_center(far_c), p2)):
+				far_c = q
+	a2.position = c2.nav.col_center(far_c)
+	c2.rebuild_spatial_hash()
+	var one := ToolUseSystem.carry_limit_kg(a2, c2)
+	var kg := 0.5 * (one + ToolUseSystem.carry_limit_two_kg(a2, c2))
+	for k in 2:
+		_rod(life2, 1.1, sqrt(kg / (PI * 0.25 * 1.1 * c2.sim.materials.get_material("wood").density)), p2 + Vector3(-1.0, 0, k * 0.3))
+	var d0 := c2.distance_xz(a2.position, p2)
+	var r2 = c2.projects.propose(a2, "lagergestell", p2)
+	var t2 := _drive(life2, [a2], int(r2["id"]), 240.0)
+	var s2: Structure = c2.structures[int(r2["structure"])]
+	_check("3 Ein Pfosten von %.1f kg ist für eine Hand zu schwer (%.1f kg): das Wesen kommt aus %.0f m Entfernung, trägt ihn mit beiden Händen und setzt ihn (%d Teile nach %.0f s)" % [kg, one, d0, s2.filled(), t2],
+		s2.filled() == 2 and d0 > 20.0)
 
 
 # ── 4/5 Abbruch einer Transportaufgabe, Tod eines Beteiligten ──

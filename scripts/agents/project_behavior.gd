@@ -204,6 +204,11 @@ static func _fetch(cr: Creature, ctx: LifeContext, p: Dictionary, t: Dictionary,
 				continue
 			best = mp
 			bd = d
+	if best == null and ctx.distance_xz(cr.position, ps._ppos(p)) > 8.0:          # aus der Ferne sieht es keine Teile: erst zur Baustelle, dann umsehen
+		var rg := ctx.executor.request(cr.id, "move_to", 0, ps._ppos(p), {"arrive_radius_m": 3.0})
+		if (rg["result"] as ActionResult).ok:
+			ps.progress(cr, "geht zur Baustelle")
+			return {"ok": true, "state": "geht_zur_baustelle", "reason": "geht zur Baustelle und sieht sich nach %s um" % role}
 	if best == null:
 		ps.report_missing(p, role)
 		ps.progress(cr, "sucht %s" % role, false)
@@ -216,7 +221,14 @@ static func _fetch(cr: Creature, ctx: LifeContext, p: Dictionary, t: Dictionary,
 		return {"ok": (r["result"] as ActionResult).ok, "state": "holt_bauteil", "reason": "geht zu #%d (%s)" % [best.id, role]}
 	if cr.held_object_id != 0:
 		ToolUseSystem.release(ctx, cr, "Hand frei für das Bauteil")
-	var r2 := ctx.executor.request(cr.id, "collect_for_project", best.id)
+	# carry: ein Teil, das für eine Hand zu schwer ist, nimmt es mit beiden Händen
+	var r2 := ctx.executor.request(cr.id, "collect_for_project", best.id, null, {"carry": true})
 	if (r2["result"] as ActionResult).ok:
 		ps.progress(cr, "nimmt %s" % role)
+	else:          # abgelehnt (zu schwer, zu heiß, …): nach dem zweiten Mal ein anderes Teil
+		t["fails"] = int(t.get("fails", 0)) + 1
+		if int(t["fails"]) >= 2:
+			t["avoid"] = (t.get("avoid", []) as Array) + [best.id]
+			t["fails"] = 0
+			t["piece"] = 0
 	return {"ok": (r2["result"] as ActionResult).ok, "state": "nimmt_bauteil", "reason": "nimmt #%d für das Projekt" % best.id}
