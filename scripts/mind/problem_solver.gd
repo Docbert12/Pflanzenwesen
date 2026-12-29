@@ -9,6 +9,7 @@ extends RefCounted
 ## Bedarfe in 1.8 (technology.json → problems):
 ##   spitze    – Fischen gelingt selten (FishSystem: eigene Versuche/Fänge) → angespitzter Stock (stechen hilft beim Fang)
 ##   behaelter – viele einzelne Gänge zum Vorrat (FoodStoreSystem) → Korb flechten
+##   stab      – Teilproblem (Alpha 1.10): für „spitze“ fehlt ein Holzstab → Ast abbrechen (GatherBehavior)
 ##   schneide  – Teilproblem, wenn für „spitze“ keine Schneide bekannt ist; oder eine scharfe Bruchkante gesehen
 ## Neue Versionen melden weitere Bedarfe und Pläne hier an, ohne die Schleife umzubauen.
 
@@ -110,6 +111,8 @@ static func candidates(cr: Creature, ctx: LifeContext) -> Array:
 	if n_tip > 0.05:
 		var blades := _known(cr, ctx, func(e): return "schneiden" in e.get("funktionen", []) or "schaben" in e.get("funktionen", []))
 		var rods := _known(cr, ctx, func(e): return str(e.get("aussehen", "")) == "wood" and str(e.get("form", "")) == "rod" and not "stechen" in e.get("funktionen", []))
+		if rods.is_empty() and not blades.is_empty() and need(cr, "stab", ctx) < n_tip:
+			note_need(cr, "stab", n_tip, "für eine Spitze fehlt ein Stab", ctx)      # Alpha 1.10 (B15): GatherBehavior bricht einen Ast
 		for bl in blades:
 			for rod in rods:
 				var key2 := "anspitzen:%s>wood" % str(bl.get("aussehen", "flint"))

@@ -45,7 +45,8 @@ static func build_gear(ctx: LifeContext, actor_id: int, hide_ids: Array, cord_id
 	ConstructionSystem._attach(ctx, a, cord, "gurt", 0.0)
 	cord.carrier_id = 0
 	a.grip_part_id = (hides[0] as MaterialPiece).id
-	a.connections.append({"id": 1, "a": (hides[0] as MaterialPiece).id, "b": cord.id, "method": "geschirr", "binding_id": cord.id, "hold_n": brk})
+	a.connections.append({"id": 1, "a": (hides[0] as MaterialPiece).id, "b": cord.id, "method": "geschirr", "binding_id": cord.id, "hold_n": brk,
+		"capacity_j": 0.0, "quality": 1.0, "fit": 1.0, "skill": 1.0, "fatigue": 0.0, "wear": 0.0, "strikes": 0, "created_t": ctx.now()})
 	ctx.publish({"type": "gear_built", "actor": actor_id, "target": a.id, "position": a.position,
 		"consequences": {"assembly": a.id, "hide_m2": snappedf(area, 0.001), "cord_n": snappedf(brk, 0.1), "test_equipment": test_equipment}, "visibility_m": 8.0})
 	return {"ok": true, "id": a.id, "message": "Tragegeschirr #%d (Haut %.2f m², Gurt hält %.0f N)" % [a.id, area, brk]}
@@ -59,6 +60,12 @@ static func is_gear(ctx: LifeContext, id: int) -> bool:
 		if str(cn.get("method", "")) == "geschirr":
 			return true
 	return false
+
+
+## Trägt dieses Tier (falls es eines ist) den Gegenstand – als Geschirr oder als Last?
+static func holds(ctx: LifeContext, animal_id: int, obj_id: int) -> bool:
+	var an: Animal = ctx.animals.get(animal_id, null)
+	return an != null and (int(an.carry.get("gear", 0)) == obj_id or obj_id in an.carry.get("load", []))
 
 
 ## Tragfähigkeit des Tieres [kg]: Excel-Stufe carry_kg × Größe × capacity_frac; höchstens, was der Gurt hält (F/g).

@@ -28,6 +28,8 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 	if a.elapsed_s < d:
 		return ActionResult.success()
 	var cr := ctx.creature(a.actor_id)
+	if a.target_id != 0 and ctx.position_of(a.target_id) == null:
+		return ActionResult.fail("target_lost", "Ziel #%d ist nicht mehr da." % a.target_id)      # Plan T32: ein Tier kann fortziehen
 	var tp: Vector3 = ctx.position_of(a.target_id) if a.target_id != 0 else a.target_pos
 	if a.target_id != 0 and ctx.creatures.has(a.target_id):
 		tp += Vector3(0, 0.4, 0)
