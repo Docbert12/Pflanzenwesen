@@ -42,6 +42,9 @@ static func add_piece(ctx: LifeContext, mp: MaterialPiece) -> int:
 
 
 static func remove_piece(ctx: LifeContext, id: int) -> void:
+	var mp: MaterialPiece = ctx.material_pieces.get(id, null)
+	if mp != null and mp.assembly_id != 0 and ctx.assemblies.has(mp.assembly_id):          # Alpha 1.11 (T36): ohne dieses Teil hält der Verbund nicht mehr
+		dissolve(ctx, mp.assembly_id, "Teil #%d verbraucht" % id, true)
 	ctx.material_pieces.erase(id)
 	ctx.sim.remove_object(id)
 

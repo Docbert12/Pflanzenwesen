@@ -636,6 +636,36 @@ func _t13_throw() -> void:
 	var top := ConstructionSystem.top_id(ctx, shaft.id)
 	_check("W5 Geschäftete Spitze: stumpfer Stab allein kein Speer (%s), mit gebundenem Feuersteinabschlag (Spitze 35°) ein Speer – erkannt am Teil, nicht am Namen (%s)" % [str(shaft_alone), str(lash.get("message", lash.get("why", "")))],
 		not shaft_alone and lash.get("ok", false) and top != shaft.id and ThrowSystem._is_spear(ctx, top))
+	# Alpha 1.11 (T36): Flechten nimmt nicht die Bindung eines fertigen Werkzeugs (Befund aus dem Beobachtungslauf t34a)
+	var spear_a: Assembly = ctx.assemblies.get(top, null)
+	var bind := 0
+	for pid in (spear_a.part_ids if spear_a != null else []):
+		if (ctx.material_pieces[pid] as MaterialPiece).material_id == "plant_fiber":
+			bind = int(pid)
+	if spear_a != null:
+		spear_a.position = cr.position + Vector3(0.2, 0, 0)
+		ConstructionSystem.sync_positions(ctx)
+	var loose := MaterialPiece.make(ctx.sim.materials, "plant_fiber", "bundle", Vector3(0.4, 0.04, 0.04), 293.15, [])
+	loose.position = cr.position + Vector3(0.2, 0, 0.1)
+	loose.lithic = {"kind": "fiber", "quality": 0.5}
+	ConstructionSystem.add_piece(ctx, loose)
+	for c in ctx.creatures:
+		(ctx.creatures[c] as Creature).behavior_enabled = false
+	if cr.held_object_id != 0:
+		ToolUseSystem.release(ctx, cr, "Prüfung")
+	var wq := ctx.executor.request(cr.id, "fiber_work", 0, null, {"op": "weave", "kind": "basket", "auto": true})
+	for i in 3600 * 4:
+		ctx.executor.step(0.25)
+		if not ctx.executor.running.has(cr.id):
+			break
+	var wx := ctx.executor.request(cr.id, "fiber_work", 0, null, {"op": "weave", "kind": "basket", "parts": [bind]})
+	_check("T36 Korbflechten neben dem Speer: die losen Fasern werden zum Korb, die Bindung des Speers bleibt; ausdrücklich verlangt wird sie abgelehnt (%s)" % str(wx["result"].message),
+		wq["result"].ok and bind != 0 and not ctx.material_pieces.has(loose.id) and ctx.material_pieces.has(bind) and ctx.assemblies.has(top) and not wx["result"].ok and wx["result"].code == "part_in_use" and ConstructionSystem.audit(ctx).is_empty(),
+		"%s | Bindung %d da %s | %s" % [str(wq["result"].message), bind, str(ctx.material_pieces.has(bind)), str(ConstructionSystem.audit(ctx))])
+	if bind != 0:
+		ConstructionSystem.remove_piece(ctx, bind)
+	_check("T36 Verschwindet doch einmal ein Teil, fällt der Verbund auseinander: Schaft und Spitze liegen einzeln da, keine offenen Verweise",
+		not ctx.assemblies.has(top) and (ctx.material_pieces[shaft.id] as MaterialPiece).assembly_id == 0 and ConstructionSystem.audit(ctx).is_empty(), str(ConstructionSystem.audit(ctx)))
 
 
 # ── E1–E3: Farbe und Klang ─────────────────────────

@@ -32,7 +32,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi, _t07_reproduction, _t08_competition, _t09_species, _t10_effects, _t11_far, _t12_ui, _t13_sandbox]:
+	for f in [_t01_fixtures_alpha14, _t02_resource_model, _t03_berry_bush, _t04_decomposition, _t05_world_cycle, _t06_fungi, _t07_reproduction, _t08_competition, _t09_species, _t10_effects, _t11_far, _t12_ui, _t13_sandbox, _t14_shrub_years]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		print("  Ökologie-Test: %s (%.1f s)" % [str(f.get_method()), Time.get_ticks_msec() / 1000.0])
@@ -1530,3 +1530,60 @@ func _spot_plants(life: LifeSimulation, pm: PlantsModule) -> int:
 		if keys.has(PlantViews._key((pm.eco.plants[id] as Plant).position)):
 			n += 1
 	return n
+
+
+# ── Alpha 1.11, Plan T35: Sträucher über mehrere Jahre ─────
+
+## Beerenstrauch im gemessenen Klima (tests/fixtures/klima_seenland_3_jahre.json), years Spieljahre lang (nach drei Jahren von vorn).
+## old: Verhalten bis Alpha 1.10 (kein Laubabwurf in der Dürre, Wurzelumsatz bei Kälte wie bei Wärme, feste Verteilung des Zuwachses).
+func _shrub_course(years: int, old: bool) -> Dictionary:
+	var cfg := EcologySystem.load_config()
+	if old:
+		for k in ["drought_leaf_fall_per_bioday", "drought_rest_factor", "drought_rm_factor", "turnover_q10", "root_feedback", "leaf_feedback", "reserve_before_fruit", "wood_sprout_per_bioday"]:
+			cfg["forms"]["strauch"].erase(k)
+	var kl: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/klima_seenland_3_jahre.json"))
+	var air: Array = kl["air_c"]
+	var moist: Array = kl["moist"]
+	var e := _model({}, 8.0, cfg)
+	var at := func(a: Array) -> float: return float(a[int(_now_of(e) / 150.0) % a.size()])
+	e.env_air_c = func(_p: Vector3) -> float: return at.call(air)
+	e.env_moist = func(_p: Vector3) -> float: return at.call(moist)
+	var b := _bush(e, 0.2, 0)
+	var pl: Plant = b[0]
+	var f: FoodSource = b[1]
+	var led := ResourceLedger.new()
+	led.initial_kg = f.amount_kg
+	e.begin_balance(b[2])
+	var out := {"roots": [], "peaks": [], "died_d": -1.0, "phases": {}, "worst": 0.0, "damage": 0.0}
+	for y in years:
+		var peak := 0.0
+		for d in 32:
+			_hours(e, b[2], led, 24)
+			if d >= 8:
+				peak = maxf(peak, f.amount_kg)
+			out["phases"][pl.phase] = true
+			out["damage"] = maxf(float(out["damage"]), pl.damage)
+			if not pl.alive() and float(out["died_d"]) < 0.0:
+				out["died_d"] = float(y * 32 + d + 1)
+		(out["roots"] as Array).append(snappedf(pl.root, 0.001))
+		(out["peaks"] as Array).append(snappedf(peak, 0.01))
+	var bal := e.balance(b[2])
+	out["worst"] = maxf(absf(float(bal["dm_err"])), absf(float(bal["n_err"])))
+	out["alive"] = pl.alive()
+	out["cause"] = pl.cause
+	return out
+
+
+func _t14_shrub_years() -> void:
+	var o := _shrub_course(3, true)
+	_check("T35 Gegenprobe mit den Regeln bis 1.10: im gemessenen Klima schrumpft die Wurzel Jahr für Jahr (%s kg), in der Dürre des dritten Frühlings stirbt der Strauch (Tag %.0f)" % [str(o["roots"]), float(o["died_d"])],
+		float(o["roots"][1]) < float(o["roots"][0]) and float(o["died_d"]) > 64.0 and float(o["died_d"]) <= 80.0, "%s, Beeren %s" % [str(o["cause"]), str(o["peaks"])])
+	var n := _shrub_course(9, false)
+	var pk: Array = n["peaks"]
+	var best := []          # bestes Beerenjahr je Durchgang des dreijährigen Klimas (das dritte Jahr ist ein Dürrejahr fast ohne Beeren)
+	for i in 3:
+		best.append(maxf(maxf(float(pk[3 * i]), float(pk[3 * i + 1])), float(pk[3 * i + 2])))
+	_check("T35 Neun Jahre im selben Klima: Der Strauch lebt, die Wurzel schrumpft nicht mehr weg (je Jahresende %s kg), nach jedem Dürrejahr kommen die Beeren wieder (Höchstmengen %s kg)" % [str(n["roots"]), str(pk)],
+		n["alive"] and (n["roots"] as Array).all(func(r): return float(r) >= 0.15) and best.all(func(k): return float(k) >= 0.25), "größter Schaden %.2f, beste Jahre %s, %s" % [float(n["damage"]), str(best), str(n["cause"])])
+	_check("T35 In der Dürre wirft er das Laub ab und ruht („Trockenruhe“); Stoffbilanz geschlossen (%s kg)" % str(n["worst"]), n["phases"].has("trockenruhe") and float(n["worst"]) < 1e-11, str(n["phases"].keys()))
+

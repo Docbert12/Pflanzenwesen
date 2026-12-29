@@ -42,6 +42,8 @@ func validate_start(a: GameAction, ctx: LifeContext) -> ActionResult:
 				var p: MaterialPiece = ctx.material_pieces.get(int(id), null)
 				if p == null or p.material_id != "plant_fiber":
 					return ActionResult.fail("no_fiber", "#%d ist keine Faser oder Schnur." % int(id))
+				if p.assembly_id != 0 or p.structure_id != 0:          # Alpha 1.11 (T36)
+					return ActionResult.fail("part_in_use", "#%d hält etwas anderes zusammen." % int(id))
 				if p.carrier_id != 0 and p.carrier_id != cr.id:
 					return ActionResult.fail("held_by_other", "#%d hält jemand anderes." % int(id))
 				if p.carrier_id == 0 and ctx.distance_xz(cr.position, p.position) > float(ctx.tc("fiber").get("reach_m", 1.2)):
@@ -100,7 +102,7 @@ func _weave_ids(a: GameAction, ctx: LifeContext, cr: Creature) -> Array:
 	var reach := float(ctx.tc("fiber").get("reach_m", 1.2))
 	for id in ctx.material_pieces:
 		var p: MaterialPiece = ctx.material_pieces[id]
-		if p.material_id == "plant_fiber" and p.shape == "bundle" and (p.carrier_id == 0 or p.carrier_id == cr.id) and p.container_id == 0 and ctx.distance_xz(cr.position, p.position) <= reach:
+		if p.material_id == "plant_fiber" and p.shape == "bundle" and p.assembly_id == 0 and p.structure_id == 0 and (p.carrier_id == 0 or p.carrier_id == cr.id) and p.container_id == 0 and ctx.distance_xz(cr.position, p.position) <= reach:
 			out.append(int(id))
 	out.sort()
 	return out

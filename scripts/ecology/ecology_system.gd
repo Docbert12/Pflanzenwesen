@@ -44,7 +44,7 @@ const BOOK_KEYS := ["fixed", "respired", "decomposed", "harvested_dm", "added_dm
 	"n_dep", "n_leach", "n_harvested", "n_added", "n_uptake", "n_mineral", "respired_fungi", "fungal_uptake",
 	"seed_dm", "seed_lost_dm", "exported_dm", "n_exported", "germinated", "runners", "died", "n_fix", "n_to_tree", "n_from_tree", "n_returned", "fiber_dm",
 	"grazed_dm", "dung_dm", "carcass_dm"]
-const PHASES := {"austrieb": "Austrieb", "bluete": "Blüte", "frucht": "Frucht", "laubfall": "Laubfall", "ruhe": "Winterruhe", "wachstum": "Wachstum",
+const PHASES := {"austrieb": "Austrieb", "bluete": "Blüte", "frucht": "Frucht", "laubfall": "Laubfall", "ruhe": "Winterruhe", "trockenruhe": "Trockenruhe", "wachstum": "Wachstum",
 	"myzel": "nur Myzel", "fruchtkoerper": "Fruchtkörper"}
 const KIND_PLANT := "pflanze"
 const KIND_FUNGUS := "pilz"
@@ -742,10 +742,12 @@ func _grow(pl: Plant, bio: float, par_mj: float, sname: String, sfrac: float, fo
 	var nf: Dictionary = sp.get("n_frac", {})
 	pl.age_d += bio
 	var winter := sname == "Winter"
-	pl.dormant = winter and bool(sp.get("deciduous", false)) and pl.leaf <= 1e-9
 	# Faktoren
 	var f_t := temp_factor(t_c, sp)
 	var f_w := clampf((moist - float(sp["water_wilt"])) / maxf(1e-6, float(sp["water_crit"]) - float(sp["water_wilt"])), 0.0, 1.0)
+	# Alpha 1.11 (Plan T35): Sträucher werfen in der Dürre ihr Laub ab und ruhen, wie im Winter; ohne Blätter verdunsten sie kaum
+	var dry_fall := float(sp.get("drought_leaf_fall_per_bioday", 0.0))
+	pl.dormant = bool(sp.get("deciduous", false)) and pl.leaf <= 1e-9 and (winter or (dry_fall > 0.0 and f_w < 0.2 and pl.wood > 0.0))
 	var lai := pl.leaf * float(sp.get("sla_m2_per_kg", 12.0)) / maxf(1e-6, float(sp.get("crown_m2", 1.0)))
 	var absorbed := 1.0 - exp(-float(sp.get("k_ext", 0.6)) * lai)
 	var gross := float(sp.get("lue_kg_per_mj", 0.002)) * par_mj * absorbed * float(sp.get("crown_m2", 1.0)) * f_t * f_w
@@ -754,18 +756,31 @@ func _grow(pl: Plant, bio: float, par_mj: float, sname: String, sfrac: float, fo
 	var qf := pow(float(sp.get("q10", 2.0)), (t_c - 20.0) / 10.0)
 	if pl.dormant:
 		qf *= float(sp.get("winter_rm_factor", 0.5))
+	elif sp.has("drought_rm_factor"):          # Alpha 1.11 (T35): im Trockenen fährt die Pflanze ihre Atmung herunter
+		qf *= lerpf(float(sp["drought_rm_factor"]), 1.0, f_w)
 	var maint := 0.0
 	for part in PARTS:
 		maint += float(rm.get(part, 0.0)) * float(pl.get(part)) * qf * bio
 	# Frühjahrsaustrieb aus der Reserve
 	var mat: Dictionary = sp.get("mature", {})
 	var leaf_target := leaf_cap(pl, sp, false)
-	if sname == "Frühling" and pl.leaf < leaf_target and pl.reserve > 0.0 and t_c > float(sp.get("t_min_c", 3.0)):
+	var sprout := sname == "Frühling" and (dry_fall <= 0.0 or f_w >= 0.2)
+	if dry_fall > 0.0 and sname == "Sommer" and f_w > 0.5 and pl.leaf < leaf_target * 0.5:
+		sprout = true          # Alpha 1.11 (T35): neuer Austrieb nach dem Regen
+	if sprout and pl.leaf < leaf_target and pl.reserve > 0.0 and t_c > float(sp.get("t_min_c", 3.0)):
 		var gr0 := float(sp.get("growth_resp", 0.25))
 		var mv := minf(pl.reserve * float(sp.get("remob_per_bioday", 0.05)) * bio, (leaf_target - pl.leaf) / (1.0 - gr0))
 		pl.reserve -= mv
 		pl.leaf += mv * (1.0 - gr0)
 		book["respired"] += mv * gr0
+	var ws := float(sp.get("wood_sprout_per_bioday", 0.0))
+	if ws > 0.0 and sprout and pl.leaf < 0.25 * leaf_target and pl.reserve < 0.02 * pl.wood and t_c > float(sp.get("t_min_c", 3.0)):
+		var gr2 := float(sp.get("growth_resp", 0.25))          # Alpha 1.11 (T35): Reserve leer – Austrieb aus der Stärke in Holz und Wurzel
+		for part in ["wood", "root"]:
+			var mw: float = float(pl.get(part)) * minf(1.0, ws * bio)
+			pl.set(part, float(pl.get(part)) - mw)
+			pl.leaf += mw * (1.0 - gr2)
+			book["respired"] += mw * gr2
 	# Alpha 1.5.1 (Plan F3): Geophyten (Frühkraut) bilden im Frühling essbare junge Blätter aus der Reserve
 	var hfr := float(sp.get("harvest_from_reserve", {}).get(sname, 0.0))
 	if hfr > 0.0 and pl.stage == "reif" and pl.reserve > 0.0 and t_c > float(sp.get("t_min_c", 3.0)) and str(sp.get("food_id", "")) != "":
@@ -794,6 +809,11 @@ func _grow(pl: Plant, bio: float, par_mj: float, sname: String, sfrac: float, fo
 		book["fixed"] += gross
 		book["respired"] += maint
 		var deficit := -net
+		if ws > 0.0 and pl.reserve + pl.leaf < deficit:          # Alpha 1.11 (T35): der Strauch zehrt von der Stärke in Holz und Wurzel zugleich, nicht erst die Wurzel auf
+			var body := pl.wood + pl.root
+			var part_w := minf(deficit - pl.reserve - pl.leaf, body) * pl.wood / maxf(1e-12, body)
+			pl.wood -= part_w
+			deficit -= part_w
 		for part in ["reserve", "leaf", "root", "wood"]:
 			var have := float(pl.get(part))
 			var take := minf(have, deficit)
@@ -805,14 +825,18 @@ func _grow(pl: Plant, bio: float, par_mj: float, sname: String, sfrac: float, fo
 			book["respired"] -= deficit     # nichts mehr zu veratmen: die Pflanze ist leer
 	# Abwurf und Umsatz → Streu
 	var lf := float(sp.get("leaf_fall_per_bioday", {}).get(sname, 0.0)) if bool(sp.get("deciduous", false)) else 0.0
+	var dry := dry_fall > 0.0 and f_w < 0.2 and not winter
+	if dry:
+		lf = maxf(lf, dry_fall * (1.0 - f_w / 0.2))
 	if lf > 0.0 and pl.leaf > 0.0:
 		var fall := pl.leaf * minf(1.0, lf * bio)
-		if pl.leaf - fall < 1e-6:
+		if pl.leaf - fall < (maxf(1e-6, 0.05 * leaf_cap(pl, sp, false)) if dry else 1e-6):
 			fall = pl.leaf
 		_to_litter(pl, "leaf", fall, float(nf.get("leaf", 0.0)) * (1.0 - float(sp.get("n_resorb", 0.5))))
 	var to: Dictionary = sp.get("turnover_per_bioday", {})
+	var tq := qf if bool(sp.get("turnover_q10", false)) else 1.0          # Alpha 1.11 (T35): Wurzeln und Holz erneuern sich bei Kälte kaum
 	for part in to:
-		var amt := float(pl.get(part)) * minf(1.0, float(to[part]) * bio)
+		var amt := float(pl.get(part)) * minf(1.0, float(to[part]) * tq * bio)
 		if amt > 0.0:
 			_to_litter(pl, part, amt, float(nf.get(part, 0.0)))
 	var fdrop := float(sp.get("fruit_drop_per_bioday", {}).get(sname, 0.0))
@@ -823,12 +847,12 @@ func _grow(pl: Plant, bio: float, par_mj: float, sname: String, sfrac: float, fo
 		if drop > 0.0:
 			_drop_fruit(pl, sp, f, drop, ledger)
 	# Schaden: Dürre und Frost (beides nicht in der Winterruhe – ohne Blätter verdunstet der Strauch kaum), Erholung
-	if f_w <= 0.0 and not pl.dormant:
-		pl.damage += float(sp.get("drought_damage_per_bioday", 0.02)) * bio
+	if f_w <= 0.0 and (not pl.dormant or (dry_fall > 0.0 and not winter)):
+		pl.damage += float(sp.get("drought_damage_per_bioday", 0.02)) * bio * (float(sp.get("drought_rest_factor", 0.35)) if pl.dormant else 1.0)          # Alpha 1.11 (T35): kahl trocknet der Strauch langsamer aus
 	if t_c < float(sp.get("frost_c", -18.0)) and not pl.dormant:
 		pl.damage += float(sp.get("frost_damage_per_bioday", 0.05)) * bio
-	if f_w > 0.5 and net > 0.0:
-		pl.damage = maxf(0.0, pl.damage - float(sp.get("recover_per_bioday", 0.02)) * bio)
+	if f_w > 0.5 and (net > 0.0 or dry_fall > 0.0):
+		pl.damage = maxf(0.0, pl.damage - float(sp.get("recover_per_bioday", 0.02)) * bio * (1.0 if net > 0.0 else 0.5))          # Alpha 1.11 (T35): auch in der Ruhe, sobald wieder Wasser da ist
 	# Lebensstufe und Phase
 	var size := size_fraction(pl, sp)
 	if pl.stage == "keimling" and size >= 0.1:
@@ -984,6 +1008,19 @@ func _allocate(pl: Plant, sp: Dictionary, net: float, gross: float, maint: float
 	var g := net * (1.0 - gr)
 	var a: Dictionary = sp.get("alloc", {}).get(sname, {})
 	var mat: Dictionary = sp.get("mature", {})
+	var fb := float(sp.get("root_feedback", 0.0))
+	if fb > 0.0:          # Alpha 1.11 (T35): funktionelles Gleichgewicht – fehlt Wurzel im Verhältnis zum Holz, geht mehr Zuwachs in die Wurzel
+		var goal := float(mat.get("root", 0.3)) * clampf(pl.wood / maxf(1e-6, float(mat.get("wood", 1.0))), 0.05, 1.0)
+		a = _shift(a, "root", fb * clampf(1.0 - pl.root / maxf(1e-9, goal), 0.0, 1.0))
+	var lb := float(sp.get("leaf_feedback", 0.0))
+	if lb > 0.0 and (sname == "Frühling" or sname == "Sommer"):          # ebenso das Laub: nach Dürre oder Fraß wachsen zuerst wieder Blätter
+		a = _shift(a, "leaf", lb * clampf(1.0 - pl.leaf / maxf(1e-9, leaf_cap(pl, sp, true)), 0.0, 1.0))
+	var rb := float(sp.get("reserve_before_fruit", 0.0))
+	if rb > 0.0 and float(a.get("fruit", 0.0)) > 0.0:          # wenig Reserve: weniger Früchte, erst die Reserve für Winter und Austrieb
+		var low := rb * clampf(1.0 - pl.reserve / maxf(1e-9, float(mat.get("reserve", 0.2)) * clampf(pl.wood / maxf(1e-6, float(mat.get("wood", 1.0))), 0.05, 1.0)), 0.0, 1.0)
+		a = a.duplicate()
+		a["reserve"] = float(a.get("reserve", 0.0)) + float(a["fruit"]) * low
+		a["fruit"] = float(a["fruit"]) * (1.0 - low)
 	var nf: Dictionary = sp.get("n_frac", {})
 	var room := {}
 	room["leaf"] = maxf(0.0, leaf_cap(pl, sp, true) - pl.leaf)
@@ -1051,6 +1088,17 @@ func _allocate(pl: Plant, sp: Dictionary, net: float, gross: float, maint: float
 	var fixed := maint + used / (1.0 - gr)
 	book["fixed"] += minf(gross, fixed)
 	book["respired"] += maint + used / (1.0 - gr) * gr
+
+
+## Verschiebt den Anteil lack (0…1) der Verteilung a zum Teil part (Alpha 1.11, T35).
+static func _shift(a: Dictionary, part: String, lack: float) -> Dictionary:
+	if lack <= 0.0:
+		return a
+	var out := {}
+	for k in a:
+		out[k] = float(a[k]) * (1.0 - lack)
+	out[part] = float(out.get(part, 0.0)) + lack
+	return out
 
 
 ## Ein Teil der lebenden Pflanze wird Streu; n_frac_out = Stickstoffanteil, der mitgeht (Rest bleibt in der Pflanze).
@@ -1441,7 +1489,7 @@ func temp_factor(t_c: float, sp: Dictionary) -> float:
 
 func _phase(pl: Plant, sp: Dictionary, sname: String, sfrac: float, foods: Dictionary) -> String:
 	if pl.dormant:
-		return "ruhe"
+		return "ruhe" if sname == "Winter" else "trockenruhe"          # Alpha 1.11 (T35)
 	match sname:
 		"Frühling":
 			return "austrieb" if sfrac < 0.5 else ("bluete" if pl.stage == "reif" else "wachstum")
