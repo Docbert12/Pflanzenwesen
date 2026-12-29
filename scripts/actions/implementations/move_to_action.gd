@@ -37,10 +37,13 @@ func _plan(a: GameAction, ctx: LifeContext) -> ActionResult:
 	var cr := ctx.actor(a.actor_id)
 	if not ctx.nav.take_request_budget():
 		return ActionResult.success("", {"deferred": true})   # nächster Takt
-	var r := ctx.nav.find_path_at(cr.position, a.target_pos, float(a.params.get("arrive_radius_m", 0.0)), cr.body_cells(ctx.nav.cell))
+	var r := ctx.nav.find_path(ctx.nav.world_to_col(cr.position), ctx.nav.world_to_col(a.target_pos), float(a.params.get("arrive_radius_m", 0.0)), "wagen") if cr.pull_id != 0 \
+		else ctx.nav.find_path_at(cr.position, a.target_pos, float(a.params.get("arrive_radius_m", 0.0)), cr.body_cells(ctx.nav.cell))
 	a.state["need_path"] = false
 	a.state["expansions"] = int(a.state.get("expansions", 0)) + int(r["expansions"])
 	if not r["ok"]:
+		if cr.pull_id != 0:
+			return ActionResult.fail("no_cart_way", "Kein Weg für den Karren (%s)." % str(r["reason"]))          # Alpha 1.18: eine Stufe ist für Räder eine Wand
 		return ActionResult.fail(r["code"], r["reason"])
 	if ctx.exploration != null and ctx.exploration.restricting() and cr is Creature:
 		var chk: Dictionary = ctx.exploration.check_route(cr, r["path"])

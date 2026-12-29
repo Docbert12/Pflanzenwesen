@@ -36,6 +36,9 @@ func actor_tick(cr: Creature, dt: float) -> void:
 	if ctx.executor.running.has(cr.id):
 		var a: GameAction = ctx.executor.running[cr.id]
 		aw = (ctx.executor.impls[a.type] as ActionImpl).power_w(a, ctx)
+	if cr.pull_w > 0.0:
+		aw += cr.pull_w                                        # Alpha 1.18: Arbeit beim Ziehen eines Karrens
+		cr.pull_w = 0.0
 	var res := cr.metabolism.step(dt, cr.living_kg(), int(cr.caps.get("leaf_count", 0)), cr.tick_moved_m, aw, lw, ctx.cfg, cr.foreign_kg)
 	cr.stats["light_j"] = float(cr.stats.get("light_j", 0.0)) + lw * dt
 	if res["energy_empty"]:

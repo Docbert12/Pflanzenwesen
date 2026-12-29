@@ -53,7 +53,7 @@ static func step(cr: Actor, ctx: LifeContext, dt: float) -> Dictionary:
 				res["reason"] = "Stufe zu hoch zwischen %s und %s" % [str(cur), str(col)]
 				break
 		# Alpha 1.8: über eine Leiter klettern – erst die Höhe überwinden (langsam), dann hinübertreten
-		if col != cur and not nav.links.is_empty() and nav.has_link(cur, col) and (not deck or cr.path_floors[cr.path_i] == nav.ground[col.x + nav.w * col.y]):
+		if col != cur and not nav.links.is_empty() and nav.has_link(cur, col) and str(nav.link_of(cur, col).get("kind", "leiter")) != "rampe" and (not deck or cr.path_floors[cr.path_i] == nav.ground[col.x + nav.w * col.y]):
 			var gy2 := nav.ground_y(col)
 			if gy2 > cr.position.y + 0.05:     # hinauf: erst klettern, dann hinübertreten (hinab: erst hinüber, dann langsam hinunter)
 				var climb := float(ctx.c("locomotion").get("ladder_climb_m_s", 0.3)) * speed / maxf(0.01, float(ctx.c("locomotion").get("base_speed_m_s", 1.0)))
@@ -87,7 +87,8 @@ static func step(cr: Actor, ctx: LifeContext, dt: float) -> Dictionary:
 			cr.heading = atan2(to.x, to.y)
 	if cr.path_i >= cr.path.size():
 		res["arrived_path_end"] = true
-	_avoid(cr, ctx, dt)
+	if cr.pull_id == 0:          # Alpha 1.18: wer einen Karren zieht, bleibt in seiner Spur
+		_avoid(cr, ctx, dt)
 	if not res.has("climbing"):
 		var here := nav.world_to_col(cr.position)
 		var gy := nav.stand_y(here, cr.position.y)

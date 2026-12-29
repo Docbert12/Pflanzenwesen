@@ -5,7 +5,7 @@ extends ActionImpl
 ##   Bauwerk, params.joint; Schnur in der Hand), inspect_structure, repair_connection (Schnur in der Hand), put_on_shelf,
 ##   assert_claim (target = Gegenstand), propose_trade (target = Empfänger, params.give/want), accept_trade (params.offer;
 ##   der Empfänger entscheidet selbst), exchange_items (params.offer), lever_lift (target = Last, params.fulcrum, frac,
-##   toward), drag (target = Last, params.sled, toward), spin (target = Faserbündel), weave (target = Webrahmen, params.yarns).
+##   toward), drag (target = Last, params.sled, rollers [IDs], toward), spin (target = Faserbündel), weave (target = Webrahmen, params.yarns).
 ## Gesprochene Inhalte sind Darstellung; nur diese geprüften Vorgänge ändern die Welt.
 
 func _sc(ctx: LifeContext) -> Dictionary:
@@ -26,7 +26,8 @@ func estimate_s(a: GameAction, ctx: LifeContext) -> float:
 		"lever_lift":
 			return float(sc.get("lever", {}).get("s", 8.0)) * f
 		"drag":
-			return 4.0
+			var rl: Array = a.params.get("rollers", [])
+			return 4.0 if rl.is_empty() else 4.0 + float(HeavyWork.resets(ctx, a.target_id, rl.size(), float(a.params.get("dist_m", 1.0)))) * float(HeavyWork.rcfg(ctx).get("reset_s_per_roller", 4.0)) * f
 		"spin":
 			var fb: MaterialPiece = ctx.material_pieces.get(a.target_id, null)
 			return maxf(10.0, (fb.mass_kg / 0.001 if fb != null else 10.0) * 0.5) * f if fb != null else 10.0
@@ -137,7 +138,7 @@ func step(a: GameAction, ctx: LifeContext, _dt: float) -> ActionResult:
 			r = HeavyWork.lever_lift(ctx, cr, a.target_id, int(a.params.get("fulcrum", 0)), float(a.params.get("frac", 0.2)), tw if tw is Vector3 else cr.position)
 		"drag":
 			var tw2 = a.params.get("toward", null)
-			r = HeavyWork.drag(ctx, cr, a.target_id, int(a.params.get("sled", 0)), tw2 if tw2 is Vector3 else cr.position, float(a.params.get("dist_m", 1.0)))
+			r = HeavyWork.drag(ctx, cr, a.target_id, int(a.params.get("sled", 0)), tw2 if tw2 is Vector3 else cr.position, float(a.params.get("dist_m", 1.0)), a.params.get("rollers", []))
 		"spin":
 			r = TextileSystem.spin(ctx, cr, a.target_id)
 		"weave":

@@ -19,6 +19,7 @@ const METHODS := {
 	"blasebalg": {"label": "Blasebalg (Hautbalg mit Schnur um eine Tondüse gebunden, Alpha 1.13)", "binding_material": "", "creature_usable": true},
 	"schaftloch": {"label": "Holzstiel im Schaftloch eines gegossenen Kopfes (Alpha 1.15)", "binding_material": "", "creature_usable": true},
 	"loetung": {"label": "Gelötet (Lot, stoffschlüssig, Alpha 1.15)", "binding_material": "", "creature_usable": true},
+	"wagen": {"label": "Karren (Achse mit Rädern unter die Holme gebunden, Alpha 1.18)", "binding_material": "", "creature_usable": true},
 	"docht": {"label": "Docht (Schnur in Wachs geknetet – Kerze)", "binding_material": "", "creature_usable": true},
 	"wachsschicht": {"label": "Wachsschicht (warmes Wachs auf Holz – Wachstafel)", "binding_material": "", "creature_usable": true},
 }

@@ -129,6 +129,8 @@ func speed_m_s(ctx: LifeContext) -> float:
 		s *= living_kg() / mass_kg                  # Alpha 1.7 (D22): dieselbe Kraft bewegt mehr Masse
 	if drag_kg > 0.0:
 		s *= mass_kg / (mass_kg + drag_kg)          # Alpha 1.14 (D23): zieht ein festgehaltenes Wesen hinter sich her
+	if pull_id != 0:
+		s *= pull_factor                            # Alpha 1.18: zieht einen Karren
 	if metabolism.energy_fraction() < float(m.get("weakness_energy_fraction", 0.15)):
 		s *= float(m.get("weakness_speed_factor", 0.6))
 	return s

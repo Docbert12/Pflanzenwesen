@@ -69,6 +69,8 @@ func speed_m_s(ctx: LifeContext) -> float:
 	# Alpha 1.11: Last verlangsamt (bis carrying.slow_at_full bei voller Tragfähigkeit)
 	if not carry.is_empty() and ctx.animals_sys != null:
 		s *= PackAnimal.speed_factor(ctx, self)
+	if pull_id != 0:
+		s *= pull_factor          # Alpha 1.18: zieht einen Karren
 	return s
 
 

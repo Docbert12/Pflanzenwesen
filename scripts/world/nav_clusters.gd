@@ -111,7 +111,13 @@ func _build_border(key: int) -> void:
 					s |= 1
 				if nav.step_ok_k(b, a, k):
 					s |= 2
-		if s != run_s:
+		# Alpha 1.18: Ein Abschnitt gehört nur zusammen, solange man auch längs der Grenze gehen kann. Liegt mitten darin eine zu hohe Stufe
+		# (Rand einer Grube, Damm; für Räder jede Stufe), sind es zwei Durchgänge – sonst fehlte der eine und der Weg galt als versperrt.
+		var cut := false
+		if t < n and s != 0 and s == run_s:
+			var o := Vector2i(0, -1) if vertical else Vector2i(-1, 0)
+			cut = not (nav.step_ok_k(a + o, a, k) and nav.step_ok_k(a, a + o, k) and nav.step_ok_k(b + o, b, k) and nav.step_ok_k(b, b + o, k))
+		if s != run_s or cut:
 			if run_s != 0:
 				var length := t - run_start
 				var picks: Array = [run_start + length / 2] if length <= 6 else [run_start, t - 1]

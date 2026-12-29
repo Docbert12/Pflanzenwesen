@@ -7,6 +7,8 @@ extends RefCounted
 ## Schlitten: Verbund aus Kufen (mindestens zwei Holzstäbe ≥ runner_min_len_m, gebunden). Ziehen braucht μ × m × g;
 ##   ohne Schlitten gleitet ein Stein mit μ_Boden, auf Kufen mit μ_Kufe, auf Schnee mit μ_Schnee (Annahmen).
 ##   Das Wesen zieht mit pull_n_per_kg × Körpermasse; ist das zu wenig, bewegt sich nichts.
+## Alpha 1.18 (M2): Rollen – mindestens drei ähnlich dicke runde Stäbe unter der Last. Statt zu gleiten rollt sie (MechanicsPhysics.roller_force);
+##   dafür muss immer wieder ein Stab von hinten nach vorn getragen werden (kostet Zeit), und eine Stufe hinauf geht es nicht.
 
 static func lcfg(ctx: LifeContext, sec: String) -> Dictionary:
 	return BuildingSystem.scfg(ctx).get(sec, {})
@@ -102,8 +104,69 @@ static func drag_force(ctx: LifeContext, load_kg: float, sled_id: int) -> float:
 	return mu(ctx, sled_id != 0) * m * 9.81
 
 
-## Ziehen: Last (Stück) – auf einem Schlitten liegend oder direkt – ein Stück in Richtung des Ziels (Weg je Aufruf dist_m).
-static func drag(ctx: LifeContext, cr: Creature, load_id: int, sled_id: int, toward: Vector3, dist_m: float) -> Dictionary:
+static func rcfg(ctx: LifeContext) -> Dictionary:
+	return ctx.mechanics.cfg.get("rolling", {}) if ctx.mechanics != null else {}
+
+
+## Aus diesen Stücken die Rollen für eine Last: runde Holzstäbe, dick genug, untereinander ähnlich dick (dünne und dicke rollen verschieden weit),
+## und lang genug, um quer unter der Last zu liegen. [] = reicht nicht.
+static func rollers_from(ctx: LifeContext, load_id: int, pieces: Array) -> Array:
+	var rc := rcfg(ctx)
+	if rc.is_empty():
+		return []
+	var c: Array = []
+	for p in pieces:
+		var mp := p as MaterialPiece
+		if mp.id != load_id and mp.shape == "rod" and mp.material_id == "wood" and mp.assembly_id == 0 and mp.structure_id == 0 and mp.storage_id == 0 and mp.carrier_id == 0 \
+				and mp.dims_m.y >= float(rc.get("roller_min_d_m", 0.04)) and mp.dims_m.x >= float(rc.get("roller_min_len_m", 0.3)) and mp.damage < 1.0:
+			c.append(mp)
+	c.sort_custom(func(a, b): return a.dims_m.y > b.dims_m.y or a.dims_m.y == b.dims_m.y and a.id < b.id)
+	var n := int(rc.get("min_rollers", 3))
+	for i in range(0, c.size() - n + 1):
+		if c[i].dims_m.y - c[i + n - 1].dims_m.y <= c[i].dims_m.y * float(rc.get("roller_max_spread", 0.35)):
+			var out: Array = []
+			for k in range(i, mini(c.size(), i + int(rc.get("max_rollers", 6)))):
+				if c[i].dims_m.y - c[k].dims_m.y <= c[i].dims_m.y * float(rc.get("roller_max_spread", 0.35)):
+					out.append(c[k].id)
+			return out
+	return []
+
+
+static func roller_force_n(ctx: LifeContext, load: MaterialPiece, roller_ids: Array) -> float:
+	var kg := 0.0
+	var d := INF
+	for id in roller_ids:
+		var mp: MaterialPiece = ctx.material_pieces.get(int(id), null)
+		if mp == null:
+			return INF
+		kg += mp.mass_kg
+		d = minf(d, mp.dims_m.y)
+	return MechanicsPhysics.roller_force(load.mass_kg, kg, d, float(rcfg(ctx).get("delta_wood_m", 0.0008)), ctx.mechanics.ground_delta(load.position))
+
+
+## Wie bekommt dieses Wesen eine Last von der Stelle? {"ok", "mode": "ziehen" | "rollen", "force", "rollers"} – Rollen erst, wenn es sonst nicht geht.
+static func way_for(ctx: LifeContext, cr: Creature, load: MaterialPiece, near: Array) -> Dictionary:
+	var f := drag_force(ctx, load.mass_kg, 0)
+	var pn := pull_n(ctx, cr)
+	if f <= pn:
+		return {"ok": true, "mode": "ziehen", "force": f, "rollers": []}
+	var rs := rollers_from(ctx, load.id, near)
+	if rs.is_empty():
+		return {"ok": false, "mode": "", "force": f, "rollers": []}
+	var fr := roller_force_n(ctx, load, rs)
+	return {"ok": fr <= pn, "mode": "rollen", "force": fr, "rollers": rs}
+
+
+## Wie oft muss auf diesem Weg eine Rolle umgelegt werden? Die Last läuft doppelt so weit wie die Rolle.
+static func resets(ctx: LifeContext, load_id: int, n_rollers: int, dist_m: float) -> int:
+	var mp: MaterialPiece = ctx.material_pieces.get(load_id, null)
+	if mp == null or n_rollers < 2:
+		return 0
+	return int(ceilf(dist_m / maxf(0.05, 2.0 * mp.dims_m.x / float(n_rollers - 1))))
+
+
+## Ziehen: Last (Stück) – auf einem Schlitten liegend, auf Rollen oder direkt – ein Stück in Richtung des Ziels (Weg je Aufruf dist_m).
+static func drag(ctx: LifeContext, cr: Creature, load_id: int, sled_id: int, toward: Vector3, dist_m: float, roller_ids: Array = []) -> Dictionary:
 	var load: MaterialPiece = ctx.material_pieces.get(load_id, null)
 	if load == null or load.carrier_id != 0 or load.structure_id != 0:
 		return {"ok": false, "message": "keine freie Last"}
@@ -111,18 +174,43 @@ static func drag(ctx: LifeContext, cr: Creature, load_id: int, sled_id: int, tow
 		return {"ok": false, "message": "#%d ist kein Schlitten (mindestens zwei gebundene Kufen)" % sled_id}
 	if ctx.distance_xz(cr.position, load.position) > 1.6:
 		return {"ok": false, "message": "Last nicht in Reichweite"}
-	var f := drag_force(ctx, load.mass_kg, sled_id)
+	var rolls := not roller_ids.is_empty()
+	if rolls:
+		var rp: Array = []
+		for id in roller_ids:
+			var rm: MaterialPiece = ctx.material_pieces.get(int(id), null)
+			if rm == null or ctx.distance_xz(rm.position, load.position) > maxf(1.6, load.dims_m.x * 0.5 + 0.8):
+				return {"ok": false, "code": "no_rollers", "message": "Rolle #%d liegt nicht bei der Last" % int(id)}
+			rp.append(rm)
+		roller_ids = rollers_from(ctx, load_id, rp)
+		if roller_ids.is_empty():
+			return {"ok": false, "code": "no_rollers", "message": "zu wenige oder zu verschiedene Rollen"}
+	var f := roller_force_n(ctx, load, roller_ids) if rolls else drag_force(ctx, load.mass_kg, sled_id)
 	var pn := pull_n(ctx, cr)
 	if f > pn:
-		return {"ok": false, "code": "too_heavy", "F_N": f, "pull_N": pn, "message": "zu schwer zum Ziehen: %.0f N nötig, Zugkraft %.0f N (μ %.2f)" % [f, pn, mu(ctx, sled_id != 0)]}
+		return {"ok": false, "code": "too_heavy", "F_N": f, "pull_N": pn, "message": "zu schwer zum Ziehen: %.0f N nötig, Zugkraft %.0f N (%s)" % [f, pn, "auf Rollen" if rolls else "μ %.2f" % mu(ctx, sled_id != 0)]}
 	var dir := Vector3(toward.x - load.position.x, 0, toward.z - load.position.z)
 	var step := minf(dist_m, dir.length())
 	var np := load.position + dir.normalized() * step if step > 0.0 else load.position
 	var col := ctx.nav.world_to_col(np)
 	if not ctx.nav.in_bounds(col) or not ctx.nav.is_walkable(col):
 		return {"ok": false, "message": "der Weg ist versperrt"}
+	if rolls:
+		var c0 := ctx.nav.world_to_col(load.position)
+		if ctx.nav.ground[c0.x + ctx.nav.w * c0.y] != ctx.nav.ground[col.x + ctx.nav.w * col.y]:
+			return {"ok": false, "code": "step", "message": "auf Rollen geht es keine Stufe hinauf oder hinunter"}
 	np.y = ctx.nav.stand_y(col, load.position.y) + load.dims_m.y * 0.5
 	load.position = np
+	if rolls:
+		var rd := (ctx.material_pieces[int(roller_ids[0])] as MaterialPiece).dims_m.y
+		load.position.y += rd
+		var u := dir.normalized() if step > 0.0 else Vector3(1, 0, 0)
+		for k in roller_ids.size():
+			var rm2: MaterialPiece = ctx.material_pieces[int(roller_ids[k])]
+			var q := np + u * load.dims_m.x * (float(k) / float(maxi(1, roller_ids.size() - 1)) - 0.5) * 0.9
+			q.y = ctx.nav.stand_y(ctx.nav.world_to_col(q), np.y) + rd * 0.5 if ctx.nav.in_bounds(ctx.nav.world_to_col(q)) else np.y
+			rm2.position = q
+		ctx.mechanics.stats["rolled_m"] = float(ctx.mechanics.stats["rolled_m"]) + step
 	if sled_id != 0:
 		var a: Assembly = ctx.assemblies[sled_id]
 		a.position = np - Vector3(0, load.dims_m.y * 0.5, 0)
@@ -133,4 +221,9 @@ static func drag(ctx: LifeContext, cr: Creature, load_id: int, sled_id: int, tow
 		cr.position = Vector3(behind.x, ctx.nav.stand_y(bc, cr.position.y), behind.z)
 		cr.tick_moved_m += step
 	cr.tech["practice"] = _inc(cr.tech.get("practice", {}), "ziehen")
+	if rolls:
+		cr.tech["practice"] = _inc(cr.tech["practice"], "rollen")
+		if int(cr.tech["practice"]["rollen"]) == 1:
+			ctx.publish({"type": "rollers_used", "actor": cr.id, "target": load_id, "position": load.position, "consequences": {"load_kg": snappedf(load.mass_kg, 0.1), "force_n": snappedf(f, 0.1), "rollers": roller_ids.size()}, "visibility_m": 8.0})
+		return {"ok": true, "F_N": f, "pull_N": pn, "work_j": f * step, "moved_m": step, "message": "%.0f kg auf %d Rollen %.1f m bewegt (%.0f N statt %.0f N)" % [load.mass_kg, roller_ids.size(), step, f, drag_force(ctx, load.mass_kg, 0)]}
 	return {"ok": true, "F_N": f, "pull_N": pn, "work_j": f * step, "moved_m": step, "message": "%.0f kg %s %.1f m gezogen (%.0f N, μ %.2f)" % [load.mass_kg, "auf dem Schlitten" if sled_id != 0 else "über den Boden", step, f, mu(ctx, sled_id != 0)]}

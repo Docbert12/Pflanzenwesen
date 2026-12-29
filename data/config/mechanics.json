@@ -4,14 +4,27 @@
  "rolling": {
   "_note": "Hebelarm der Rollreibung [m]: Holz auf Holz, Rolle oder Rad auf festem Boden, Sand und Erde weicher, Fels härter.",
   "delta_wood_m": 0.0008,
-  "delta_ground_m": {"default": 0.010, "stone": 0.002, "limestone": 0.002, "ore_rock": 0.002, "gravel": 0.025, "sand": 0.04, "clay": 0.015, "soil": 0.012, "grass": 0.012},
+  "delta_ground_m": {
+   "default": 0.01,
+   "stone": 0.002,
+   "limestone": 0.002,
+   "ore_rock": 0.002,
+   "gravel": 0.025,
+   "sand": 0.04,
+   "clay": 0.015,
+   "soil": 0.012,
+   "grass": 0.012
+  },
   "min_rollers": 3,
   "roller_min_d_m": 0.04,
   "roller_max_spread": 0.35,
-  "reset_s_per_roller": 4.0
+  "reset_s_per_roller": 4.0,
+  "delta_ramp_m": 0.003,
+  "roller_min_len_m": 0.3,
+  "max_rollers": 6
  },
  "wheel": {
-  "_note": "Rad = Holzscheibe (Länge ≤ max_len_frac × Durchmesser) mit Loch in der Mitte. mu_bearing: Holz auf Holz trocken, mit Fett geschmiert.",
+  "_note": "Rad = flache runde Scheibe (Dicke ≤ max_len_frac × Durchmesser) mit Loch in der Mitte. slice_frac: Dicke einer abgehackten Scheibe als Anteil des Durchmessers; notch_frac: mittlere Breite der Hackkerbe als Anteil des Durchmessers. mu_bearing: Holz auf Holz trocken, mit Fett geschmiert. bearing_wear_per_nm: Abrieb im Achsloch je N·m Reibweg × Last (trocken rund 20 km mit 100 kg auf zwei Rädern).",
   "max_len_frac": 0.4,
   "min_d_m": 0.14,
   "bore_min_m": 0.02,
@@ -20,14 +33,30 @@
   "mu_bearing_greased": 0.12,
   "grease_kg": 0.02,
   "slice_min_len_m": 0.03,
-  "slice_s_per_cm2": 0.6
+  "slice_frac": 0.3,
+  "notch_frac": 0.12,
+  "force_n": 60.0,
+  "bore_factor": 40.0,
+  "max_spread": 0.15,
+  "grease_m": 1500.0,
+  "bearing_wear_per_nm": 6.7e-07,
+  "grease_wear": 0.25
  },
  "cart": {
-  "_note": "Karren = eine Achse mit zwei Rädern und eine Ladefläche; Wagen = zwei Achsen. Ziehen wie beim Schlitten (Zugkraft je Körpermasse aus settlement.json → sled).",
-  "deck_min_m2": 0.2,
-  "kg_per_axle_m": 260.0,
-  "max_step_m": 0.0,
-  "handle_share": 0.12
+  "_note": "Karren = eine Achse mit zwei Rädern und zwei Holme; Wagen = zwei Achsen. Zugkraft eines Wesens wie beim Schlitten (settlement.json → sled.pull_n_per_kg); Tiere ziehen dauerhaft etwas weniger je kg. power_w_per_kg: Leistung beim Ziehen über Minuten; muscle_eff: mechanische Arbeit je verbrauchter Energie.",
+  "track_min_m": 0.3,
+  "pole_min_len_m": 0.8,
+  "pole_min_d_m": 0.018,
+  "cord_kg_per_axle": 0.03,
+  "deck_len_frac": 0.6,
+  "pile_m": 0.45,
+  "reach_m": 1.6,
+  "hitch_m": 0.9,
+  "team_max": 4,
+  "animal_pull_n_per_kg": 5.0,
+  "power_w_per_kg": 2.5,
+  "muscle_eff": 0.25,
+  "build_s": 240.0
  },
  "winch": {
   "drum_min_d_m": 0.06,
@@ -42,11 +71,14 @@
   "max_strands": 6,
   "sheave_min_d_m": 0.05
  },
- "coupling": {"eta_rope": 0.9, "eta_pegs": 0.8},
+ "coupling": {
+  "eta_rope": 0.9,
+  "eta_pegs": 0.8
+ },
  "strength": {
   "_note": "Biegefestigkeit wie beim Hebel (settlement.json → lever.wood_bend_pa) mit Sicherheit; E-Modul Holz längs.",
   "safety": 2.0,
-  "wood_e_pa": 9.0e9
+  "wood_e_pa": 9000000000.0
  },
  "lift": {
   "_note": "Fahrstuhl: Plattform am Seil. power_w_per_kg: Dauerleistung der Arme je kg Körpermasse (wie beim Paddeln).",
@@ -55,5 +87,11 @@
   "min_deck_m2": 0.2,
   "rope_wear_per_trip": 0.002,
   "fall_damage_per_j_kg": 0.004
+ },
+ "ramp": {
+  "_note": "Rampe = zwei Stäbe oder ein breites Brett an einer Stufe.",
+  "max_slope_deg": 30.0,
+  "plank_min_w_m": 0.25,
+  "place_s": 10.0
  }
 }

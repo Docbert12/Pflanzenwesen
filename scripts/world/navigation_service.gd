@@ -53,7 +53,9 @@ const HIER_DEFAULTS := {"mode": "auto", "min_columns": 16384, "cluster_cols": 16
 const SIZE_CLASS_DEFAULTS := {
 	"klein": {"width_cols": 1, "clearance_cells": 1, "max_step_up_cells": 1, "max_drop_cells": 2, "max_water_depth_m": 0.1},
 	"mittel": {"width_cols": 1, "clearance_cells": 2},
-	"groß": {"width_cols": 2, "clearance_cells": 4, "max_step_up_cells": 1, "max_drop_cells": 2, "max_water_depth_m": 0.5}}
+	"groß": {"width_cols": 2, "clearance_cells": 4, "max_step_up_cells": 1, "max_drop_cells": 2, "max_water_depth_m": 0.5},
+	# Alpha 1.18 (M3): was auf Rädern rollt, steigt keine Stufe; hinauf kommt es nur über eine Rampe (Verbindung der Art „rampe“)
+	"wagen": {"width_cols": 1, "clearance_cells": 2, "max_step_up_cells": 0, "max_drop_cells": 0, "max_water_depth_m": 0.1, "wheels": true}}
 
 var hierarchical: bool = false
 var hcfg: Dictionary = {}
@@ -290,13 +292,28 @@ func has_link(a: Vector2i, b: Vector2i) -> bool:
 	return la.has(b.x + w * b.y)
 
 
-func add_link(a: Vector2i, b: Vector2i, ladder_id: int) -> void:
+## Alpha 1.18: Eintrag der Verbindung a → b ({} = keine). kind: "leiter" (klettern), "rampe" (gehen und rollen), "lift" (fahren).
+func link_of(a: Vector2i, b: Vector2i) -> Dictionary:
+	return (links.get(a.x + w * a.y, {}) as Dictionary).get(b.x + w * b.y, {})
+
+
+## Darf die Klasse diese Verbindung benutzen? Räder nur Rampen; breite Körper keine.
+func link_ok_k(a: Vector2i, b: Vector2i, k: Dictionary) -> bool:
+	if int(k["width_cols"]) > 1:
+		return false
+	var e := link_of(a, b)
+	return not e.is_empty() and (not bool(k.get("wheels", false)) or str(e.get("kind", "leiter")) == "rampe")
+
+
+func add_link(a: Vector2i, b: Vector2i, ladder_id: int, kind: String = "leiter") -> void:
 	var ia := a.x + w * a.y
 	var ib := b.x + w * b.y
 	var dh := absi(ground[ib] - ground[ia])
 	for pair in [[ia, ib], [ib, ia]]:
 		var m: Dictionary = links.get(pair[0], {})
 		m[pair[1]] = {"ladder": ladder_id, "dh_cells": dh}
+		if kind != "leiter":
+			m[pair[1]]["kind"] = kind
 		links[pair[0]] = m
 	version += 1
 	invalidate_cols([ia, ib])
@@ -322,7 +339,7 @@ func remove_links_of(ladder_id: int) -> Array:
 func link_cost(a: Vector2i, b: Vector2i) -> float:
 	var la: Dictionary = links.get(a.x + w * a.y, {})
 	var e: Dictionary = la.get(b.x + w * b.y, {})
-	return float(e.get("dh_cells", 0)) * ladder_cost_per_cell if not e.is_empty() else 0.0
+	return float(e.get("dh_cells", 0)) * (ladder_cost_per_cell if str(e.get("kind", "leiter")) != "rampe" else 0.0) if not e.is_empty() else 0.0
 
 
 var ladder_cost_per_cell: float = 1.5
@@ -483,7 +500,7 @@ func step_ok_k(a: Vector2i, b: Vector2i, k: Dictionary) -> bool:
 	var dh := foot_ground(b, k) - foot_ground(a, k)
 	if dh <= int(k["max_step_up_cells"]) and -dh <= int(k["max_drop_cells"]):
 		return true
-	return not links.is_empty() and int(k["width_cols"]) <= 1 and has_link(a, b)
+	return not links.is_empty() and link_ok_k(a, b, k)
 
 
 ## Kosten eines Schritts a → b: Grundschritt + Steigung + Wasser (nur bei hierarchischer Suche).
@@ -607,9 +624,17 @@ func dijkstra_local(r: Rect2i, f: Dictionary, sources: Dictionary, reverse: bool
 			var ai := ni if reverse else cur
 			var bi := cur if reverse else ni
 			var dh := h[bi] - h[ai]
-			if dh > up or -dh > drop:
-				continue
 			var diag := dx != 0 and dz != 0
+			var via := 0.0
+			if dh > up or -dh > drop:
+				# Alpha 1.18: Leiter, Rampe oder Fahrstuhl zwischen den beiden Spalten – sonst findet die weite Suche nie in einen Schacht
+				if diag or links.is_empty():
+					continue
+				var la := Vector2i(r.position.x + ai % rw, r.position.y + ai / rw)
+				var lb := Vector2i(r.position.x + bi % rw, r.position.y + bi / rw)
+				if not link_ok_k(la, lb, k):
+					continue
+				via = link_cost(la, lb)
 			if diag:
 				# Ecken aus Sicht des Ausgangspunkts a: (b.x, a.z) und (a.x, b.z)
 				var ax := ai % rw
@@ -630,7 +655,7 @@ func dijkstra_local(r: Rect2i, f: Dictionary, sources: Dictionary, reverse: bool
 					var e2 := h[bi] - h[o2]
 					if e1 > up or -e1 > drop or e2 > up or -e2 > drop:
 						continue
-			var sc := (1.41421 if diag else 1.0) + slope_cost * absi(dh)
+			var sc := (1.41421 if diag else 1.0) + slope_cost * absi(dh) + via
 			if water_cost > 0.0:
 				sc += water_cost * wd[bi]
 			var t := dcur + sc

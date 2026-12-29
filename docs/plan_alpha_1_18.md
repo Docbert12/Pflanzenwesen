@@ -36,8 +36,8 @@ Lücken, die 1.18 schließt: nichts rollt, nichts dreht sich, nichts wird senkre
 ## 3. Arbeitspakete
 | AP | Inhalt | Stand |
 |---|---|---|
-| 1 | Physik: Rollen, Rad und Achse, Hindernis, Winde, Flaschenzug, Drehsystem; Tests gegen Handrechnung | offen |
-| 2 | Teile: Scheibe schneiden, Loch, Achse, Radsatz; Karren und Wagen; Ziehen mit und ohne Tier | offen |
+| 1 | Physik: Rollen, Rad und Achse, Hindernis, Winde, Flaschenzug, Drehsystem; Tests gegen Handrechnung | **erledigt** (M1) |
+| 2 | Teile: Scheibe schneiden, Loch, Achse, Radsatz; Karren und Wagen; Ziehen mit und ohne Tier; Rampe, Rollen, Verschleiß | **erledigt** (M2–M9) |
 | 3 | Seil, Trommel, Kurbel, Rolle; Hebewerk als Bauvorlage; Heben von Lasten | offen |
 | 4 | Fahrstuhl: Schacht, Plattform, Fahrt, Wegsuche, Bruch und Fall | offen |
 | 5 | Verhalten, Chronik, Göttermenü, Darstellung | offen |
@@ -47,3 +47,14 @@ Lücken, die 1.18 schließt: nichts rollt, nichts dreht sich, nichts wird senkre
 Sollwerte Plan 1.3 Abschnitt 5.
 
 ## 5. Protokoll
+| Zeit | Was |
+|---|---|
+| 29.12. 01:10 | AP1: Plan, `MechanicsPhysics`, Prüfung M1 (9 von 9) |
+| 29.12. 03:15 | AP2: `MechanicsSystem` (Rad, Karren, Gespann, Rampe, Verschleiß, Rollen), Wegklasse „wagen“, Modul `technology.mechanics`, zehn Handlungen, Darstellung. Prüfungen M1–M9: 40 von 40; Wegsuche der großen Karte (`test_world_large _t14`) 13 von 13; „Lichtung“ gleich |
+
+### Befunde
+| Nr | Befund | Folge |
+|---|---|---|
+| M11 | Die weite Suche (seit 1.2) legt je Randabschnitt eines Suchfelds nur die beiden Enden als Durchgang an. Liegt mitten im Abschnitt eine zu hohe Stufe, fehlt der eine Teil: 30 Spalten freier Weg galten als „unerreichbar“ | Abschnitte werden an solchen Stufen geteilt (`NavClusters._build_border`), Prüfung M9 |
+| M12 | Die lokale Kostensuche kannte Leitern nicht; ein Schacht mit Leiter war nur bis 24 Spalten Entfernung erreichbar | `NavigationService.dijkstra_local` kennt Verbindungen; Prüfung M9 |
+| M13 | Ein Wesen (12 kg) zieht rund 73 N: auf Erde sind das 12 kg über den Boden, 21 kg auf dem Schlitten, 36 kg auf Rollen und rund 45 kg mit einem Karren von 24 cm Raddurchmesser. Auf Sand trägt der Karren kaum mehr als der Schlitten | so gewollt; Tiere (106 kg, 528 N) und Mitschieben lohnen sich |

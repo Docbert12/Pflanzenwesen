@@ -65,6 +65,10 @@ static func build_piece(mp: MaterialPiece, materials: MaterialRegistry) -> Node3
 		return cn
 	if mp.shape == "cord" and mp.assembly_id == 0 and mp.dims_m.x > COIL_FROM_M:
 		return _build_coil(mp, materials)
+	if mp.shape == "rod" and mp.dims_m.y >= 0.1 and mp.dims_m.x <= 0.45 * mp.dims_m.y:
+		var dn := _build_disc(mp, materials, mp.assembly_id != 0)          # Alpha 1.18: Scheibe oder Rad – lose liegt sie flach
+		dn.set_meta("signature", signature(mp))
+		return dn
 	var d := mp.dims_m
 	if mp.shape in FLAT_SHAPES and mp.assembly_id == 0:
 		d = Vector3(d.x, d.z, d.y)          # Matten, Netze, Häute, Blätter: Maße Länge × Breite × Dicke – lose liegen sie flach, nicht auf der Kante
@@ -270,6 +274,96 @@ static func _build_boat(root: Node3D, a: Assembly, ctx: LifeContext, by_role: Di
 			root.add_child(sail)
 
 
+## Alpha 1.18: Scheibe mit Jahresringen und, wenn vorhanden, dem Achsloch in seiner wirklichen Weite. upright: Achse entlang x (am Karren,
+## Ursprung = Mitte), sonst liegt sie flach (Ursprung = Mitte der Unterseite).
+static func _build_disc(mp: MaterialPiece, materials: MaterialRegistry, upright: bool) -> Node3D:
+	var vox := maxf(VOXEL, mp.dims_m.y / 34.0)
+	var n := maxi(8, int(roundf(mp.dims_m.y / vox)))
+	var nt := maxi(1, int(roundf(mp.dims_m.x / vox)))
+	var dim := Vector3i(nt, n, n) if upright else Vector3i(n, nt, n)
+	var org := Vector3(-nt * vox * 0.5, -n * vox * 0.5, -n * vox * 0.5) if upright else Vector3(-n * vox * 0.5, 0.0, -n * vox * 0.5)
+	var vm := VoxelModel.new(dim, vox, org)
+	var col := glow_color(mp, MaterialVisuals.color(materials, mp.material_id))
+	vm.define_type(1, mp.material_id, "", false, col.lightened(0.12))
+	vm.define_type(2, mp.material_id, "", false, col.darkened(0.12))
+	vm.define_type(3, mp.material_id, "", false, col.darkened(0.45))
+	var hole := float(mp.lithic.get("bore_m", 0.0)) * 0.5 / vox
+	for u in n:
+		for w in n:
+			var r := Vector2(u + 0.5 - n * 0.5, w + 0.5 - n * 0.5).length()
+			if r > n * 0.5 or r < hole:
+				continue
+			var t := 3 if r > n * 0.5 - 1.2 else (1 if int(r / 2.0) % 2 == 0 else 2)
+			if absf(float(u) - n * 0.5) < 0.6 and w > n * 0.62:
+				t = 3          # Riss vom Trocknen: so sieht man das Rad drehen
+			for k in nt:
+				vm.set_v(k if upright else u, u if upright else k, w, t)
+	return vm.build_node(materials, "Scheibe_%d" % mp.id, false)
+
+
+## Alpha 1.18: Karren aus seinen Teilen – Deichsel in Richtung +z, Ursprung = Mitte der (ersten) Achse. Die Räder heißen „Rad“ und drehen sich
+## mit dem gefahrenen Weg (LivingWorld).
+static func _build_cart(root: Node3D, a: Assembly, ctx: LifeContext, by_role: Dictionary) -> void:
+	var mats := ctx.sim.materials
+	var axles: Array = by_role.get("achse", [])
+	var wheels: Array = by_role.get("rad", [])
+	var rope := StandardMaterial3D.new()
+	rope.albedo_color = MaterialVisuals.color(mats, "plant_fiber")
+	var track := (axles[0] as MaterialPiece).dims_m.x
+	var ra := (axles[0] as MaterialPiece).dims_m.y * 0.5
+	var wide := (wheels[0] as MaterialPiece).dims_m.x if not wheels.is_empty() else 0.05
+	for i in axles.size():
+		var ax := axles[i] as MaterialPiece
+		var z := float(a.offsets.get(ax.id, 0.0))
+		var an := build_piece(ax, mats)
+		an.position = Vector3(0, -ax.dims_m.y * 0.5, z)
+		root.add_child(an)
+		for k in 2:
+			if 2 * i + k >= wheels.size():
+				continue
+			var hub := Node3D.new()
+			hub.name = "Rad_%d_%d" % [i, k]
+			hub.position = Vector3((track * 0.5 - wide * 0.5 - 0.01) * (1.0 if k == 0 else -1.0), 0, z)
+			hub.add_child(_build_disc(wheels[2 * i + k], mats, true))
+			root.add_child(hub)
+	var poles: Array = by_role.get("holm", [])
+	var inner := track * 0.5 - wide - 0.05
+	var top := ra
+	for i in poles.size():
+		var pl := poles[i] as MaterialPiece
+		var pn := build_piece(pl, mats)
+		var x := lerpf(-inner, inner, float(i) / float(maxi(1, poles.size() - 1)))
+		pn.rotation = Vector3(0, PI * 0.5, 0)
+		pn.position = Vector3(x, ra, pl.dims_m.x * 0.18)
+		root.add_child(pn)
+		top = maxf(top, ra + pl.dims_m.y)
+		for ax2 in axles:
+			var knot := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(pl.dims_m.y * 1.5, (ra + pl.dims_m.y * 0.5) * 2.0, ra * 2.6)
+			knot.mesh = bm
+			knot.material_override = rope
+			knot.position = Vector3(x, pl.dims_m.y * 0.5, float(a.offsets.get((ax2 as MaterialPiece).id, 0.0)))
+			root.add_child(knot)
+	# Querhölzer aus Schnur und Ruten deuten die Ladefläche an; Bretter und Matten liegen wirklich obenauf
+	var decks: Array = by_role.get("boden", [])
+	for p in decks:
+		var dn := build_piece(p, mats)
+		dn.position = Vector3(0, top, -0.05)
+		root.add_child(dn)
+		top += minf((p as MaterialPiece).dims_m.y, (p as MaterialPiece).dims_m.z)
+	if decks.is_empty() and not poles.is_empty():
+		var L := (poles[0] as MaterialPiece).dims_m.x
+		for k in 6:
+			var bar := MeshInstance3D.new()
+			var bm2 := BoxMesh.new()
+			bm2.size = Vector3(inner * 2.0 + 0.04, 0.012, 0.018)
+			bar.mesh = bm2
+			bar.material_override = rope
+			bar.position = Vector3(0, top + 0.006, -0.3 * L + 0.1 * L * float(k))
+			root.add_child(bar)
+
+
 ## Einbaum: außen Rundung aus Stufen, innen ausgehöhlt (gleiches Voxelraster wie alle Stücke).
 static func _build_canoe(mp: MaterialPiece, materials: MaterialRegistry) -> Node3D:
 	var vox := maxf(0.02, mp.dims_m.y / 9.0)
@@ -306,6 +400,10 @@ static func build_assembly(a: Assembly, ctx: LifeContext) -> Node3D:
 			by_role[p0.role] = by_role.get(p0.role, []) + [p0]
 	if by_role.has("stamm") or by_role.has("rumpf"):
 		_build_boat(root, a, ctx, by_role)          # Alpha 1.17
+		root.set_meta("signature", assembly_signature(a, ctx))
+		return root
+	if by_role.has("rad") and by_role.has("achse"):
+		_build_cart(root, a, ctx, by_role)          # Alpha 1.18
 		root.set_meta("signature", assembly_signature(a, ctx))
 		return root
 	if by_role.has("bogenstab"):

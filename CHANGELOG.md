@@ -1,5 +1,16 @@
 # Changelog
 
+## Alpha 1.18 – Mechanik II: Rollen, Rad, Karren, Heben, Fahrstuhl (in Arbeit)
+Plan: `docs/plan_alpha_1_18.md`.
+- **Neu (AP1): Rechnung** für Rollen, Rad und Achse, Hindernisse, Winde, Flaschenzug, gekoppelte Räder, Balken und Fall – gegen Handrechnung geprüft. Übersetzung tauscht Kraft gegen Weg; keine Vorrichtung gibt mehr Arbeit ab, als hineingeht.
+- **Neu (AP2): Rad und Karren.** Wesen hacken eine Scheibe vom Stamm, arbeiten ein Achsloch hinein und binden Räder, Achse und Holme mit Schnur zu einem Karren. Ob etwas ein Rad ist, entscheidet die Form (flache Scheibe, Loch in der Mitte), nie ein Name. Tragkraft aus der Biegung der Achse, Zugkraft aus Lagerreibung und Rollwiderstand (Sand rollt schwer, Fels leicht, große Räder leichter).
+- **Neu: Ziehen.** Der Karren folgt der Spur dessen, der zieht. Schwere Last macht langsamer, zu schwere bewegt sich nicht; dann schieben andere mit oder ein Tier mit Geschirr zieht. Die Arbeit zahlen die, die ziehen.
+- **Neu: Räder steigen keine Stufe.** Hinauf und hinunter geht es nur über eine Rampe aus zwei Stäben oder einem Brett. Zu dünne Stäbe brechen, wer loslässt, dem rollt der Karren zurück.
+- **Neu: Verschleiß.** Das Achsloch reibt sich aus, Fett oder Wachs hilft; ein ausgeriebenes Rad bricht, alles bleibt liegen.
+- **Neu: Rollen.** Lasten, die niemand ziehen kann, gehen auf mindestens drei ähnlich dicken runden Stäben; das Umlegen kostet Zeit.
+- **Behoben (Wegsuche auf großen Karten, seit 1.2):** Zwei Orte galten als „unerreichbar“, obwohl ein Weg da war, wenn am Rand eines Suchfelds mitten im Durchgang eine hohe Stufe lag (Damm, Grube, Mauer). Leitern kannte die weite Suche gar nicht: Ein Schacht mit Leiter war nur aus der Nähe erreichbar. Beides behoben; „Lichtung“ bleibt bitgleich.
+- Modul `technology.mechanics` (36 Module, 30 Abschnitte, optional). Definitionen: `mechanics.json`. Tests: `tests/test_mechanics.gd`.
+
 ## Alpha 1.17 – Große Welt II: Boote, Weltkarte und Inselwelt (in Arbeit)
 Plan: `docs/plan_alpha_1_17.md`.
 - **Neu (AP1, Boote):** Wesen kommen übers Wasser. Ein **Floß** ist ein Verbund aus mindestens drei Stämmen und Schnur, ein **Einbaum** ein mit einer Schneide ausgehöhlter Stamm (Späne sind wirkliche Masse, die Schneide wird stumpf). Beide schwimmen nach Archimedes: Tiefgang, Tragkraft und Freibord folgen aus Maßen und Last; überladen laufen sie voll, die Besatzung kommt ans Ufer, nichts geht verloren.

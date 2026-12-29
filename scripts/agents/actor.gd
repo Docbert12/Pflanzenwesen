@@ -33,6 +33,9 @@ var next_perception_t: float = 0.0
 var behavior_enabled: bool = true    # Entwicklermodus/Tests: Verhalten anhalten (Handlungen laufen weiter)
 var stats := {"distance_m": 0.0, "eaten_kg": 0.0, "decisions": 0, "light_j": 0.0}
 var body_version: int = 0            # erhöht sich bei jeder Körperänderung (Darstellung neu bauen)
+var pull_id: int = 0                  # Alpha 1.18: Karren, den der Akteur vorn zieht (MechanicsSystem.carts; nicht gespeichert, folgt aus dem Gespann)
+var pull_factor: float = 1.0          # so viel langsamer geht er dabei (Kraft × Geschwindigkeit ≤ Leistung; 0 = zu schwer)
+var pull_w: float = 0.0               # Muskelleistung für das Ziehen in diesem Takt [W]
 var growth: float = 1.0               # Jugendzeit (Fortbewegung und Greifen × growth, wächst auf 1); 1 = erwachsen
 
 

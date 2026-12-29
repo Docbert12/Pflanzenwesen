@@ -212,6 +212,9 @@ func tick(dt: float) -> void:
 		if not a.carry.is_empty():
 			aw += PackAnimal.carry_power(ctx, a, dt)        # Alpha 1.11: Last kostet Bewegungsenergie wie eigene Masse
 			PackAnimal.sync(ctx, a)
+		if a.pull_w > 0.0:
+			aw += a.pull_w                                     # Alpha 1.18: Arbeit vor dem Karren
+			a.pull_w = 0.0
 		var r := a.metabolism.step(dt, a.mass_kg, 0, a.tick_moved_m, aw, 0.0, {"metabolism": a.mcfg})
 		a.tick_moved_m = 0.0
 		if r["energy_empty"]:

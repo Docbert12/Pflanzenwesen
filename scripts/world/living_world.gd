@@ -682,6 +682,16 @@ func _sync_pieces_and_effects() -> void:
 		elif ctx.boats != null and ctx.boats.boats.has(id):
 			n.position = pos          # Alpha 1.17: schwimmt; Bug in Fahrtrichtung
 			n.rotation = Vector3(0.0, float(ctx.boats.boats[id]["heading"]), 0.0)
+		elif ctx.mechanics != null and ctx.mechanics.carts.has(id):
+			var ct: Dictionary = ctx.mechanics.carts[id]          # Alpha 1.18: Deichsel nach vorn, auf der Rampe geneigt, Räder drehen sich mit dem Weg
+			n.position = pos
+			n.rotation = Vector3(-float(ct.get("pitch", 0.0)), float(ct["heading"]), 0.0)
+			var rr := float(ctx.mechanics.spec(id).get("r", 0.1))
+			for ch in n.get_children():
+				if str(ch.name).begins_with("Rad_"):
+					(ch as Node3D).rotation = Vector3(fposmod(float(ct["m"]) / maxf(0.02, rr), TAU), 0.0, 0.0)
+		elif ctx.mechanics != null and ctx.mechanics.ramp_of_piece(id) != 0:
+			n.transform = ctx.mechanics.ramp_transform(id)
 		elif ctx.ladders.has(id):
 			n.transform = LadderSystem.placed_transform(ctx, id)      # Alpha 1.9: aufgestellte Leiter steht an der Wand
 		else:

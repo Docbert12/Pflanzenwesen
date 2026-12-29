@@ -5,7 +5,7 @@ extends RefCounted
 ## ein Werkzeug. Tätigkeitsschwerpunkt = häufigste Tätigkeit ab focus_min Wiederholungen (Anzeige, keine Klasse).
 
 const KINDS := {"place_building_part": "bauen", "connect_building_parts": "bauen", "repair_connection": "bauen", "lever_lift": "hebel",
-	"drag": "ziehen", "spin": "spinnen", "weave": "weben", "deposit_in_storage": "tragen", "deposit_food": "tragen", "sow_seed": "pflanzen",
+	"drag": "ziehen", "slice_log": "bauen", "bore_wheel": "bauen", "build_cart": "bauen", "spin": "spinnen", "weave": "weben", "deposit_in_storage": "tragen", "deposit_food": "tragen", "sow_seed": "pflanzen",
 	"prepare_soil": "pflanzen", "water_plant": "pflanzen", "harvest_part": "pflanzen", "knap": "herstellen", "fiber_work": "herstellen",
 	"hide_work": "herstellen", "form_clay": "toepfern", "wet_clay": "toepfern", "make_bellows": "herstellen", "mix_mortar": "bauen", "blow_air": "brennen",
 	"load_kiln": "brennen", "wash_ore": "schmelzen", "pick_prills": "schmelzen", "skim_slag": "schmelzen", "pour_into_mold": "schmelzen", "join_mold": "schmelzen",

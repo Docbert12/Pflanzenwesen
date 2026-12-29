@@ -2,6 +2,14 @@ class_name TestMechanics
 extends TestBoats
 ## Abnahmetests Alpha 1.18 – Mechanik II (Plan: docs/plan_alpha_1_18.md; Prompt 12 §11; D16).
 ##   M1  Rechnung: Rollen, Rad und Achse, Hindernis, Winde, Flaschenzug, gekoppelte Räder, Balken – gegen Handrechnung; keine Vorrichtung erzeugt Energie
+##   M2  Rad: Scheibe vom Stamm hacken, Achsloch arbeiten; Masse bleibt; ohne Loch oder zu dick ist es kein Rad
+##   M3  Karren: aus Rädern, Achse, Holmen und Schnur; was nicht passt, wird abgewiesen; Tragkraft aus der Achse
+##   M4  Ziehen: der Karren folgt der Spur; Kraft wie gerechnet; schwerer = langsamer; eine Stufe hält ihn auf, über eine Rampe kommt er; Arbeit ≥ m·g·h
+##   M5  Zu schwer für eines: zwei schieben und ziehen zusammen; ein Tier mit Geschirr zieht mehr
+##   M6  Verschleiß und Fett: das Achsloch reibt sich aus, geschmiert langsamer; ein gebrochenes Rad lässt alles liegen
+##   M7  Rollen: ein Stamm, den niemand ziehen kann, geht auf Rollen; umlegen kostet Zeit; keine Stufe hinauf
+##   M8  Speichern und Laden: Karren mit Ladung, Gespann und Rampe
+##   M9  Weite Wege kennen Leitern (Verbindungen auch in der hierarchischen Suche)
 
 
 func run_all(p_only: String = "") -> Array:
@@ -11,7 +19,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_m01_physics]:
+	for f in [_m01_physics, _m02_wheel, _m03_cart, _m04_pull, _m05_team, _m06_wear, _m07_rollers, _m08_save, _m09_far_links]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		var t0 := Time.get_ticks_msec()
@@ -67,3 +75,506 @@ func _m01_physics() -> void:
 	var bm := P.beam_max_n(1.2, 0.08, 2.0e7)
 	_check("M1 Ein Balken von 8 cm über 1,2 m trägt in der Mitte %.0f N; doppelt so dick achtmal so viel" % bm, _near(bm, 3351.0, 0.003) and _near(P.beam_max_n(1.2, 0.16, 2.0e7), 8.0 * bm))
 	_check("M1 Fall aus 5 m: %.1f m/s; Hub mit 20 W und 75 %% gegen 300 N: %.3f m/s" % [P.fall_speed(5.0), P.lift_speed(300.0, 20.0, 0.75, 6.25, 0.8)], _near(P.fall_speed(5.0), 9.905) and _near(P.lift_speed(300.0, 20.0, 0.75, 6.25, 0.8), 0.05))
+
+
+# ── Aufbau ────────────────────────────────────────
+
+## Ebene Bahn: len × width Spalten auf eine Höhe gebracht (Testaufbau über das Gelände); step_at ≥ 0: ab dieser Spalte eine Zelle höher.
+## a steht am Anfang, alle übrigen Wesen weit weg.
+func _track(length: int = 40, width: int = 7, step_at: int = -1, map: String = "weite_landschaft", n: int = 1) -> Dictionary:
+	var life := _game(map)
+	var ctx := life.ctx
+	var nav := ctx.nav
+	var ids := _ids(life)
+	var a: Creature = ctx.creatures[int(ids[0])]
+	# trockener, möglichst ebener Streifen, dem Start am nächsten
+	var home := nav.world_to_col(a.position)
+	var c0 := Vector2i(-1, -1)
+	var bd := INF
+	for z in range(8, nav.d - width - 8, 5):
+		for x in range(8, nav.w - length - 8, 5):
+			var dd := Vector2(home - Vector2i(x, z)).length()
+			if dd >= bd:
+				continue
+			var dry := true
+			var lo := 1 << 30
+			var hi := 0
+			for dx in range(-3, length + 3, 2):
+				for dz in range(-2, width + 2):
+					var i := x + dx + nav.w * (z + dz)
+					lo = mini(lo, nav.ground[i])
+					hi = maxi(hi, nav.ground[i])
+					dry = dry and ctx.world.water.depth_m(i) <= 0.0
+				if not dry or hi - lo > 5:
+					break
+			if dry and hi - lo <= 5:
+				bd = dd
+				c0 = Vector2i(x, z)
+	var g := nav.ground[c0.x + nav.w * c0.y]
+	var top := ctx.world.data.get_cell(c0.x, g - 1, c0.y)
+	for dx in range(-3, length + 3):
+		for dz in range(-2, width + 2):
+			var c := c0 + Vector2i(dx, dz)
+			var want := g + (1 if step_at >= 0 and dx >= step_at else 0)
+			for y in range(mini(want, nav.ground[c.x + nav.w * c.y]) - 1, maxi(want, nav.ground[c.x + nav.w * c.y]) + 4):
+				if y < 1 or y >= ctx.world.data.size.y:
+					continue
+				var t := top if y < want else 0
+				if ctx.world.data.get_cell(c.x, y, c.y) != t:
+					ctx.world.set_voxel(Vector3i(c.x, y, c.y), t)
+					nav.on_terrain_changed(Vector3i(c.x, y, c.y))
+			nav.blocked[c.x + nav.w * c.y] = 0
+	nav.invalidate_all()
+	var lane := c0 + Vector2i(0, width / 2)
+	var out := {"life": life, "ctx": ctx, "w": ctx.writing, "bs": ctx.boats, "ms": ctx.mechanics, "feed": true, "c0": lane, "p": nav.col_center(lane), "step": lane + Vector2i(step_at, 0)}
+	for i in n:
+		var cr: Creature = ctx.creatures[int(ids[i])]
+		cr.position = nav.col_center(lane) + Vector3(0, 0, 0.5 * float(i))
+		_feed(cr)
+		out["abcdef"[i]] = cr
+	for i in range(n, ids.size()):
+		(ctx.creatures[int(ids[i])] as Creature).position = nav.col_center(Vector2i(clampi(c0.x - 60, 3, nav.w - 3), clampi(c0.y + 60, 3, nav.d - 3)))
+	ctx.rebuild_spatial_hash()
+	return out
+
+
+## Satt machen, ohne die Energiebilanz des Wesens zu stören (Testaufbau: der Startwert wandert mit).
+func _feed(cr: Creature) -> void:
+	var m := cr.metabolism
+	m.start_energy_j += m.energy_capacity_j - m.energy_j
+	m.energy_j = m.energy_capacity_j
+
+
+func _col(e: Dictionary, dx: int) -> Vector3:
+	return (e["ctx"] as LifeContext).nav.col_center((e["c0"] as Vector2i) + Vector2i(dx, 0))
+
+
+## Fertiges Rad (Testausrüstung): Holzscheibe mit Loch.
+func _wheel(e: Dictionary, d: float = 0.24, bore: float = 0.036, thick: float = 0.06) -> MaterialPiece:
+	var mp := _piece(e["life"], "wood", "rod", Vector3(thick, d, d), e["p"], "Rad")
+	mp.lithic = {"kind": "worked", "bore_m": bore, "holes": 1}
+	return mp
+
+
+func _string(e: Dictionary, n: float = 300.0) -> MaterialPiece:
+	var c := _cord(e, e["p"], 0.05)
+	c.lithic = {"kind": "cord", "length_m": 2.0, "break_n": n}
+	return c
+
+
+func _cart(e: Dictionary, d: float = 0.24, axle_d: float = 0.032, at: Vector3 = Vector3.INF) -> int:
+	var ms: MechanicsSystem = e["ms"]
+	var ws := [_wheel(e, d, axle_d + 0.004).id, _wheel(e, d, axle_d + 0.004).id]
+	var ax := _piece(e["life"], "wood", "rod", Vector3(0.6, axle_d, axle_d), e["p"], "Stab")
+	var poles := [_piece(e["life"], "wood", "rod", Vector3(1.4, 0.03, 0.03), e["p"], "Stab").id, _piece(e["life"], "wood", "rod", Vector3(1.4, 0.03, 0.03), e["p"], "Stab").id]
+	var r := ms.build_cart(e.get("a"), ws, [ax.id], poles, [_string(e).id])
+	if not r["ok"]:
+		return 0
+	var id := int(r["id"])
+	if at != Vector3.INF:
+		ms.carts[id]["pos"] = [at.x, at.z]
+		ms.carts[id]["y"] = (e["ctx"] as LifeContext).nav.ground_y((e["ctx"] as LifeContext).nav.world_to_col(at))
+		ms._place(id)
+	return id
+
+
+func _stone(e: Dictionary, s: float, at: Vector3) -> MaterialPiece:
+	return _piece(e["life"], "stone", "block", Vector3(s, s, s), at, "Stein")
+
+
+func _walk(e: Dictionary, cr: Actor, to: Vector3, max_s: float = 120.0, arrive: float = 0.3) -> Dictionary:
+	var ctx: LifeContext = e["ctx"]
+	var r := ctx.executor.request(cr.id, "move_to", 0, to, {"arrive_radius_m": arrive, "timeout_s": max_s})
+	if not (r["result"] as ActionResult).ok:
+		return {"ok": false, "code": (r["result"] as ActionResult).code, "message": (r["result"] as ActionResult).message, "s": 0.0}
+	var t0 := ctx.now()
+	while ctx.executor.running.has(cr.id) and ctx.now() - t0 < max_s:
+		(e["life"] as LifeSimulation).step(DT)
+	return {"ok": str(cr.last_result.get("status", "")) == ActionDefinition.STATUS_SUCCEEDED, "code": str(cr.last_result.get("code", "")), "message": str(cr.last_result.get("message", "")), "s": ctx.now() - t0}
+
+
+# ── M2 ────────────────────────────────────────────
+
+func _m02_wheel() -> void:
+	var e := _track()
+	var ctx: LifeContext = e["ctx"]
+	var ms: MechanicsSystem = e["ms"]
+	var a: Creature = e["a"]
+	var trunk := _piece(e["life"], "wood", "rod", Vector3(1.0, 0.2, 0.2), e["p"], "Stamm")
+	var thin := _piece(e["life"], "wood", "rod", Vector3(1.0, 0.1, 0.1), e["p"], "Stamm")
+	var r0 := _act(e, a, "slice_log", trunk.id)
+	var axe := _axe(e, a)
+	ToolUseSystem.hold(ctx, a, axe.id, "one")
+	var r1 := _act(e, a, "slice_log", thin.id)
+	_check("M2 Ohne Schneide keine Scheibe (%s); ein Stamm von 10 cm ist zu dünn (%s)" % [str(r0["message"]), str(r1["message"])], not r0["ok"] and not r1["ok"])
+	var kg0 := _mass(ctx)
+	var s := 0.0
+	var disc := 0
+	var n := 0
+	while disc == 0 and n < 12:
+		n += 1
+		var r := _act(e, a, "slice_log", trunk.id)
+		s += float(r["s"])
+		if not r["ok"]:
+			break
+		for id in ctx.material_pieces:
+			if ms.is_disc(ctx.material_pieces[id]) and (ctx.material_pieces[id] as MaterialPiece).label == "Holzscheibe":
+				disc = int(id)
+	var dm: MaterialPiece = ctx.material_pieces.get(disc, null)
+	_check("M2 Scheibe vom Stamm: %.0f cm Durchmesser, %.0f mm dick, %.2f kg nach %.1f Minuten; Masse bleibt (Späne liegen da)" % [dm.dims_m.y * 100.0 if dm != null else 0.0, dm.dims_m.x * 1000.0 if dm != null else 0.0, dm.mass_kg if dm != null else 0.0, s / 60.0],
+		dm != null and absf(dm.dims_m.x - 0.06) < 0.004 and absf(_mass(ctx) - kg0) < 1e-6 and s > 20.0 and s < 1200.0)
+	if dm == null:
+		return
+	_check("M2 Eine Scheibe ohne Loch ist kein Rad (%s); ein Stamm auch nicht (%s)" % [str(ms.wheel_of(dm)["why"]), str(ms.wheel_of(thin)["why"])], not ms.wheel_of(dm)["ok"] and not ms.wheel_of(thin)["ok"])
+	if not LithicForm.can(axe, "hacken", ctx):
+		ToolUseSystem.release_at(ctx, a, a.position, "stumpf")
+		ToolUseSystem.hold(ctx, a, _axe(e, a).id, "one")
+	var s2 := 0.0
+	n = 0
+	while not ms.wheel_of(dm)["ok"] and n < 12:
+		n += 1
+		var r2 := _act(e, a, "bore_wheel", disc, {"d_m": 0.036})
+		s2 += float(r2["s"])
+		if not r2["ok"]:
+			_check("M2 Achsloch", false, str(r2["message"]))
+			break
+	var w := ms.wheel_of(dm)
+	_check("M2 Achsloch von %.0f mm nach %.1f Minuten: jetzt ist es ein Rad; Masse bleibt" % [float(w.get("bore", 0.0)) * 1000.0, s2 / 60.0], w["ok"] and absf(float(w["bore"]) - 0.036) < 1e-6 and absf(_mass(ctx) - kg0) < 1e-6 and int(ms.stats["wheels"]) == 1)
+
+
+# ── M3 ────────────────────────────────────────────
+
+func _m03_cart() -> void:
+	var e := _track()
+	var ctx: LifeContext = e["ctx"]
+	var ms: MechanicsSystem = e["ms"]
+	var a: Creature = e["a"]
+	var w1 := _wheel(e)
+	var w2 := _wheel(e)
+	var big := _wheel(e, 0.34)
+	var ax := _piece(e["life"], "wood", "rod", Vector3(0.6, 0.032, 0.032), e["p"], "Stab")
+	var fat := _piece(e["life"], "wood", "rod", Vector3(0.6, 0.05, 0.05), e["p"], "Stab")
+	var lean := _piece(e["life"], "wood", "rod", Vector3(0.6, 0.02, 0.02), e["p"], "Stab")
+	var p1 := _piece(e["life"], "wood", "rod", Vector3(1.4, 0.03, 0.03), e["p"], "Stab")
+	var p2 := _piece(e["life"], "wood", "rod", Vector3(1.4, 0.03, 0.03), e["p"], "Stab")
+	var cd := _string(e)
+	var bad := [ms.build_cart(a, [w1.id], [ax.id], [p1.id, p2.id], [cd.id]), ms.build_cart(a, [w1.id, big.id], [ax.id], [p1.id, p2.id], [cd.id]), ms.build_cart(a, [w1.id, w2.id], [fat.id], [p1.id, p2.id], [cd.id]),
+		ms.build_cart(a, [w1.id, w2.id], [lean.id], [p1.id, p2.id], [cd.id]), ms.build_cart(a, [w1.id, w2.id], [ax.id], [p1.id], [cd.id]), ms.build_cart(a, [w1.id, w2.id], [ax.id], [p1.id, p2.id], [])]
+	_check("M3 Abgewiesen: ein Rad, ungleiche Räder, Achse zu dick, Achse zu dünn, ein Holm, keine Schnur", bad.all(func(r): return not r["ok"]) and ms.carts.is_empty(), "; ".join(bad.map(func(r): return str(r["message"]))))
+	var kg := 0.0
+	for mp in [w1, w2, ax, p1, p2, cd]:
+		kg += mp.mass_kg
+	var r := _act(e, a, "build_cart", w1.id, {"wheels": [w1.id, w2.id], "axles": [ax.id], "poles": [p1.id, p2.id], "cords": [cd.id]})
+	var id := int(ms.carts.keys()[0]) if not ms.carts.is_empty() else 0
+	var s := ms.spec(id)
+	# Achse 32 mm: M = 2e7 · π · 0,032³ / 32 = 64,3 N·m; Hebelarm 0,06 + 0,03 = 0,09 m; zwei Seiten → 1430 N = 145,7 kg, minus Gestell
+	var want := 2.0 * 2.0e7 * PI * pow(0.032, 3.0) / 32.0 / 0.09 / 9.81 - (kg - w1.mass_kg - w2.mass_kg)
+	_check("M3 Karren gebaut in %.0f s: %.1f kg, trägt %.0f kg (Handrechnung %.0f kg), Ladefläche %.2f m²" % [float(r["s"]), ConstructionSystem.mass_of(ctx, id), float(s.get("cap_kg", 0.0)), want, float(s.get("deck_m2", 0.0))],
+		r["ok"] and id != 0 and absf(ConstructionSystem.mass_of(ctx, id) - kg) < 1e-9 and absf(float(s["cap_kg"]) - want) < 0.01 and (e["life"] as LifeSimulation).audit().is_empty(), "; ".join((e["life"] as LifeSimulation).audit()))
+	ConstructionSystem.dissolve(ctx, id, "Test", false, a.id)
+	(e["life"] as LifeSimulation).step(1.0)
+	_check("M3 Gelöst: kein Karren mehr, alle Teile liegen da", ms.carts.is_empty() and ctx.material_pieces.has(w1.id) and w1.assembly_id == 0 and ms.wheel_of(w1)["ok"] and ms.audit().is_empty())
+
+
+# ── M4 ────────────────────────────────────────────
+
+func _m04_pull() -> void:
+	var e := _track(44, 7, 24)
+	var ctx: LifeContext = e["ctx"]
+	var ms: MechanicsSystem = e["ms"]
+	var a: Creature = e["a"]
+	var nav := ctx.nav
+	var id := _cart(e, 0.24, 0.032, _col(e, 1))
+	a.position = _col(e, 2)
+	var st: Array = []
+	for i in 3:
+		st.append(_stone(e, 0.15, _col(e, 1)))
+	for mp in st:
+		_act(e, a, "load_cart", id, {"object": (mp as MaterialPiece).id})
+	var c: Dictionary = ms.carts[id]
+	var lkg := ms.load_kg(c)
+	var f := ms.force_n(id)
+	var s := ms.spec(id)
+	var hand := MechanicsPhysics.wheel_force(lkg + float(s["kg"]) - float(s["wheels_kg"]), float(s["wheels_kg"]), 0.12, 0.016, 0.35, ms.ground_delta(ms.pos3(c)))
+	_check("M4 %.0f kg Steine auf dem Karren: %.0f N zum Ziehen; auf dem Schlitten %.0f N, über den Boden %.0f N" % [lkg, f, 0.35 * lkg * 9.81, 0.6 * lkg * 9.81], (c["load"] as Array).size() == 3 and absf(f - hand) < 1e-3 and f < 0.35 * lkg * 9.81)
+	var h := _act(e, a, "hitch_cart", id)
+	var v1 := a.speed_m_s(ctx)
+	var e0 := a.metabolism.totals["action_j"] as float
+	var m0 := float(ms.stats["cart_m"])
+	var w1 := _walk(e, a, _col(e, 16))
+	var way := float(ms.stats["cart_m"]) - m0
+	var gap := ctx.distance_xz(a.position, ms.pos3(c))
+	var spent := (a.metabolism.totals["action_j"] as float) - e0
+	_check("M4 Gezogen: %.1f m in %.0f s, der Karren steht %.2f m hinter dem Wesen, Steine liegen obenauf; Muskelarbeit %.0f J ≥ Kraft × Weg %.0f J" % [way, float(w1["s"]), gap, spent, f * way],
+		h["ok"] and w1["ok"] and way > 5.5 and gap > 0.5 and gap < 1.2 and spent >= f * way * 0.98 and ctx.distance_xz((st[0] as MaterialPiece).position, ms.pos3(c)) < 0.4 and (st[0] as MaterialPiece).position.y > ms.pos3(c).y + 0.12, str(w1["message"]))
+	# schwerer = langsamer; das Gespann überschreitet seine Leistung nie
+	ms.unhitch(id)
+	var v_free := a.speed_m_s(ctx)
+	(c["load"] as Array).append(_stone(e, 0.15, ms.pos3(c)).id)
+	a.position = ms.pos3(c) + Vector3(0.9, 0, 0)
+	var h2 := ms.hitch(a, id)
+	var f2 := ms.force_n(id)
+	var v2 := a.speed_m_s(ctx)
+	_check("M4 Mehr Last: frei %.2f m/s, mit %.0f kg %.2f m/s, mit %.0f kg %.2f m/s; Kraft × Geschwindigkeit %.0f W ≤ %.0f W" % [v_free, lkg, v1, ms.load_kg(c), v2, f2 * v2, ms.power_of(a.id)],
+		h2["ok"] and v1 <= v_free and v2 < v1 and f2 * v2 <= ms.power_of(a.id) + 1e-6, str(h2))
+	# Stufe
+	var up := _walk(e, a, _col(e, 28))
+	var walker := ctx.nav.find_path(nav.world_to_col(a.position), nav.world_to_col(_col(e, 28)))
+	_check("M4 Eine Stufe von 0,5 m: das Wesen allein käme hinauf, mit dem Karren gibt es keinen Weg (%s)" % str(up["message"]), not up["ok"] and str(up["code"]) == "no_cart_way" and walker["ok"])
+	# Rampe: zu kurz, dann passend
+	ms.unhitch(id)
+	var low: Vector2i = (e["step"] as Vector2i) + Vector2i(-1, 0)
+	var high: Vector2i = e["step"]
+	a.position = nav.col_center(low)
+	var sh := [_piece(e["life"], "wood", "rod", Vector3(0.7, 0.06, 0.06), a.position, "Stab").id, _piece(e["life"], "wood", "rod", Vector3(0.7, 0.06, 0.06), a.position, "Stab").id]
+	var lg := [_piece(e["life"], "wood", "rod", Vector3(1.9, 0.06, 0.06), a.position, "Stab").id, _piece(e["life"], "wood", "rod", Vector3(1.9, 0.06, 0.06), a.position, "Stab").id]
+	var r1 := _act(e, a, "place_ramp", sh[0], {"pieces": sh, "low": [low.x, low.y], "high": [high.x, high.y]})
+	var r2 := _act(e, a, "place_ramp", lg[0], {"pieces": lg, "low": [low.x, low.y], "high": [high.x, high.y]})
+	_check("M4 Rampe: mit 0,7 m zu steil (%s), mit 1,9 m liegt sie (%s)" % [str(r1["message"]), str(r2["message"])], not r1["ok"] and r2["ok"] and ms.ramps.size() == 1)
+	# mit weniger Last hinauf
+	while (c["load"] as Array).size() > 1:
+		ms.unload(id, int((c["load"] as Array)[-1]))
+	_check("M4 Ein Stein (%.0f kg mit Karren): über eine Rampe von 1,3 m bräuchte es %.0f N, über 1,9 m %.0f N; das Wesen hat %.0f N" % [ms.load_kg(c) + float(s["kg"]), ms.force_n(id, asin(0.5 / 1.3)), ms.force_n(id, asin(0.5 / 1.9)), ms.pull_of(a.id)],
+		ms.force_n(id, asin(0.5 / 1.3)) > ms.pull_of(a.id) and ms.force_n(id, asin(0.5 / 1.9)) < ms.pull_of(a.id))
+	a.position = ms.pos3(c) + Vector3(0.9, 0, 0)
+	var h3 := ms.hitch(a, id)
+	var y0 := float(c["y"])
+	e0 = a.metabolism.totals["action_j"]
+	m0 = float(ms.stats["cart_m"])
+	var up2 := _walk(e, a, _col(e, 28), 200.0)
+	var tot := ms.load_kg(c) + float(s["kg"])
+	var lift := tot * 9.81 * (float(c["y"]) - y0)
+	_check("M4 Über die Rampe hinauf: Karren %.2f m höher; Hubarbeit %.0f J, Muskelarbeit %.0f J (nie weniger)" % [float(c["y"]) - y0, lift, (a.metabolism.totals["action_j"] as float) - e0],
+		h3["ok"] and up2["ok"] and absf(float(c["y"]) - y0 - 0.5) < 0.01 and (a.metabolism.totals["action_j"] as float) - e0 > lift, str(up2["message"]) + str(h3))
+	# und die Rampe wegnehmen
+	(ctx.material_pieces[lg[1]] as MaterialPiece).position += Vector3(0, 0, 2.0)
+	(e["life"] as LifeSimulation).step(DT2)
+	for i in 6:
+		(e["life"] as LifeSimulation).step(DT2)
+	var down := _walk(e, a, _col(e, 16), 60.0)
+	_check("M4 Ein Stab weggezogen: die Rampe ist weg, der Karren kommt nicht mehr hinunter", ms.ramps.is_empty() and not down["ok"] and str(down["code"]) == "no_cart_way" and (e["life"] as LifeSimulation).audit().is_empty(), "; ".join((e["life"] as LifeSimulation).audit()))
+	# schwache Rampe bricht unter der Last
+	ms.unhitch(id)
+	var th := [_piece(e["life"], "wood", "rod", Vector3(1.3, 0.012, 0.012), nav.col_center(low), "Stab").id, _piece(e["life"], "wood", "rod", Vector3(1.3, 0.012, 0.012), nav.col_center(low), "Stab").id]
+	var r3 := ms.place_ramp(a, th, low, high)
+	a.position = ms.pos3(c) + Vector3(-0.9, 0, 0)
+	var h4 := ms.hitch(a, id)
+	_walk(e, a, _col(e, 16), 60.0)
+	_check("M4 Zwei Stäbe von 12 mm brechen unter dem Karren (%s): er steht am Fuß der Rampe, die Ladung ist noch drauf" % str((ctx.material_pieces[th[0]] as MaterialPiece).label),
+		r3["ok"] and h4["ok"] and ms.ramps.is_empty() and (ctx.material_pieces[th[0]] as MaterialPiece).damage >= 1.0 and a.pull_id == 0 and (c["load"] as Array).size() == 1
+		and absf(float(c["y"]) - nav.ground_y(low)) < 0.001 and ms.pos3(c).x < nav.col_center(high).x - 1.0, str(r3) + str(h4))
+
+
+# ── M5 ────────────────────────────────────────────
+
+func _m05_team() -> void:
+	var e := _track(30, 7, -1, "weite_landschaft", 2)
+	var ctx: LifeContext = e["ctx"]
+	var ms: MechanicsSystem = e["ms"]
+	var a: Creature = e["a"]
+	var b: Creature = e["b"]
+	var id := _cart(e, 0.24, 0.04, _col(e, 1))
+	var c: Dictionary = ms.carts[id]
+	a.position = _col(e, 3)
+	b.position = _col(e, 0)
+	# Last knapp über der Zugkraft eines Wesens
+	while ms.force_n(id) < 1.25 * ms.pull_of(a.id) and (c["load"] as Array).size() < 20:
+		(c["load"] as Array).append(_stone(e, 0.16, _col(e, 1)).id)
+	a.position = ms.pos3(c) + Vector3(0.9, 0, 0)
+	b.position = ms.pos3(c) + Vector3(-0.7, 0, 0)
+	var alone := ms.hitch(a, id)
+	_check("M5 %.0f kg sind einem Wesen zu schwer (%s)" % [ms.load_kg(c), str(alone["message"])], not alone["ok"] and str(alone.get("code", "")) == "too_heavy" and a.pull_id == 0)
+	# leerer Karren angespannt, dann beladen: es steht, bis jemand schiebt
+	var keep: Array = (c["load"] as Array).duplicate()
+	c["load"] = []
+	ms.hitch(a, id)
+	c["load"] = keep
+	ms._factor(id)
+	var v0 := a.speed_m_s(ctx)
+	var rq := ctx.executor.request(b.id, "push_cart", id)
+	var v1 := a.speed_m_s(ctx)
+	var m0 := float(ms.stats["cart_m"])
+	var w := _walk(e, a, _col(e, 14), 300.0)
+	_check("M5 Allein %.2f m/s, zu zweit %.2f m/s: %.1f m weit; das schiebende Wesen geht mit (%.2f m hinter dem Karren) und zahlt mit" % [v0, v1, float(ms.stats["cart_m"]) - m0, ctx.distance_xz(b.position, ms.pos3(c))],
+		(rq["result"] as ActionResult).ok and v0 == 0.0 and v1 > 0.0 and w["ok"] and ctx.distance_xz(b.position, ms.pos3(c)) < 1.0 and float(b.metabolism.totals["action_j"]) > 0.0, str(w["message"]))
+	ms.unhitch(id)
+	(e["life"] as LifeSimulation).step(DT2)
+	(e["life"] as LifeSimulation).step(DT2)
+	_check("M5 Ausgespannt: niemand zieht, die Schiebende hört auf, Prüfung ohne Befund", a.pull_id == 0 and (c["team"] as Array).is_empty() and not ctx.executor.running.has(b.id) and (e["life"] as LifeSimulation).audit().is_empty(), "; ".join((e["life"] as LifeSimulation).audit()))
+	# Tier
+	ctx.animals_sys.enabled = true
+	var an: Animal = ctx.animals_sys.make_animal("grasfresser", 1, 1.0, {"size_factor": 1.0, "speed_factor": 1.0}, ms.pos3(c) + Vector3(1.0, 0, 0), "f", 777, 1.0)
+	ctx.animals_sys.book["start_kg"] += an.mass_kg
+	an.behavior_enabled = false
+	var no := ms.hitch(a, id, an.id)
+	var hides: Array = []
+	for k in 2:
+		var hd := _piece(e["life"], "hide", "mat", Vector3(0.5, 0.4, 0.004), a.position, "Haut")
+		hd.lithic = {"kind": "tierisch", "part": "hide", "raw": false, "clean": true}
+		hides.append(hd.id)
+	var gr := PackAnimal.build_gear(ctx, a.id, hides, _string(e, 600.0).id, true)
+	for k in 200:
+		AnimalRelation.positive(ctx, an, a.id, "feed", 1.0)
+	AnimalRelation.rel(an, a.id)["follow"] = 0.8
+	a.position = an.position + Vector3(0.4, 0, 0)
+	if a.held_object_id != 0:
+		ToolUseSystem.release_at(ctx, a, a.position, "Test")
+	ToolUseSystem.hold(ctx, a, int(gr.get("id", 0)), "two")
+	var at := PackAnimal.attach(ctx, a, an)
+	a.position = ms.pos3(c) + Vector3(0.6, 0, 0.6)
+	an.position = ms.pos3(c) + Vector3(0.9, 0, 0)
+	var yes := _act(e, a, "hitch_cart", id, {"animal": an.id})
+	var m1 := float(ms.stats["cart_m"])
+	var x0 := an.metabolism.totals["action_j"] as float
+	var wa := _walk(e, an, _col(e, 26), 200.0)
+	_check("M5 Ohne Geschirr nicht (%s); mit Geschirr zieht das Tier (%.0f kg, %.0f N) den Karren %.1f m weit und zahlt die Arbeit" % [str(no["message"]), an.mass_kg, ms.pull_of(an.id), float(ms.stats["cart_m"]) - m1],
+		not no["ok"] and at["ok"] and yes["ok"] and wa["ok"] and float(ms.stats["cart_m"]) - m1 > 3.0 and (an.metabolism.totals["action_j"] as float) > x0, "%s %s %s %s" % [str(gr.get("message")), str(at.get("message")), str(yes.get("message")), str(wa.get("message"))])
+
+
+# ── M6 ────────────────────────────────────────────
+
+func _m06_wear() -> void:
+	var e := _track(36, 7)
+	var ctx: LifeContext = e["ctx"]
+	var ms: MechanicsSystem = e["ms"]
+	var a: Creature = e["a"]
+	var id := _cart(e, 0.24, 0.032, _col(e, 1))
+	var c: Dictionary = ms.carts[id]
+	var s := ms.spec(id)
+	(c["load"] as Array).append(_stone(e, 0.18, _col(e, 1)).id)
+	a.position = ms.pos3(c) + Vector3(0.9, 0, 0)
+	ms.hitch(a, id)
+	var dry := ms.force_n(id)
+	_walk(e, a, _col(e, 16), 200.0)
+	var wm: MaterialPiece = ctx.material_pieces[int(s["wheel_ids"][0])]
+	var w1 := wm.wear
+	var d1 := float(c["m"])
+	ms.unhitch(id)
+	a.position = ms.pos3(c) + Vector3(-0.6, 0, 0)
+	var fat := _piece(e["life"], "fat", "lump", Vector3(0.05, 0.05, 0.05), a.position, "Fett")
+	var kg0 := _mass(ctx)
+	var no := _act(e, a, "grease_cart", id)
+	ToolUseSystem.hold(ctx, a, fat.id, "one")
+	var gr := _act(e, a, "grease_cart", id)
+	var wet := ms.force_n(id)
+	_check("M6 Fett an die Achse (%s): %.0f → %.0f N; Masse bleibt" % [str(gr["message"]), dry, wet], not no["ok"] and gr["ok"] and wet < dry and absf(_mass(ctx) - kg0) < 1e-6 and (e["life"] as LifeSimulation).audit().is_empty(), str(gr) + "; ".join((e["life"] as LifeSimulation).audit()))
+	a.position = ms.pos3(c) + Vector3(0.9, 0, 0)
+	ms.hitch(a, id)
+	_walk(e, a, _col(e, 30), 200.0)
+	var w2 := wm.wear - w1
+	var d2 := float(c["m"]) - d1
+	_check("M6 Abrieb je Kilometer: trocken %.1f %%, geschmiert %.1f %%" % [w1 / d1 * 1.0e5, w2 / d2 * 1.0e5], w1 > 0.0 and absf(w2 / d2 / (w1 / d1) - 0.25) < 0.01)
+	wm.wear = 0.9999999
+	var wb := _walk(e, a, _col(e, 4), 30.0)
+	_check("M6 Ein ausgeriebenes Rad bricht: der Karren geht auseinander, Teile und Ladung liegen da, niemand zieht mehr", ms.carts.is_empty() and a.pull_id == 0 and wm.damage >= 1.0 and wm.assembly_id == 0 and int(ms.stats["broken"]) == 1 and absf(_mass(ctx) - kg0) < 1e-6 and (e["life"] as LifeSimulation).audit().is_empty(),
+		"%s; %d Karren, zieht %d, Schaden %.1f, Verbund %d, Zähler %d, Masse %.6f; %s" % [str(wb), ms.carts.size(), a.pull_id, wm.damage, wm.assembly_id, int(ms.stats["broken"]), _mass(ctx) - kg0, "; ".join((e["life"] as LifeSimulation).audit())])
+
+
+# ── M7 ────────────────────────────────────────────
+
+func _m07_rollers() -> void:
+	var e := _track(30, 7, 12)
+	var ctx: LifeContext = e["ctx"]
+	var ms: MechanicsSystem = e["ms"]
+	var a: Creature = e["a"]
+	var log := _piece(e["life"], "wood", "rod", Vector3(1.6, 0.17, 0.17), _col(e, 2), "Stamm")
+	var way0 := HeavyWork.way_for(ctx, a, log, [])
+	var rs: Array = []
+	for i in 4:
+		rs.append(_piece(e["life"], "wood", "rod", Vector3(0.6, 0.07, 0.07), _col(e, 2) + Vector3(0.2 * float(i) - 0.3, 0, 0.2), "Stab"))
+	var way1 := HeavyWork.way_for(ctx, a, log, rs)
+	a.position = _col(e, 2) + Vector3(0.6, 0, 0.3)
+	var r0 := _act(e, a, "drag", log.id, {"toward": _col(e, 8), "dist_m": 1.0})
+	var hand := (log.mass_kg * (0.0008 + ms.ground_delta(log.position)) + 4.0 * (rs[0] as MaterialPiece).mass_kg * ms.ground_delta(log.position)) * 9.81 / 0.07
+	_check("M7 Stamm von %.0f kg: ziehen braucht %.0f N, das Wesen hat %.0f N; auf vier Rollen %.0f N (Handrechnung %.0f N)" % [log.mass_kg, float(way0["force"]), HeavyWork.pull_n(ctx, a), float(way1["force"]), hand],
+		not way0["ok"] and not r0["ok"] and way1["ok"] and str(way1["mode"]) == "rollen" and absf(float(way1["force"]) - hand) < 0.01, str(r0["message"]))
+	var x0 := log.position.x
+	var t0 := ctx.now()
+	var n := 0
+	while log.position.x < _col(e, 8).x - 0.1 and n < 12:
+		n += 1
+		var r := _act(e, a, "drag", log.id, {"toward": _col(e, 8), "dist_m": 1.0, "rollers": way1["rollers"]})
+		if not r["ok"]:
+			_check("M7 Rollen", false, str(r["message"]))
+			break
+	_check("M7 Auf Rollen %.1f m bewegt in %.0f s (umlegen kostet Zeit), die Rollen liegen wieder unter dem Stamm" % [log.position.x - x0, ctx.now() - t0],
+		log.position.x - x0 > 2.5 and ctx.now() - t0 > 4.0 * float(n) + 6.0 and ctx.distance_xz((rs[0] as MaterialPiece).position, log.position) < 1.0 and int((a.tech["practice"] as Dictionary).get("rollen", 0)) == n and float(ms.stats["rolled_m"]) > 2.5)
+	log.position = _col(e, 11) + Vector3(0, 0.2, 0)
+	a.position = _col(e, 11)
+	for mp in rs:
+		(mp as MaterialPiece).position = log.position
+	var up := HeavyWork.drag(ctx, a, log.id, 0, _col(e, 14), 1.0, way1["rollers"])
+	_check("M7 Eine Stufe hinauf rollt nichts (%s)" % str(up["message"]), not up["ok"] and str(up.get("code", "")) == "step")
+
+
+# ── M8 ────────────────────────────────────────────
+
+func _m08_save() -> void:
+	var e := _track(44, 7, 24)
+	var ctx: LifeContext = e["ctx"]
+	var ms: MechanicsSystem = e["ms"]
+	var a: Creature = e["a"]
+	var id := _cart(e, 0.24, 0.032, _col(e, 8))
+	(ms.carts[id]["load"] as Array).append(_stone(e, 0.12, _col(e, 8)).id)
+	var low: Vector2i = (e["step"] as Vector2i) + Vector2i(-1, 0)
+	var lg := [_piece(e["life"], "wood", "rod", Vector3(1.3, 0.06, 0.06), _col(e, 23), "Stab").id, _piece(e["life"], "wood", "rod", Vector3(1.3, 0.06, 0.06), _col(e, 23), "Stab").id]
+	ms.place_ramp(a, lg, low, e["step"])
+	a.position = ms.pos3(ms.carts[id]) + Vector3(0.9, 0, 0)
+	ms.hitch(a, id)
+	ctx.executor.request(a.id, "move_to", 0, _col(e, 30), {"arrive_radius_m": 0.3, "timeout_s": 200.0})
+	for i in 120:
+		(e["life"] as LifeSimulation).step(DT)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	var path := "user://saves/_test_mechanik.json"
+	var sv: Dictionary = SaveManager.save(e["life"], path)
+	var life2 := _env()
+	var lr := SaveManager.load_into(life2, path)
+	var ms2: MechanicsSystem = life2.ctx.mechanics
+	var a2: Creature = life2.ctx.creatures.get(a.id, null)
+	_check("M8 Geladen: Karren mit Ladung, Gespann und Rampe wieder da, Lage gleich", sv.get("ok", false) and lr.get("ok", false) and ms2.carts.has(id) and ms2.ramps.size() == 1 and a2 != null and a2.pull_id == id
+		and JSON.stringify(ms2.to_dict()) == JSON.stringify(ms.to_dict()) and life2.audit().is_empty(), str(lr.get("message", "")).substr(0, 200) + "; ".join(life2.audit()))
+	if not ms2.carts.has(id):
+		return
+	life2.ctx.executor.request(a2.id, "move_to", 0, _col(e, 30), {"arrive_radius_m": 0.3, "timeout_s": 200.0})
+	var t := 0.0
+	while life2.ctx.executor.running.has(a2.id) and t < 200.0:
+		life2.step(DT)
+		t += DT
+	_check("M8 Nach dem Laden weiter über die Rampe (%.0f s, Karren %.2f m hoch)" % [t, float(ms2.carts[id]["y"]) - ctx.nav.ground_y(low)], str(a2.last_result.get("status", "")) == ActionDefinition.STATUS_SUCCEEDED and absf(float(ms2.carts[id]["y"]) - ctx.nav.ground_y(low) - 0.5) < 0.01, str(a2.last_result.get("message", "")))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+# ── M9 ────────────────────────────────────────────
+
+func _m09_far_links() -> void:
+	var e := _track(44, 7)
+	var ctx: LifeContext = e["ctx"]
+	var nav := ctx.nav
+	var shaft: Vector2i = (e["c0"] as Vector2i) + Vector2i(40, 0)
+	for k in 5:
+		var c := Vector3i(shaft.x, nav.ground[shaft.x + nav.w * shaft.y] - 1, shaft.y)
+		ctx.world.set_voxel(c, 0)
+		nav.on_terrain_changed(c)
+	var from: Vector2i = e["c0"]
+	var no := nav.find_path(from, shaft)
+	var rim := shaft + Vector2i(-1, 0)
+	nav.add_link(shaft, rim, 4711)
+	var yes := nav.find_path(from, shaft)
+	var back := nav.find_path(shaft, from)
+	var cart := nav.find_path(from, shaft, 0.0, "wagen")
+	_check("M9 Schacht %.1f m tief, %d Spalten entfernt (weite Suche %s): ohne Leiter kein Weg, mit Leiter hin (%d Schritte) und zurück; Räder kommen die Leiter nicht hinunter" % [nav.ground_y(rim) - nav.ground_y(shaft), 40, "an" if nav.hierarchical else "aus", (yes["path"] as Array).size()],
+		nav.hierarchical and not no["ok"] and yes["ok"] and back["ok"] and (yes["path"] as Array)[-1] == shaft and not cart["ok"])
+	nav.remove_links_of(4711)
+	_check("M9 Leiter weg: wieder kein Weg", not nav.find_path(from, shaft)["ok"])
+	# Durchgang zwischen zwei Suchfeldern, der mitten im Randstreifen liegt (Damm oder Weg zwischen hohen Kanten)
+	for dx in range(-3, 47):
+		for dz in [-2, 2]:
+			var w0 := from + Vector2i(dx, dz)
+			var h := nav.ground[w0.x + nav.w * w0.y]
+			for y in range(h, h + 4):
+				ctx.world.set_voxel(Vector3i(w0.x, y, w0.y), ctx.world.data.get_cell(w0.x, h - 1, w0.y))
+				nav.on_terrain_changed(Vector3i(w0.x, y, w0.y))
+	var far := from + Vector2i(38, 0)
+	var lane := nav.find_path(from, far)
+	_check("M9 Ein Hohlweg zwischen zwei Wänden, %d Spalten weit: die weite Suche findet ihn (%d Schritte), auch für Räder" % [38, (lane["path"] as Array).size()],
+		lane["ok"] and nav.check_path(from, lane["path"]) == "" and nav.find_path(from, far, 0.0, "wagen")["ok"], str(lane["reason"]))
