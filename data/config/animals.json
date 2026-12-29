@@ -154,6 +154,7 @@
   "sight_m": 14.0,
   "flee_m": 8.0,
   "flee_creature_m": 4.0,
+  "flee_fire_m": 6.0,
   "chase_max_s": 25.0,
   "attack_range_m": 1.0,
   "bite_s": 1.2,

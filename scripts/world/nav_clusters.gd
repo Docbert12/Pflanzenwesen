@@ -30,6 +30,12 @@ var free_ids: Array = []
 var border_nodes := {}      # Grenzschlüssel -> Array[int] (nur gebaute Grenzen)
 var cluster_nodes := {}     # Cluster -> Array[int] (Zwischenspeicher)
 var intra := {}             # Cluster -> Dictionary Knoten -> Array [[Knoten, Kosten], …]
+var fields := {}            # Cluster -> Felder für lokale Suchen samt Bitmuster der Schritte (Alpha 1.10, Plan B23)
+var may_defer := false      # laufende Anfrage darf auf den nächsten Takt warten
+var builds_left := 1 << 30  # neue Cluster, die in diesem Takt noch gebaut werden dürfen (nur mit may_defer)
+var _fill := -1             # zuletzt für den Vorrat angesehener Cluster
+var _dirty := {}            # Cluster -> Takt, in dem er zuletzt verworfen wurde
+var _now := 0
 var stats := {"border_builds": 0, "intra_builds": 0, "invalidations": 0, "nodes": 0}
 
 
@@ -146,17 +152,28 @@ func _ensure_cluster(c: int) -> Array:
 	return out
 
 
+## Felder eines Clusters (Begehbarkeit, Standhöhe, Wasser, erlaubte Schritte), bis zur nächsten Änderung gemerkt.
+func fields_of(c: int) -> Dictionary:
+	if not fields.has(c):
+		var r := cluster_rect(c)
+		var f := nav.local_fields(r, k)
+		f["mask"] = nav.step_mask(r, f, false, k)
+		fields[c] = f
+	return fields[c]
+
+
 ## Innenkanten eines Clusters: je Portal eine lokale Dijkstra-Suche im Cluster.
 func _ensure_intra(c: int) -> Dictionary:
 	if intra.has(c):
 		return intra[c]
+	builds_left -= 1
 	var nodes := _ensure_cluster(c)
 	var r := cluster_rect(c)
-	var f := nav.local_fields(r, k)
+	var f := fields_of(c)
 	var out := {}
 	for id in nodes:
 		var src := {local_of(r, n_col[id]): 0.0}
-		var dist := nav.dijkstra_local(r, f, src, false, k)
+		var dist := nav.dijkstra_local(r, f, src, false, k, f["mask"])
 		var edges: Array = []
 		for m in nodes:
 			if m == id:
@@ -168,6 +185,20 @@ func _ensure_intra(c: int) -> Dictionary:
 	intra[c] = out
 	stats["intra_builds"] += 1
 	return out
+
+
+## Einen fehlenden Cluster auf Vorrat bauen (alle fill_every Takte einer), damit lange Anfragen nicht alles auf einmal bauen müssen. Was sich in den
+## letzten FILL_WAIT Takten geändert hat (Ufer bei steigendem Wasser), wartet; now = Takt.
+const FILL_WAIT := 600
+
+func fill_one(now: int) -> void:
+	_now = now
+	for i in mini(24, cw * cd):
+		_fill = (_fill + 1) % (cw * cd)
+		if not intra.has(_fill) and now - int(_dirty.get(_fill, -FILL_WAIT - 1)) > FILL_WAIT:
+			_dirty.erase(_fill)
+			_ensure_intra(_fill)
+			return
 
 
 ## Geländeänderung in Spalte col_i: nur die Grenzen dieses Clusters neu, Innenkanten des Clusters und
@@ -210,6 +241,8 @@ func invalidate_cluster(c: int) -> void:
 	for t in touched:
 		cluster_nodes.erase(t)
 		intra.erase(t)
+		fields.erase(t)
+		_dirty[t] = _now
 
 
 ## Abstrakte Suche. Liefert {"ok", "chain": [Knoten…], "expansions", "code"}.
@@ -254,6 +287,8 @@ func search(from_i: int, to: Vector2i, radius_cols: float, start_dist: PackedFlo
 					cand.append([N_GOAL, dd])
 		else:
 			var c := n_cluster[cur]
+			if may_defer and builds_left <= 0 and not intra.has(c):
+				return {"ok": false, "chain": [], "expansions": exp, "code": "busy"}
 			var ie: Dictionary = _ensure_intra(c)
 			cand.append_array(ie.get(cur, []))
 			cand.append_array(n_inter[cur])

@@ -2,7 +2,8 @@ class_name FireViews
 extends RefCounted
 ## Alpha 1.10 (Plan B16): Flammen, Rauch und Feuerschein. FireSystem ist die Quelle der Wahrheit (burning, cells); hier wird nur gezeichnet.
 ## Brennende Stücke dicht beieinander sind ein Feuer. Die Flammenhöhe folgt aus der Leistung (Heskestad 1984: L = 0,235 · Q^0,4 − 1,02 · D, Q in kW,
-## D = Durchmesser der Brandfläche in m), der Rauch zieht mit dem Wind des Wetters. Unter einer Erdabdeckung (Holzkohle) gibt es nur Rauch.
+## D = Durchmesser der Brandfläche in m), der Rauch zieht mit dem Wind des Wetters. Unter einer Erdabdeckung (Holzkohle) und aus Holz, in dem es nach
+## einem Blitzschlag glimmt, gibt es nur Rauch.
 ## Gezeichnet wird mit kleinen Würfeln (MultiMesh); ihre Bewegung rechnet der Shader aus einer Uhr, die bei Pause stehen bleibt.
 
 const PER_FIRE := 72
@@ -168,6 +169,16 @@ func collect(focus: Vector3, piece_nodes: Dictionary = {}) -> Array:
 			var cp := fs.cell_center(int(c))
 			if cp.distance_to(focus) <= VIEW_M:
 				out.append({"key": "z%d" % int(c), "pos": cp, "q_w": qc, "area": ctx.ecology.cell_area * 0.6, "covered": false, "held": false})
+		# Glut im Holz nach einem Blitzschlag (Plan B18): nur Rauch
+		for c in SaveManager.sorted_keys(fs.smolders):
+			var sp := fs.cell_center(int(c))
+			var pl: Plant = ctx.ecology.plants.get(int(fs.smolders[c]["plant"]), null)
+			if pl != null:
+				sp = pl.position + Vector3(0, 0.3, 0)
+			elif ctx.material_pieces.has(int(fs.smolders[c]["piece"])):
+				sp = (ctx.material_pieces[int(fs.smolders[c]["piece"])] as MaterialPiece).position
+			if sp.distance_to(focus) <= VIEW_M:
+				out.append({"key": "g%d" % int(c), "pos": sp, "q_w": 500.0, "area": 0.01, "covered": true, "held": false})
 	for c in out:
 		c["d_m"] = 2.0 * sqrt(float(c["area"]) / PI)
 		c["len_m"] = flame_height_m(float(c["q_w"]), float(c["d_m"]))

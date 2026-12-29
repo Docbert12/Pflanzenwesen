@@ -7,7 +7,11 @@ extends RefCounted
 ## Grundlage nur: eigener Körperzustand, eigene Wahrnehmung, eigenes Gedächtnis/Überzeugungen/Beziehungen.
 
 static func decide(cr: Creature, ctx: LifeContext) -> void:
-	if not cr.alive or ctx.executor.running.has(cr.id):
+	if not cr.alive:
+		return
+	if ctx.fire != null and ctx.fire.active():
+		FireBehavior.alarm(cr, ctx)          # Alpha 1.10 (Plan B20): vor den Flammen bricht jede laufende Handlung ab
+	if ctx.executor.running.has(cr.id):
 		return
 	cr.stats["decisions"] = int(cr.stats.get("decisions", 0)) + 1
 	var options := evaluate(cr, ctx)
@@ -330,7 +334,7 @@ static func _execute(cr: Creature, o: Dictionary, ctx: LifeContext) -> Dictionar
 			var gb := GatherBehavior.execute(cr, o, ctx)
 			gb["reason"] = "%s. %s" % [str(gb.get("reason", "")), why]
 			return gb
-		"warm_at_fire", "cook", "feed_fire", "take_fire", "carry_fire":
+		"warm_at_fire", "cook", "feed_fire", "take_fire", "carry_fire", "flee_fire", "watch_fire", "fetch_fuel":
 			var fr2 := FireBehavior.execute(cr, o, ctx)
 			fr2["reason"] = "%s. %s" % [str(fr2.get("reason", "")), why]
 			return fr2

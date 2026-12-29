@@ -59,9 +59,9 @@ const SHIPPED_DEFINITIONS := {
 	# Alpha 1.9 ausgeliefert 29.12.2026: endgültiger Fingerabdruck.
 	"alpha-1.9": "4b4edd212baac8c8583325c0f535b2569e8faad5a05aee5267fecfd1864ccd1a",
 	# Alpha 1.10 (Arbeitsstand; wird bei der Lieferung endgültig gesetzt).
-	"alpha-1.10": "aff2d93e602a0be64989d84ca9cbf53e82d56d3189ccf8105eb33e3e0b13cfb6",
+	"alpha-1.10": "bf14ff2ebe5f177de291ff1450c7ee75affecf02185a9e28dbf80394b092170b",
 	# Alpha 1.16 (Arbeitsstand; wird bei der Lieferung endgültig gesetzt).
-	"alpha-1.16": "2f884d427a43c992f6ebc7a54460b6b8664479df418886d63e7f6f00259bd6cf",
+	"alpha-1.16": "43a9963c128ec84f95a02596c2d845e103e32dfca0abc95d6e341ecab1c1e7aa",
 }
 
 
