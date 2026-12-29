@@ -181,6 +181,7 @@ func _on_terrain_changed(cell: Vector3i) -> void:
 		if not ch.is_empty() or tide.mask[i] != was_mask:
 			w.set_sea(tide.mask if tide.enabled else PackedByteArray(), tide.level_m)
 	if hydro.gw > 0:
+		hydro.note_ground(wa, i)
 		var wet := wa.amount[i] > 0.0 or hydro.col_body[i] != -1
 		if not wet:
 			for nb in [i - 1 if cell.x > 0 else -1, i + 1 if cell.x + 1 < wa.w else -1, i - wa.w, i + wa.w]:
@@ -314,7 +315,9 @@ func tick(dt: float, _zone: int) -> void:
 		if hydro.structure_count != _hydro_seen:
 			_take_hydro()           # Gewässer nachgemessen (Geländeänderung am Wasser): Gewässernähe neu
 		if not hydro.changed_cols.is_empty() and w.is_inside_tree():
-			w.water_changed_cols(Array(hydro.changed_cols))
+			w.water_changed_cols(hydro.changed_cols)
+		if not hydro.crossed.is_empty() and ctx.nav != null:
+			ctx.nav.on_water_changed(Array(hydro.crossed))        # Regen oder Trockenheit hat eine Furt geöffnet oder geschlossen (Alpha 1.9)
 		# Gezeiten: nach dem Wasserkreislauf, vor dem Wassermodul dieses Takts – das Meer ist ein unerschöpflicher Vorrat
 		if tide.enabled:
 			tide.tick(dt, dn.time_of_day(now), dn.moon_phase(now), w.water)
@@ -417,10 +420,11 @@ func save_section() -> Dictionary:
 	var d := {"temperature": model.to_dict(), "weather": weather.to_dict(), "hydro": hydro.to_dict(), "organisms": bio.duplicate()}
 	if tide.enabled:
 		d["tide"] = tide.to_dict()      # nur auf Karten mit Meer – der Abschnitt aller anderen Welten bleibt unverändert
-	return d
+	return SaveManager.with_exact(d)          # Alpha 1.9 (T29, Nachtrag 2): Regen, Wind und Mengen auf das letzte Bit gleich
 
 
-func load_section(d: Dictionary) -> Dictionary:
+func load_section(p_d: Dictionary) -> Dictionary:
+	var d := SaveManager.from_exact(p_d)
 	var td = d.get("temperature", {})
 	if typeof(td) != TYPE_DICTIONARY:
 		return {"ok": false, "code": "invalid", "message": "Abschnitt world.climate: temperature muss ein Objekt sein."}

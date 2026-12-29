@@ -5,12 +5,14 @@ extends RefCounted
 ## Geprüft: lädt ohne Migration der Formatversion, kein Spawner-Aufruf, geladener Zustand = Datei, läuft ohne Befund weiter.
 
 const DT := 1.0 / 60.0
-const FIXTURES := [["alpha-1.5.1", "alpha151"], ["alpha-1.6", "alpha16"], ["alpha-1.7", "alpha17"], ["alpha-1.8", "alpha18"]]
+const FIXTURES := [["alpha-1.5.1", "alpha151"], ["alpha-1.6", "alpha16"], ["alpha-1.7", "alpha17"], ["alpha-1.8", "alpha18"], ["alpha-1.9", "alpha19"]]
 ## Zusätzliche Prüflinge einer Version mit Inhalten, die das normale Spiel selten erzeugt.
 ## alpha17_einbau: Kupfer-, Stein- und Holzteile in Wesen, Haltungen dazu (Bewunderung, Abscheu), aufgenommenes Merkmal.
 ## alpha18_steinzeit: Feuersteinkern und Abschlag, Schnur, Korb, Leiter in einem Schacht, Bemalung, offener Bedarf, Einträge der Chronik.
+## alpha19_tiere: Kadaver, geschabte Häute, Körperhülle am Körper, Bogen, Sehnenschnur, Kupfer im Lebensbaum, Bissgefahr, Stelle ohne Weg, überspültes Ufer.
 const EXTRA := [["alpha-1.7", "alpha17", "save_v6_alpha17_einbau.json", "lichtung_jahreslauf", "Einbauten"],
-	["alpha-1.8", "alpha18", "save_v6_alpha18_steinzeit.json", "lichtung_jahreslauf", "Steinzeit"]]
+	["alpha-1.8", "alpha18", "save_v6_alpha18_steinzeit.json", "lichtung_jahreslauf", "Steinzeit"],
+	["alpha-1.9", "alpha19", "save_v6_alpha19_tiere.json", "lichtung_jahreslauf", "Tiere"]]
 const MAPS := [["", "lichtung"], ["_jahreslauf", "lichtung_jahreslauf"], ["_seenland", "seenland"]]
 const KEYS := ["foods", "items", "ledger", "material_pieces", "assemblies", "storages", "structures", "social", "interventions",
 	"communication", "dig_work", "dig_totals", "dig_build", "dig_props"]

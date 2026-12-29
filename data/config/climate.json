@@ -137,7 +137,7 @@
     "et_factor": 0.6,
     "groundwater_per_h": 0.1,
     "melt_mm_h_per_c": 0.5,
-    "rest_mm": 0.01,
+    "rest_mm": 1.0,
     "film_mm": 1.0,
     "_note": "Wasserkreislauf (nur Profile mit Jahreszeiten), scripts/world/hydrology_system.gd, gerechnet alle step_s Sekunden (25 s = eine Spielstunde). Regen füllt die Bodenfeuchte (mm, höchstens soil_capacity_mm; Überschuss fließt ab) und fällt direkt auf die Gewässer. Je Spielstunde fließt der Anteil baseflow_per_h der Bodenfeuchte als Quellwasser zum nächsten Gewässer. Verdunstung offener Wasserflächen: evap_mm_h_at_20c mm je Spielstunde bei 20 °C, proportional zur Temperatur über 0 °C, + evap_wind_factor je m/s Wind, − evap_cloud_loss unter geschlossener Wolkendecke; aus dem Boden et_factor davon × Bodenfeuchte/Kapazität. Zeitmaß: Das Spieljahr hat 32 Tage, die Jahresmengen sind die eines Erdjahres (Regen ≈ 800 mm, Verdunstung offener Flächen ≈ 700 mm) – je Spielstunde also rund elfmal so viel wie in der Natur. Seebecken gleichen ihren Spiegel je Spielstunde um den Anteil groundwater_per_h dem Grundwasserspiegel (Wasserspiegel der Kartenvorlage) an – äußerer Fluss „Grundwasser“. Schnee schmilzt mit melt_mm_h_per_c mm je Spielstunde und Grad über 0 °C. rest_mm: Ruheschwelle des Wassermodells in Welten mit Wasserkreislauf – unter diesem Spiegelunterschied zweier Nachbarspalten fließt nichts (ein See kommt zur Ruhe). film_mm: Wasserfilme dünner als das, die sich außerhalb der Gewässer über das Land verteilt haben, versickern je Spielstunde (Abgang Grundwasser; nur mit groundwater_per_h > 0). Eine Vorlage darf Werte unter climate.hydrology überschreiben."
   },
