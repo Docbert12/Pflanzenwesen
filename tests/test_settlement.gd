@@ -295,6 +295,61 @@ func _t03_project_volunteers() -> void:
 	var ev := BuildingSystem.evaluate(ctx, s)
 	_check("3 Lagergestell fertig in %.0f s, gebaut von %d Beteiligten (%s); %s; Aufgaben erledigt %d, abgelaufen %d" % [t, builders.size(), str(builders.keys()), str(ev.get("funktion", "")), int(ctx.projects.stats["tasks_done"]), int(ctx.projects.stats["tasks_expired"])],
 		s.status == "fertig" and builders.size() >= 2 and str(pr["status"]) == "fertig" and float(ev.get("tragkraft_kg", 0.0)) > 0.0)
+	# schwerer Pfosten, und das Wesen steht weit weg: erst zur Baustelle, dann umsehen, dann mit beiden Händen tragen
+	var life2 := _game()
+	var c2 := life2.ctx
+	var a2: Creature = c2.creatures[int(_ids(life2)[0])]
+	var p2 := _flat(life2, 1.0, 0.4)
+	var far_c := Vector2i(-1, -1)
+	for z in c2.nav.d:
+		for x in c2.nav.w:
+			var q := Vector2i(x, z)
+			var dq := c2.distance_xz(c2.nav.col_center(q), p2)
+			if c2.nav.is_walkable(q) and dq > 20.5 and (far_c.x < 0 or dq < c2.distance_xz(c2.nav.col_center(far_c), p2)):
+				far_c = q
+	a2.position = c2.nav.col_center(far_c)
+	c2.rebuild_spatial_hash()
+	var one := ToolUseSystem.carry_limit_kg(a2, c2)
+	var kg := 0.5 * (one + ToolUseSystem.carry_limit_two_kg(a2, c2))
+	for k in 2:
+		_rod(life2, 1.1, sqrt(kg / (PI * 0.25 * 1.1 * c2.sim.materials.get_material("wood").density)), p2 + Vector3(-1.0, 0, k * 0.3))
+	var d0 := c2.distance_xz(a2.position, p2)
+	var r2 = c2.projects.propose(a2, "lagergestell", p2)
+	var t2 := _drive(life2, [a2], int(r2["id"]), 240.0)
+	var s2: Structure = c2.structures[int(r2["structure"])]
+	_check("3 Ein Pfosten von %.1f kg ist für eine Hand zu schwer (%.1f kg): das Wesen kommt aus %.0f m Entfernung, trägt ihn mit beiden Händen und setzt ihn (%d Teile nach %.0f s)" % [kg, one, d0, s2.filled(), t2],
+		s2.filled() == 2 and d0 > 20.0)
+	# keine Schnur da: es dreht sie selbst aus Fasern, die herumliegen – und wenn auch die fehlen, von einer Pflanze
+	for f in 3:
+		var fb := _piece(life2, "plant_fiber", "bundle", Vector3(0.4, 0.012, 0.012), p2 + Vector3(-0.6, 0, -0.4 - 0.2 * f), "Fasern")
+		fb.lithic = {"kind": "fiber", "quality": 0.6, "length_m": 0.4}
+		ProceduralKnowledge.see_object(c2, a2, fb.id, 1.0)
+	for k in 2:
+		_rod(life2, 1.1, 0.025, p2 + Vector3(-1.2, 0, k * 0.3))
+	_drive(life2, [a2], int(r2["id"]), 420.0)
+	var holds: Array = s2.joints.map(func(j): return roundi(float(j["hold_n"])))
+	_check("3 Ohne Schnur, aber mit Fasern dreht es sie selbst: %d Verbindungen, sie halten %s N (nötig 80)" % [s2.joints.size(), str(holds)], s2.joints.size() >= 2 and holds.all(func(n): return n >= 80), str(a2.last_result))
+	var life3 := _game("lichtung_jahreslauf")
+	var c3 := life3.ctx
+	var a3: Creature = c3.creatures[int(_ids(life3)[0])]
+	var pl := FiberSystem.nearest_plant(c3, a3.position, 200.0, 0.005)
+	if pl != null:
+		a3.position = _spot(life3, pl.position + Vector3(3, 0, 0), 2.0)
+	var steps: Array = []
+	var cord := 0.0
+	for i in 12:
+		var mk := ProjectBehavior.make_cord(a3, c3, 80.0)
+		steps.append(str(mk.get("state", "—")))
+		if mk.is_empty() or not mk["ok"]:
+			break
+		while c3.executor.running.has(a3.id):
+			life3.step(DT)
+		ExperimentSystem.perceive_objects(a3, c3)
+		var hp: MaterialPiece = c3.material_pieces.get(a3.held_object_id, null)
+		if hp != null and str(hp.lithic.get("kind", "")) == "cord":
+			cord = float(hp.lithic["break_n"])
+			break
+	_check("3 Ohne Fasern holt es welche von einer Pflanze und dreht daraus eine Schnur, die %.0f N hält" % cord, pl != null and cord >= 80.0 and "sammelt_fasern" in steps, str(steps))
 
 
 # ── 4/5 Abbruch einer Transportaufgabe, Tod eines Beteiligten ──
