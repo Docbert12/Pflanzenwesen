@@ -118,6 +118,20 @@ func execute(cmd_in: Dictionary) -> Dictionary:
 			rec["result"] = {"storage": wr["storage"], "kg": snappedf(wsum, 0.001), "pieces": (wr["pieces"] as Array).size(), "pos": [wpos.x, wpos.y, wpos.z]}
 			ev = {"type": "material_appeared", "actor": 0, "target": int(cmd.get("target_id", 0)), "position": wpos,
 				"consequences": {"material": "wood", "kg": snappedf(wsum, 0.01), "intervention": id}, "visibility_m": vis}
+		"gift_boat":
+			# Alpha 1.17: Floß mit Segel im nächsten Wasser, Paddel am Ufer
+			var bpos: Vector3 = cmd["position"]
+			var br := BoatKit.place(ctx, bpos, "eingriff:%d" % id)
+			if not br["ok"]:
+				return {"ok": false, "message": "Boot nicht möglich: %s" % str(br["message"]), "record": {}}
+			var bmk: Dictionary = totals["material_kg"]
+			var bsum := 0.0
+			for m in br["kg"]:
+				bmk[m] = float(bmk.get(m, 0.0)) + float(br["kg"][m])
+				bsum += float(br["kg"][m])
+			rec["result"] = {"boat": br["boat"], "kg": snappedf(bsum, 0.001), "pieces": (br["pieces"] as Array).size(), "pos": [bpos.x, bpos.y, bpos.z]}
+			ev = {"type": "material_appeared", "actor": 0, "target": int(cmd.get("target_id", 0)), "position": bpos,
+				"consequences": {"material": "wood", "kg": snappedf(bsum, 0.01), "intervention": id}, "visibility_m": vis}
 		"remove_block", "place_block":
 			# AP9: göttlicher Eingriff ins Gelände (nicht über das Erdbuch der Wesen – das zählt nur, was Wesen graben)
 			var cell: Vector3i = cmd["cell"]

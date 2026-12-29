@@ -16,6 +16,7 @@ extends TestWriting
 ##   B11 Zu schwer beladen: das Boot läuft voll, niemand geht verloren, die Stoffbilanz bleibt geschlossen
 ##   B12 Darstellung aus den Teilen: Floß, Einbaum, Segel
 ##   B13 Ladung: verladen, mitfahren, ausladen; nichts verdoppelt
+##   B16 Göttermenü „Boot hinstellen“: schwimmt mit Segel im nächsten Wasser, Paddel am Ufer; ein Wesen fährt von selbst damit
 
 
 func run_all(p_only: String = "") -> Array:
@@ -25,7 +26,7 @@ func run_all(p_only: String = "") -> Array:
 	db = DefinitionDB.new()
 	db.load_all()
 	sc = MindScenarios.new(db)
-	for f in [_b01_float, _b02_raft, _b03_board, _b04_paddle, _b05_dugout, _b06_sail, _b07_ways, _b08_save, _b09_autonomous, _b14_own_dugout, _b15_own_sail, _b10_lichtung, _b11_swamp, _b12_visual, _b13_cargo]:
+	for f in [_b01_float, _b02_raft, _b03_board, _b04_paddle, _b05_dugout, _b06_sail, _b07_ways, _b08_save, _b09_autonomous, _b14_own_dugout, _b15_own_sail, _b10_lichtung, _b11_swamp, _b12_visual, _b13_cargo, _b16_gift]:
 		if only != "" and not str(f.get_method()).contains(only):
 			continue
 		var t0 := Time.get_ticks_msec()
@@ -659,3 +660,47 @@ func _b13_cargo() -> void:
 	var u := _act(e, a, "unload_cargo", id, {"object": pot.id})
 	_check("B13 Ladung: %.1f kg verladen, fährt mit, wird ausgeladen" % (kg1 - kg0), r["ok"] and absf(kg1 - kg0 - pot.mass_kg) < 1e-6 and near and u["ok"] and (bs.boats[id]["load"] as Array).is_empty() and ctx.distance_xz(pot.position, a.position) < 1.0
 		and a.held_object_id == 0, "%s | %s" % [r["message"], u["message"]])
+
+
+# ── B16 ───────────────────────────────────────────
+
+func _b16_gift() -> void:
+	var e := _lake(1, "pruefsee", 0.6)
+	if e.is_empty():
+		_check("B16 See gefunden", false)
+		return
+	var ctx: LifeContext = e["ctx"]
+	var bs: BoatSystem = e["bs"]
+	var a: Creature = e["a"]
+	var n_ch: int = ctx.chronicle.entries.size()
+	var spot: Vector3 = (e["p"] as Vector3) - Vector3((e["dir"] as Vector2).x, 0, (e["dir"] as Vector2).y) * 5.0
+	var r := ctx.interventions.execute({"kind": "gift_boat", "position": spot})
+	var res: Dictionary = r.get("record", {}).get("result", {})
+	var id := int(res.get("boat", 0))
+	var h := bs.hull(id)
+	var pads := 0
+	for mid in ctx.material_pieces:
+		var mp: MaterialPiece = ctx.material_pieces[mid]
+		if mp.label == "Paddel" and ctx.distance_xz(mp.position, bs.pos3(bs.boats[id]) if bs.boats.has(id) else spot) < 6.0:
+			pads += 1
+	var probs: Array = ConstructionSystem.audit(ctx) + bs.audit()
+	_check("B16 Boot hingestellt: %d Stücke, %.0f kg, schwimmt mit %.2f m² Segel, %d Paddel am Ufer; Bilanzen ohne Befund, keine Erfindung dadurch" % [int(res.get("pieces", 0)), float(res.get("kg", 0.0)), float(h.get("sail_m2", 0.0)), pads],
+		r["ok"] and bs.boats.has(id) and float(h.get("sail_m2", 0.0)) > 0.7 and pads == 2 and probs.is_empty() and ctx.chronicle.entries.size() == n_ch, "%s %s" % [str(r.get("message", "")).left(200), str(probs).left(200)])
+	if not bs.boats.has(id):
+		return
+	# weit weg vom Wasser geht es nicht
+	var land := BoatKit.spot(ctx, Vector3(-50, 0, -50))
+	_check("B16 Außerhalb der Karte oder ohne Wasser in der Nähe: abgewiesen mit Grund („%s“)" % str(land.get("reason", "")), not land["ok"])
+	# ein neugieriges Wesen daneben fährt von sich aus damit
+	a.position = e["p"]
+	a.personality.values["neugier"] = 0.95
+	a.personality.values["vorsicht"] = 0.1
+	ctx.sim.clock.sim_time_s = (floorf(ctx.now() / 600.0) + 1.2) * 600.0          # Mittag (das Spiel beginnt um 7:12 Uhr)
+	_run(e["life"], 3.0)          # umsehen
+	a.position = e["p"]
+	var opts := []
+	for k in 30:
+		opts = BoatBehavior.options(a, ctx, 1.0, false, 0.0).map(func(o): return str(o["id"]))
+		if "boat_trip" in opts:
+			break
+	_check("B16 Das geschenkte Boot gehört niemandem: ein Wesen daneben kommt auf den Gedanken zu fahren", "boat_trip" in opts, "%s %s Licht %.2f" % [str(opts), str(a.tech.keys()), ctx.writing.light_at(a.position)])

@@ -658,7 +658,7 @@ func _wait_state(slug: String, cond: Callable, max_s: float) -> bool:
 
 # ── I11–I15: eigenes Verhalten ────────────────────
 
-## Ruhiger, heller Vormittag ohne Wind-Extreme; Tagesstunde h.
+## Heller Tag bei klarem Wetter; h = Stunden seit Spielbeginn des Tages (0 = 7:12 Uhr).
 func _fair(life: LifeSimulation, day: int, h: float) -> void:
 	var ctx := life.ctx
 	ctx.sim.clock.sim_time_s = (float(day) + h / 24.0) * 600.0
