@@ -226,7 +226,9 @@ func tick(dt: float) -> void:
 		if a.health.is_dead():
 			on_death(a, "verhungert" if a.health.starvation >= 1.0 else "Verletzungen")
 			continue
-		_grow(a, dt, day_s)
+		# Alpha 1.10 (Plan B23): Wachstum einmal je Sekunde statt je Takt (der Körper wird dabei neu vermessen), versetzt nach Kennung
+		if dt >= 1.0 or fposmod(ctx.now() + float(id) * 0.137, 1.0) < dt:
+			_grow(a, maxf(1.0, dt), day_s)
 		_pregnancy(a, day_s)
 		if a.behavior_enabled:
 			AnimalBehavior.tick(a, ctx, self)

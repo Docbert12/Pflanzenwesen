@@ -142,7 +142,7 @@ static func _flee_target(a: Animal, ctx: LifeContext, b: Dictionary, away: Vecto
 ## Nächste Gefahr: Jäger, die diese Art jagen, in Fluchtweite; Wesen sehr nah (je nach Mut); wer angegriffen hat.
 static func _threat(a: Animal, ctx: LifeContext, sys: AnimalSystem, b: Dictionary, sp: Dictionary) -> Dictionary:
 	# Alpha 1.10 (Plan B20): vor einem Vegetationsfeuer flieht jedes Tier
-	if ctx.fire != null and not ctx.fire.cells.is_empty():
+	if ctx.fire != null and ctx.fire.active():
 		var dg := FireBehavior.danger(a.position, ctx, float(b.get("flee_fire_m", 6.0)))
 		if not dg.is_empty():
 			return {"id": 0, "x": a.position.x - (dg["away"] as Vector2).x, "z": a.position.z - (dg["away"] as Vector2).y, "why": "Feuer in %.1f m" % float(dg["d"])}

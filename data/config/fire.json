@@ -49,7 +49,8 @@
     72.0
   ],
   "lightning_branches": 2,
-  "_smolder_note": "Plan B18: Bei Gewitter regnet es schon vor dem ersten Blitz. Getroffenes Holz (nächster Strauch oder toter Ast in strike_radius_m) glimmt mit smolder_p weiter und flammt auf, sobald es nicht regnet und die Trockenheit reicht; nach smolder_h Stunden verglimmt es. Dass Blitzfeuer oft erst nach Stunden bis Tagen entdeckt werden: Moris u. a. 2023, Earth Syst. Sci. Data 15, 1151–1163, doi 10.5194/essd-15-1151-2023; die Zahlen hier sind Spielwerte. lightning_branches brennende Äste fallen vom getroffenen Strauch.",
+  "lightning_branch_frac": 0.4,
+  "_smolder_note": "Plan B18: Bei Gewitter regnet es schon vor dem ersten Blitz. Getroffenes Holz (nächster Strauch oder toter Ast in strike_radius_m) glimmt mit smolder_p weiter und flammt auf, sobald es nicht regnet und die Trockenheit reicht; nach smolder_h Stunden verglimmt es. Dass Blitzfeuer oft erst nach Stunden bis Tagen entdeckt werden: Moris u. a. 2023, Earth Syst. Sci. Data 15, 1151–1163, doi 10.5194/essd-15-1151-2023; die Zahlen hier sind Spielwerte. lightning_branches brennende Äste mit je lightning_branch_frac des Holzes fallen vom getroffenen Strauch.",
   "fire_visibility_m": 25.0,
   "warmth_radius_m": 4.0,
   "warmth_max_k": 25.0,
@@ -68,6 +69,7 @@
   "burn_min_w": 500.0,
   "burn_damage_per_s": 0.05,
   "cell_flame_share": 0.4,
+  "path_cost": 8.0,
   "spark_p": 0.12,
   "drill": {
     "mu": 0.4,
@@ -91,10 +93,10 @@
     "cook_weight": 0.5,
     "cook_search_m": 12.0,
     "cook_max_food_u": 0.6,
-    "feed_weight": 0.6,
-    "feed_search_m": 6.0,
-    "fuel_low_kg": 0.4,
-    "take_weight": 0.6,
+    "feed_weight": 0.9,
+    "feed_search_m": 15.0,
+    "fuel_low_kg": 1.0,
+    "take_weight": 0.9,
     "carry_weight": 0.9,
     "home_r_m": 6.0,
     "hearth_offset_m": 3.0,
@@ -107,6 +109,7 @@
     "watch_s": 4.0,
     "watch_max_s": 60.0,
     "take_search_m": 12.0,
-    "_flee_note": "Plan B20: Kommt ein Vegetationsfeuer näher als flee_m, bricht das Wesen ab, was es tut, und läuft weg (flee_dist_m). Aus watch_dist_m sieht ein neugieriges Wesen zu, zusammen höchstens watch_max_s in seinem Leben. Plan B21: Liegt fern der Feuerstelle ein brennender Ast in take_search_m, hebt es ihn mit freien Händen auf und trägt ihn heim, solange dort noch kein Feuer brennt."
+    "fuel_search_m": 15.0,
+    "_flee_note": "Plan B20: Kommt ein Vegetationsfeuer näher als flee_m, bricht das Wesen ab, was es tut, und läuft weg (flee_dist_m). Aus watch_dist_m sieht ein neugieriges Wesen zu, zusammen höchstens watch_max_s in seinem Leben. Plan B21: Liegt fern der Feuerstelle ein brennender Ast in take_search_m, hebt es ihn mit freien Händen auf und trägt ihn heim, solange dort noch kein Feuer brennt. Wird das Feuer an der Feuerstelle klein (unter fuel_low_kg), holt ein Wesen bekanntes loses Holz (fetch_fuel, vor allem bei Kälte)."
   }
 }
