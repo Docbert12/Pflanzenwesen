@@ -107,6 +107,8 @@ Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.12` (Prompt 9 vollständig,
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.11` (Prompt 8 §10–14). Entscheidungen H1–H13 und Nachweise: `docs/plan_alpha_1_11.md`; Fachdokumente `docs/taming_and_breeding.md`, `docs/agriculture.md`.
 - **Geänderte Prüfung:** `tests/test_modules.gd` – Modulliste, Abschnittsliste und Zeitmessung um das neue Modul `ecology.farm` ergänzt (28 Module, 22 Abschnitte); Reihenfolge und Strenge unverändert.
 - **Neu:** Beziehung je Tier und Wesen im Gedächtnis des Tieres (`AnimalRelation`, `scripts/ecology/animal_relation.gd`: Vertrautheit, Vertrauen, gute und schlechte Kontakte, Folgen). **Gewöhnung ≠ Vertrauen:** friedliche Nähe macht vertraut; Vertrauen wächst nur mit guten Kontakten (Füttern, ruhige Annäherung), nach Art und Temperament; **zahm** (Vertrauen ≥ 0,6 und Vertrautheit ≥ 0,5) nur gegenüber genau diesem Wesen – Fluchtabstand sinkt; Schläge senken Vertrauen stark (`AnimalEncounter.hurt`). **Folgen** als gelernte Antwort auf das Signal „folgen“ (belohnt mit Füttern). Jungtiere erben keine Beziehung.
+- **Neu (mit T32 aus 1.9):** Ein Tier, das einem lebenden Wesen vertraut, zieht nicht über den Kartenrand fort; geht ein beladenes Tier, bleiben Geschirr und Last liegen (`AnimalSystem.may_leave`, Prüfung Z16).
+- **Behoben (gefunden beim Einmischen von 1.9/1.10):** Der Verbindung des Tragegeschirrs fehlten Felder; die Konsistenzprüfung brach daran mit einem Laufzeitfehler ab und meldete nichts mehr. Dahinter lag ein zweiter Fehler: Geschirr und Last galten als „Träger hält ihn nicht“, ein Spielstand mit Lasttier hätte sich nicht laden lassen. Beides behoben, die Prüfung Z13 lädt jetzt auch Nahrung als Last.
 - **Neu:** **Zucht** über das neue Gen `tameness` (0,5–1,5) in `AnimalGenetics`: Nachkommen aus den Eltern plus Mutation, Auslese = welche Tiere ein Wesen zusammenführt.
 - **Neu:** **Lastentragen** (`PackAnimal`): Geschirr = Verbund aus Haut und Schnur (Verbindung `geschirr`), Tragfähigkeit aus der Excel-Stufe × Größe, höchstens die Gurt-Reißkraft; Last verlangsamt und kostet Energie; Laden, Abladen, bei Tod fällt die Last ab (Feld `Animal.carry`, nur gespeichert, wenn belegt).
 - **Neu:** **Landwirtschaft** (`FarmSystem`, Modul `ecology.farm`, nur im Ökosystem-Profil „kreislauf“): Saat sammeln (Samenbank → Saatgut-Stück, gebucht) oder Körner säen (Nahrungsbilanz „gesät“), Boden vorbereiten (Konkurrenz → Streu, Keimfaktor), säen, **bewässern** mit dichtem Gefäß (genähter Hautbeutel oder abgedichteter Korb – Fett ≥ 50 g oder Lehm ≥ 300 g; Wasserkreislauf „geschöpft“/„gegossen“), eigenes Feld, Ernte über die vorhandenen Handlungen. **Wissen über Anbau individuell** (gesehen → essbar → Keimung beobachtet → gesät → gepflegt → geerntet); gesät wird nur, was das Wesen selbst hat keimen sehen.
@@ -126,6 +128,18 @@ Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.11` (Prompt 8 §10–14). E
 
 ## Alpha 1.10 – Feuer (in Arbeit)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.10`. Entscheidungen B1–B14 und Nachweise: `docs/plan_alpha_1_10.md`; Modell und Grenzen: `docs/fire.md`.
+- **Neu (Plan B15): Holz und Steine in der Natur** (`NatureFinds`, `GatherBehavior`, `ecology.json → finds`). Bis 1.9 gab es im normalen Spiel keinen
+  einzigen losen Stein und kein Stück Holz – Werkzeuge, Feuer, Leitern und Bauten konnten nur mit Geschenken des Spielers entstehen. Neue Spiele mit
+  Jahreslauf haben jetzt Lesesteine, einzelne Feuersteinknollen und tote Äste unter Sträuchern; Wesen brechen selbst Äste ab, wenn ihnen ein Stab
+  fehlt (Holz und Stickstoff werden dem Strauch abgebucht); an Küsten spült das Meer Treibholz an. Niemand weiß von selbst, wozu die Dinge taugen.
+  „Lichtung“ und ältere Spielstände bleiben, wie sie sind. Prüfungen: `tests/test_finds.gd` N1–N6.
+- **Darstellung:** lose Matten, Netze und Häute liegen flach auf dem Boden (seit 1.8 standen sie auf der Kante).
+- **Behoben (Wesen lief gegen ein unerreichbares Ziel an, Plan F15):** Sah ein Wesen einen Strauch am anderen Ufer, entschied es sich achtmal je Sekunde neu für
+  denselben versperrten Weg (36 vergebliche Wege in fünf Sekunden, gefunden durch den Dauerlauf A11 im Gesamtlauf). Jetzt ruht jedes Vorhaben, zu dessen
+  Ziel kein Weg führt, 45 Sekunden (`Creature.no_way`, nur wenn belegt im Spielstand); eine solche Pflanze gilt 300 Sekunden als unerreichbar und das
+  Wesen nimmt eine andere. Gilt für alle Vorhaben im Ökosystem-Profil, „Lichtung“ bleibt bitgleich. Prüfung N6.
+- **Geänderte Prüfungen:** `tests/test_terrain.gd` (M2b–M2d) – Pyrit im Erzgestein ist seit 1.10 eine Fundart mehr: acht statt sieben Arten, zehn statt neun Paare aus
+  Wirtsmaterial und Fund; Strenge unverändert.
 - **Behoben:** `FireSystem._covered` fragt das Gelände über `WorldAccess` statt über `VoxelData` (Regel „ein Geländezugriff“; gleiches Ergebnis).
 - **Geänderte Prüfung:** `tests/test_modules.gd` – Modulliste, Abschnittsliste und Zeitmessung um das neue Modul `technology.fire` ergänzt (27 Module, 21 Abschnitte); Reihenfolge und Strenge unverändert.
 - **Neu:** Verbrennung als begrenzte Reaktion (`FireSystem`, `scripts/technology/fire_system.gd`): brennende Stücke mit Abbrand je Oberfläche und Luft, Energie = Masse × Brennwert (Quelle der Wärmebilanz `ThermalSystem.fire_energy_j`), aufgeteilt auf das Stück (bis zur Flammentemperatur), Strahlung auf Nachbarstücke und Umgebung; Asche bleibt als Stück, Gase ins Atmosphärenreservoir (Sauerstoff unbegrenzt, CO₂/H₂O gebucht). Brennstoffdaten in den Materialdateien (`combustion`: Brennwert, Zündtemperatur, Asche, Abbrand, Kohleausbeute) für Holz, Pflanzenfaser, Pflanzengewebe, Fett; neue Stoffe **Holzkohle**, **Asche**, **Pyrit** (Fund im Erzgestein). Feuer endet ohne Brennstoff, im Regen (offen) und unter `min_kg`.
@@ -142,6 +156,33 @@ Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.9`. Arbeitspakete, Entschei
 Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/build_species_status.py`).
 - **Geänderte Prüfung:** `tests/test_modules.gd` – Modulliste, Abschnittsliste und Zeitmessung um das neue Modul `ecology.animals` ergänzt (26 Module, 20 Abschnitte); Reihenfolge und Strenge unverändert.
 - **Geändert:** `NutrientReturn` (1.6) rechnet von Tieren gefressene Nahrung heraus – Tiere geben ihren Stickstoff selbst über Kot und Kadaver zurück, sonst entstünde er zweimal. Neue Prüfung in `TestLifeTree._t10`.
+- **Behoben (Rechenzeit auf Karten mit Seen, Plan T29):** Ein See mit Bachzulauf kam nie zur Ruhe; auf „Seenland“ rechnete das Wassermodell
+  zehnmal je Sekunde alle 33.500 nassen Spalten durch (18 von 22,6 ms je Takt – mehr, als ein Bild bei 60 Bildern je Sekunde dauern darf).
+  Jetzt weckt der Wasserkreislauf nur noch den Rand der Gewässer, das überspülte Ufer folgt dem See, und unter 1 mm Spiegelunterschied fließt
+  nichts mehr: 0,14 ms für das Wasser, 2,8 ms für den ganzen Takt. Nur Welten mit Wasserkreislauf; „Lichtung“ bleibt bitgleich.
+  Neue Prüfungen: `tests/test_climate.gd` „M9 See im Regen kommt zur Ruhe“ bis „M9 Steigt der See …“ (geladen = ununterbrochen, bitgleich).
+- **Behoben (Genauigkeit gespeicherter Zahlen, Plan T29 Nachtrag 2):** Der JSON-Leser der Engine wertet nur rund 18 Ziffern einer Zahl aus und zählt führende Nullen mit. Gemessen kommen 29 % aller Kommazahlen auf Godot 4.7.2 und 49 % auf 4.5 nicht auf das letzte Bit genau zurück. Auf 4.5 wich dadurch nach dem Laden die Wassermenge dreier Uferspalten in der letzten Stelle ab (Prüfung M9 schlug dort fehl). Der Abschnitt `world.climate` trägt seine Zahlen jetzt zusätzlich als Bytes (`exact_b64`); ältere Spielstände laden wie bisher, eine von Hand geänderte Zahl gilt weiter.
+- **Behoben (gefunden durch die Prüfung A14/Ü2 im Gesamtlauf):** Auf dem überspülten Ufer schlief das Wasser am Rand der Fläche, auch wenn es höher
+  stand als die trockene Nachbarspalte; nach dem Laden floss es weiter, im laufenden Spiel nicht (320 Spalten Unterschied nach einer Spielstunde).
+  Jetzt wacht der Rand der überspülten Fläche mit, ebenso jede Spalte, deren Film versickert ist. Neue Prüfung „M9 Kein schlafendes Gefälle“.
+- **Behoben (Wegsuche erfährt vom Seespiegel):** Hob Regen den See über eine Tiefengrenze, blieb eine Furt für die Wegsuche offen. Der
+  Wasserkreislauf meldet solche Spalten jetzt.
+- **Behoben (Tier vor unerreichbarem Futter, Plan T30):** Sah ein Tier Futter am anderen Ufer, versuchte es fünfmal je Sekunde denselben Weg und
+  fraß nichts anderes (1.237 gescheiterte Suchen in 150 Sekunden im Beobachtungslauf). Jetzt merkt es sich die Stelle für sechs Spielstunden
+  (`Animal.no_way`, nur wenn belegt im Spielstand) und sucht anderes Futter, andere Beute, einen anderen Partner. Prüfung Z26.
+- **Behoben (Tiere verhungerten alle, Plan T31):** Im ersten Beobachtungslauf auf „Seenland“ waren nach einem Spieljahr alle Tiere tot (27 Tode,
+  davon 26 verhungert, 2 Geburten). Das Spiel begann mit Tieren bis 640 kg auf 1,7 ha; sie brauchten am Tag mehr Blätter, als auf der ganzen Karte
+  wuchsen, und im Winter gab es kein Futter. Jetzt beginnt nur die erste Stufe (2 bis 40 kg), die Geschlechter wechseln sich ab, und hungrige
+  Pflanzen- und Allesfresser fressen **dürres Gras und Laub** (Streu; ein Viertel verdaulich, gebucht als Abfuhr `grazed_litter_dm`). Prüfung Z27.
+- **Neu (Plan T32): Zu- und Abwanderung am Kartenrand.** Eine Karte wie „Seenland“ ist ein Ausschnitt einer Landschaft. Fehlen Tiere gegen den
+  Startbestand, kommen mit der Zeit welche über eine begehbare Randzelle herein; ein Tier, das sehr hungrig ist und in Sicht nichts findet, zieht
+  über den Rand fort. Beides steht im Protokoll (`animal_arrived`, `animal_left`) und in der Massenbilanz der Tiere. Inseln haben keinen
+  begehbaren Rand, dort gibt es beides nicht. Abschaltbar und einstellbar in `animals.json → migration` (Annahmen). Prüfung Z28.
+- **Behoben (Tier in der Falle am Ufer, gefunden durch den Dauerlauf A11):** Ein Tier, dessen gerader Fluchtweg im Wasser endete, forderte viermal je Sekunde
+  denselben unmöglichen Weg an und blieb vor der Gefahr stehen (86 vergebliche Wege in 20 Sekunden). Jetzt weicht es seitlich aus und merkt sich Stellen
+  ohne Weg auch auf der Flucht. Prüfung Z7 um diesen Fall erweitert.
+- **Leistung:** Liegt im Ankunftskreis eines Ziels keine begehbare Spalte, weist die Wegsuche der großen Karten es sofort ab, statt vorher bis zu
+  2.500 Knoten zu durchsuchen (über 100 ms je Anfrage).
 - **Behoben (Raubtier am Spielbeginn, Plan T21):** Auf „Seenland“ tötete ein Schattenwolf in den ersten 130 Sekunden 3 von 10 Wesen, weil ein totes Pflanzenwesen kein Fleisch gibt und der Jäger hungrig blieb. Jetzt lernt der Jäger nach zwei Bissen, dass Wesen kein Fleisch geben (`Animal.taste`, `AnimalBehavior.taste_creature`), Tiere gehen als Beute vor, und Reviere von Jägern der Wesen liegen beim neuen Spiel mindestens 50 m vom Lebensbaum (`animals.json → start.predator_min_m`). Prüfungen Z22 (4 neue).
 - **Neu:** gemeinsame Akteursbasis `Actor` (`scripts/agents/actor.gd`: Körper, Stoffwechsel, Gesundheit, Bewegung,
   Handlungsfelder); `Creature` und das neue `Animal` erben davon. `LifeContext.actor(id)`, `animal(id)`; Fortbewegung, Prüfer und
@@ -199,10 +240,11 @@ Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/bu
 - **Oberfläche:** Die Fenster stehen im Menü „Fenster ▾“ der Kopfzeile, weil die Schaltflächen nicht mehr auf 1600 px passten; Karte und Göttermenü bleiben einzeln, alle Tasten sind dieselben. Neu im Menü: Chronik der Erfindungen (J).
 - **Beobachtungslauf:** `tools/oekologie_jahr.gd` zeigt Tiere je Art, Herden, Geburten, gerissene Beute, Bisse auf Wesen und den Abstand des nächsten Jägers.
 
-## Alpha 1.8 – Steinzeit I: Steinbearbeitung, Fasern, Werfen, Leiter (in Arbeit)
+## Alpha 1.8 – Steinzeit I: Steinbearbeitung, Fasern, Werfen, Leiter (23.12.2026)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.8`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_8.md`;
 Fachdokumente `docs/tools_and_construction.md` (Abschnitt 1.8), `docs/experimentation.md` (Problemlöse-Schleife),
 `docs/inventions_catalog.md` (Chronik, Ideenkatalog).
+- **Abnahme und Lieferung:** Start 3 Wesen, 9 nach dem ersten Spieljahr, 18 nach dem zweiten (15 Geburten, keine Toten), mittlerer Hunger am Ende 0,47, Vorrat am Ende 1.927 kJ. Eigene Entdeckungen in zwei Spieljahren: ein Eintrag in der Chronik (Tragekorb (Tag 14,8)). Diese Karte hat keine Gesteinsschichten und damit keinen Feuerstein; Steinwerkzeuge können dort nicht entstehen. Tests 1.419/1.419 (3.179,9 s) auf Godot 4.7.2, 1.419/1.419 (3.230,5 s) auf 4.5, Szenen 10/10, Python 40/40. Leitlinie +87 (geplant +92, der Rest hängt an Leder, Sehnen und Knochen, 1.9). Versionsvergleich `reports/versionsvergleiche/versionsvergleich_alpha-1.7_zu_alpha-1.8.md`.
 - **Neu:** Feuerstein als eigenes Material (`data/materials/flint.json`, muscheliger Bruch; Werte als Annahmen), Funde im Kalkstein.
 - **Neu:** Abschlagen (`KnappingSystem`, Handlung `knap`): Kantenwinkel, Kraft, Schlagpunkt und Gefüge entscheiden; Abschlag mit
   Masse, Maßen und Kanten, Kernstein mit Narben, ein Kern ist irgendwann abgebaut; Retusche ändert die Kante, Absplisse werden
@@ -242,6 +284,8 @@ Fachdokumente `docs/tools_and_construction.md` (Abschnitt 1.8), `docs/experiment
   je Version (`MATERIALS`) und enthält neu den Feuerstein; verglichen wird weiter die vollständige Liste. `tests/test_world.gd` „Erde (soil)“
   nimmt die Anzahl der Stoffe aus derselben Liste (vorher fest 15). `tests/test_terrain.gd` A12 vergleicht den Stoff der Funde mit ihrer
   Definition in `geology.json` (vorher standen die Namen in der Prüfung; Feuerstein war bis 1.7 Modellmaterial Stein).
+- **Geänderte Prüfung:** `tools/tests/test_leitlinie.py` – der Faustkeil gehört jetzt zu „heute im Spiel“ (vorher geplant für 1.8); Alpha-Plan und Lücken-Gruppen der
+  Leitlinie enthalten die spielbaren Verfahren nicht mehr.
 - **Werkzeug:** `tests/run_tests.gd` ist in Abschnitte gegliedert (gleiche Prüfungen, gleiche Reihenfolge, gleicher Bericht). Ein Abschnitt lässt
   sich allein rechnen (`--abschnitte=5-5`), ein abgebrochener Lauf fortsetzen (`--stand=datei#kennung`, `--nur-bericht`); ein Teillauf
   meldet sich als „TEILLAUF“ und schreibt keinen Bericht.

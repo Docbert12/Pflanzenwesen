@@ -2,7 +2,7 @@
 
 Plan: `docs/plan_alpha_1_9.md` (Entscheidungen T1–T20). Werte: `data/config/animals.json` (Spielwerte und Annahmen,
 `unverified: true`), Werkstoffe `data/materials/{animal_tissue,bone,antler,hide,sinew,fat}.json`, Bogen `technology.json → bow`.
-Artenübersicht (erzeugt): `docs/species_status.md`. Prüfungen: `tests/test_animals.gd` (Z1–Z21).
+Artenübersicht (erzeugt): `docs/species_status.md`. Prüfungen: `tests/test_animals.gd` (Z1–Z28).
 
 ## 1. Gemeinsame Akteursbasis
 `Actor` (`scripts/agents/actor.gd`) enthält Körper (`BodyPlan`), Gesundheit (`Health`), Stoffwechsel (`Metabolism`), Lage,
@@ -29,6 +29,9 @@ Dieselbe `Metabolism`-Klasse und dieselben Spieleinheiten wie bei den Wesen; Gru
 braucht so viel wie ein Wesen gleicher Masse). Futter:
 - **Weiden:** Blätter von Pflanzen der Formen der Art (`EcologySystem.graze`, höchstens die Hälfte der Blätter je Bissen);
   Abfuhr aus dem Ökosystem (`exported_dm`, Anzeige `grazed_dm`). Energie 60 kJ je kg Trockenmasse (wie Wildkohl).
+- **Dürres Gras und Laub** (seit T31): Findet ein hungriges Pflanzen- oder Allesfresser-Tier nichts Grünes in Sicht (ab 50 % Hunger) oder ist es sehr
+  hungrig (ab 75 %), frisst es Streu vom Boden (`EcologySystem.graze_litter`; ein Rest von 50 g/m² bleibt liegen). Gleiche Energie je kg wie Blätter,
+  aber nur ein Viertel verdaulich, 40 g Nährstoffe je kg (Annahmen). Der Rest geht als Kot zurück in die Streu.
 - **Nahrungsquellen** (Früchte, Knollen, Körner, Pilze) und **Portionen**: über die Reservierungen des `ActionExecutor` – kein
   Bissen doppelt. Nahrungsbilanz mit dem Posten **„von Tieren gefressen“** (`animal_eaten_kg`).
 - **Aas und Kadaver:** Fleisch, Fett, Innereien direkt am Kadaver (Kadaverbilanz „gefressen“).
@@ -43,6 +46,11 @@ Schaden aus Angriff und Verteidigung der Stufen) > **Paarung** > **Ruhen/Umherzi
 zwei Bissen in ein Pflanzenwesen (Pflanzengewebe, kein Fleisch) meidet der Jäger Wesen 8 Spieltage lang (`taste_*`). Reviere solcher
 Jäger liegen beim neuen Spiel mindestens 50 m vom Lebensbaum (`start.predator_min_m`; Plan T21, Prüfungen Z22). Der Grund steht in
 `behavior_reason` (Tierinspektor, Taste L).
+- **Flucht mit Ausweg (seit T33):** Endet der gerade Fluchtweg im Wasser oder an einem Steilhang, weicht das Tier schräg aus (bis 100° zur Seite, auch auf kürzere
+  Strecken). Findet es keine begehbare Richtung, bleibt es stehen; der Grund sagt „kein Ausweg“.
+- **Kein Weg (seit T30):** Führt zu Futter, Beute oder Partner kein Weg (Wasser, Steilhang), merkt sich das Tier die Stelle für sechs
+  Spielstunden (`no_way`, höchstens 16 Stellen, je 2 m Umkreis) und wählt etwas anderes; ein gemerkter Futterplatz ohne Weg wird vergessen.
+  Werte in `animals.json` → `behavior` (Annahmen).
 
 ## 5. Fortpflanzung und Grenzen
 Zweigeschlechtlich; beide reif (`mature_size`), gesund, Speicher über `energy_min`, Partner in Reichweite; Tragzeit
@@ -51,13 +59,20 @@ Geburt). Junge: neue ID, eigene Gene (Mittel der Eltern + Mutation, `AnimalGenet
 **Grenzen getrennt:** ökologisch über Nahrung und Dichte (`crowd_per_ha` Tiere der Art im Umkreis von 1 ha), technisch über
 `population.max_animals` – dann keine neuen Paarungen, gezählt und protokolliert; es wird nie ein Tier gelöscht.
 
+**Kartenrand (seit T32):** Eine Karte ohne Meer ringsum ist ein Ausschnitt. Fehlen Tiere gegen den Startbestand der Karte, kommen mit der Zeit
+welche über den Rand herein (je fehlendem Tier und Tag 2 % bei Pflanzen-, 3 % bei Alles-, 8 % bei Fleischfressern; nie näher als 16 m an einem Wesen).
+Ein Tier mit mehr als 90 % Hunger, das in Sicht nichts findet, geht zum nächsten Rand und zieht fort. Beides wird protokolliert und in der
+Massenbilanz gebucht (`arrived_kg`, `left_kg`). Auf Inseln gibt es keinen begehbaren Rand und damit keines von beiden. Werte: `animals.json → migration`.
+
+**Startbestand (seit T31):** Dichte je Hektar und Biom × Fläche; nur die erste Stufe der Art, Geschlechter abwechselnd, ein Viertel Jungtiere.
+
 ## 6. Tod, Kadaver, Zerfall
 Ein totes Tier wird ein **Kadaver** mit Teilen aus der Körpermasse: Fleisch 42 %, Fett 6 %, Innereien 15 %, Knochen 15 %,
 Haut 8 %, Sehne 2 %, Rest 12 % (Annahme), Hörner mit ihrer eigenen Masse – Summe = Körpermasse. Teile verlassen den Kadaver nur
 durch Fressen, Zerlegen oder Zerfall (über `decay_days`, Werkstoffe dreimal langsamer; Trockenmasse und Stickstoff in die Streu,
 Anzeige `carcass_dm`).
 
-**Bilanzen (alle geschlossen, `AnimalSystem.audit`):** Tiermasse (Anfang + Geburten + Wachstum = lebend + zu Kadavern),
+**Bilanzen (alle geschlossen, `AnimalSystem.audit`):** Tiermasse (Anfang + Geburten + Wachstum + Zuzug = lebend + zu Kadavern + Abzug),
 Kadaver (zu Kadavern = Rest + gefressen + zerlegt + zerfallen), Nahrungsbilanz, Ökosystem (Abweiden = Abfuhr, Kot und Reste =
 Zufuhr), Energiebilanz jedes Tiers.
 

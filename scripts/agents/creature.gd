@@ -15,6 +15,7 @@ var hold_mode: String = ""          # Prompt 6B: "" | "one" (eine Hand) | "two" 
 var hold_side: String = ""          # Prompt 6B: Hand, die den Gegenstand hält ("l"/"r"; bei "two" die führende Hand)
 var food_memory: Dictionary = {}     # id -> {pos, available_kg, seen_t, kind}
 var unreachable: Dictionary = {}     # id -> bis Zeitpunkt
+var no_way: Dictionary = {}          # Alpha 1.10 (Plan F15): Vorhaben (Optionsname) -> bis Zeitpunkt, solange der Weg dorthin versperrt ist
 var food_walk: Dictionary = {}       # Alpha 1.6: letzter Gang zu Nahrung {"id", "pos", "t"} (BasicBehavior.walk_in_vain, nicht im Spielstand)
 var visible_food: Array = []
 var sight_eye := Vector3.INF         # Alpha 1.5.1: gemerkte Sichtstrahlen von genau dieser Augenlage (nicht im Spielstand)
@@ -155,9 +156,30 @@ func on_action_finished(a: GameAction, ctx: LifeContext) -> void:
 			var fid: int = goal.get("id", 0)
 			if fid != 0:
 				unreachable[fid] = ctx.now() + float(ctx.c("perception").get("unreachable_blacklist_s", 60.0))
+	if a.type == "move_to" and a.status == ActionDefinition.STATUS_FAILED:
+		_note_no_way(a, ctx)
 	if a.status != ActionDefinition.STATUS_SUCCEEDED and a.type in ["pick_up", "eat", "harvest_part"] and a.result_code in ["unavailable", "target_lost", "out_of_reach"]:
 		if a.target_id != 0 and a.target_id != carried_item_id:
 			food_memory.erase(a.target_id)
+
+
+const NO_WAY_CODES := ["unreachable", "search_limit", "path_blocked", "target_not_reached", "out_of_world"]
+const NO_WAY_FREE := ["", "rest", "wait", "explore", "seek_food", "search_food", "follow_plan", "flee_animal"]      # eigener Umgang mit versperrten Wegen
+
+
+## Alpha 1.10 (Plan F15): Zum Ziel eines Vorhabens führt kein Weg. Es ruht no_way_s Sekunden, sonst entschiede sich das Wesen im nächsten
+## Augenblick wieder dafür (Fund: 36 vergebliche Wege zu einem Strauch am Steilufer in fünf Sekunden). Ein Strauch oder eine andere Pflanze, zu
+## der kein Weg führt, gilt einen halben Tag als unerreichbar. Nur im Ökosystem-Profil „kreislauf“ („Lichtung“ bleibt, wie sie ist).
+func _note_no_way(a: GameAction, ctx: LifeContext) -> void:
+	if ctx.ecology == null or not ctx.ecology.enabled() or not a.result_code in NO_WAY_CODES:
+		return
+	var o := str(decision.get("chosen", ""))
+	if o in NO_WAY_FREE or o.begins_with("tech:") or o.begins_with("work:"):
+		return
+	var pc: Dictionary = ctx.c("perception")
+	no_way[o] = snappedf(ctx.now() + float(pc.get("no_way_s", 45.0)), 0.01)
+	if goal.get("type", "") == "plant" and int(goal.get("id", 0)) != 0:
+		unreachable[int(goal["id"])] = ctx.now() + float(pc.get("no_way_plant_s", 300.0))
 
 
 ## Tod: Verhalten und Handlungen enden, Reservierungen frei, Getragenes wird abgelegt,
@@ -205,7 +227,7 @@ func to_dict() -> Dictionary:
 			"learning": learning.duplicate(true), "goal_state": goal_state.duplicate(true), "decision": decision.duplicate(true),
 			"social": _social_to_dict(), "interventions_seen": interventions_seen.duplicate(true), "suggestions": suggestions.duplicate(true),
 			"mind_since_t": mind_since_t, "next_learning_t": next_learning_t, "ai": _ai_to_dict(),
-			"tech": ProceduralKnowledge.to_save(tech)}.merged({"looks": looks.duplicate(true)} if not looks.is_empty() else {})}.merged({"growth": growth} if growth < 1.0 else {})
+			"tech": ProceduralKnowledge.to_save(tech)}.merged({"looks": looks.duplicate(true)} if not looks.is_empty() else {})}.merged({"growth": growth} if growth < 1.0 else {}).merged({"no_way": no_way.duplicate()} if not no_way.is_empty() else {})
 
 
 ## Speicherbare Modell-/Gesprächsdaten. Offene Anfragen werden NICHT gespeichert (beim Laden ungültig).
@@ -308,6 +330,8 @@ static func from_dict(d: Dictionary, materials: MaterialRegistry) -> Dictionary:
 		c.food_memory[int(k)] = d["food_memory"][k].duplicate(true)
 	for k in d.get("unreachable", {}):
 		c.unreachable[int(k)] = float(d["unreachable"][k])
+	for k in d.get("no_way", {}):
+		c.no_way[str(k)] = float(d["no_way"][k])
 	c.behavior_state = str(d.get("behavior_state", ""))
 	c.behavior_reason = str(d.get("behavior_reason", ""))
 	c.goal = d.get("goal", {}).duplicate()

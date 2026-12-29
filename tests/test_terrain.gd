@@ -357,13 +357,13 @@ func _t03_geology_rules() -> void:
 	var freq_ok: bool = absf(fr.call("limestone:flint") - 0.06) < 0.006 and absf(fr.call("limestone:fossil") - 0.012) < 0.003 and absf(fr.call("ore_rock:malachite") - 0.5) < 0.02
 	freq_ok = freq_ok and absf(fr.call("ore_rock:native_copper") - 0.05) < 0.006 and absf(fr.call("clay:ochre") - 0.05) < 0.006
 	freq_ok = freq_ok and absf(fr.call("sand:tin_ore") - 0.012) < 0.003 and absf(fr.call("gravel:tin_ore") - 0.012) < 0.003 and absf(fr.call("sand:gold") - 0.003) < 0.0015 and absf(fr.call("gravel:gold") - 0.003) < 0.0015
-	var hosts_ok := cnt.size() == 9
+	var hosts_ok := cnt.size() == 10 and cnt.has("ore_rock:pyrite")      # Alpha 1.10: Pyrit im Erzgestein kam dazu
 	var none := true
 	for i in 3000:
 		for tk in ["soil", "stone", "grass", "wood", "bedrock"]:
 			none = none and GeologyModel.find_at(finds, 4711, i % 77, 1 + i % 30, i / 77, tk, true) == ""
 		none = none and GeologyModel.find_at(finds, 4711, i % 77, 1 + i % 30, i / 77, "sand", false) == "" and GeologyModel.find_at(finds, 4711, i % 77, 1 + i % 30, i / 77, "gravel", false) == ""
-	_check("M2b–M2d Funde sind Einschlüsse nur im Wirtsmaterial: Feuerstein und Fossilien in Kalkstein, Malachit und gediegenes Kupfer in Erzgestein, Ocker in Ton, Zinnerz und Gold nur in Sand und Kies eines Bachbetts; Erde, Stein, Holz und Strandsand tragen nichts",
+	_check("M2b–M2d Funde sind Einschlüsse nur im Wirtsmaterial: Feuerstein und Fossilien in Kalkstein, Malachit, gediegenes Kupfer und Pyrit in Erzgestein, Ocker in Ton, Zinnerz und Gold nur in Sand und Kies eines Bachbetts; Erde, Stein, Holz und Strandsand tragen nichts",
 		hosts_ok and none, str(cnt))
 	_check("M2b–M2d Häufigkeit der Funde wie im Profil (60.000 Zellen je Wirtsmaterial): Feuerstein 6 %, Fossil 1,2 %, Malachit 50 %, gediegenes Kupfer 5 %, Ocker 5 %, Zinnerz 1,2 % (selten), Gold 0,3 % (selten); dieselbe Zelle liefert immer denselben Fund",
 		freq_ok and same, "Feuerstein %.3f, Fossil %.4f, Malachit %.3f, Kupfer %.3f, Ocker %.3f, Zinn %.4f/%.4f, Gold %.4f/%.4f" % [fr.call("limestone:flint"), fr.call("limestone:fossil"), fr.call("ore_rock:malachite"), fr.call("ore_rock:native_copper"), fr.call("clay:ochre"), fr.call("sand:tin_ore"), fr.call("gravel:tin_ore"), fr.call("sand:gold"), fr.call("gravel:gold")])
@@ -373,8 +373,8 @@ func _t03_geology_rules() -> void:
 		var fk: Dictionary = kinds[k]
 		var m: float = GeologyModel.find_mass_kg(str(k), 4711, 3, 4, 5)
 		kinds_ok = kinds_ok and str(fk.get("name", "")) != "" and _env().sim.materials.has_material(str(fk.get("model_material", ""))) and m >= float(fk["mass_kg"][0]) and m <= float(fk["mass_kg"][1])
-	_check("M2d Fundarten: Feuersteinknolle, Fossil, Malachit, gediegenes Kupfer, Ocker, Zinnerz und Gold sind beschrieben (Name, Wirtsmaterial, Physikmaterial des Stücks, Massenspanne); die Masse eines Fundes liegt in der Spanne",
-		kinds_ok and kinds.size() == 7 and kinds.has("fossil") and str(kinds["native_copper"]["model_material"]) == "copper", str(kinds.keys()))
+	_check("M2d Fundarten: Feuersteinknolle, Fossil, Malachit, gediegenes Kupfer, Pyrit, Ocker, Zinnerz und Gold sind beschrieben (Name, Wirtsmaterial, Physikmaterial des Stücks, Massenspanne); die Masse eines Fundes liegt in der Spanne",
+		kinds_ok and kinds.size() == 8 and kinds.has("pyrite") and kinds.has("fossil") and str(kinds["native_copper"]["model_material"]) == "copper", str(kinds.keys()))
 	# Vorlagen: Profil und Regeln
 	var errs_unknown := GeologyModel.check("gibtsnicht", {})
 	var errs_key := GeologyModel.check("schichten", {"shore": {"sand_hoch": 1.0}})
@@ -572,7 +572,7 @@ func _t04_geology_world() -> void:
 				var okh := false
 				match f:
 					"flint", "fossil": okh = t == id["limestone"]
-					"malachite", "native_copper": okh = t == id["ore_rock"]
+					"malachite", "native_copper", "pyrite": okh = t == id["ore_rock"]      # Alpha 1.10: Pyrit (Funken) kam dazu
 					"ochre": okh = t == id["clay"]
 					"tin_ore", "gold": okh = placer and (t == id["sand"] or t == id["gravel"])
 				if not okh:
@@ -582,7 +582,7 @@ func _t04_geology_world() -> void:
 		have_all = have_all and int(cells.get(id[k], 0)) > 0
 	_check("M2a–M2c/D15 Die Karte enthält alle Bodenarten: Erde, Stein, Sand, Kies, Lehm/Ton, Kalkstein, Erzgestein, Schwarzstein und Tiefstein", have_all,
 		"Sand %d, Kies %d, Ton %d, Kalkstein %d, Erzgestein %d Zellen" % [cells.get(id["sand"], 0), cells.get(id["gravel"], 0), cells.get(id["clay"], 0), cells.get(id["limestone"], 0), cells.get(id["ore_rock"], 0)])
-	_check("M2b–M2d Funde der Karte liegen im richtigen Wirtsmaterial: Feuersteinknollen und Fossilien im Kalkstein, Ocker im Ton, Malachit und gediegenes Kupfer im Erzgestein, Zinnerz und Gold nur im Bachbett",
+	_check("M2b–M2d Funde der Karte liegen im richtigen Wirtsmaterial: Feuersteinknollen und Fossilien im Kalkstein, Ocker im Ton, Malachit, gediegenes Kupfer und Pyrit im Erzgestein, Zinnerz und Gold nur im Bachbett",
 		host_bad == 0 and int(found.get("flint", 0)) > 0 and int(found.get("fossil", 0)) > 0 and int(found.get("ochre", 0)) > 0 and int(found.get("malachite", 0)) > 0 and int(found.get("native_copper", 0)) > 0
 		and int(found.get("malachite", 0)) > 3 * int(found.get("native_copper", 0)) and int(found.get("flint", 0)) > int(found.get("fossil", 0)), str(found))
 	# Ü3/E10: Strand der Insel

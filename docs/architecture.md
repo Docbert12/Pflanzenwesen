@@ -677,6 +677,32 @@ Körperhülle), `LithicForm` (Funktionen nähen, picken, haut, kleiden), `FiberW
 `LifeTreeModule.take_animal_piece` (Tierteile ins Wurzelbeet), `InventionChronicle` (Erkenner 1.9), `ConnectionDefinition`
 (Methoden `naht`, `bogensehne`), `LivingWorld` (Tieransicht, Tierinspektor).
 
+---
+
+# Ergänzungen aus Alpha 1.10 – Feuer
+
+Details: `docs/plan_alpha_1_10.md`, `docs/physics_model.md`, `docs/work_chains.md`.
+
+## Neues Modul (Alpha 1.10)
+| Modul-ID | Datei | Aufgabe | Abschnitt |
+|---|---|---|---|
+| `technology.fire` | `scripts/modules/fire_module.gd` `FireModule` | `ctx.fire` (`FireSystem`): brennende Stücke, Vegetationsfeuer, Zünden, Wärme und Licht für Wesen, Garen, Holzkohle; Ladereihenfolge 45 (nach der Technik) | `technology.fire` (optional) |
+
+## Neue Teile (Alpha 1.10)
+| Teil | Datei | Aufgabe |
+|---|---|---|
+| Feuer | `scripts/technology/fire_system.gd` `FireSystem` | Verbrennung als begrenzte Reaktion (Abbrand ∝ Oberfläche × Luft), Aufteilung der Energie auf Stück, Nachbarn und Umgebung, Asche und Gase als Zähler, Ausbreitung in Rasterzellen |
+| Handlung | `scripts/actions/implementations/fire_action.gd` `FireAction` | Feuerbohrer, Schlagfeuer, Nachlegen, Abdecken, Löschen, Garen, Glut tragen (`params.op`) |
+| Verhalten | `scripts/agents/fire_behavior.gd` `FireBehavior` | Optionen für den einen Entscheider der Wesen (wärmen, garen, nachlegen, Gefahr meiden) |
+| Werte | `data/config/fire.json`, `data/materials/charcoal.json`, `ash.json`, `pyrite.json`, Block `combustion` in den Stoffdateien | Spielwerte und Brennstoffdaten |
+
+## Änderungen an bestehendem Code (Alpha 1.10, mit Grund)
+`ThermalSystem` (`fire_energy_j` als Quelle in der Wärmebilanz), `Metabolism` (`digest_bonus` für Gegartes), `FoodItem` (`cooked`),
+`ResourceLedger` (`cooking_loss_kg`: beim Garen verdampftes Wasser), `EatAction`/`FoodStoreSystem` (Gegartes sättigt mehr und hält länger),
+`Perception` (nachts kürzere Sicht, am Feuer wieder volle), `LifeModule` (Wärme eines nahen Feuers), `ClimateModule` (ein Blitz zündet
+trockenen Brennstoff), `DecisionSystem` (Optionen aus `FireBehavior`), `InventionChronicle` (Erkenner 1.10), `LifeContext` (`fire`, `thermal`).
+
+
 # Ergänzungen aus Alpha 1.15 – Erz, Verhüttung, Bronze, Bergbau
 
 Details: `docs/plan_alpha_1_15.md`, `docs/metallurgy.md`, `docs/terrain.md` Abschnitt 11.
