@@ -1,4 +1,4 @@
-# Testergebnisse (Alpha 1.8; darunter Alpha 1.7, darunter Alpha 1.6, darunter Alpha 1.5.1, darunter Alpha 1.5, Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 6B und älter)
+# Testergebnisse (Alpha 1.9; darunter Alpha 1.8, darunter Alpha 1.7, darunter Alpha 1.6, darunter Alpha 1.5.1, darunter Alpha 1.5, Alpha 1.4, 1.3, 1.2, 1.1 und 0.6.1-prototype – Prompt 6B und älter)
 
 Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.2026; Prompt 6: 22.11.2026; die Abschnitte zu Prompt 5 und Prompt 4 weiter unten sind vom 21.11. bzw. 19.11.2026. Protokolle liegen in `docs/test_reports/`.
 
@@ -19,6 +19,21 @@ Alle Angaben stammen aus tatsächlich ausgeführten Läufen. Prompt 6B: 25.11.20
 - echte Grafikkarte;
 - Bedienung mit Maus und Tastatur von Hand. Die Szenentests rufen dieselben Funktionen auf, die auch die Knöpfe auslösen.
 - **echtes Ollama** (nicht erreichbar, kein Modell, keine GPU).
+
+## Gesamtergebnis (Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe, 29.12.2026)
+
+| Lauf | Godot 4.7.2 | Godot 4.5 |
+|---|---|---|
+| `tests/run_tests.gd` vollständig auf einer Kopie des Lieferstands | **1.532/1.532 (2.781,3 s)** | **1.532/1.532 (3.134,9 s)** |
+| Start aller Szenen (`tools/scene_smoke.gd`) | **10/10** | – |
+| Python-Tests (`tools/tests`) | **40/40** | – |
+| Prüfsummen „Lichtung“ | alle drei gleich den Sollwerten | – |
+
+**Beobachtungslauf über zwei Spieljahre** (`tools/oekologie_jahr.gd -- seenland 64 3 1/60`; `docs/test_reports/alpha19_zwei_jahre.csv`): „Seenland“ mit Raubtieren, Start 3 Wesen: 8 nach dem ersten Spieljahr, 16 nach dem zweiten (13 Geburten, keine Toten); mittlerer Hunger am Ende 0,47, Vorrat 1.204 kJ.
+Raubtiere (T21): In zwei Spieljahren gab es keinen Biss auf ein Wesen; näher als 30,9 m kam kein Jäger. Tiere: 25 am Anfang, 23 nach dem ersten Jahr, 7 nach dem zweiten (6 Grasfresser, 1 Waldläufer); 9 geboren, 27 gestorben (davon 2 gerissen, die übrigen verhungert), 10 zugezogen, 10 über den Kartenrand fortgezogen. Eigene Entdeckungen: ein Eintrag in der Chronik (Tragekorb (Tag 41,8)).
+**Was der Lauf vorher zeigte:** Im ersten Beobachtungslauf waren nach einem Jahr alle Tiere verhungert (Startbestand zu groß und schwer für die Karte, im Winter kein Futter). Danach kamen Winterfutter aus der Streu, ein kleinerer Startbestand (T31) und der Austausch mit der Umgebung (T32); die Zahlen oben sind vom Lieferstand.
+**Bekannt und offen:** Im zweiten Jahr wachsen die Weidetiere über das hinaus, was 1,7 ha hergeben, und ein Teil verhungert. Vorgesehen für 1.11 (Tierhaltung): früher abwandern, Zuzug und Futterangebot aufeinander abstimmen.
+**Gesamtläufe:** Auf 4.7.2 fiel zuerst eine Prüfung durch (A14/Ü2, geladen ≠ ununterbrochen am überspülten Ufer), auf 4.5 eine (M9, letzte Stelle gespeicherter Zahlen); beide Ursachen sind behoben und eigens geprüft (CHANGELOG). Auf 4.5 wurde Abschnitt 19 wiederholt, weil ein eigener Entwicklungslauf die Zeitmessung Z25 gestört hatte (26 ms statt höchstens 16,7 ms; auf freiem Kern bestanden).
 
 ## Gesamtergebnis (Alpha 1.8 – Steinzeit I: Steinbearbeitung, Fasern, Werfen, Leiter, 23.12.2026)
 

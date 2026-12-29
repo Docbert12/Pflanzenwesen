@@ -1,8 +1,9 @@
 # Changelog
 
-## Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe (in Arbeit)
+## Alpha 1.9 – Ökosystem II: Tiere, Jagd, tierische Werkstoffe (29.12.2026)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.9`. Arbeitspakete, Entscheidungen und Nachweise: `docs/plan_alpha_1_9.md`;
 Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/build_species_status.py`).
+- **Abnahme und Lieferung:** „Seenland“ mit Raubtieren, Start 3 Wesen: 8 nach dem ersten Spieljahr, 16 nach dem zweiten (13 Geburten, keine Toten); mittlerer Hunger am Ende 0,47, Vorrat 1.204 kJ. Raubtiere (T21): In zwei Spieljahren gab es keinen Biss auf ein Wesen; näher als 30,9 m kam kein Jäger. Tiere: 25 am Anfang, 23 nach dem ersten Jahr, 7 nach dem zweiten (6 Grasfresser, 1 Waldläufer); 9 geboren, 27 gestorben (davon 2 gerissen, die übrigen verhungert), 10 zugezogen, 10 über den Kartenrand fortgezogen. Tests 1.532/1.532 (2.781,3 s) auf Godot 4.7.2, 1.532/1.532 (3.134,9 s) auf 4.5, Szenen 10/10, Python 40/40. Leitlinie +39 (geplant +47, der Rest hängt an Gerben und Klebstoff, 1.10/1.11). Versionsvergleich `reports/versionsvergleiche/versionsvergleich_alpha-1.8_zu_alpha-1.9.md`.
 - **Geänderte Prüfung:** `tests/test_modules.gd` – Modulliste, Abschnittsliste und Zeitmessung um das neue Modul `ecology.animals` ergänzt (26 Module, 20 Abschnitte); Reihenfolge und Strenge unverändert.
 - **Geändert:** `NutrientReturn` (1.6) rechnet von Tieren gefressene Nahrung heraus – Tiere geben ihren Stickstoff selbst über Kot und Kadaver zurück, sonst entstünde er zweimal. Neue Prüfung in `TestLifeTree._t10`.
 - **Behoben (Rechenzeit auf Karten mit Seen, Plan T29):** Ein See mit Bachzulauf kam nie zur Ruhe; auf „Seenland“ rechnete das Wassermodell
@@ -23,6 +24,8 @@ Fachdokumente `docs/animals.md`, `docs/species_status.md` (erzeugt von `tools/bu
   davon 26 verhungert, 2 Geburten). Das Spiel begann mit Tieren bis 640 kg auf 1,7 ha; sie brauchten am Tag mehr Blätter, als auf der ganzen Karte
   wuchsen, und im Winter gab es kein Futter. Jetzt beginnt nur die erste Stufe (2 bis 40 kg), die Geschlechter wechseln sich ab, und hungrige
   Pflanzen- und Allesfresser fressen **dürres Gras und Laub** (Streu; ein Viertel verdaulich, gebucht als Abfuhr `grazed_litter_dm`). Prüfung Z27.
+- **Bekannt (Plan T34):** Im zweiten Spieljahr werden die Weidetiere für „Seenland“ zu groß, ein Teil verhungert (7 von 25 bleiben). Kommt mit der Tierhaltung in 1.11 dran.
+- **Werkzeug:** `tools/bild_bevoelkerung.py` zeigt auch die Zahl der Tiere.
 - **Neu (Plan T32): Zu- und Abwanderung am Kartenrand.** Eine Karte wie „Seenland“ ist ein Ausschnitt einer Landschaft. Fehlen Tiere gegen den
   Startbestand, kommen mit der Zeit welche über eine begehbare Randzelle herein; ein Tier, das sehr hungrig ist und in Sicht nichts findet, zieht
   über den Rand fort. Beides steht im Protokoll (`animal_arrived`, `animal_left`) und in der Massenbilanz der Tiere. Inseln haben keinen
