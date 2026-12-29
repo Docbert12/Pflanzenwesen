@@ -1101,6 +1101,27 @@ func graze(pl: Plant, want_dm: float, max_frac: float) -> Dictionary:
 	return {"dm": dm, "n": n}
 
 
+## Alpha 1.9 (Plan T31): dürres Gras und Laub der Bodenzelle fressen (Winterfutter). Bis auf min_kg_m2 wird genommen; Stickstoff im
+## Verhältnis der Streu. Abfuhr wie beim Weiden gebucht (exported_dm, n_exported; Anzeige grazed_litter_dm).
+func graze_litter(pos: Vector3, want_dm: float, min_kg_m2: float) -> Dictionary:
+	var c := cell_of(pos)
+	var dm := minf(want_dm, litter_free(c, min_kg_m2))
+	if dm <= 0.0:
+		return {"dm": 0.0, "n": 0.0}
+	var n := litter_n[c] * dm / litter[c]
+	litter[c] -= dm
+	litter_n[c] -= n
+	book["exported_dm"] += dm
+	book["n_exported"] += n
+	book["grazed_litter_dm"] = float(book.get("grazed_litter_dm", 0.0)) + dm
+	return {"dm": dm, "n": n}
+
+
+## Streu einer Bodenzelle über einem Rest von min_kg_m2 [kg Trockenmasse].
+func litter_free(c: int, min_kg_m2: float) -> float:
+	return maxf(0.0, litter[c] - min_kg_m2 * _cell_area_at(c % gw, c / gw))
+
+
 ## Kot oder Kadaverreste in die Streu der Zelle (Zufuhr: added_dm, n_added; Anzeige dung_dm bzw. carcass_dm).
 func add_organic(pos: Vector3, dm: float, n: float, kind: String) -> void:
 	if dm <= 0.0 and n <= 0.0:
@@ -1549,6 +1570,9 @@ func from_dict(d: Dictionary) -> Array:
 	var bk: Dictionary = d.get("eco_book", {})
 	for k in BOOK_KEYS:
 		book[k] = float(bk.get(k, 0.0))
+	for k in ["wood_dm", "driftwood_kg"]:      # Alpha 1.10 (B15): nur wenn belegt
+		if bk.has(k):
+			book[k] = float(bk[k])
 	var st: Dictionary = d.get("eco_start", {})
 	start_dm = float(st.get("dm", 0.0))
 	start_n = float(st.get("n", 0.0))

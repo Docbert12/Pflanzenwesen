@@ -47,37 +47,37 @@ Ausgangsstand ist **Alpha 1.7** (Vererbung, Mutationen) auf 1.6 und 1.5.1.
 
 | Nr | Aufgabe | Nachweis | Status |
 |---|---|---|---|
-| K1 | Feuerstein als Material, Funde aus dem Kalkstein | `test_stone_tools` K1 | erledigt (Entwurf) |
-| K2 | Schlagwinkel, Kraft, Schlagpunkt, Gefüge wirken | K2 (4 Prüfungen) | erledigt (Entwurf) |
-| K3 | Abschlag mit Masse, Maßen, Kanten; Kernstein mit Narben; Abbau eines Kerns endet | K3 (4) | erledigt (Entwurf) |
-| K4 | Retusche ändert die Kante, Absplisse gesammelt | K4 (4) | erledigt (Entwurf) |
-| K5 | Funktion aus Geometrie, Name zählt nicht | K5 (5) | erledigt (Entwurf) |
-| K6 | Speichern/Laden der Steinbearbeitung und des Wissens | K6 (2) | erledigt (Entwurf) |
-| K7 | Handlung `knap` über den ActionExecutor | K7 (2) | erledigt (Entwurf) |
-| A1–A4 | Schneiden, Schaben, Bohren, Schleifen; Härteunterschied; Wasser; Werkzeug stumpft | A1–A4 | erledigt (Entwurf) |
-| F1–F4 | Fasern gebucht; Schnur mit Reißkraft (hält 90 %, reißt bei 110 %); Korb trägt Schüttgut; Matte, Netz | F1–F4 | erledigt (Entwurf) |
-| W1–W5 | Abwurf aus dem Schwung; Treffer nach Physik; Reichweite; Übung; Speer (angespitzt und geschäftet) | W1–W5 | erledigt (Entwurf) |
-| E1–E3 | Ocker → Farbpulver; Farbe auftragen; Trommeln hörbar ohne Sichtlinie | E1–E3 | erledigt (Entwurf) |
-| P1–P6 | Bedarf, Hindernis, Versuch, Nutzen, Weitergabe, eine Option im DecisionSystem | P1–P6 | erledigt (Entwurf) |
-| C1–C7 | Chronik an Ergebnissen, Name allein nichts, Faustkeil, Herkunft, eigene Erfindung, Speichern, Ideenkatalog (SIMULIERT mit Mock-Modell) | C1–C7 | erledigt (Entwurf) |
-| L1–L4 | Leiter binden (Geometrie), senkrechter Weg, Klettern, Abbau, Bindung reißt, Speichern/Laden | L1–L4 | erledigt (Entwurf) |
+| K1 | Feuerstein als Material, Funde aus dem Kalkstein | `test_stone_tools` K1 | **erledigt** |
+| K2 | Schlagwinkel, Kraft, Schlagpunkt, Gefüge wirken | K2 (4 Prüfungen) | **erledigt** |
+| K3 | Abschlag mit Masse, Maßen, Kanten; Kernstein mit Narben; Abbau eines Kerns endet | K3 (4) | **erledigt** |
+| K4 | Retusche ändert die Kante, Absplisse gesammelt | K4 (4) | **erledigt** |
+| K5 | Funktion aus Geometrie, Name zählt nicht | K5 (5) | **erledigt** |
+| K6 | Speichern/Laden der Steinbearbeitung und des Wissens | K6 (2) | **erledigt** |
+| K7 | Handlung `knap` über den ActionExecutor | K7 (2) | **erledigt** |
+| A1–A4 | Schneiden, Schaben, Bohren, Schleifen; Härteunterschied; Wasser; Werkzeug stumpft | A1–A4 | **erledigt** |
+| F1–F4 | Fasern gebucht; Schnur mit Reißkraft (hält 90 %, reißt bei 110 %); Korb trägt Schüttgut; Matte, Netz | F1–F4 | **erledigt** |
+| W1–W5 | Abwurf aus dem Schwung; Treffer nach Physik; Reichweite; Übung; Speer (angespitzt und geschäftet) | W1–W5 | **erledigt** |
+| E1–E3 | Ocker → Farbpulver; Farbe auftragen; Trommeln hörbar ohne Sichtlinie | E1–E3 | **erledigt** |
+| P1–P6 | Bedarf, Hindernis, Versuch, Nutzen, Weitergabe, eine Option im DecisionSystem | P1–P6 | **erledigt** |
+| C1–C7 | Chronik an Ergebnissen, Name allein nichts, Faustkeil, Herkunft, eigene Erfindung, Speichern, Ideenkatalog (SIMULIERT mit Mock-Modell) | C1–C7 | **erledigt** |
+| L1–L4 | Leiter binden (Geometrie), senkrechter Weg, Klettern, Abbau, Bindung reißt, Speichern/Laden | L1–L4 | **erledigt** |
 | D22 | Zusatz aus D22 (1.7): Feuerstein als Einbaumaterial; Körperbemalung sichtbar, gespeichert, fällt anderen auf; Wurftreffer sind mechanischer Schaden (Einlage fängt ab) | `test_stone_tools` E2 „Bemalung“ | erledigt |
-| B1 | Beobachtungslauf: eigenständige Entdeckungen als Messwert | `tools/oekologie_jahr.gd`, Spalten `erfindungen`, `eigene_erfindungen`, `verfahren`; Liste der Chronik am Ende | Werkzeug fertig, Lauf bei der Lieferung |
-| Q1 | Prüflinge 1.7 laden ohne Migration | `test_stone_tools` / Ladeprüfung | offen (nach Lieferung 1.7) |
+| B1 | Beobachtungslauf: eigenständige Entdeckungen als Messwert | `tools/oekologie_jahr.gd`, Spalten `erfindungen`, `eigene_erfindungen`, `verfahren`; `docs/test_reports/alpha18_zwei_jahre.csv`; Ergebnis in `docs/test_results.md` | **erledigt** (23.12.2026) |
+| Q1 | Prüflinge 1.7 laden ohne Migration | `tests/test_save_fixtures.gd` (vier Prüflinge aus 1.7) | **erledigt** |
 
 ## 4. Arbeitspakete
 
 | AP | Inhalt | Status |
 |---|---|---|
-| AP1 | Feuerstein, Abschlagen, Retusche, Funktion aus Geometrie | Entwurf fertig |
-| AP2 | Materialabtrag, Handlungen `knap` und `abrade` | Entwurf fertig |
-| AP3 | Fasern, Schnur, Korb/Matte/Netz, Korb als Behälter, Handlung `fiber_work` | Entwurf fertig |
-| AP4 | Werfen, Handlung `throw` | Entwurf fertig |
-| AP5 | Farbe und Klang, Handlungen `paint` und `drum` | Entwurf fertig |
-| AP6 | Problemlöse-Schleife | Entwurf fertig |
-| AP7 | Erfindungs-Chronik, Ideenkatalog, Leitlinie | Entwurf fertig |
-| AP8 | Leiter, senkrechte Wege, Handlungen `build_ladder` und `place_ladder` | Entwurf fertig |
-| AP9 | Beobachtungslauf, Lieferung (Tests 4.7.2 und 4.5, Doku, ZIP, Windows) | offen |
+| AP1 | Feuerstein, Abschlagen, Retusche, Funktion aus Geometrie | **erledigt** |
+| AP2 | Materialabtrag, Handlungen `knap` und `abrade` | **erledigt** |
+| AP3 | Fasern, Schnur, Korb/Matte/Netz, Korb als Behälter, Handlung `fiber_work` | **erledigt** |
+| AP4 | Werfen, Handlung `throw` | **erledigt** |
+| AP5 | Farbe und Klang, Handlungen `paint` und `drum` | **erledigt** |
+| AP6 | Problemlöse-Schleife | **erledigt** |
+| AP7 | Erfindungs-Chronik, Ideenkatalog, Leitlinie | **erledigt** |
+| AP8 | Leiter, senkrechte Wege, Handlungen `build_ladder` und `place_ladder` | **erledigt** |
+| AP9 | Beobachtungslauf, Lieferung (Tests 4.7.2 und 4.5, Doku, ZIP, Windows) | **erledigt** (23.12.2026) |
 
 ## 5. Abweichungen vom Roadmap-Text (mit Grund)
 
@@ -100,4 +100,5 @@ Ausgangsstand ist **Alpha 1.7** (Vererbung, Mutationen) auf 1.6 und 1.5.1.
 - O1: Mehrstöckige Wegsuche → 1.15.
 - O2: Wurf ohne Luftwiderstand – für Speere und Steine auf kurze Entfernung ausreichend; mit Bogen (1.9) prüfen.
 - O3: Werte der Steinbearbeitung sind Spielwerte (Annahmen), nicht gemessen; Feuerstein-Werkstoffwerte ohne Quelle (`unverified`).
-- O4: Beobachtungslauf B1 läuft nach der Lieferung von 1.5.1 (Rechenzeit; zwei Kerne).
+- O4: Beobachtungslauf erledigt; winzige Portionen im Vorrat → Alpha 1.9 (Plan T27).
+- O5: Aufgestellte Leitern, Schnur und die Bewegungen beim Schlagen, Flechten und Malen sind noch nicht richtig zu sehen → Alpha 1.9.
