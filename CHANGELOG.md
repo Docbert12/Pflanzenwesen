@@ -1,7 +1,8 @@
 # Changelog
 
-## Alpha 1.10 – Feuer (in Arbeit)
+## Alpha 1.10 – Feuer (29.12.2026)
 Gebaut im Chat (D11, D20) auf dem Zweig `wip/alpha-1.10`. Entscheidungen B1–B14 und Nachweise: `docs/plan_alpha_1_10.md`; Modell und Grenzen: `docs/fire.md`.
+- **Abnahme und Lieferung:** „Lichtung im Jahreslauf“, Start 3 Wesen: 9 nach dem ersten Spieljahr, 16 nach dem zweiten (13 Geburten, keine Toten); mittlerer Hunger am Ende 0,54, Vorrat 1.797 kJ. Feuer aus der Natur: 24 Blitze, 4 Schwelbrände, 2 Feuer; verbrannt sind 1,3 kg Bewuchs (Trockenmasse) und 1,5 kg Holz. 15 von 16 Wesen haben ein Feuer gesehen. Es entstand eine Feuerstelle am Lebensbaum. Tests 1.604/1.604 (4.786,5 s) auf Godot 4.7.2, 1.604/1.604 (5.697,2 s) auf 4.5, Szenen 10/10, Python 40/40. Leitlinie +29 (geplant +34; Oxidation und Kochen mit heißen Steinen fehlen noch). Versionsvergleich `reports/versionsvergleiche/versionsvergleich_alpha-1.9_zu_alpha-1.10.md`.
 - **Neu (Plan B15): Holz und Steine in der Natur** (`NatureFinds`, `GatherBehavior`, `ecology.json → finds`). Bis 1.9 gab es im normalen Spiel keinen
   einzigen losen Stein und kein Stück Holz – Werkzeuge, Feuer, Leitern und Bauten konnten nur mit Geschenken des Spielers entstehen. Neue Spiele mit
   Jahreslauf haben jetzt Lesesteine, einzelne Feuersteinknollen und tote Äste unter Sträuchern; Wesen brechen selbst Äste ab, wenn ihnen ein Stab

@@ -693,12 +693,17 @@ Details: `docs/plan_alpha_1_10.md`, `docs/physics_model.md`, `docs/work_chains.m
 |---|---|---|
 | Feuer | `scripts/technology/fire_system.gd` `FireSystem` | Verbrennung als begrenzte Reaktion (Abbrand ∝ Oberfläche × Luft), Aufteilung der Energie auf Stück, Nachbarn und Umgebung, Asche und Gase als Zähler, Ausbreitung in Rasterzellen |
 | Handlung | `scripts/actions/implementations/fire_action.gd` `FireAction` | Feuerbohrer, Schlagfeuer, Nachlegen, Abdecken, Löschen, Garen, Glut tragen (`params.op`) |
-| Verhalten | `scripts/agents/fire_behavior.gd` `FireBehavior` | Optionen für den einen Entscheider der Wesen (wärmen, garen, nachlegen, Gefahr meiden) |
+| Verhalten | `scripts/agents/fire_behavior.gd` `FireBehavior` | Optionen für den einen Entscheider der Wesen: fliehen, zusehen, brennenden Ast heimtragen, wärmen, garen, nachlegen (Plan B20, B21) |
+| Ansicht | `scripts/world/fire_views.gd` `FireViews` | Flammen, Rauch und Feuerschein aus den Daten von `FireSystem` (Leistung, Ort, Fläche); rechnet selbst nichts, kein Einfluss auf die Simulation (B16) |
+| Fundstücke | `scripts/ecology/nature_finds.gd` `NatureFinds` | Lesesteine, Feuersteinknollen und tote Äste an festen Plätzen je Startwert, Treibholz als gezählter Zufluss; nur neue Spiele mit Jahreslauf (B15) |
+| Sammeln | `scripts/agents/gather_behavior.gd` `GatherBehavior` | Optionen: Holz und Steine holen, Äste abbrechen; Vorhaben ohne Weg ruhen (`Creature.no_way`, F15) |
 | Werte | `data/config/fire.json`, `data/materials/charcoal.json`, `ash.json`, `pyrite.json`, Block `combustion` in den Stoffdateien | Spielwerte und Brennstoffdaten |
 
 ## Änderungen an bestehendem Code (Alpha 1.10, mit Grund)
 `ThermalSystem` (`fire_energy_j` als Quelle in der Wärmebilanz), `Metabolism` (`digest_bonus` für Gegartes), `FoodItem` (`cooked`),
 `ResourceLedger` (`cooking_loss_kg`: beim Garen verdampftes Wasser), `EatAction`/`FoodStoreSystem` (Gegartes sättigt mehr und hält länger),
 `Perception` (nachts kürzere Sicht, am Feuer wieder volle), `LifeModule` (Wärme eines nahen Feuers), `ClimateModule` (ein Blitz zündet
-trockenen Brennstoff), `DecisionSystem` (Optionen aus `FireBehavior`), `InventionChronicle` (Erkenner 1.10), `LifeContext` (`fire`, `thermal`).
-
+trockenen Brennstoff), `DecisionSystem` (Optionen aus `FireBehavior`), `InventionChronicle` (Erkenner 1.10), `LifeContext` (`fire`, `thermal`),
+`ConstructionSystem.lose_piece` (ein verbranntes Teil wird aus Verbund, Bauwerk, Hand und Lager ausgetragen, B22),
+`NavigationService.step_mask` und `NavClusters.fill_one` (erlaubte Schritte je Spalte gemerkt, Kosten zwischen den Kacheln einzeln und mit Zeitgrenze
+nachgerechnet; ist das Budget des Takts verbraucht, meldet die Suche „busy“ und `MoveToAction` fragt später noch einmal, B23).

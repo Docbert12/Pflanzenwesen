@@ -1,0 +1,104 @@
+# Versionsvergleich `git:d583769` → `.`
+
+Dateien: **29 neu**, **0 entfernt**, **63 geändert** · Testprüfungen (Texte): 1446 → 1499
+
+## Entfernt (bitte jede Zeile begründen)
+- Testprüfung: „M2b–M2d Funde der Karte liegen im richtigen Wirtsmaterial: Feuersteinknollen und Fossilien im Kalkstein, Ocker im Ton, Malachit und gediegenes Kupfer im Erzgestein, Zinnerz und Gold nur im Bachbett“
+- Testprüfung: „M2b–M2d Funde sind Einschlüsse nur im Wirtsmaterial: Feuerstein und Fossilien in Kalkstein, Malachit und gediegenes Kupfer in Erzgestein, Ocker in Ton, Zinnerz und Gold nur in Sand und Kies eines Bachbetts; Erde, Stein, Holz und Strandsand tragen nichts“
+- Testprüfung: „M2d Fundarten: Feuersteinknolle, Fossil, Malachit, gediegenes Kupfer, Ocker, Zinnerz und Gold sind beschrieben (Name, Wirtsmaterial, Physikmaterial des Stücks, Massenspanne); die Masse eines Fundes liegt in der Spanne“
+
+## Neu
+- `data/config/fire.json`
+- `data/materials/ash.json`
+- `data/materials/charcoal.json`
+- `data/materials/pyrite.json`
+- `docs/bilder/alpha110_bevoelkerung.png`
+- `docs/bilder/alpha_1_10_blitzfeuer.png`
+- `docs/bilder/alpha_1_10_buschfeuer.png`
+- `docs/bilder/alpha_1_10_feuer_nacht.png`
+- `docs/bilder/alpha_1_10_winterfeuer.png`
+- `docs/fire.md`
+- `docs/plan_alpha_1_10.md`
+- `docs/test_reports/alpha110_zwei_jahre.csv`
+- `scripts/actions/implementations/fire_action.gd`
+- `scripts/agents/fire_behavior.gd`
+- `scripts/agents/gather_behavior.gd`
+- `scripts/ecology/nature_finds.gd`
+- `scripts/modules/fire_module.gd`
+- `scripts/technology/fire_system.gd`
+- `scripts/world/fire_views.gd`
+- `tests/fixtures/save_v6_alpha19.json`
+- `tests/fixtures/save_v6_alpha19_jahreslauf.json`
+- `tests/fixtures/save_v6_alpha19_seenland.json`
+- `tests/fixtures/save_v6_alpha19_tiere.json`
+- `tests/test_finds.gd`
+- `tests/test_fire.gd`
+- `tools/capture_fire.gd`
+- `tools/capture_save.gd`
+- `tools/run_finds_tests.gd`
+- `tools/run_fire_tests.gd`
+
+## Geändert
+- `CHANGELOG.md`
+- `data/config/animals.json`
+- `data/config/chronicle.json`
+- `data/config/ecology.json`
+- `data/config/geology.json`
+- `data/config/life.json`
+- `data/config/technology.json`
+- `data/generated/leitlinie/erfindungen.json`
+- `data/materials/fat.json`
+- `data/materials/plant_fiber.json`
+- `data/materials/plant_tissue.json`
+- `data/materials/wood.json`
+- `design/Leitlinie_Steinzeit_bis_Zukunft.xlsx`
+- `docs/HANDOVER.md`
+- `docs/ROADMAP_ALPHA.md`
+- `docs/architecture.md`
+- `docs/ecology.md`
+- `docs/leitlinie_erfindungen_je_version.md`
+- `docs/save_format.md`
+- `project.godot`
+- `scripts/actions/action_definition.gd`
+- `scripts/actions/action_executor.gd`
+- `scripts/actions/implementations/eat_action.gd`
+- `scripts/actions/implementations/equip_tool_action.gd`
+- `scripts/actions/implementations/fiber_work_action.gd`
+- `scripts/actions/implementations/move_to_action.gd`
+- `scripts/agents/creature.gd`
+- `scripts/agents/perception.gd`
+- `scripts/animation/action_poses.gd`
+- `scripts/animation/creature_animator.gd`
+- `scripts/animation/work_pose.gd`
+- `scripts/biology/metabolism.gd`
+- `scripts/ecology/animal_behavior.gd`
+- `scripts/ecology/animal_system.gd`
+- `scripts/ecology/ecology_system.gd`
+- `scripts/ecology/food_item.gd`
+- `scripts/ecology/resource_ledger.gd`
+- `scripts/generation/object_generator.gd`
+- `scripts/mind/decision_system.gd`
+- `scripts/mind/problem_solver.gd`
+- `scripts/modules/climate_module.gd`
+- `scripts/modules/life_module.gd`
+- `scripts/modules/plants_module.gd`
+- `scripts/modules/technology_module.gd`
+- `scripts/persistence/save_schema.gd`
+- `scripts/physics/thermal_system.gd`
+- `scripts/settlement/food_store_system.gd`
+- `scripts/technology/construction_system.gd`
+- `scripts/technology/invention_chronicle.gd`
+- `scripts/technology/tool_use_system.gd`
+- `scripts/world/life_context.gd`
+- `scripts/world/life_simulation.gd`
+- `scripts/world/living_world.gd`
+- `scripts/world/nav_clusters.gd`
+- `scripts/world/navigation_service.gd`
+- `tests/run_tests.gd`
+- `tests/test_modules.gd`
+- `tests/test_save_fixtures.gd`
+- `tests/test_suite.gd`
+- `tests/test_terrain.gd`
+- `tests/test_world_large.gd`
+- `tools/leitlinie/vokabular.py`
+- `tools/oekologie_jahr.gd`
