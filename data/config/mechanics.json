@@ -1,0 +1,59 @@
+{
+ "_note": "Alpha 1.18 – Rollen, Räder, Winden, Flaschenzüge, Fahrstuhl (Plan docs/plan_alpha_1_18.md). Alle Zahlen sind Annahmen in der Größenordnung üblicher Tabellenwerte oder Spielwerte (unverified).",
+ "unverified": true,
+ "rolling": {
+  "_note": "Hebelarm der Rollreibung [m]: Holz auf Holz, Rolle oder Rad auf festem Boden, Sand und Erde weicher, Fels härter.",
+  "delta_wood_m": 0.0008,
+  "delta_ground_m": {"default": 0.010, "stone": 0.002, "limestone": 0.002, "ore_rock": 0.002, "gravel": 0.025, "sand": 0.04, "clay": 0.015, "soil": 0.012, "grass": 0.012},
+  "min_rollers": 3,
+  "roller_min_d_m": 0.04,
+  "roller_max_spread": 0.35,
+  "reset_s_per_roller": 4.0
+ },
+ "wheel": {
+  "_note": "Rad = Holzscheibe (Länge ≤ max_len_frac × Durchmesser) mit Loch in der Mitte. mu_bearing: Holz auf Holz trocken, mit Fett geschmiert.",
+  "max_len_frac": 0.4,
+  "min_d_m": 0.14,
+  "bore_min_m": 0.02,
+  "axle_clear_max_m": 0.012,
+  "mu_bearing_dry": 0.35,
+  "mu_bearing_greased": 0.12,
+  "grease_kg": 0.02,
+  "slice_min_len_m": 0.03,
+  "slice_s_per_cm2": 0.6
+ },
+ "cart": {
+  "_note": "Karren = eine Achse mit zwei Rädern und eine Ladefläche; Wagen = zwei Achsen. Ziehen wie beim Schlitten (Zugkraft je Körpermasse aus settlement.json → sled).",
+  "deck_min_m2": 0.2,
+  "kg_per_axle_m": 260.0,
+  "max_step_m": 0.0,
+  "handle_share": 0.12
+ },
+ "winch": {
+  "drum_min_d_m": 0.06,
+  "crank_min_m": 0.15,
+  "eta": 0.75,
+  "hand_speed_m_s": 0.8,
+  "ratchet": true
+ },
+ "tackle": {
+  "eta_sheave": 0.9,
+  "mu_rope_wood": 0.3,
+  "max_strands": 6,
+  "sheave_min_d_m": 0.05
+ },
+ "coupling": {"eta_rope": 0.9, "eta_pegs": 0.8},
+ "strength": {
+  "_note": "Biegefestigkeit wie beim Hebel (settlement.json → lever.wood_bend_pa) mit Sicherheit; E-Modul Holz längs.",
+  "safety": 2.0,
+  "wood_e_pa": 9.0e9
+ },
+ "lift": {
+  "_note": "Fahrstuhl: Plattform am Seil. power_w_per_kg: Dauerleistung der Arme je kg Körpermasse (wie beim Paddeln).",
+  "power_w_per_kg": 1.8,
+  "max_depth_m": 30.0,
+  "min_deck_m2": 0.2,
+  "rope_wear_per_trip": 0.002,
+  "fall_damage_per_j_kg": 0.004
+ }
+}

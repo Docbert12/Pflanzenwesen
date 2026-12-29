@@ -1,0 +1,49 @@
+# Plan Alpha 1.18 – Mechanik II: Rollen, Rad, Wagen, Winde, Flaschenzug, Fahrstuhl
+
+**Auftrag:** `docs/ROADMAP_ALPHA.md` Abschnitt 7 „1.18 Mechanik II“, Prompt 12 §11; Entscheidungen **D16** (Fahrstühle in die Tiefe), **D20**.
+**Ziel:** Schwere Lasten bewegen sich mit wirklichen Vorrichtungen. Kraft und Weg tauschen sich aus, Energie entsteht nie. In tiefe Schächte
+und hohe Bauten kommt man mit einem Fahrstuhl aus Plattform, Seil und Winde oder Flaschenzug.
+**Beginn:** 29.12.2026 im Chat (D11), auf `wip/alpha-1.17` aufgesetzt. **Arbeitszweig:** `wip/alpha-1.18`.
+**Lieferung:** `main` und `version/alpha-1.18` (nach 1.17).
+
+## 1. Bestandsprüfung
+| Punkt | Befund | Quelle |
+|---|---|---|
+| Hebel (Drehpunkt, Biegebruch des Stabs), Schlitten (Reibung), Ziehen | `HeavyWork` | 1.12 |
+| Schnur mit Reißkraft, Seil aus mehreren Schnüren | `FiberSystem.twist_cord`; dicke Seile fehlen | 1.8 |
+| Leitern mit senkrechtem Weg in der Wegsuche | `LadderSystem`, `NavigationService.add_link` | 1.8 |
+| Stollen, Etagen der Wegsuche, Grabtiefe höchstens drei Blöcke | `NavDecks`, `DigPlanner`, D16 | 1.4, 1.15 |
+| Bauvorlagen mit Rollen und Verbindungen, gemeinsame Projekte | `BuildingSystem`, `ProjectSystem` | 1.12 |
+| Loch bohren, Schaftloch, Zapfen | `lithic.holes`, `MaterialProcessSystem` | 1.8, 1.15 |
+| Lasttiere mit Geschirr | `PackAnimal` | 1.11 |
+
+Lücken, die 1.18 schließt: nichts rollt, nichts dreht sich, nichts wird senkrecht gehoben; ein tiefer Schacht ist nur mit Leitern erreichbar.
+
+## 2. Entscheidungen
+| Nr | Entscheidung | Grund |
+|---|---|---|
+| M1 | **Vorrichtungen werden an ihrer Geometrie erkannt**, nicht an einem Namen: ein Rad ist eine Holzscheibe (Länge höchstens 0,4 × Durchmesser) mit einem Loch in der Mitte; eine Achse ein Rundstab, der hineinpasst; eine Trommel ein dicker Rundstab in zwei Lagern | keine Parallelsysteme, wie Boot, Leiter und Schlitten |
+| M2 | **Rollwiderstand** F = N · (δ_Last + δ_Boden) / D für Rollen, F = N · (μ_Lager · r_Achse + δ_Boden) / r_Rad für Räder; dazu die Hangabtriebskraft | nachrechenbar; große Räder rollen leichter, weicher Boden schwerer |
+| M3 | **Ein Wagen steigt keine Stufe:** Ein Rad kommt nur über Hindernisse, die niedriger sind als sein Halbmesser, mit stark wachsender Kraft. Blockstufen (0,5 m) sind für Wagen eine Wand; sie brauchen ebene Wege oder Rampen | Prompt 12 §11 „Blockade“ |
+| M4 | **Winde:** F_Hand · R_Kurbel · η = F_Last · r_Trommel. Seil, Balken und Lager haben Grenzen; lässt man los, hält nur eine Sperre | Energie bleibt erhalten, Verluste gebucht |
+| M5 | **Flaschenzug:** n tragende Seilstränge, jede Rolle mit Wirkungsgrad; ein Seil über einen glatten Ast hat 40 %, eine drehende Rolle 90 % (Annahmen) | Übersetzung aus der Zahl der Stränge |
+| M6 | **Gekoppeltes Drehsystem:** zwei Räder über Seil oder Zapfen; Drehmoment und Drehzahl nach den Halbmessern | Prompt 12 §11 |
+| M7 | **Fahrstuhl (D16)** = Bock über dem Schacht, Plattform, Seil und Winde oder Flaschenzug. Er verbindet Sohle und Rand in der Wegsuche. Oben kurbelt jemand, oder wer auf der Plattform steht, zieht sich mit dem Flaschenzug selbst hoch. Die Fahrzeit folgt aus Gewicht, Höhe und Muskelleistung | D16: in die Tiefe nur über Treppen, Leitern oder Fahrstühle |
+| M8 | **Seil reißt, Plattform fällt:** Überlast, Verschleiß und ein geschwächter Balken führen zum Bruch; der Fallschaden folgt aus der Höhe | keine unsichtbare Sicherheit |
+| M9 | **Bauen über die vorhandenen Bauvorlagen** (1.12): Vorlage „Hebewerk“ mit Beinen, Balken, Trommel, Kurbel, Seil, Plattform | gemeinsame Projekte funktionieren ohne neuen Code |
+| M10 | **Verhalten aus Bedarf:** schwere Last, die niemand ziehen kann → Rollen unterlegen; oft getragene Lasten → Karren; tiefer Schacht mit Erz → Hebewerk. Kein Freischalter | kein Technologiebaum |
+
+## 3. Arbeitspakete
+| AP | Inhalt | Stand |
+|---|---|---|
+| 1 | Physik: Rollen, Rad und Achse, Hindernis, Winde, Flaschenzug, Drehsystem; Tests gegen Handrechnung | offen |
+| 2 | Teile: Scheibe schneiden, Loch, Achse, Radsatz; Karren und Wagen; Ziehen mit und ohne Tier | offen |
+| 3 | Seil, Trommel, Kurbel, Rolle; Hebewerk als Bauvorlage; Heben von Lasten | offen |
+| 4 | Fahrstuhl: Schacht, Plattform, Fahrt, Wegsuche, Bruch und Fall | offen |
+| 5 | Verhalten, Chronik, Göttermenü, Darstellung | offen |
+| 6 | Abnahme: Beobachtungslauf, vollständige Tests, Doku, Lieferung | offen |
+
+## 4. Prüfsummen „Lichtung“
+Sollwerte Plan 1.3 Abschnitt 5.
+
+## 5. Protokoll
